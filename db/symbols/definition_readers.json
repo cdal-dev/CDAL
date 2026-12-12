@@ -841,6 +841,14 @@
             "func_start"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21); moved to func_start by cdal migrate-signatures, checked on 3 builds"
+        },
+        {
+          "pattern": "str DailyRoutineInfo의 _staticInfoIndex를 읽어들이는데 실패했다.",
+          "ops": [
+            "func_start",
+            "expect 48 8B C4 48 89 58 10 48 89 70 20"
+          ],
+          "source": "CDAL secondary signature from game code. Follow a diagnostic in the method to its unwind entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -1240,6 +1248,14 @@
             "expect 4C 8B DC 49 89 5B 10 49 89 73 18 45 89 4B 20"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "E9 ?? ?? ?? ?? 0F B7 53 18 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0",
+          "ops": [
+            "func_start",
+            "expect 4C 8B DC 49 89 5B 18 45 89 4B 20"
+          ],
+          "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -1320,6 +1336,16 @@
             "expect 48 89 74 24 20 4C 89 44 24 18 55 57"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "4D 8B E9 4C 8B F1 33 DB 83 79 28 FF 75 ?? 8B C3 EB ?? 0F B7 51 24 48 8D 0D ?? ?? ?? ??",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "ptr -64",
+            "expect 48 89 74 24 ?? 4C 89 44 24 ?? 55 57"
+          ],
+          "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot -8 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -1391,6 +1417,14 @@
             "expect 4C 89 4C 24 20 4C 89 44 24 18 48 89 54 24 10"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "0F 84 ?? ?? ?? ?? E8 ?? ?? ?? ?? 83 78 08 00 77 ?? 48 8D 1D ?? ?? ?? ?? EB ?? 41 80 F9 07",
+          "ops": [
+            "func_start",
+            "expect 4C 89 4C 24 ?? 4C 89 44 24 ?? 48 89 54 24 ??"
+          ],
+          "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -1462,6 +1496,15 @@
             "expect 48 8B C4 48 89 58 18 4C 89 48 20"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "0F 85 ?? ?? ?? ?? 4C 8B 75 ?? 48 8B 7D ?? 33 DB 48 89 9D ?? ?? ?? ?? 48 89 9D ?? ?? ?? ??",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 39 18 0F 85 ?? ?? ?? ?? 48 89 75 ?? 48 89 5D ??",
+            "call",
+            "expect 48 8B C4 48 89 58 18 4C 89 48 20"
+          ],
+          "source": "CDAL secondary signature from game code. Identify the caller from another code sequence, locate the branch within it and check the destination. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -2884,6 +2927,14 @@
             "func_start"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21); moved to func_start by cdal migrate-signatures, checked on 3 builds"
+        },
+        {
+          "pattern": "str BreakableObjectInfo의 _staticInfoIndex를 읽어들이는데 실패했다.",
+          "ops": [
+            "func_start",
+            "expect 48 8B C4 48 89 58 10 48 89 70 20"
+          ],
+          "source": "CDAL secondary signature from game code. Follow a diagnostic in the method to its unwind entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -2958,6 +3009,14 @@
             "func_start"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21); moved to func_start by cdal migrate-signatures, checked on 3 builds"
+        },
+        {
+          "pattern": "str BoardInfo의 _staticInfoIndex를 읽어들이는데 실패했다.",
+          "ops": [
+            "func_start",
+            "expect 48 8B C4 48 89 58 10 48 89 70 20"
+          ],
+          "source": "CDAL secondary signature from game code. Follow a diagnostic in the method to its unwind entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -3180,6 +3239,14 @@
             "func_start"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21); moved to func_start by cdal migrate-signatures, checked on 3 builds"
+        },
+        {
+          "pattern": "0F B7 55 ?? 48 8D 4D ?? E8 ?? ?? ?? ?? 0F B7 08 66 89 4E 0C 48 8D 56 0E 48 8B CF E8 ?? ?? ?? ??",
+          "ops": [
+            "func_start",
+            "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55"
+          ],
+          "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -3722,6 +3789,15 @@
             "func_start"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21); moved to func_start by cdal migrate-signatures, checked on 3 builds"
+        },
+        {
+          "pattern": "48 8D 4F 48 48 89 4C 24 ?? 48 83 C1 18 E8 ?? ?? ?? ?? 90 48 8B 5F 38 48 85 DB",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 84 C0 75 ?? 8B 05 ?? ?? ?? ?? 41 89 06 48 85 FF",
+            "call",
+            "expect 48 8B C4 48 89 58 10 48 89 70 20"
+          ],
+          "source": "CDAL secondary signature from game code. Identify the caller from another code sequence, locate the branch within it and check the destination. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -4094,6 +4170,14 @@
             "func_start"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21); moved to func_start by cdal migrate-signatures, checked on 3 builds"
+        },
+        {
+          "pattern": "E9 ?? ?? ?? ?? 48 8D 57 10 48 8B CB E8 ?? ?? ?? ?? 84 C0 75 ?? 48 8D 0D ?? ?? ?? ?? EB ?? 48 8D 57 18",
+          "ops": [
+            "func_start",
+            "expect 48 8B C4 48 89 58 10 48 89 70 20"
+          ],
+          "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -4313,6 +4397,14 @@
             "func_start"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21); moved to func_start by cdal migrate-signatures, checked on 3 builds"
+        },
+        {
+          "pattern": "84 C0 75 ?? 48 8D 0D ?? ?? ?? ?? EB ?? 48 8D 97 D8 01 00 00 48 8B CB E8 ?? ?? ?? ?? 84 C0 75 ??",
+          "ops": [
+            "func_start",
+            "expect 48 8B C4 53 56 57 48 83 EC ?? 48 8B FA"
+          ],
+          "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -4411,6 +4503,15 @@
             "func_start"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21); moved to func_start by cdal migrate-signatures, checked on 3 builds"
+        },
+        {
+          "pattern": "48 8D 4E 18 48 89 4C 24 ?? 48 83 C1 18 E8 ?? ?? ?? ?? 90 48 8D 4E 10 E8 ?? ?? ?? ??",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 84 C0 75 ?? 8B 05 ?? ?? ?? ?? 41 89 06 48 85 F6",
+            "call",
+            "expect 48 8B C4 53 56 57 48 83 EC ?? 48 8B FA"
+          ],
+          "source": "CDAL secondary signature from game code. Identify the caller from another code sequence, locate the branch within it and check the destination. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -4637,6 +4738,15 @@
             "func_start"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21); moved to func_start by cdal migrate-signatures, checked on 3 builds"
+        },
+        {
+          "pattern": "41 57 48 83 EC ?? 41 0F B7 C0 4C 8B F2 48 8D 2C 40 48 03 ED 48 8B 41 18 48 89 44 24 ??",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 84 C0 75 ?? 8B 05 ?? ?? ?? ?? 41 89 06 48 85 F6",
+            "call",
+            "expect 48 8B C4 48 89 58 10 55 56 57"
+          ],
+          "source": "CDAL secondary signature from game code. Identify the caller from another code sequence, locate the branch within it and check the destination. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -5090,6 +5200,14 @@
             "func_start"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21); moved to func_start by cdal migrate-signatures, checked on 3 builds"
+        },
+        {
+          "pattern": "3B CA 0F 47 D1 48 8D 4F 10 E8 ?? ?? ?? ?? 8B 57 18 48 8B 4F 10 0F B7 84 24 ?? ?? ?? ??",
+          "ops": [
+            "func_start",
+            "expect 48 8B C4 53 55 56 57 41 54 41 56"
+          ],
+          "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -5387,6 +5505,14 @@
             "func_start"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21); moved to func_start by cdal migrate-signatures, checked on 3 builds"
+        },
+        {
+          "pattern": "8B 94 24 ?? ?? ?? ?? 48 8D 8C 24 ?? ?? ?? ?? E8 ?? ?? ?? ?? 0F B7 84 24 ?? ?? ?? ?? 66 89 47 1C",
+          "ops": [
+            "func_start",
+            "expect 48 8B C4 53 56 57 48 83 EC ?? 48 8B FA"
+          ],
+          "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -5634,6 +5760,14 @@
             "func_start"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21); moved to func_start by cdal migrate-signatures, checked on 3 builds"
+        },
+        {
+          "pattern": "str GamePlayVariableInfo의 _staticInfoIndex를 읽어들이는데 실패했다.",
+          "ops": [
+            "func_start",
+            "expect 48 8B C4 48 89 58 10 48 89 70 20"
+          ],
+          "source": "CDAL secondary signature from game code. Follow a diagnostic in the method to its unwind entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -5864,6 +5998,14 @@
             "func_start"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21); moved to func_start by cdal migrate-signatures, checked on 3 builds"
+        },
+        {
+          "pattern": "41 B8 02 00 00 00 48 8B CB FF 50 28 84 C0 75 ?? 48 8D 0D ?? ?? ?? ?? E9 ?? ?? ?? ?? 48 8D 57 20",
+          "ops": [
+            "func_start",
+            "expect 48 8B C4 48 89 58 10 48 89 70 20"
+          ],
+          "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -6096,6 +6238,14 @@
             "func_start"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21); moved to func_start by cdal migrate-signatures, checked on 3 builds"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 84 C0 75 ?? 48 8D 0D ?? ?? ?? ?? EB ?? 48 8D 97 0A 01 00 00 48 8B CB E8 ?? ?? ?? ??",
+          "ops": [
+            "func_start",
+            "expect 48 8B C4 48 89 58 10 48 89 70 20"
+          ],
+          "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -6137,6 +6287,14 @@
             "func_start"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21); moved to func_start by cdal migrate-signatures, checked on 3 builds"
+        },
+        {
+          "pattern": "48 8D 57 12 48 8B CB E8 ?? ?? ?? ?? 84 C0 75 ?? 48 8D 0D ?? ?? ?? ?? EB ?? 48 8D 57 14 48 8B 03",
+          "ops": [
+            "func_start",
+            "expect 48 8B C4 48 89 58 10 55 56 57"
+          ],
+          "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -7451,6 +7609,14 @@
             "func_start"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21); moved to func_start by cdal migrate-signatures, checked on 3 builds"
+        },
+        {
+          "pattern": "str CategoryGroupInfo의 _staticInfoIndex를 읽어들이는데 실패했다.",
+          "ops": [
+            "func_start",
+            "expect 48 8B C4 48 89 58 10 48 89 70 20"
+          ],
+          "source": "CDAL secondary signature from game code. Follow a diagnostic in the method to its unwind entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -8254,6 +8420,15 @@
             "func_start"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21); moved to func_start by cdal migrate-signatures, checked on 3 builds"
+        },
+        {
+          "pattern": "C7 43 04 FF FF FF FF 66 C7 43 0A FF FF EB ?? 48 8B DE 48 89 75 ?? 48 8B D3",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 84 C0 0F 85 ?? ?? ?? ?? 8B 3D ?? ?? ?? ?? 48 85 DB",
+            "call",
+            "expect 48 8B C4 48 89 58 10 48 89 70 20"
+          ],
+          "source": "CDAL secondary signature from game code. Identify the caller from another code sequence, locate the branch within it and check the destination. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -8791,6 +8966,15 @@
             "func_start"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21); moved to func_start by cdal migrate-signatures, checked on 3 builds"
+        },
+        {
+          "pattern": "C7 43 04 FF FF FF FF 66 C7 43 08 00 00 EB ?? 48 8B DE 48 89 75 ?? 48 8B D3",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 84 C0 0F 85 ?? ?? ?? ?? 8B 3D ?? ?? ?? ?? 48 85 DB",
+            "call",
+            "expect 48 8B C4 48 89 58 10 48 89 70 20"
+          ],
+          "source": "CDAL secondary signature from game code. Identify the caller from another code sequence, locate the branch within it and check the destination. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -9727,6 +9911,16 @@
             "expect 48 89 5C 24 10 4C 89 44 24 18"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "57 41 54 41 55 41 56 41 57 48 8D 6C 24 ?? 48 81 EC ?? ?? ?? ?? 4C 8B E1 4C 8D A9 80 00 00 00",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "ptr -24",
+            "expect 48 89 5C 24 ?? 4C 89 44 24 ?? 55 56"
+          ],
+          "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot -3 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -10168,6 +10362,14 @@
             "expect 4C 8B DC 53 55 41 56 48 81 EC 80 00 00 00 41 83"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "4D 89 4B 88 E8 ?? ?? ?? ?? 8B 05 ?? ?? ?? ?? 89 03 48 8B C3 48 81 C4 ?? ?? ?? ?? 41 5E 5D 5B C3",
+          "ops": [
+            "func_start",
+            "expect 4C 8B DC 53 55 41 56 48 81 EC ?? ?? ?? ??"
+          ],
+          "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -10968,6 +11170,16 @@
             "expect 48 89 5C 24 10 48 89 74 24 18"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 8B 49 68 48 8B 41 20 80 B8 93 02 00 00 00 74 ?? 48 8B 49 40 48 8B 01 FF 90 38 02 00 00",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "ptr 96",
+            "expect 48 89 5C 24 ?? 57 48 83 EC ?? 48 8B DA"
+          ],
+          "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot +12 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -11076,6 +11288,14 @@
             "expect 48 89 5C 24 10 48 89 74 24 18"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "str [ConditionData(%#)]: getDataDefinedregeneratestat의 StatusKey(%#)가 Regenerate 가 아닙니다. getDataDefinedstaticstat를 사용해주세요",
+          "ops": [
+            "func_start",
+            "expect 48 89 5C 24 ?? 57 48 83 EC ?? 48 8B DA"
+          ],
+          "source": "CDAL secondary signature from game code. Follow a diagnostic in the method to its unwind entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -11208,6 +11428,15 @@
             "expect 48 89 5C 24 ?? 57 48 83 EC ?? 48 8B DA 48 8B F9"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "4C 8D 2D ?? ?? ?? ?? 49 83 C7 14 4C 3B F8 0F 85 ?? ?? ?? ?? E9 ?? ?? ?? ?? 41 FE CD 41 80 FD 01",
+          "ops": [
+            "rip 3 7",
+            "ptr 4056",
+            "expect 48 89 5C 24 ?? 57 48 83 EC ?? 48 8B DA"
+          ],
+          "source": "CDAL secondary signature from game code. Use another reference to the table and check the method reached through its slot. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -11342,6 +11571,16 @@
             "expect 4C 8B DC 49 89 5B 08 49 89 73 10 57"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663; signature written by cdal pack sign on 1.0.0.3663"
+        },
+        {
+          "pattern": "FF E2 41 80 F8 01 74 ?? B0 02 48 83 C4 ?? C3 48 8B 49 68 4C 8D 44 24 ?? 41 0F B6 41 18",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "ptr -56",
+            "expect 4C 8B DC 49 89 5B 08 49 89 73 10"
+          ],
+          "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot -7 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -12935,6 +13174,14 @@
             "expect 4C 8B DC 49 89 5B 08 49 89 73 10 57"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663; signature written by cdal pack sign on 1.0.0.3663"
+        },
+        {
+          "pattern": "str [ConditionData(%#)]: 사용할 수 없는 WantedState입니다.",
+          "ops": [
+            "func_start",
+            "expect 4C 8B DC 49 89 5B 08 49 89 73 10"
+          ],
+          "source": "CDAL secondary signature from game code. Follow a diagnostic in the method to its unwind entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -13254,6 +13501,14 @@
             "expect 48 89 5C 24 08 55 56 57 41 54 41 55 41 56 41 57"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "8B 05 ?? ?? ?? ?? 89 06 E9 ?? ?? ?? ?? 4C 89 6C 24 ?? 48 8D 05 ?? ?? ?? ?? 48 89 44 24 ??",
+          "ops": [
+            "func_start",
+            "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55"
+          ],
+          "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -14051,6 +14306,16 @@
             "expect 48 89 5C 24 08 57 48 81 EC 80"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "33 D2 48 89 51 10 48 8D 05 ?? ?? ?? ?? 48 89 01 66 C7 41 18 FF FF 48 89 51 20 66 C7 41 28 06 00",
+          "ops": [
+            "add 6",
+            "rip 3 7",
+            "ptr 88",
+            "expect 48 89 5C 24 ?? 57 48 81 EC ?? ?? ?? ?? 48 8B DA"
+          ],
+          "source": "CDAL secondary signature from game code. Follow a separate reference to the class table and check the target method. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -14149,6 +14414,16 @@
             "expect 48 89 5C 24 08 57 48 81 EC 80"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 89 74 24 ?? 48 89 7C 24 ?? 55 48 8B EC 48 81 EC ?? ?? ?? ?? 48 8B D9 48 8B B2 28 08 00 00",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "ptr -80",
+            "expect 48 89 5C 24 ?? 57 48 81 EC ?? ?? ?? ?? 48 8B DA"
+          ],
+          "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot -10 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -14309,6 +14584,16 @@
             "expect 48 89 5C 24 08 57 48 81 EC 80"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 81 EC ?? ?? ?? ?? 4C 8B F9 33 FF 48 8B 9A 28 08 00 00 40 38 79 1C 0F 84 ?? ?? ?? ??",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "ptr -80",
+            "expect 48 89 5C 24 ?? 57 48 81 EC ?? ?? ?? ?? 48 8B DA"
+          ],
+          "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot -10 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -16173,6 +16458,14 @@
             "expect 48 89 5C 24 ?? 48 89 74 24 ?? 57 48"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663; signature written by cdal pack sign on 1.0.0.3663"
+        },
+        {
+          "pattern": "str [ConditionData(%#)]: IsInSpecialModeStage() 의 인자가 개수가 잘못 되었습니다.",
+          "ops": [
+            "func_start",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ?? 57 48 81 EC ?? ?? ?? ??"
+          ],
+          "source": "CDAL secondary signature from game code. Follow a diagnostic in the method to its unwind entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -17845,6 +18138,14 @@
             "expect 4C 8B DC 49 89 5B 08 49 89 73 10 57 48 83 EC 70"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 89 44 24 ?? 48 8D 05 ?? ?? ?? ?? 48 89 8C 24 ?? ?? ?? ?? E9 ?? ?? ?? ?? 83 7B 08 02",
+          "ops": [
+            "func_start",
+            "expect 4C 8B DC 49 89 5B 08 49 89 73 10"
+          ],
+          "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -18174,6 +18475,16 @@
             "expect 4C 8B DC 49 89 5B 08 49 89 6B 10 57"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663; signature written by cdal pack sign on 1.0.0.3663"
+        },
+        {
+          "pattern": "48 8B 01 0F B7 53 18 FF 90 80 01 00 00 0F B6 D8 48 8D 05 ?? ?? ?? ?? 48 89 44 24 ??",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "ptr -56",
+            "expect 4C 8B DC 53 55 57 48 81 EC ?? ?? ?? ?? 41 83 78 08 01"
+          ],
+          "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot -7 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -18672,6 +18983,14 @@
             "expect 4C 8B DC 49 89 5B 08 49 89 73 10 57"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663; signature written by cdal pack sign on 1.0.0.3663"
+        },
+        {
+          "pattern": "str [ConditionData(%#)]: CheckGrowthLevel의 인자 개수가 잘못되었습니다.",
+          "ops": [
+            "func_start",
+            "expect 4C 8B DC 49 89 5B 08 49 89 73 10"
+          ],
+          "source": "CDAL secondary signature from game code. Follow a diagnostic in the method to its unwind entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -19026,6 +19345,16 @@
             "expect 48 89 5C 24 08 57 48 81 EC 80"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 89 01 48 C7 41 10 00 00 00 00 48 8D 05 ?? ?? ?? ?? 48 89 01 C7 41 1A FF FF 00 00",
+          "ops": [
+            "add 11",
+            "rip 3 7",
+            "ptr 88",
+            "expect 48 89 5C 24 ?? 57 48 81 EC ?? ?? ?? ?? 48 8B DA"
+          ],
+          "source": "CDAL secondary signature from game code. Follow a separate reference to the class table and check the target method. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -19350,6 +19679,16 @@
             "expect 48 89 5C 24 10 4C 89 44 24 18"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "4C 8B E2 4C 8B C1 4C 8D A9 80 00 00 00 4C 89 6D ?? 41 FF 45 0C 33 F6 49 39 75 10",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "ptr -24",
+            "expect 48 89 5C 24 ?? 4C 89 44 24 ?? 55 56"
+          ],
+          "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot -3 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -19860,6 +20199,14 @@
             "expect 48 89 5C 24 ?? 56 57 41 56 48 81 EC"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "8B 05 ?? ?? ?? ?? 41 89 06 48 8D 8C 24 ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 8C 24 ?? ?? ?? ??",
+          "ops": [
+            "func_start",
+            "expect 48 89 5C 24 ?? 56 57 41 56 48 81 EC ?? ?? ?? ??"
+          ],
+          "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -20676,6 +21023,16 @@
             "expect 48 89 5C 24 10 48 89 74 24 18"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 89 45 ?? 48 8D 0D ?? ?? ?? ?? 48 8D 15 ?? ?? ?? ?? 4C 8D 35 ?? ?? ?? ?? 48 85 C0 74 ??",
+          "ops": [
+            "add 11",
+            "rip 3 7",
+            "ptr 536",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ?? 48 89 7C 24 ??"
+          ],
+          "source": "CDAL secondary signature from game code. Use another reference to the table and check the method reached through its slot. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -21177,6 +21534,15 @@
             "rip 1 5"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "90 48 8B 5C 24 ?? 48 89 DA 4C 89 E1 E8 ?? ?? ?? ?? 84 C0 75 ?? 8B 05 ?? ?? ?? ?? 89 07 48 85 DB",
+          "ops": [
+            "add 12",
+            "call",
+            "expect 48 89 E0 48 89 58 10 48 89 70 20"
+          ],
+          "source": "CDAL secondary signature from game code. Follow a separately matched direct branch and check the destination in its own code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -21241,6 +21607,14 @@
             "expect 48 89 5C 24 08 48 89 74 24 10 57"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 89 D3 48 89 CF 85 C0 75 ?? 88 41 18 89 02 E9 ?? ?? ?? ?? 83 F8 01 0F 85 ?? ?? ?? ?? 49 8B 10",
+          "ops": [
+            "func_start",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ??"
+          ],
+          "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -21274,6 +21648,14 @@
             "expect 48 89 5C 24 08 48 89 54 24 10 55 56"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "89 44 24 ?? B1 01 E8 ?? ?? ?? ?? 8B 05 ?? ?? ?? ?? 48 8B 9D ?? ?? ?? ?? 89 03 48 8D 45 ??",
+          "ops": [
+            "func_start",
+            "expect 48 89 5C 24 ?? 48 89 54 24 ?? 55 56"
+          ],
+          "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {

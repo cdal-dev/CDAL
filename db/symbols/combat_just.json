@@ -26,6 +26,14 @@
             "expect 48 8B C4 55 53 56 57 41 54 41 55 41 56 41 57 48 8D A8 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ??"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "8B 15 ?? ?? ?? ?? FF 50 40 88 85 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 8B 91 D8 00 00 00",
+          "ops": [
+            "func_start",
+            "expect 48 8B C4 55 53 56 57 41 54 41 55"
+          ],
+          "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {"signature": 1, "how": "Slot +0x108 of pa::ClientTargetActorComponent passes the component in RCX and the spatial-query context in RDX to the function that reads Key_JustGuard and Key_JustEvade. The updater evaluates nearby attacker combat objects against defender geometry and publishes the two keys at +0x230/+0x234 and the timing bytes at +0x238/+0x239.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
@@ -204,6 +212,14 @@
             "read u8 3"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "str Key_JustGuard",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 90 49 8B 45 ?? 48 8B 48 68 48 8D 54 24 50",
+            "read u8 9"
+          ],
+          "source": "CDAL secondary signature from game code. The unique reference to Key_JustGuard identifies the function containing ClientTargetActorComponent::Owner. Its checked mov rax, qword ptr [r13 + 8] instruction supplies the operand. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {"signature": 2, "how": "The updater saves the component from RCX in R13, then MOV RAX,[R13+8] loads the borrowed actor used to obtain defender position. The same member supplies the defender radius and the key checked before the calls on nearby attacker combat objects.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
@@ -233,7 +249,16 @@
           "pattern": "C5 FA 58 1D ?? ?? ?? ?? C4 C1 7A 10 0C 24 C5 F2 5C E4 C4 C1 7A 10 44 24 08",
           "source": "Written from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (2026-11-19); two independent runs agree on the address; unique on both builds"
         },
-        {"pattern": "41 B1 01 C5 F8 28 D7 48 8D 54 24 ?? 48 8B 89 C0 00 00 00 E8 ?? ?? ?? ??", "ops": ["add 0x13", "rip 1 5", "add 0x4EA", "expect C5 FA 58 1D"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a caller anchor for the stored address, checked by a second review (2026-11-21)"}
+        {"pattern": "41 B1 01 C5 F8 28 D7 48 8D 54 24 ?? 48 8B 89 C0 00 00 00 E8 ?? ?? ?? ??", "ops": ["add 0x13", "rip 1 5", "add 0x4EA", "expect C5 FA 58 1D"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a caller anchor for the stored address, checked by a second review (2026-11-21)"},
+        {
+          "pattern": "48 8B C4 55 53 56 57 41 54 41 55 41 56 41 57 48 8D A8 18 FC FF FF 48 81 EC ?? ?? ?? ??",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 84 C0 74 ?? 80 BD ?? ?? ?? ?? 00 74 ?? 4C 8D 05 ?? ?? ?? ??",
+            "call",
+            "find_in_func C5 FA 58 1D ?? ?? ?? ?? C4 C1 7A 10 0C 24 C5 F2 5C E4"
+          ],
+          "source": "CDAL secondary signature from game code. Identify the caller from another code sequence, locate the branch within it and check the destination. Checked offline on 1.0.0.3999 and 1.0.0.4014."
+        }
       ],
       "game_code": {"signature": 3, "how": "Anchored from the stored address (caller): Contract confirmed on both builds: at the target, `vaddss xmm3, xmm0, [rip+disp]` follows `vaddss xmm0, xmm9, xmm10` (radius+allowance in xmm0, result in xmm3) in the native evaluator (function 0x986DC0 on 3663, 0x987640 on 3732, target at +0x4EA on both). The float read is a static-initialised global (set to 2.5f in a static init at 0xFC240 on 3663, shared by a second vaddss at +0x50E). The evaluator has exactly two callers, both in function 0xB702F0, which references the game strings Key_JustGuard and Key_JustEvade. The signature is the call site in th", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },

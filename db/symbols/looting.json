@@ -87,6 +87,16 @@
             "expect E9"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "48 8B EC 48 83 EC ?? 4C 8B FA E8 ?? ?? ?? ?? 41 BD 0E 02 00 00 65 48 8B 04 25 58 00 00 00",
+          "ops": [
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 07 C7 87 38 01 00 00 00 00 00 00",
+            "rip 3 7",
+            "ptr 392",
+            "expect E9 ?? ?? ?? ??"
+          ],
+          "source": "CDAL secondary signature from game code. Identify the enclosing routine separately, find the reference within it and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -180,6 +190,14 @@
             "add -0x1c"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "8B 45 ?? 89 45 ?? 48 8B 45 ?? 4C 8B 48 28 48 8D 05 ?? ?? ?? ?? 4C 3B C8 0F 84 ?? ?? ?? ?? 41 B8 04 00 00 00 48 8D 55 ?? 48 8D 4D ?? 41 FF D1 84 C0 0F 84 ?? ?? ?? ?? 41 0F B7 47 03",
+          "ops": [
+            "func_start",
+            "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 ?? 48 81 EC ?? ?? ?? ?? 4D 8B F0 48 8B DA 48 8B F1 4D 8B 78 18 41 0F B7 4F 03 41 0F B7 40 10"
+          ],
+          "source": "CDAL secondary signature from game code. The final four-byte read through R9 tests AL before the handler checks the length at [R15+3]. The slot 2 receiver was identified through the 3576 RTTI table and checked against both later registrations. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -222,6 +240,23 @@
             "expect E9"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 6C 24 ?? 56 57 41 56 48 81 EC ?? ?? ?? ?? 48 8B FA 48 8B F1 49 8B 58 18 4D 8B 30",
+          "ops": [
+            "find_ptr",
+            "ptr 72",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ?? 48 89 7C 24 ?? 55 41 54",
+            "find_in_func 48 89 5C 24 ?? 48 89 74 24 ?? 48 89 7C 24 ?? 55 41 54 41 55 41 56 41 57 48 8B EC 48 81 EC ?? ?? ?? ??",
+            "func_start",
+            "find_ptr",
+            "ptr -48",
+            "expect E9 ?? ?? ?? ??",
+            "add 688",
+            "expect 48 8B C4 55 56 57 48 83 EC ?? 49 8B 38 48 8B F2 48 8B E9 48 85 FF 0F 84 ?? ?? ?? ?? 4D 8B 40 18 48 8D 50 18",
+            "add -688"
+          ],
+          "source": "CDAL secondary signature from game code. Two unique method pointers bracket this slot in the three-entry tables. Verify the methods 0x18 bytes before and 0x30 bytes after it. Require a jump at the entry and check a distinct sequence in the next unwind range at entry+0x2b0. Recheck both table and code order after a patch. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -457,6 +492,15 @@
             "expect E9"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
+        },
+        {
+          "pattern": "33 C0 F0 0F B0 51 4B 75 ?? 48 8B 01 FF 50 10 C6 44 24 ?? 00 49 8B C4 4C 8D 9C 24 ?? ?? ?? ??",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 49 8B 4E 08 48 8B 01 FF 90 78 01 00 00",
+            "call",
+            "expect E9 ?? ?? ?? ??"
+          ],
+          "source": "CDAL secondary signature from game code. Identify the caller from another code sequence, locate the branch within it and check the destination. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -581,6 +625,15 @@
             "rip 1 5"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 49 8B CF E8 ?? ?? ?? ?? 84 C0 0F 85 ?? ?? ?? ?? 38 45 ?? 0F 84 ?? ?? ?? ??",
+          "ops": [
+            "add 8",
+            "call",
+            "expect E9 ?? ?? ?? ??"
+          ],
+          "source": "CDAL secondary signature from game code. Follow a separately matched direct branch and check the destination in its own code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -882,6 +935,16 @@
             "read u32 3"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "53 48 83 EC 20 48 8B D9 C6 44 24 38 C0 48 8D 54 24 38 E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 03 48 C7 43 58 00 00 00 00 48 8B C3 48 83 C4 20 5B C3",
+          "ops": [
+            "rip 27 31",
+            "ptr 0x20",
+            "find_in_func 90 48 8B 47 58 48 89 83 ?? ?? ?? ?? 48 8B 5C 24 20 48 8B 03",
+            "read u32 8"
+          ],
+          "source": "CDAL secondary signature from game code. An independent table reference leads through virtual slot 4 to the method testing CommonGimmickActorComponent::AdditionalCollectDropRate. The instruction mov qword ptr [rbx + 0x1c0], rax supplies the field operand. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -917,6 +980,17 @@
             "expect 48 01 68 08"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "80 78 08 0D 0F 85 ?? ?? ?? ?? 49 8B 4C 24 68 48 8B A8 A0 00 00 00 48 89 BC 24 ?? ?? ?? ??",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "ptr 56",
+            "find_in_func 48 83 C4 ?? 41 5F 41 5E 5F C3 48 01 68 08",
+            "add 10"
+          ],
+          "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot +7 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -1010,6 +1084,15 @@
             "read u8 3"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 48 8B CB 48 89 5C 24 60 48 8B F3 49 8B D7 C5 F8 77 E8 ?? ?? ?? ?? 84 C0 75 ?? 48 85 F6 74 ?? 48 89 74 24 60 48 8D 4E 18 E8 ?? ?? ?? ??",
+          "ops": [
+            "rip 23 27",
+            "find_in_func 48 89 6C 24 70 48 8B CF 48 8D 6E ?? 48 8B D5 FF 50 28",
+            "read u8 11"
+          ],
+          "source": "CDAL secondary signature from game code. A call to the DropInfoData reader locates its field-read sequence for DropResultType. The checked destination address supplies the row offset. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -1111,6 +1194,15 @@
             "read u8 3"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 48 8B CB 48 89 5C 24 60 48 8B F3 49 8B D7 C5 F8 77 E8 ?? ?? ?? ?? 84 C0 75 ?? 48 85 F6 74 ?? 48 89 74 24 60 48 8D 4E 18 E8 ?? ?? ?? ??",
+          "ops": [
+            "rip 23 27",
+            "find_in_func 48 8D 56 38 41 B8 08 00 00 00 48 8B CF FF 50 28 84 C0 75 ?? 48 8D 05 ?? ?? ?? ?? 48 89 44 24 58 8B 05 ?? ?? ?? ?? E9 ?? ?? ?? ?? 48 8B 07 48 8D 56 ?? 41 B8 08 00 00 00 48 8B CF FF 50 28 84 C0 75 ?? 48 8D 05 ?? ?? ?? ?? 48 89 44 24 58 8B 05 ?? ?? ?? ?? E9 ?? ?? ?? ?? 48 8B 07 48 8D 56 48",
+            "read u8 49"
+          ],
+          "source": "CDAL secondary signature from game code. A call to the DropInfoData reader locates its field-read sequence for MaxValue. The checked destination address supplies the row offset. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -1157,6 +1249,15 @@
             "read u8 3"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 48 8B CB 48 89 5C 24 60 48 8B F3 49 8B D7 C5 F8 77 E8 ?? ?? ?? ?? 84 C0 75 ?? 48 85 F6 74 ?? 48 89 74 24 60 48 8D 4E 18 E8 ?? ?? ?? ??",
+          "ops": [
+            "rip 23 27",
+            "find_in_func 48 8D 56 30 41 B8 08 00 00 00 48 8B CF FF 50 28 84 C0 75 ?? 48 8D 05 ?? ?? ?? ?? 48 89 44 24 58 8B 05 ?? ?? ?? ?? E9 ?? ?? ?? ?? 48 8B 07 48 8D 56 ?? 41 B8 08 00 00 00 48 8B CF FF 50 28 84 C0 75 ?? 48 8D 05 ?? ?? ?? ?? 48 89 44 24 58 8B 05 ?? ?? ?? ?? E9 ?? ?? ?? ?? 48 8B 07 48 8D 56 40",
+            "read u8 49"
+          ],
+          "source": "CDAL secondary signature from game code. A call to the DropInfoData reader locates its field-read sequence for MinValue. The checked destination address supplies the row offset. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -1240,6 +1341,15 @@
             "read u8 3"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 48 8B CB 48 89 5C 24 60 48 8B F3 49 8B D7 C5 F8 77 E8 ?? ?? ?? ?? 84 C0 75 ?? 48 85 F6 74 ?? 48 89 74 24 60 48 8D 4E 18 E8 ?? ?? ?? ??",
+          "ops": [
+            "rip 23 27",
+            "find_in_func 48 8D 56 20 41 B8 04 00 00 00 48 8B CF FF 50 ?? 84 C0 75 ?? 48 8D 05 ?? ?? ?? ?? 48 89 44 24 58 8B 05 ?? ?? ?? ?? E9 ?? ?? ?? ?? 48 8B 07 48 8D 56 ?? 41 B8 08 00 00 00 48 8B CF FF 50 ?? 84 C0 75 ?? 48 8D 05 ?? ?? ?? ?? 48 89 44 24 58 8B 05 ?? ?? ?? ?? E9 ?? ?? ?? ?? 48 8B 07 48 8D 56 30",
+            "read u8 49"
+          ],
+          "source": "CDAL secondary signature from game code. A call to the DropInfoData reader locates its field-read sequence for Percent. The checked destination address supplies the row offset. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -1392,6 +1502,13 @@
             "find_in_func 8B 59 2C 48 8B 4C 24 58 48 8B 01 B2 01 FF 50 20"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21); moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
+        },
+        {
+          "pattern": "49 3B C8 75 ?? 48 8B 4C 24 ?? 48 8B 01 B2 01 FF 50 20 B3 02 48 8D 05 ?? ?? ?? ?? 48 89 44 24 ??",
+          "ops": [
+            "find_in_func 8B 59 2C 48 8B 4C 24 ?? 48 8B 01"
+          ],
+          "source": "CDAL secondary signature from game code. Identify the enclosing function from another part of its body and require one local match for the site. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {

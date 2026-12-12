@@ -33,6 +33,15 @@
             "read u32 3"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a bytes anchor written by a review of a doubt about this ID (2026-11-21)"
+        },
+        {
+          "pattern": "49 8B 00 BA 01 00 00 00 49 8B C8 FF 10 4D 8B 9E F0 3E 00 00 49 8B CB E8 ?? ?? ?? ?? C5 FA 11 45 A0 E8 ?? ?? ?? ?? C5 FA 11 45 A4 49 8B CB E8 ?? ?? ?? ?? C5 FA 11 45 A8 49 8B 43 38",
+          "ops": [
+            "rip 24 28",
+            "expect 48 8B 41 38 41 B8 48 00 00 00 48 85 C0 41 B9 60 01 00 00 48 8D 50 20 B8 D4 01 00 00 49 0F 44 D0 4C 8B 02 4D 85 C0 49 8D 90 AC 01 00 00 48 0F 44 D0 49 8D 80 ?? ?? ?? ?? 49 0F 44 C1 C5 FA 10 02 C5 FA 58 08",
+            "read u32 52"
+          ],
+          "source": "CDAL secondary signature from game code. A call site identifies the weather getter. The first dust term comes from lea rax, [r8 + 0x138] in the checked target. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {"signature": 2, "how": "Settled by a review of a doubt about this ID (bytes anchor): Weather::GetDustIntensity (0x4147310 on 3732, same bytes on 3663): lea rdx,[r8+0x1AC]; lea rax,[r8+0x138]; vmovss xmm0,[rdx]; vaddss xmm1,xmm0,[rax]; vminss 60. The stored 0x138 is the vaddss memory operand, which is added to the loaded 0x1AC term. The description ('B added to A') suggests the reverse roles. Keeping the stored values and naming the operands settles it.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
@@ -70,6 +79,15 @@
             "read u32 3"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a bytes anchor written by a review of a doubt about this ID (2026-11-21)"
+        },
+        {
+          "pattern": "49 8B 00 BA 01 00 00 00 49 8B C8 FF 10 4D 8B 9E F0 3E 00 00 49 8B CB E8 ?? ?? ?? ?? C5 FA 11 45 A0 E8 ?? ?? ?? ?? C5 FA 11 45 A4 49 8B CB E8 ?? ?? ?? ?? C5 FA 11 45 A8 49 8B 43 38",
+          "ops": [
+            "rip 24 28",
+            "expect 48 8B 41 38 41 B8 48 00 00 00 48 85 C0 41 B9 60 01 00 00 48 8D 50 20 B8 D4 01 00 00 49 0F 44 D0 4C 8B 02 4D 85 C0 49 8D 90 ?? ?? ?? ?? 48 0F 44 D0 49 8D 80 38 01 00 00 49 0F 44 C1",
+            "read u32 41"
+          ],
+          "source": "CDAL secondary signature from game code. A call site identifies the weather getter. The second dust term comes from lea rdx, [r8 + 0x1ac] in the checked target. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {"signature": 2, "how": "Settled by a review of a doubt about this ID (bytes anchor): Same code as 1330: the stored 0x1AC is the term loaded first (lea rdx,[r8+0x1AC]; vmovss xmm0,[rdx]), and the 0x138 term is added to it by vaddss. So 'DustTermB added to DustTermA' names the roles the wrong way round for the stored values. Restating the operand roles keeps them.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}

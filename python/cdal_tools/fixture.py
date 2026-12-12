@@ -69,6 +69,10 @@ def build_image() -> bytes:
     put(0x2800, STR_TEXT.encode("utf-8") + b"\0")
     # lea rdx, [rip+WSTR_TEXT] (UTF-16LE), twice, for a wstr signature with an index.
     put(0x1720, b"\x48\x8D\x15" + _rel32(0x1720, 7, 0x2880) + b"\x48\x8D\x15" + _rel32(0x1727, 7, 0x2880))
+    # Stores through RSI/RDI with implicit zero, disp8, disp32, negative disp8 and a different source register.
+    put(0x17A0, bytes.fromhex("8B 03 89 06 89 47 7F 89 86 56 34 12 00 89 47 80 89 0E C3"))
+    # A truncated disp32 at the image boundary. Its last two bytes are also a complete zero-offset store.
+    put(SIZE_OF_IMAGE - 4, bytes.fromhex("89 87 89 07"))
     put(0x2880, WSTR_TEXT.encode("utf-16-le") + b"\0\0")
     # The tail of another string ("xx" + STR_TEXT): not the whole string, so not a second copy.
     put(0x28C0, b"xx" + STR_TEXT.encode("utf-8") + b"\0")
@@ -125,8 +129,9 @@ SYMBOLS = [
     (16, "Test::WideNotUnique", "code", "wstr " + WSTR_TEXT, [], None, None),
 ]
 
-# func_start and find_in_func, through .pdata and its chained parts: the same columns as SYMBOLS. Kept apart so the
+# New recipe ops: the same columns as SYMBOLS. Kept apart so the
 # tests that count SYMBOLS don't change; write_source_db has both, for the parity of the two scanners.
+STORE_PATTERN = "8B 03 89 ?? 89 ?? ?? 89 ?? ?? ?? ?? ??"
 FUNC_SYMBOLS = [
     (17, "Test::Direct_FuncStart", "function", "8B D9 33 C0", ["func_start"], None, 0x1300),
     (18, "Test::Direct_Epilogue", "code", "40 53 48 83 EC 20 8B D9", ["find_in_func 48 83 C4 20"], None, 0x130A),
@@ -139,6 +144,13 @@ FUNC_SYMBOLS = [
     (25, "Test::Base_Slot1ViaFindPtr", "function", "48 8B 05 ?? ?? ?? ?? 48 8B 48 30 C3", ["find_ptr", "ptr 8"], None, 0x1200),
     (26, "Test::FindPtrMissing", "vtable", "DE AD BE EF 11 22", ["find_ptr"], 0, None),
     (27, "Test::FindPtrNotUnique", "vtable", "40 53 48 83 EC 20 8B D9", ["find_ptr"], None, None),
+    (28, "Test::StoreImplicit", "offset", STORE_PATTERN, ["read store32 2"], None, 0),
+    (29, "Test::StoreByte", "offset", STORE_PATTERN, ["read store32 4"], None, 0x7F),
+    (30, "Test::StoreDword", "offset", STORE_PATTERN, ["read store32 7"], None, 0x123456),
+    (31, "Test::StoreNegative", "offset", STORE_PATTERN, ["read store32 13"], None, None),
+    (32, "Test::StoreWrongRegister", "offset", STORE_PATTERN, ["read store32 16"], None, None),
+    (33, "Test::StoreTruncated", "offset", STORE_PATTERN, ["read store32 0x185C"], None, None),
+    (34, "Test::StoreAtEnd", "offset", STORE_PATTERN, ["read store32 0x185E"], None, 0),
 ]
 
 
@@ -167,7 +179,7 @@ def write_source_db(root) -> None:
              "signatures": [{"pattern": pat, "ops": ops, **({"index": idx} if idx is not None else {})}]}
             for eid, name, kind, pat, ops, idx, _ in SYMBOLS + FUNC_SYMBOLS]
     for s in syms[len(SYMBOLS):]:  # the fallback validate asks for: a signature that never matches
-        s["signatures"].append({"pattern": "0F 0B 0F 0B 0F 0B", "ops": []})
+        s["signatures"].append({"pattern": "0F 0B 0F 0B 0F 0B", "ops": ["read u8 0"] if s["kind"] == "offset" else []})
     by_id = {s[0]: s for s in SYMBOLS}
     sig = lambda eid: {"pattern": by_id[eid][3], "ops": by_id[eid][4],
                        **({"index": by_id[eid][5]} if by_id[eid][5] is not None else {})}

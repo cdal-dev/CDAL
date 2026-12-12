@@ -124,6 +124,15 @@
             "expect E9"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "48 8B D6 48 8B 8D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 8D ?? ?? ?? ?? 84 C0 0F 85 ?? ?? ?? ??",
+          "ops": [
+            "add 10",
+            "call",
+            "expect E9 ?? ?? ?? ??"
+          ],
+          "source": "CDAL secondary signature from game code. Follow a separately matched direct branch and check the destination in its own code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -501,6 +510,16 @@
             "read u8 3"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "48 89 4C 24 08 53 48 83 EC 20 48 8B D9 48 8D 05 ?? ?? ?? ?? 48 89 01 48 81 C1 38 01 00 00 E8 ?? ?? ?? ?? 90 48 8D 4B 20 48 89 4C 24 38 48 81 C1 08 01 00 00 E8 ?? ?? ?? ??",
+          "ops": [
+            "rip 16 20",
+            "ptr 0x18",
+            "find_in_func 48 85 C0 48 0F 45 C8 4C 8D 4B ?? 48 8D 84 24 60 01 00 00 48 89 44 24 20",
+            "read u8 10"
+          ],
+          "source": "CDAL secondary signature from game code. An independent table reference leads through virtual slot 3 to the method testing SaveDataFileHandler::RootPath. The instruction lea r9, [rbx + 0x20] supplies the field operand. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -538,6 +557,16 @@
             "read u8 3"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "48 89 4C 24 08 53 48 83 EC 20 48 8B D9 48 8D 05 ?? ?? ?? ?? 48 89 01 48 81 C1 38 01 00 00 E8 ?? ?? ?? ?? 90 48 8D 4B 20 48 89 4C 24 38 48 81 C1 08 01 00 00 E8 ?? ?? ?? ??",
+          "ops": [
+            "rip 16 20",
+            "ptr 0x18",
+            "find_in_func 74 ?? 40 88 30 48 8D 4F ?? 48 8B 81 88 00 00 00 48 85 C0",
+            "read u8 8"
+          ],
+          "source": "CDAL secondary signature from game code. An independent table reference leads through virtual slot 3 to the method testing SaveRecord::SlotName. The instruction lea rcx, [rdi + 0x28] supplies the field operand. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -584,6 +613,14 @@
             "read u32 2"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "str [SaveData] 복구 실패.",
+          "ops": [
+            "find_in_func 4C 8B E2 4C 8B E9 83 BA ?? ?? ?? ?? 00 75 ?? B0 01",
+            "read u32 8"
+          ],
+          "source": "CDAL secondary signature from game code. The unique reference to [SaveData] 복구 실패. identifies the function containing SaveRecord::PendingWriteCount. Its checked cmp dword ptr [rdx + 0x6b8], 0 instruction supplies the operand. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -722,6 +759,14 @@
             "func_start"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to func_start by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "57 48 83 EC ?? 4C 89 CE 48 89 D3 48 89 CF 80 3D ?? ?? ?? ?? 00 75 ?? C7 02 00 00 00 00 48 89 D0",
+          "ops": [
+            "func_start",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ?? 44 89 44 24 ??"
+          ],
+          "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "prototype": {
@@ -1069,6 +1114,14 @@
             "func_start"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to func_start by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "48 8D 50 08 45 31 E4 48 85 C0 49 0F 44 D4 48 8B 12 48 8D 4C 24 ?? E8 ?? ?? ?? ?? 90 48 8B 4B 18",
+          "ops": [
+            "func_start",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 56 57"
+          ],
+          "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "prototype": {
@@ -1534,6 +1587,14 @@
           "pattern": "48 89 5C 24 ?? 4C 89 44 24 ?? 48 89 4C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? B8 ?? ?? ?? ?? E8 ?? ?? ?? ?? ?? ?? ?? 49 89 D7 31 C9 38 0D ?? ?? ?? ?? 75 ?? 89 0A E9",
           "ops": [],
           "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 80 79 73 00 75 ?? 4C 89 64 24 20",
+          "ops": [
+            "func_start",
+            "expect 48 89 5C 24 10 4C 89 44 24 18 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57"
+          ],
+          "source": "CDAL secondary signature from game code. The save sweep selects the field record or its fallback and tests the enabled byte at +0x73 before the path queuing kind 3 with options 4. The containing function starts at the saved-register sequence in the body. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -1577,6 +1638,15 @@
             "expect E9"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "40 53 48 83 EC ?? 49 8B 00 48 8B DA 48 8B 88 A0 00 00 00 48 85 C9 74 ?? 48 8B 89 D0 00 00 00",
+          "ops": [
+            "find_ptr",
+            "ptr -24",
+            "expect E9 ?? ?? ?? ??"
+          ],
+          "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot -3 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -1621,6 +1691,16 @@
             "expect e9 ?? ?? ?? ??"
           ],
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
+        },
+        {
+          "pattern": "48 8B F9 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 05 ?? ?? ?? ?? 48 89 01 48 81 C1 38 01 00 00",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "ptr 32",
+            "expect E9 ?? ?? ?? ??"
+          ],
+          "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot +4 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -1704,6 +1784,16 @@
             "expect E9"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "48 8B F9 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 05 ?? ?? ?? ?? 48 89 01 48 81 C1 38 01 00 00",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "ptr 72",
+            "expect E9 ?? ?? ?? ??"
+          ],
+          "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot +9 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {

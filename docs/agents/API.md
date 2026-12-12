@@ -138,6 +138,8 @@ Typical reasons in `missing`: `no value for this game build` (the database has n
 
 `Library::prefetch()` scans, before any lookup, the signatures of every entry without a stored value: all byte patterns in one pass over the code, and all `rtti` and `str` signatures in batch passes (three over the data sections for every class, one over the sections and one over the code for every string). Lookups after it get exactly what they would have found one by one; `init()` calls it for a pack and `resolve_all()` always does. `Library::resolve_signatures(id)` returns each signature's own `cdal::Resolution` (`ok`, `value`, `is_value`, `matches`, `error`), in the database's order, without using a stored value, checking the kind or comparing the signatures: `cdal-resolve` writes these for `cdal resolve`. The free function `cdal::resolve(image, pattern, recipe, index, allow_hooked = true)` takes the same switch.
 
+For a dword store with an implicit zero field offset, [read store32](../reference/FORMAT.md#store-displacement) decodes the instruction. It needs a scanner that supports this operation.
+
 Recipes (`cdal::Recipe::parse`) take the ops in [FORMAT.md](../reference/FORMAT.md); `func_start` and `find_in_func <pattern>` (CDAL 0.8) find a place through the function around the cursor as `.pdata` lists it, and `find_ptr` (CDAL 0.9) finds the one 8-aligned 64-bit pointer to the cursor in readable data sections, each failing closed with the reason in `Resolution::error`. `cdal::Image::pdata_rva()` and `pdata_count()` give the exception directory. A `cdal.dll` older than the op rejects such a recipe, so keep a signature without it in a pack that must run on older ones.
 
 ## Site packs: `cdal::Pack` (CDAL 0.4)

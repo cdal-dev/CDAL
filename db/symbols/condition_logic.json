@@ -19,6 +19,14 @@
             "expect 48 83 EC ?? 48 8B 49 08 41 80 F0 01 48 83 BA 28 08 00 00 00 48 8B 01"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "83 E9 01 74 ?? B0 02 48 83 C4 ?? C3 32 C0 48 83 C4 ?? C3 B0 01 48 83 C4 ??",
+          "ops": [
+            "func_start",
+            "expect 48 83 EC ?? 48 8B 49 08 41 80 F0 01"
+          ],
+          "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -754,6 +762,14 @@
           "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 48 8B F9 33 C0 89 44 24",
           "ops": [],
           "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
+        },
+        {
+          "pattern": "75 ?? 32 DB EB ?? 48 8B C8 E8 ?? ?? ?? ?? 0F B6 D8 83 E6 FE 89 74 24 ?? 48 8B 4C 24 ?? 48 8B 11",
+          "ops": [
+            "func_start",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ??"
+          ],
+          "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -3030,6 +3046,14 @@
             "expect 48 89 5C 24 08 48 89 6C 24 18 56 57 41 54 41 56 41 57 48 83 EC 60"
           ],
           "source": "Found from the game's code alone (cdal discover: the class's UTF-16 description names the condition); independent runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "48 8B 83 28 08 00 00 48 8B 48 68 48 8B 99 70 01 00 00 8B 5B 18 48 8B 8C 24 ?? ?? ?? ??",
+          "ops": [
+            "func_start",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 56 57"
+          ],
+          "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -3221,6 +3245,14 @@
           "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 48 89 7C 24 ?? 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? 45 33 FF 41 8B C7 80 7A 08 05 48 0F 44",
           "ops": [],
           "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
+        },
+        {
+          "pattern": "75 ?? B3 01 48 8D 4D ?? E8 ?? ?? ?? ?? 0F B6 C3 EB ?? 32 DB EB ?? B0 02 4C 8D 9C 24 ?? ?? ?? ??",
+          "ops": [
+            "func_start",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ?? 48 89 7C 24 ??"
+          ],
+          "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -5137,6 +5169,14 @@
             "expect 48 89 5C 24 08 57 48 83 EC 40 48 8B D9 48 8B 8A 28 08 00 00"
           ],
           "source": "Found from the game's code alone (cdal discover: the class's UTF-16 description names the condition); independent runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "0F 84 ?? ?? ?? ?? C4 E1 FA 2C BA C8 00 00 00 48 8B 4C 24 ?? 48 8B 01 B2 01 FF 50 20",
+          "ops": [
+            "func_start",
+            "expect 48 89 5C 24 ?? 57 48 83 EC ?? 48 8B D9 48 8B 8A 28 08 00 00"
+          ],
+          "source": "CDAL secondary signature from game code. Use a separate range of the function and check the entry from its unwind information. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -5437,6 +5477,14 @@
           "pattern": "48 89 5C 24 ?? 57 48 83 EC ?? 48 8B F9 45 33 C9 44 89 4C 24 ?? 48 8B 9A",
           "ops": [],
           "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
+        },
+        {
+          "pattern": "80 FA 01 74 ?? B0 02 48 8B 5C 24 ?? 48 83 C4 ?? 5F C3 48 8D 53 08 48 85 DB 49 0F 44 D1 48 8B 12",
+          "ops": [
+            "func_start",
+            "expect 48 89 5C 24 ?? 57 48 83 EC ?? 48 8B F9"
+          ],
+          "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -6073,6 +6121,32 @@
             "expect 4C 8B CA 49 8B C0 4C 8B C1 48 8B D0"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "0F B7 45 ?? 3D 58 03 00 00 0F 87 ?? ?? ?? ?? 48 8D 15 ?? ?? ?? ?? 8B 8C 82 ?? ?? ?? ?? 48 03 CA FF E1",
+          "ops": [
+            "add 0xC406",
+            "expect 44 8B CB 44 8B C7 48 8B D0 48 8B CE E8",
+            "add 12",
+            "call",
+            "expect E9",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 71 20",
+            "rip 3 7",
+            "ptr 0x90",
+            "find_in_func 4C 8B C2 48 8D 54 24 ?? E8 ?? ?? ?? ?? 90 0F B7 44 24 ??",
+            "add 8",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 49 89 07 48 8D 05 ?? ?? ?? ?? 49 89 07",
+            "add 10",
+            "rip 3 7",
+            "ptr 0x10",
+            "expect B8 63 02 00 00 C3",
+            "find_ptr",
+            "ptr -8",
+            "expect 4C 8B CA 49 8B C0 4C 8B C1 48 8B D0 49 8B 49 68 E9 ?? ?? ?? ??"
+          ],
+          "source": "CDAL secondary signature from game code. The AI pool factory bounds the enum at 0x358. Case 0x263 leads through its constructor and pool slot 18 to the helper's second vtable store. Slot 2 must return 0x263 before slot 1 is accepted. The 3576 RTTI table used 0x25A. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -6157,6 +6231,32 @@
             "expect E9"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "0F B7 45 ?? 3D 58 03 00 00 0F 87 ?? ?? ?? ?? 48 8D 15 ?? ?? ?? ?? 8B 8C 82 ?? ?? ?? ?? 48 03 CA FF E1",
+          "ops": [
+            "add 0xC26C",
+            "expect 44 8B CB 44 8B C7 48 8B D0 48 8B CE E8",
+            "add 12",
+            "call",
+            "expect E9",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 71 20",
+            "rip 3 7",
+            "ptr 0x90",
+            "find_in_func 4C 8B C2 48 8D 54 24 ?? E8 ?? ?? ?? ?? 90 0F B7 44 24 ??",
+            "add 8",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 49 89 06 48 8D 05 ?? ?? ?? ?? 49 89 06",
+            "add 10",
+            "rip 3 7",
+            "ptr 0x10",
+            "expect B8 5E 02 00 00 C3",
+            "find_ptr",
+            "ptr -8",
+            "expect E9"
+          ],
+          "source": "CDAL secondary signature from game code. The AI pool factory bounds the enum at 0x358. Case 0x25E leads through its constructor and pool slot 18 to the helper's second vtable store. Slot 2 must return 0x25E before slot 1 is accepted. The 3576 RTTI table used 0x255. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -7427,6 +7527,32 @@
             "expect E9"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "0F B7 45 ?? 3D 58 03 00 00 0F 87 ?? ?? ?? ?? 48 8D 15 ?? ?? ?? ?? 8B 8C 82 ?? ?? ?? ?? 48 03 CA FF E1",
+          "ops": [
+            "add 0xAE3E",
+            "expect 44 8B CB 44 8B C7 48 8B D0 48 8B CE E8",
+            "add 12",
+            "call",
+            "expect E9",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 71 20",
+            "rip 3 7",
+            "ptr 0x90",
+            "find_in_func 4C 8B C2 48 8D 54 24 ?? E8 ?? ?? ?? ?? 90 0F B7 44 24 ??",
+            "add 8",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 49 89 07 48 8D 05 ?? ?? ?? ?? 49 89 07",
+            "add 10",
+            "rip 3 7",
+            "ptr 0x10",
+            "expect B8 1F 02 00 00 C3",
+            "find_ptr",
+            "ptr -8",
+            "expect E9"
+          ],
+          "source": "CDAL secondary signature from game code. The AI pool factory bounds the enum at 0x358. Case 0x21F leads through its constructor and pool slot 18 to the helper's second vtable store. Slot 2 must return 0x21F before slot 1 is accepted. The 3576 RTTI table used 0x217. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -7464,6 +7590,32 @@
             "expect E9"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "0F B7 45 ?? 3D 58 03 00 00 0F 87 ?? ?? ?? ?? 48 8D 15 ?? ?? ?? ?? 8B 8C 82 ?? ?? ?? ?? 48 03 CA FF E1",
+          "ops": [
+            "add 0x9304",
+            "expect 44 8B CB 44 8B C7 48 8B D0 48 8B CE E8",
+            "add 12",
+            "call",
+            "expect E9",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 71 20",
+            "rip 3 7",
+            "ptr 0x90",
+            "find_in_func 4C 8B C2 48 8D 54 24 ?? E8 ?? ?? ?? ?? 90 0F B7 44 24 ??",
+            "add 8",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 49 89 07 48 8D 05 ?? ?? ?? ?? 49 89 07",
+            "add 10",
+            "rip 3 7",
+            "ptr 0x10",
+            "expect B8 CA 01 00 00 C3",
+            "find_ptr",
+            "ptr -8",
+            "expect E9"
+          ],
+          "source": "CDAL secondary signature from game code. The AI pool factory bounds the enum at 0x358. Case 0x1CA leads through its constructor and pool slot 18 to the helper's second vtable store. Slot 2 must return 0x1CA before slot 1 is accepted. The 3576 RTTI table used 0x1C3. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -8382,6 +8534,32 @@
             "expect E9"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "0F B7 45 ?? 3D 58 03 00 00 0F 87 ?? ?? ?? ?? 48 8D 15 ?? ?? ?? ?? 8B 8C 82 ?? ?? ?? ?? 48 03 CA FF E1",
+          "ops": [
+            "add 0xC830",
+            "expect 44 8B CB 44 8B C7 48 8B D0 48 8B CE E8",
+            "add 12",
+            "call",
+            "expect E9",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 71 20",
+            "rip 3 7",
+            "ptr 0x90",
+            "find_in_func 4C 8B C2 48 8D 54 24 ?? E8 ?? ?? ?? ?? 90 0F B7 44 24 ??",
+            "add 8",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 49 89 07 48 8D 05 ?? ?? ?? ?? 49 89 07",
+            "add 10",
+            "rip 3 7",
+            "ptr 0x10",
+            "expect B8 70 02 00 00 C3",
+            "find_ptr",
+            "ptr -8",
+            "expect E9"
+          ],
+          "source": "CDAL secondary signature from game code. The AI pool factory bounds the enum at 0x358. Case 0x270 leads through its constructor and pool slot 18 to the helper's second vtable store. Slot 2 must return 0x270 before slot 1 is accepted. The 3576 RTTI table used 0x267. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -8887,6 +9065,14 @@
           "pattern": "48 89 5C 24 ?? 55 56 57 41 56 41 57 48 83 EC ?? 4C 8B F1 48 8B 82",
           "ops": [],
           "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
+        },
+        {
+          "pattern": "4C 03 C0 48 85 FF 74 ?? 48 B8 ?? ?? ?? ?? ?? ?? ?? ?? 48 F7 2D ?? ?? ?? ?? 48 C1 FA 12",
+          "ops": [
+            "func_start",
+            "expect 48 89 5C 24 ?? 55 56 57 41 56 41 57"
+          ],
+          "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -9393,6 +9579,32 @@
             "expect E9"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "0F B7 45 ?? 3D 58 03 00 00 0F 87 ?? ?? ?? ?? 48 8D 15 ?? ?? ?? ?? 8B 8C 82 ?? ?? ?? ?? 48 03 CA FF E1",
+          "ops": [
+            "add 0x9BFC",
+            "expect 44 8B CB 44 8B C7 48 8B D0 48 8B CE E8",
+            "add 12",
+            "call",
+            "expect E9",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 71 20",
+            "rip 3 7",
+            "ptr 0x90",
+            "find_in_func 4C 8B C2 48 8D 54 24 ?? E8 ?? ?? ?? ?? 90 0F B7 44 24 ??",
+            "add 8",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 49 89 06 48 8D 05 ?? ?? ?? ?? 49 89 06",
+            "add 10",
+            "rip 3 7",
+            "ptr 0x10",
+            "expect B8 E6 01 00 00 C3",
+            "find_ptr",
+            "ptr -8",
+            "expect E9"
+          ],
+          "source": "CDAL secondary signature from game code. The AI pool factory bounds the enum at 0x358. Case 0x1E6 leads through its constructor and pool slot 18 to the helper's second vtable store. Slot 2 must return 0x1E6 before slot 1 is accepted. The 3576 RTTI table used 0x1DF. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -9875,6 +10087,32 @@
             "expect E9"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "0F B7 45 ?? 3D 58 03 00 00 0F 87 ?? ?? ?? ?? 48 8D 15 ?? ?? ?? ?? 8B 8C 82 ?? ?? ?? ?? 48 03 CA FF E1",
+          "ops": [
+            "add 0xB02A",
+            "expect 44 8B CB 44 8B C7 48 8B D0 48 8B CE E8",
+            "add 12",
+            "call",
+            "expect E9",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 71 20",
+            "rip 3 7",
+            "ptr 0x90",
+            "find_in_func 4C 8B C2 48 8D 54 24 ?? E8 ?? ?? ?? ?? 90 0F B7 44 24 ??",
+            "add 8",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 49 89 07 48 8D 05 ?? ?? ?? ?? 49 89 07",
+            "add 10",
+            "rip 3 7",
+            "ptr 0x10",
+            "expect B8 25 02 00 00 C3",
+            "find_ptr",
+            "ptr -8",
+            "expect E9"
+          ],
+          "source": "CDAL secondary signature from game code. The AI pool factory bounds the enum at 0x358. Case 0x225 leads through its constructor and pool slot 18 to the helper's second vtable store. Slot 2 must return 0x225 before slot 1 is accepted. The 3576 RTTI table used 0x21D. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -9990,6 +10228,32 @@
             "expect E9"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "0F B7 45 ?? 3D 58 03 00 00 0F 87 ?? ?? ?? ?? 48 8D 15 ?? ?? ?? ?? 8B 8C 82 ?? ?? ?? ?? 48 03 CA FF E1",
+          "ops": [
+            "add 0xA87A",
+            "expect 44 8B CB 44 8B C7 48 8B D0 48 8B CE E8",
+            "add 12",
+            "call",
+            "expect E9",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 71 20",
+            "rip 3 7",
+            "ptr 0x90",
+            "find_in_func 4C 8B C2 48 8D 54 24 ?? E8 ?? ?? ?? ?? 90 0F B7 44 24 ??",
+            "add 8",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 49 89 07 48 8D 05 ?? ?? ?? ?? 49 89 07",
+            "add 10",
+            "rip 3 7",
+            "ptr 0x10",
+            "expect B8 0D 02 00 00 C3",
+            "find_ptr",
+            "ptr -8",
+            "expect E9"
+          ],
+          "source": "CDAL secondary signature from game code. The AI pool factory bounds the enum at 0x358. Case 0x20D leads through its constructor and pool slot 18 to the helper's second vtable store. Slot 2 must return 0x20D before slot 1 is accepted. The 3576 RTTI table used 0x205. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -10421,6 +10685,32 @@
             "expect E9"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "0F B7 45 ?? 3D 58 03 00 00 0F 87 ?? ?? ?? ?? 48 8D 15 ?? ?? ?? ?? 8B 8C 82 ?? ?? ?? ?? 48 03 CA FF E1",
+          "ops": [
+            "add 0xC2BE",
+            "expect 44 8B CB 44 8B C7 48 8B D0 48 8B CE E8",
+            "add 12",
+            "call",
+            "expect E9",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 71 20",
+            "rip 3 7",
+            "ptr 0x90",
+            "find_in_func 4C 8B C2 48 8D 54 24 ?? E8 ?? ?? ?? ?? 90 0F B7 44 24 ??",
+            "add 8",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 49 89 06 48 8D 05 ?? ?? ?? ?? 49 89 06",
+            "add 10",
+            "rip 3 7",
+            "ptr 0x10",
+            "expect B8 5F 02 00 00 C3",
+            "find_ptr",
+            "ptr -8",
+            "expect E9"
+          ],
+          "source": "CDAL secondary signature from game code. The AI pool factory bounds the enum at 0x358. Case 0x25F leads through its constructor and pool slot 18 to the helper's second vtable store. Slot 2 must return 0x25F before slot 1 is accepted. The 3576 RTTI table used 0x256. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -10458,6 +10748,30 @@
             "expect 4C 8B CA 49 8B C0 4C 8B C1 48 8B D0 49 8B 49 68 E9"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "0F B7 45 ?? 3D 58 03 00 00 0F 87 ?? ?? ?? ?? 48 8D 15 ?? ?? ?? ?? 8B 8C 82 ?? ?? ?? ?? 48 03 CA FF E1",
+          "ops": [
+            "add 0xA212",
+            "expect 44 8B CB 44 8B C7 48 8B D0 48 8B CE E8",
+            "add 12",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 71 20",
+            "rip 3 7",
+            "ptr 0x90",
+            "find_in_func 4C 8B C2 48 8D 54 24 ?? E8 ?? ?? ?? ?? 90 0F B7 44 24 ??",
+            "add 8",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 49 89 06 48 8D 05 ?? ?? ?? ?? 49 89 06",
+            "add 10",
+            "rip 3 7",
+            "ptr 0x10",
+            "expect B8 F9 01 00 00 C3",
+            "find_ptr",
+            "ptr -8",
+            "expect 4C 8B CA 49 8B C0 4C 8B C1 48 8B D0 49 8B 49 68 E9 ?? ?? ?? ??"
+          ],
+          "source": "CDAL secondary signature from game code. The AI pool factory bounds the enum at 0x358. Case 0x1F9 leads through its constructor and pool slot 18 to the helper's second vtable store. Slot 2 must return 0x1F9 before slot 1 is accepted. The 3576 RTTI table used 0x1F1. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -10555,6 +10869,32 @@
             "expect E9"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "0F B7 45 ?? 3D 58 03 00 00 0F 87 ?? ?? ?? ?? 48 8D 15 ?? ?? ?? ?? 8B 8C 82 ?? ?? ?? ?? 48 03 CA FF E1",
+          "ops": [
+            "add 0xC4AA",
+            "expect 44 8B CB 44 8B C7 48 8B D0 48 8B CE E8",
+            "add 12",
+            "call",
+            "expect E9",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 71 20",
+            "rip 3 7",
+            "ptr 0x90",
+            "find_in_func 4C 8B C2 48 8D 54 24 ?? E8 ?? ?? ?? ?? 90 0F B7 44 24 ??",
+            "add 8",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 49 89 07 48 8D 05 ?? ?? ?? ?? 49 89 07",
+            "add 10",
+            "rip 3 7",
+            "ptr 0x10",
+            "expect B8 65 02 00 00 C3",
+            "find_ptr",
+            "ptr -8",
+            "expect E9"
+          ],
+          "source": "CDAL secondary signature from game code. The AI pool factory bounds the enum at 0x358. Case 0x265 leads through its constructor and pool slot 18 to the helper's second vtable store. Slot 2 must return 0x265 before slot 1 is accepted. The 3576 RTTI table used 0x25C. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -10592,6 +10932,32 @@
             "expect E9"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "0F B7 45 ?? 3D 58 03 00 00 0F 87 ?? ?? ?? ?? 48 8D 15 ?? ?? ?? ?? 8B 8C 82 ?? ?? ?? ?? 48 03 CA FF E1",
+          "ops": [
+            "add 0xC1C8",
+            "expect 44 8B CB 44 8B C7 48 8B D0 48 8B CE E8",
+            "add 12",
+            "call",
+            "expect E9",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 71 20",
+            "rip 3 7",
+            "ptr 0x90",
+            "find_in_func 4C 8B C2 48 8D 54 24 ?? E8 ?? ?? ?? ?? 90 0F B7 44 24 ??",
+            "add 8",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 49 89 07 48 8D 05 ?? ?? ?? ?? 49 89 07",
+            "add 10",
+            "rip 3 7",
+            "ptr 0x10",
+            "expect B8 5C 02 00 00 C3",
+            "find_ptr",
+            "ptr -8",
+            "expect E9"
+          ],
+          "source": "CDAL secondary signature from game code. The AI pool factory bounds the enum at 0x358. Case 0x25C leads through its constructor and pool slot 18 to the helper's second vtable store. Slot 2 must return 0x25C before slot 1 is accepted. The 3576 RTTI table used 0x253. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -10718,6 +11084,16 @@
             "expect 40 53 48 83 EC 40 48 8B D9 48 8B 82 28 08 00 00 48 8B 50"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "wstr [Catch 한 GimmickActor 의 Tag 를 체크] CheckGimmickTage( Tag )",
+          "ops": [
+            "expect 48 8D 05 ?? ?? ?? ?? C3",
+            "find_ptr",
+            "ptr 8",
+            "expect 40 53 48 83 EC ?? 48 8B D9 48 8B 82 28 08 00 00"
+          ],
+          "source": "CDAL secondary signature from game code. Follow the condition description getter to its unique table pointer, then check the next method. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -11744,6 +12120,14 @@
           "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 48 8B C2 48 8B F9 48 8D 54",
           "ops": [],
           "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
+        },
+        {
+          "pattern": "0F 84 ?? ?? ?? ?? 48 8B 44 24 ?? 48 8D 50 08 33 C9 48 85 C0 48 0F 44 D1 48 8B 12 48 8D 4C 24 ??",
+          "ops": [
+            "func_start",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ??"
+          ],
+          "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -11836,6 +12220,18 @@
             "expect 44 8B 02 83 F8 05"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "wstr [레벨 체크] getLevel()>[Level]",
+          "ops": [
+            "expect 48 8D 05 ?? ?? ?? ?? C3",
+            "find_ptr",
+            "ptr 8",
+            "expect 48 8B 82 28 08 00 00 48 8B 50 ?? 48 8B 42 20",
+            "add 26",
+            "expect 44 8B 02 83 F8 05 77 ?? 4C 8D 0D ?? ?? ?? ??"
+          ],
+          "source": "CDAL secondary signature from game code. Find the enclosing method through the description getter and check the site within it. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -11873,6 +12269,32 @@
             "expect E9"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "0F B7 45 ?? 3D 58 03 00 00 0F 87 ?? ?? ?? ?? 48 8D 15 ?? ?? ?? ?? 8B 8C 82 ?? ?? ?? ?? 48 03 CA FF E1",
+          "ops": [
+            "add 0x8968",
+            "expect 44 8B CB 44 8B C7 48 8B D0 48 8B CE E8",
+            "add 12",
+            "call",
+            "expect E9",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 71 20",
+            "rip 3 7",
+            "ptr 0x90",
+            "find_in_func 4C 8B C2 48 8D 54 24 ?? E8 ?? ?? ?? ?? 90 0F B7 44 24 ??",
+            "add 8",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 49 89 04 24 48 8D 05 ?? ?? ?? ?? 49 89 04 24",
+            "add 11",
+            "rip 3 7",
+            "ptr 0x10",
+            "expect B8 AC 01 00 00 C3",
+            "find_ptr",
+            "ptr -8",
+            "expect E9"
+          ],
+          "source": "CDAL secondary signature from game code. The AI pool factory bounds the enum at 0x358. Case 0x1AC leads through its constructor and pool slot 18 to the helper's second vtable store. Slot 2 must return 0x1AC before slot 1 is accepted. The 3576 RTTI table used 0x1A6. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -11910,6 +12332,30 @@
             "expect 41 83 B8 D8 02 00 00 00 0F 84 C6 00 00 00 41 83 B8 DC 02"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "0F B7 45 ?? 3D 58 03 00 00 0F 87 ?? ?? ?? ?? 48 8D 15 ?? ?? ?? ?? 8B 8C 82 ?? ?? ?? ?? 48 03 CA FF E1",
+          "ops": [
+            "add 0xB454",
+            "expect 44 8B CB 44 8B C7 48 8B D0 48 8B CE E8",
+            "add 12",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 71 20",
+            "rip 3 7",
+            "ptr 0x90",
+            "find_in_func 4C 8B C2 48 8D 54 24 ?? E8 ?? ?? ?? ?? 90 0F B7 44 24 ??",
+            "add 8",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 49 89 07 48 8D 05 ?? ?? ?? ?? 49 89 07",
+            "add 10",
+            "rip 3 7",
+            "ptr 0x10",
+            "expect B8 32 02 00 00 C3",
+            "find_ptr",
+            "ptr -8",
+            "expect 41 83 B8 D8 02 00 00 00 0F 84 ?? ?? ?? ?? 41 83 B8 DC 02 00 00 FF"
+          ],
+          "source": "CDAL secondary signature from game code. The AI pool factory bounds the enum at 0x358. Case 0x232 leads through its constructor and pool slot 18 to the helper's second vtable store. Slot 2 must return 0x232 before slot 1 is accepted. The 3576 RTTI table used 0x22A. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -11947,6 +12393,32 @@
             "expect 49 8B D0 E9 ?? ?? ?? ?? CC CC CC CC CC CC CC CC"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "0F B7 45 ?? 3D 58 03 00 00 0F 87 ?? ?? ?? ?? 48 8D 15 ?? ?? ?? ?? 8B 8C 82 ?? ?? ?? ?? 48 03 CA FF E1",
+          "ops": [
+            "add 0xBEE6",
+            "expect 44 8B CB 44 8B C7 48 8B D0 48 8B CE E8",
+            "add 12",
+            "call",
+            "expect E9",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 71 20",
+            "rip 3 7",
+            "ptr 0x90",
+            "find_in_func 4C 8B C2 48 8D 54 24 ?? E8 ?? ?? ?? ?? 90 0F B7 44 24 ??",
+            "add 8",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 49 89 07 48 8D 05 ?? ?? ?? ?? 49 89 07",
+            "add 10",
+            "rip 3 7",
+            "ptr 0x10",
+            "expect B8 53 02 00 00 C3",
+            "find_ptr",
+            "ptr -8",
+            "expect 49 8B D0 E9 ?? ?? ?? ??"
+          ],
+          "source": "CDAL secondary signature from game code. The AI pool factory bounds the enum at 0x358. Case 0x253 leads through its constructor and pool slot 18 to the helper's second vtable store. Slot 2 must return 0x253 before slot 1 is accepted. The 3576 RTTI table used 0x24A. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -12034,6 +12506,16 @@
             "expect E9"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "45 33 F6 41 83 78 08 03 74 ?? 0F B7 41 08 48 8D 0D ?? ?? ?? ?? 48 8B 04 C1 48 89 45 ??",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "ptr 56",
+            "expect E9 ?? ?? ?? ??"
+          ],
+          "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot +7 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -12076,6 +12558,13 @@
             "find_in_func 48 3B 44 24 78 0F 9C C0"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21); moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
+        },
+        {
+          "pattern": "49 03 C8 FF E1 80 FA 01 0F 85 ?? ?? ?? ?? 49 8B 47 68 48 8B 48 20 0F B7 51 30 41 BE FF FF 00 00",
+          "ops": [
+            "find_in_func 48 3B 44 24 ?? 0F 9C C0 48 8B 5C 24 ??"
+          ],
+          "source": "CDAL secondary signature from game code. Identify the enclosing function from another part of its body and require one local match for the site. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -12291,6 +12780,16 @@
           "pattern": "48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 33 FF 48 8B F1 80 7A 08 01",
           "ops": [],
           "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
+        },
+        {
+          "pattern": "90 48 8B 83 28 08 00 00 48 8B 48 68 48 8B 99 70 01 00 00 8B 5B 18 48 8B 8C 24 ?? ?? ?? ??",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "ptr -176",
+            "expect 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ??"
+          ],
+          "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot -22 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -12427,6 +12926,14 @@
           "pattern": "48 89 5C 24 ?? 57 48 83 EC ?? 48 8B D9 48 8B FA 48 8B 8A ?? ?? ?? ?? E8",
           "ops": [],
           "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
+        },
+        {
+          "pattern": "B0 02 48 8B 5C 24 ?? 48 83 C4 ?? 5F C3 44 0F B7 4B 1C 48 8B C8 44 0F B7 43 1A 48 8B 97 28 08 00 00",
+          "ops": [
+            "func_start",
+            "expect 48 89 5C 24 ?? 57 48 83 EC ?? 48 8B D9"
+          ],
+          "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -12843,6 +13350,14 @@
           "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 48 89 7C 24 ?? 55 41 56 41 57 48 8B EC 48 83 EC ?? 48 8B FA 41 0F B6 00",
           "ops": [],
           "source": "cdal migrate-signatures, written on 1.0.0.3732 as the fallback for cdal.dll before 0.9"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 8B 45 ?? 85 C0 74 ?? 89 06 E9 ?? ?? ?? ?? 41 8B D4 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "call",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ?? 48 89 7C 24 ??"
+          ],
+          "source": "CDAL secondary signature from game code. Follow a separately matched direct branch and check the destination in its own code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -13965,6 +14480,14 @@
           "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? C5 F8 29 74 24 ?? 48 8B C2",
           "ops": [],
           "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
+        },
+        {
+          "pattern": "48 8B F1 48 8D 54 24 ?? 48 8B 88 28 08 00 00 E8 ?? ?? ?? ?? 90 80 7C 24 ?? 00 0F 84 ?? ?? ?? ??",
+          "ops": [
+            "func_start",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ??"
+          ],
+          "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -14285,6 +14808,14 @@
           "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 55 57 41 56 48 8B EC 48 81 EC ?? ?? ?? ?? 48 8B F9 33 F6 8B DE 80",
           "ops": [],
           "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
+        },
+        {
+          "pattern": "90 80 7D ?? 00 0F 84 ?? ?? ?? ?? 48 8B 9B 28 08 00 00 48 8B 83 88 00 00 00 0F B6 50 01 8D 42 FD",
+          "ops": [
+            "func_start",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ?? 55 57"
+          ],
+          "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -14322,6 +14853,32 @@
             "expect 4C 8B CA 49 8B C0 4C 8B C1 48 8B D0 49 8B 49 68 E9"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "0F B7 45 ?? 3D 58 03 00 00 0F 87 ?? ?? ?? ?? 48 8D 15 ?? ?? ?? ?? 8B 8C 82 ?? ?? ?? ?? 48 03 CA FF E1",
+          "ops": [
+            "add 0xD97C",
+            "expect 44 8B CB 44 8B C7 48 8B D0 48 8B CE E8",
+            "add 12",
+            "call",
+            "expect E9",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 71 20",
+            "rip 3 7",
+            "ptr 0x90",
+            "find_in_func 4C 8B C2 48 8D 54 24 ?? E8 ?? ?? ?? ?? 90 0F B7 44 24 ??",
+            "add 8",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 49 89 07 48 8D 05 ?? ?? ?? ?? 49 89 07",
+            "add 10",
+            "rip 3 7",
+            "ptr 0x10",
+            "expect B8 A6 02 00 00 C3",
+            "find_ptr",
+            "ptr -8",
+            "expect 4C 8B CA 49 8B C0 4C 8B C1 48 8B D0 49 8B 49 68 E9 ?? ?? ?? ??"
+          ],
+          "source": "CDAL secondary signature from game code. The AI pool factory bounds the enum at 0x358. Case 0x2A6 leads through its constructor and pool slot 18 to the helper's second vtable store. Slot 2 must return 0x2A6 before slot 1 is accepted. The 3576 RTTI table used 0x29D. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -14524,6 +15081,13 @@
           "pattern": "0F B6 47 28 83 F8 05 77 ?? 48 8D 15 ?? ?? ?? ?? 8B 8C 82 F4 4C 4A 02",
           "ops": [],
           "source": "cdal migrate-signatures, written on 1.0.0.3732 as the fallback for cdal.dll before 0.9"
+        },
+        {
+          "pattern": "48 89 74 24 ?? 55 57 41 56 48 8B EC 48 81 EC ?? ?? ?? ?? 48 8B F9 45 33 F6 48 8B 9A 28 08 00 00",
+          "ops": [
+            "find_in_func 0F B6 47 28 83 F8 05 77 ?? 48 8D 15 ?? ?? ?? ??"
+          ],
+          "source": "CDAL secondary signature from game code. Identify the enclosing function from another part of its body and require one local match for the site. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -14616,6 +15180,13 @@
             "expect 80 B8 D3 02 00 00 00 74 05 40 32 FF"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "E9 ?? ?? ?? ?? 48 8D 55 ?? E8 ?? ?? ?? ?? 90 41 BC 01 00 00 00 4C 8D 3D ?? ?? ?? ??",
+          "ops": [
+            "find_in_func 80 B8 D3 02 00 00 00 74 ?? 40 32 FF EB ?? 40 B7 01 48 8D 4D ??"
+          ],
+          "source": "CDAL secondary signature from game code. Identify the enclosing function from another part of its body and require one local match for the site. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -14759,6 +15330,32 @@
             "expect 4C 8B CA 49 8B C0 4C 8B C1 48 8B D0 49 8B 49 68 E9"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "0F B7 45 ?? 3D 58 03 00 00 0F 87 ?? ?? ?? ?? 48 8D 15 ?? ?? ?? ?? 8B 8C 82 ?? ?? ?? ?? 48 03 CA FF E1",
+          "ops": [
+            "add 0xDEEE",
+            "expect 44 8B CB 44 8B C7 48 8B D0 48 8B CE E8",
+            "add 12",
+            "call",
+            "expect E9",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 71 20",
+            "rip 3 7",
+            "ptr 0x90",
+            "find_in_func 4C 8B C2 48 8D 54 24 ?? E8 ?? ?? ?? ?? 90 0F B7 44 24 ??",
+            "add 8",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 49 89 06 48 8D 05 ?? ?? ?? ?? 49 89 06",
+            "add 10",
+            "rip 3 7",
+            "ptr 0x10",
+            "expect B8 B7 02 00 00 C3",
+            "find_ptr",
+            "ptr -8",
+            "expect 4C 8B CA 49 8B C0 4C 8B C1 48 8B D0 49 8B 49 68 E9 ?? ?? ?? ??"
+          ],
+          "source": "CDAL secondary signature from game code. The AI pool factory bounds the enum at 0x358. Case 0x2B7 leads through its constructor and pool slot 18 to the helper's second vtable store. Slot 2 must return 0x2B7 before slot 1 is accepted. The 3576 RTTI table used 0x2AE. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -14975,6 +15572,32 @@
             "expect 4C 8B C1 48 8B 4A 68 E9 ?? ?? ?? ?? CC CC CC CC"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "0F B7 45 ?? 3D 58 03 00 00 0F 87 ?? ?? ?? ?? 48 8D 15 ?? ?? ?? ?? 8B 8C 82 ?? ?? ?? ?? 48 03 CA FF E1",
+          "ops": [
+            "add 0x5F20",
+            "expect 44 8B CB 44 8B C7 48 8B D0 48 8B CE E8",
+            "add 12",
+            "call",
+            "expect E9",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 71 20",
+            "rip 3 7",
+            "ptr 0x90",
+            "find_in_func 4C 8B C2 48 8D 54 24 ?? E8 ?? ?? ?? ?? 90 0F B7 44 24 ??",
+            "add 8",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 49 89 00 48 8D 05 ?? ?? ?? ?? 49 89 00",
+            "add 10",
+            "rip 3 7",
+            "ptr 0x10",
+            "expect B8 28 01 00 00 C3",
+            "find_ptr",
+            "ptr -8",
+            "expect 4C 8B C1 48 8B 4A 68 E9 ?? ?? ?? ??"
+          ],
+          "source": "CDAL secondary signature from game code. The AI pool factory bounds the enum at 0x358. Case 0x128 leads through its constructor and pool slot 18 to the helper's second vtable store. Slot 2 must return 0x128 before slot 1 is accepted. The 3576 RTTI table used 0x125. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -15012,6 +15635,32 @@
             "expect E9"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "0F B7 45 ?? 3D 58 03 00 00 0F 87 ?? ?? ?? ?? 48 8D 15 ?? ?? ?? ?? 8B 8C 82 ?? ?? ?? ?? 48 03 CA FF E1",
+          "ops": [
+            "add 0x7FCC",
+            "expect 44 8B CB 44 8B C7 48 8B D0 48 8B CE E8",
+            "add 12",
+            "call",
+            "expect E9",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 71 20",
+            "rip 3 7",
+            "ptr 0x90",
+            "find_in_func 4C 8B C2 48 8D 54 24 ?? E8 ?? ?? ?? ?? 90 0F B7 44 24 ??",
+            "add 8",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 49 89 07 48 8D 05 ?? ?? ?? ?? 49 89 07",
+            "add 10",
+            "rip 3 7",
+            "ptr 0x10",
+            "expect B8 8E 01 00 00 C3",
+            "find_ptr",
+            "ptr -8",
+            "expect E9"
+          ],
+          "source": "CDAL secondary signature from game code. The AI pool factory bounds the enum at 0x358. Case 0x18E leads through its constructor and pool slot 18 to the helper's second vtable store. Slot 2 must return 0x18E before slot 1 is accepted. The 3576 RTTI table used 0x188. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -15187,6 +15836,30 @@
             "expect 4C 8B CA 49 8B C0 4C 8B C1 48 8B D0 49 8B 49 68 E9"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "0F B7 45 ?? 3D 58 03 00 00 0F 87 ?? ?? ?? ?? 48 8D 15 ?? ?? ?? ?? 8B 8C 82 ?? ?? ?? ?? 48 03 CA FF E1",
+          "ops": [
+            "add 0xA6E0",
+            "expect 44 8B CB 44 8B C7 48 8B D0 48 8B CE E8",
+            "add 12",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 71 20",
+            "rip 3 7",
+            "ptr 0x90",
+            "find_in_func 4C 8B C2 48 8D 54 24 ?? E8 ?? ?? ?? ?? 90 0F B7 44 24 ??",
+            "add 8",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 49 89 07 48 8D 05 ?? ?? ?? ?? 49 89 07",
+            "add 10",
+            "rip 3 7",
+            "ptr 0x10",
+            "expect B8 08 02 00 00 C3",
+            "find_ptr",
+            "ptr -8",
+            "expect 4C 8B CA 49 8B C0 4C 8B C1 48 8B D0 49 8B 49 68 E9 ?? ?? ?? ??"
+          ],
+          "source": "CDAL secondary signature from game code. The AI pool factory bounds the enum at 0x358. Case 0x208 leads through its constructor and pool slot 18 to the helper's second vtable store. Slot 2 must return 0x208 before slot 1 is accepted. The 3576 RTTI table used 0x200. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -15574,6 +16247,32 @@
             "expect E9"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "0F B7 45 ?? 3D 58 03 00 00 0F 87 ?? ?? ?? ?? 48 8D 15 ?? ?? ?? ?? 8B 8C 82 ?? ?? ?? ?? 48 03 CA FF E1",
+          "ops": [
+            "add 0xC78C",
+            "expect 44 8B CB 44 8B C7 48 8B D0 48 8B CE E8",
+            "add 12",
+            "call",
+            "expect E9",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 71 20",
+            "rip 3 7",
+            "ptr 0x90",
+            "find_in_func 4C 8B C2 48 8D 54 24 ?? E8 ?? ?? ?? ?? 90 0F B7 44 24 ??",
+            "add 8",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 49 89 07 48 8D 05 ?? ?? ?? ?? 49 89 07",
+            "add 10",
+            "rip 3 7",
+            "ptr 0x10",
+            "expect B8 6E 02 00 00 C3",
+            "find_ptr",
+            "ptr -8",
+            "expect E9"
+          ],
+          "source": "CDAL secondary signature from game code. The AI pool factory bounds the enum at 0x358. Case 0x26E leads through its constructor and pool slot 18 to the helper's second vtable store. Slot 2 must return 0x26E before slot 1 is accepted. The 3576 RTTI table used 0x265. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -15611,6 +16310,27 @@
             "expect E9"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "45 33 E4 41 8B EC 41 BD C1 02 00 00 44 39 66 54 0F 86 ?? ?? ?? ?? 48 8D 1D",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "ptr 0x28",
+            "find_in_func 4C 8B C2 48 8D 54 24 ?? E8 ?? ?? ?? ?? 90 0F B7 44 24 ??",
+            "add 8",
+            "call",
+            "find_in_func B8 59 03 00 00 44 0F B7 E0 66 89 45 ?? BE FF FF FF FF",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 49 89 07 48 8D 05 ?? ?? ?? ?? 49 89 07",
+            "add 10",
+            "rip 3 7",
+            "ptr 0x10",
+            "expect B8 C1 02 00 00 C3",
+            "find_ptr",
+            "ptr -8",
+            "expect E9"
+          ],
+          "source": "CDAL secondary signature from game code. Pool slot 13 uses enum 0x2C1. Slot 18 calls a separate helper that must initialize the 0x359 sentinel and store both tables. The second table must return 0x2C1 in slot 2 before accepting slot 1. The 3576 RTTI table used 0x2B8. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -15648,6 +16368,32 @@
             "expect E9"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "0F B7 45 ?? 3D 58 03 00 00 0F 87 ?? ?? ?? ?? 48 8D 15 ?? ?? ?? ?? 8B 8C 82 ?? ?? ?? ?? 48 03 CA FF E1",
+          "ops": [
+            "add 0xDE4A",
+            "expect 44 8B CB 44 8B C7 48 8B D0 48 8B CE E8",
+            "add 12",
+            "call",
+            "expect E9",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 71 20",
+            "rip 3 7",
+            "ptr 0x90",
+            "find_in_func 4C 8B C2 48 8D 54 24 ?? E8 ?? ?? ?? ?? 90 0F B7 44 24 ??",
+            "add 8",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 49 89 07 48 8D 05 ?? ?? ?? ?? 49 89 07",
+            "add 10",
+            "rip 3 7",
+            "ptr 0x10",
+            "expect B8 B5 02 00 00 C3",
+            "find_ptr",
+            "ptr -8",
+            "expect E9"
+          ],
+          "source": "CDAL secondary signature from game code. The AI pool factory bounds the enum at 0x358. Case 0x2B5 leads through its constructor and pool slot 18 to the helper's second vtable store. Slot 2 must return 0x2B5 before slot 1 is accepted. The 3576 RTTI table used 0x2AC. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -15784,6 +16530,32 @@
             "expect E9"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "0F B7 45 ?? 3D 58 03 00 00 0F 87 ?? ?? ?? ?? 48 8D 15 ?? ?? ?? ?? 8B 8C 82 ?? ?? ?? ?? 48 03 CA FF E1",
+          "ops": [
+            "add 0xE036",
+            "expect 44 8B CB 44 8B C7 48 8B D0 48 8B CE E8",
+            "add 12",
+            "call",
+            "expect E9",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 71 20",
+            "rip 3 7",
+            "ptr 0x90",
+            "find_in_func 4C 8B C2 48 8D 54 24 ?? E8 ?? ?? ?? ?? 90 0F B7 44 24 ??",
+            "add 8",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 49 89 07 48 8D 05 ?? ?? ?? ?? 49 89 07",
+            "add 10",
+            "rip 3 7",
+            "ptr 0x10",
+            "expect B8 BB 02 00 00 C3",
+            "find_ptr",
+            "ptr -8",
+            "expect E9"
+          ],
+          "source": "CDAL secondary signature from game code. The AI pool factory bounds the enum at 0x358. Case 0x2BB leads through its constructor and pool slot 18 to the helper's second vtable store. Slot 2 must return 0x2BB before slot 1 is accepted. The 3576 RTTI table used 0x2B2. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -15821,6 +16593,32 @@
             "expect 4C 8B CA 49 8B C0 4C 8B C1 48 8B D0 49 8B 49 68 E9"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "0F B7 45 ?? 3D 58 03 00 00 0F 87 ?? ?? ?? ?? 48 8D 15 ?? ?? ?? ?? 8B 8C 82 ?? ?? ?? ?? 48 03 CA FF E1",
+          "ops": [
+            "add 0x9F30",
+            "expect 44 8B CB 44 8B C7 48 8B D0 48 8B CE E8",
+            "add 12",
+            "call",
+            "expect E9",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 71 20",
+            "rip 3 7",
+            "ptr 0x90",
+            "find_in_func 4C 8B C2 48 8D 54 24 ?? E8 ?? ?? ?? ?? 90 0F B7 44 24 ??",
+            "add 8",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 49 89 07 48 8D 05 ?? ?? ?? ?? 49 89 07",
+            "add 10",
+            "rip 3 7",
+            "ptr 0x10",
+            "expect B8 F0 01 00 00 C3",
+            "find_ptr",
+            "ptr -8",
+            "expect 4C 8B CA 49 8B C0 4C 8B C1 48 8B D0 49 8B 49 68 E9 ?? ?? ?? ??"
+          ],
+          "source": "CDAL secondary signature from game code. The AI pool factory bounds the enum at 0x358. Case 0x1F0 leads through its constructor and pool slot 18 to the helper's second vtable store. Slot 2 must return 0x1F0 before slot 1 is accepted. The 3576 RTTI table used 0x1E8. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -15918,6 +16716,32 @@
             "expect E9"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "0F B7 45 ?? 3D 58 03 00 00 0F 87 ?? ?? ?? ?? 48 8D 15 ?? ?? ?? ?? 8B 8C 82 ?? ?? ?? ?? 48 03 CA FF E1",
+          "ops": [
+            "add 0xA026",
+            "expect 44 8B CB 44 8B C7 48 8B D0 48 8B CE E8",
+            "add 12",
+            "call",
+            "expect E9",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 71 20",
+            "rip 3 7",
+            "ptr 0x90",
+            "find_in_func 4C 8B C2 48 8D 54 24 ?? E8 ?? ?? ?? ?? 90 0F B7 44 24 ??",
+            "add 8",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 49 89 07 48 8D 05 ?? ?? ?? ?? 49 89 07",
+            "add 10",
+            "rip 3 7",
+            "ptr 0x10",
+            "expect B8 F3 01 00 00 C3",
+            "find_ptr",
+            "ptr -8",
+            "expect E9"
+          ],
+          "source": "CDAL secondary signature from game code. The AI pool factory bounds the enum at 0x358. Case 0x1F3 leads through its constructor and pool slot 18 to the helper's second vtable store. Slot 2 must return 0x1F3 before slot 1 is accepted. The 3576 RTTI table used 0x1EB. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -15994,6 +16818,32 @@
             "expect E9"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "0F B7 45 ?? 3D 58 03 00 00 0F 87 ?? ?? ?? ?? 48 8D 15 ?? ?? ?? ?? 8B 8C 82 ?? ?? ?? ?? 48 03 CA FF E1",
+          "ops": [
+            "add 0x78C0",
+            "expect 44 8B CB 44 8B C7 48 8B D0 48 8B CE E8",
+            "add 12",
+            "call",
+            "expect E9",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 71 20",
+            "rip 3 7",
+            "ptr 0x90",
+            "find_in_func 4C 8B C2 48 8D 54 24 ?? E8 ?? ?? ?? ?? 90 0F B7 44 24 ??",
+            "add 8",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 49 89 07 48 8D 05 ?? ?? ?? ?? 49 89 07",
+            "add 10",
+            "rip 3 7",
+            "ptr 0x10",
+            "expect B8 78 01 00 00 C3",
+            "find_ptr",
+            "ptr -8",
+            "expect E9"
+          ],
+          "source": "CDAL secondary signature from game code. The AI pool factory bounds the enum at 0x358. Case 0x178 leads through its constructor and pool slot 18 to the helper's second vtable store. Slot 2 must return 0x178 before slot 1 is accepted. The 3576 RTTI table used 0x172. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -16165,6 +17015,30 @@
           "pattern": "41 83 B8 ?? ?? ?? ?? 00 74 ?? 41 83 B8 ?? ?? ?? ?? FF 74 ?? 41 83 B8 ?? ?? ?? ?? FF 74 ?? 41 80 B8 ?? ?? ?? ?? 00 0F 94 C0 C3",
           "ops": [],
           "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
+        },
+        {
+          "pattern": "0F B7 45 ?? 3D 58 03 00 00 0F 87 ?? ?? ?? ?? 48 8D 15 ?? ?? ?? ?? 8B 8C 82 ?? ?? ?? ?? 48 03 CA FF E1",
+          "ops": [
+            "add 0xB30C",
+            "expect 44 8B CB 44 8B C7 48 8B D0 48 8B CE E8",
+            "add 12",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 71 20",
+            "rip 3 7",
+            "ptr 0x90",
+            "find_in_func 4C 8B C2 48 8D 54 24 ?? E8 ?? ?? ?? ?? 90 0F B7 44 24 ??",
+            "add 8",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 49 89 07 48 8D 05 ?? ?? ?? ?? 49 89 07",
+            "add 10",
+            "rip 3 7",
+            "ptr 0x10",
+            "expect B8 2E 02 00 00 C3",
+            "find_ptr",
+            "ptr -8",
+            "expect 41 83 B8 D8 02 00 00 00 74 ?? 41 83 B8 DC 02 00 00 FF"
+          ],
+          "source": "CDAL secondary signature from game code. The AI pool factory bounds the enum at 0x358. Case 0x22E leads through its constructor and pool slot 18 to the helper's second vtable store. Slot 2 must return 0x22E before slot 1 is accepted. The 3576 RTTI table used 0x226. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -16196,6 +17070,30 @@
             "expect 41 83 B8 D8 02 00 00 00 74 77 41 83 B8 DC 02 00 00 FF 74"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "0F B7 45 ?? 3D 58 03 00 00 0F 87 ?? ?? ?? ?? 48 8D 15 ?? ?? ?? ?? 8B 8C 82 ?? ?? ?? ?? 48 03 CA FF E1",
+          "ops": [
+            "add 0xBF8A",
+            "expect 44 8B CB 44 8B C7 48 8B D0 48 8B CE E8",
+            "add 12",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 71 20",
+            "rip 3 7",
+            "ptr 0x90",
+            "find_in_func 4C 8B C2 48 8D 54 24 ?? E8 ?? ?? ?? ?? 90 0F B7 44 24 ??",
+            "add 8",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 49 89 07 48 8D 05 ?? ?? ?? ?? 49 89 07",
+            "add 10",
+            "rip 3 7",
+            "ptr 0x10",
+            "expect B8 55 02 00 00 C3",
+            "find_ptr",
+            "ptr -8",
+            "expect 41 83 B8 D8 02 00 00 00 74 ?? 41 83 B8 DC 02 00 00 FF"
+          ],
+          "source": "CDAL secondary signature from game code. The AI pool factory bounds the enum at 0x358. Case 0x255 leads through its constructor and pool slot 18 to the helper's second vtable store. Slot 2 must return 0x255 before slot 1 is accepted. The 3576 RTTI table used 0x24C. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -16227,6 +17125,30 @@
             "expect 41 83 B8 D8 02 00 00 00 74 72 41 83 B8 DC 02 00 00 FF 74"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "0F B7 45 ?? 3D 58 03 00 00 0F 87 ?? ?? ?? ?? 48 8D 15 ?? ?? ?? ?? 8B 8C 82 ?? ?? ?? ?? 48 03 CA FF E1",
+          "ops": [
+            "add 0xBE94",
+            "expect 44 8B CB 44 8B C7 48 8B D0 48 8B CE E8",
+            "add 12",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 71 20",
+            "rip 3 7",
+            "ptr 0x90",
+            "find_in_func 4C 8B C2 48 8D 54 24 ?? E8 ?? ?? ?? ?? 90 0F B7 44 24 ??",
+            "add 8",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 49 89 07 48 8D 05 ?? ?? ?? ?? 49 89 07",
+            "add 10",
+            "rip 3 7",
+            "ptr 0x10",
+            "expect B8 52 02 00 00 C3",
+            "find_ptr",
+            "ptr -8",
+            "expect 41 83 B8 D8 02 00 00 00 74 ?? 41 83 B8 DC 02 00 00 FF"
+          ],
+          "source": "CDAL secondary signature from game code. The AI pool factory bounds the enum at 0x358. Case 0x252 leads through its constructor and pool slot 18 to the helper's second vtable store. Slot 2 must return 0x252 before slot 1 is accepted. The 3576 RTTI table used 0x249. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -16259,6 +17181,32 @@
           "pattern": "41 83 B8 ?? ?? ?? ?? 00 4C 8B D1 74 ?? 41 83 B8 ?? ?? ?? ?? FF 74 ?? 41 83 B8 ?? ?? ?? ?? FF 74",
           "ops": [],
           "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
+        },
+        {
+          "pattern": "0F B7 45 ?? 3D 58 03 00 00 0F 87 ?? ?? ?? ?? 48 8D 15 ?? ?? ?? ?? 8B 8C 82 ?? ?? ?? ?? 48 03 CA FF E1",
+          "ops": [
+            "add 0xB692",
+            "expect 44 8B CB 44 8B C7 48 8B D0 48 8B CE E8",
+            "add 12",
+            "call",
+            "expect E9",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 71 20",
+            "rip 3 7",
+            "ptr 0x90",
+            "find_in_func 4C 8B C2 48 8D 54 24 ?? E8 ?? ?? ?? ?? 90 0F B7 44 24 ??",
+            "add 8",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 49 89 07 48 8D 05 ?? ?? ?? ?? 49 89 07",
+            "add 10",
+            "rip 3 7",
+            "ptr 0x10",
+            "expect B8 39 02 00 00 C3",
+            "find_ptr",
+            "ptr -8",
+            "expect 41 83 B8 D8 02 00 00 00 4C 8B D1 74 ?? 41 83 B8 DC 02 00 00 FF"
+          ],
+          "source": "CDAL secondary signature from game code. The AI pool factory bounds the enum at 0x358. Case 0x239 leads through its constructor and pool slot 18 to the helper's second vtable store. Slot 2 must return 0x239 before slot 1 is accepted. The 3576 RTTI table used 0x231. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -16290,6 +17238,30 @@
             "expect 41 83 B8 D8 02 00 00 00 74 72 41 83 B8 DC 02 00 00 FF 74"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "0F B7 45 ?? 3D 58 03 00 00 0F 87 ?? ?? ?? ?? 48 8D 15 ?? ?? ?? ?? 8B 8C 82 ?? ?? ?? ?? 48 03 CA FF E1",
+          "ops": [
+            "add 0xB216",
+            "expect 44 8B CB 44 8B C7 48 8B D0 48 8B CE E8",
+            "add 12",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 71 20",
+            "rip 3 7",
+            "ptr 0x90",
+            "find_in_func 4C 8B C2 48 8D 54 24 ?? E8 ?? ?? ?? ?? 90 0F B7 44 24 ??",
+            "add 8",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 49 89 07 48 8D 05 ?? ?? ?? ?? 49 89 07",
+            "add 10",
+            "rip 3 7",
+            "ptr 0x10",
+            "expect B8 2B 02 00 00 C3",
+            "find_ptr",
+            "ptr -8",
+            "expect 41 83 B8 D8 02 00 00 00 74 ?? 41 83 B8 DC 02 00 00 FF"
+          ],
+          "source": "CDAL secondary signature from game code. The AI pool factory bounds the enum at 0x358. Case 0x22B leads through its constructor and pool slot 18 to the helper's second vtable store. Slot 2 must return 0x22B before slot 1 is accepted. The 3576 RTTI table used 0x223. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -16366,6 +17338,32 @@
             "expect 41 83 B8 D8 02 00 00 00 0F 84 C6 00 00 00 41 83 B8 DC 02"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "0F B7 45 ?? 3D 58 03 00 00 0F 87 ?? ?? ?? ?? 48 8D 15 ?? ?? ?? ?? 8B 8C 82 ?? ?? ?? ?? 48 03 CA FF E1",
+          "ops": [
+            "add 0xB402",
+            "expect 44 8B CB 44 8B C7 48 8B D0 48 8B CE E8",
+            "add 12",
+            "call",
+            "expect E9",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 71 20",
+            "rip 3 7",
+            "ptr 0x90",
+            "find_in_func 4C 8B C2 48 8D 54 24 ?? E8 ?? ?? ?? ?? 90 0F B7 44 24 ??",
+            "add 8",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 49 89 07 48 8D 05 ?? ?? ?? ?? 49 89 07",
+            "add 10",
+            "rip 3 7",
+            "ptr 0x10",
+            "expect B8 31 02 00 00 C3",
+            "find_ptr",
+            "ptr -8",
+            "expect 41 83 B8 D8 02 00 00 00 0F 84 ?? ?? ?? ?? 41 83 B8 DC 02 00 00 FF"
+          ],
+          "source": "CDAL secondary signature from game code. The AI pool factory bounds the enum at 0x358. Case 0x231 leads through its constructor and pool slot 18 to the helper's second vtable store. Slot 2 must return 0x231 before slot 1 is accepted. The 3576 RTTI table used 0x229. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -16398,6 +17396,30 @@
           "pattern": "41 0F B6 80 ?? ?? ?? ?? 41 38 80 ?? ?? ?? ?? 75 ?? 41 0F B6 80 ?? ?? ?? ?? 41 38 80 ?? ?? ?? ?? 75 ?? B0 01 C3",
           "ops": [],
           "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
+        },
+        {
+          "pattern": "0F B7 45 ?? 3D 58 03 00 00 0F 87 ?? ?? ?? ?? 48 8D 15 ?? ?? ?? ?? 8B 8C 82 ?? ?? ?? ?? 48 03 CA FF E1",
+          "ops": [
+            "add 0xB54A",
+            "expect 44 8B CB 44 8B C7 48 8B D0 48 8B CE E8",
+            "add 12",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 71 20",
+            "rip 3 7",
+            "ptr 0x90",
+            "find_in_func 4C 8B C2 48 8D 54 24 ?? E8 ?? ?? ?? ?? 90 0F B7 44 24 ??",
+            "add 8",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 49 89 07 48 8D 05 ?? ?? ?? ?? 49 89 07",
+            "add 10",
+            "rip 3 7",
+            "ptr 0x10",
+            "expect B8 35 02 00 00 C3",
+            "find_ptr",
+            "ptr -8",
+            "expect 41 0F B6 80 F2 02 00 00 41 38 80 F0 02 00 00 75 ??"
+          ],
+          "source": "CDAL secondary signature from game code. The AI pool factory bounds the enum at 0x358. Case 0x235 leads through its constructor and pool slot 18 to the helper's second vtable store. Slot 2 must return 0x235 before slot 1 is accepted. The 3576 RTTI table used 0x22D. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -16429,6 +17451,30 @@
             "expect 41 83 B8 D8 02 00 00 00 74 72 41 83 B8 DC 02 00 00 FF 74"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "0F B7 45 ?? 3D 58 03 00 00 0F 87 ?? ?? ?? ?? 48 8D 15 ?? ?? ?? ?? 8B 8C 82 ?? ?? ?? ?? 48 03 CA FF E1",
+          "ops": [
+            "add 0xC0D2",
+            "expect 44 8B CB 44 8B C7 48 8B D0 48 8B CE E8",
+            "add 12",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 71 20",
+            "rip 3 7",
+            "ptr 0x90",
+            "find_in_func 4C 8B C2 48 8D 54 24 ?? E8 ?? ?? ?? ?? 90 0F B7 44 24 ??",
+            "add 8",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 49 89 07 48 8D 05 ?? ?? ?? ?? 49 89 07",
+            "add 10",
+            "rip 3 7",
+            "ptr 0x10",
+            "expect B8 59 02 00 00 C3",
+            "find_ptr",
+            "ptr -8",
+            "expect 41 83 B8 D8 02 00 00 00 74 ?? 41 83 B8 DC 02 00 00 FF"
+          ],
+          "source": "CDAL secondary signature from game code. The AI pool factory bounds the enum at 0x358. Case 0x259 leads through its constructor and pool slot 18 to the helper's second vtable store. Slot 2 must return 0x259 before slot 1 is accepted. The 3576 RTTI table used 0x250. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -16461,6 +17507,30 @@
           "pattern": "41 83 B8 ?? ?? ?? ?? 00 0F 84 ?? ?? ?? ?? 41 83 B8 ?? ?? ?? ?? FF 0F 84 ?? ?? ?? ?? 45 8B 88 ?? ?? ?? ?? 41 83 F9 FF 0F 84 ?? ?? ?? ?? 41 0F B6 80 ?? ?? ?? ?? 3C FF 74 ?? 41 80 B8",
           "ops": [],
           "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
+        },
+        {
+          "pattern": "0F B7 45 ?? 3D 58 03 00 00 0F 87 ?? ?? ?? ?? 48 8D 15 ?? ?? ?? ?? 8B 8C 82 ?? ?? ?? ?? 48 03 CA FF E1",
+          "ops": [
+            "add 0xBA6A",
+            "expect 44 8B CB 44 8B C7 48 8B D0 48 8B CE E8",
+            "add 12",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 71 20",
+            "rip 3 7",
+            "ptr 0x90",
+            "find_in_func 4C 8B C2 48 8D 54 24 ?? E8 ?? ?? ?? ?? 90 0F B7 44 24 ??",
+            "add 8",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 49 89 07 48 8D 05 ?? ?? ?? ?? 49 89 07",
+            "add 10",
+            "rip 3 7",
+            "ptr 0x10",
+            "expect B8 45 02 00 00 C3",
+            "find_ptr",
+            "ptr -8",
+            "expect 41 83 B8 D8 02 00 00 00 0F 84 ?? ?? ?? ?? 41 83 B8 DC 02 00 00 FF"
+          ],
+          "source": "CDAL secondary signature from game code. The AI pool factory bounds the enum at 0x358. Case 0x245 leads through its constructor and pool slot 18 to the helper's second vtable store. Slot 2 must return 0x245 before slot 1 is accepted. The 3576 RTTI table used 0x23D. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -17433,6 +18503,30 @@
           "pattern": "40 53 48 83 EC ?? 48 8B D9 48 8B 4A 68 4D 8B C8 44 0F B6 43 08 48 8D 54 24 ?? 48 8B 09 E8 ?? ?? ?? ?? 90 80 7C 24 ?? 00 75 ?? B3 02 EB ?? 48 8B 4C 24 ?? 48 8B 01 0F B7 53 0A FF 90",
           "ops": [],
           "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
+        },
+        {
+          "pattern": "0F B7 45 ?? 3D 58 03 00 00 0F 87 ?? ?? ?? ?? 48 8D 15 ?? ?? ?? ?? 8B 8C 82 ?? ?? ?? ?? 48 03 CA FF E1",
+          "ops": [
+            "add 0xD7E2",
+            "expect 44 8B CB 44 8B C7 48 8B D0 48 8B CE E8",
+            "add 12",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 71 20",
+            "rip 3 7",
+            "ptr 0x90",
+            "find_in_func 4C 8B C2 48 8D 54 24 ?? E8 ?? ?? ?? ?? 90 0F B7 44 24 ??",
+            "add 8",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 49 89 06 48 8D 05 ?? ?? ?? ?? 49 89 06",
+            "add 10",
+            "rip 3 7",
+            "ptr 0x10",
+            "expect B8 A1 02 00 00 C3",
+            "find_ptr",
+            "ptr -8",
+            "expect 40 53 48 83 EC ?? 48 8B D9 48 8B 4A 68 4D 8B C8 44 0F B6 43 08"
+          ],
+          "source": "CDAL secondary signature from game code. The AI pool factory bounds the enum at 0x358. Case 0x2A1 leads through its constructor and pool slot 18 to the helper's second vtable store. Slot 2 must return 0x2A1 before slot 1 is accepted. The 3576 RTTI table used 0x298. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -18076,6 +19170,16 @@
             "expect B0 02 C3"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "wstr [기믹의 스탯이 DetectStatusComponent에 입력한 수치를 만족했는지 체크] CheckGimmickSatisfiedStatus()",
+          "ops": [
+            "expect 48 8D 05 ?? ?? ?? ?? C3",
+            "find_ptr",
+            "ptr 8",
+            "expect B0 02 C3"
+          ],
+          "source": "CDAL secondary signature from game code. The description getter for CheckGimmickSatisfiedStatus loads the named Korean diagnostic and returns. Its unique table pointer is immediately before the Evaluate slot, which always returns AL=2. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -20722,6 +21826,16 @@
             "expect E9"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "48 8B CB FF 50 28 84 C0 74 ?? 48 8D 57 28 48 8B CB E8 ?? ?? ?? ?? 84 C0 74 ?? 48 8B 03",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "ptr 40",
+            "expect E9 ?? ?? ?? ??"
+          ],
+          "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot +5 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -22736,6 +23850,15 @@
             "expect E9"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "48 89 5C 24 ?? 55 56 57 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? 4D 8B F0",
+          "ops": [
+            "find_ptr",
+            "ptr 56",
+            "expect E9 ?? ?? ?? ??"
+          ],
+          "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot +7 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -24538,6 +25661,14 @@
           "pattern": "48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 81 EC ?? ?? ?? ?? 48 8B F1 33 DB 89 5C 24 ?? 48 8B 8A ?? ?? ?? ?? 48 85 C9 75 ?? B0 02 E9 ?? ?? ?? ?? 48 8D 54 24 ?? E8 ?? ?? ?? ?? 90 48 8D 2D ?? ?? ?? ?? 80 7C 24 ?? 00 75 ?? B3 02 E9",
           "ops": [],
           "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
+        },
+        {
+          "pattern": "48 8D 54 24 ?? 48 8B 4C 24 ?? E8 ?? ?? ?? ?? 90 80 7C 24 ?? 00 0F 84 ?? ?? ?? ?? 48 8B 7C 24 ??",
+          "ops": [
+            "func_start",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ??"
+          ],
+          "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {

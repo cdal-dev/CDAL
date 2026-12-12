@@ -27,6 +27,16 @@
             "expect 40 53 48 83 EC ?? 48 8B D9 E8 ?? ?? ?? ?? 48 85 C0 74 0A 0F B6 4B 38 88 88 F2 03 00 00"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "48 85 C9 75 ?? 48 8B 4F 10 48 8B 01 FF 90 B0 00 00 00 4C 8B D0 48 8B D3 48 8D 4C 24 ??",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "ptr 8",
+            "expect 40 53 48 83 EC ?? 48 8B D9 E8 ?? ?? ?? ?? 48 85 C0"
+          ],
+          "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot +1 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {

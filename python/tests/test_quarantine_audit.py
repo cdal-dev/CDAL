@@ -245,6 +245,26 @@ def test_supplemental_route_alone_cannot_clear_review(kind, backup):
     assert not found[0].cleared
 
 
+def test_two_byte_patterns_can_shift_to_the_same_wrong_registration():
+    db = _sig_db([sourcedb.Signature("str HideDialog"), sourcedb.Signature("48 89 01"),
+                  sourcedb.Signature("48 8D 05"), sourcedb.Signature("rtti .?AVDialog@@")])
+    db.symbols[0].game_code = {"signature": 0, "checked_builds": ["old"]}
+    old = {"7": {"values": {"0": "0x100", "1": "0x100"}}}
+    new = {"7": {"values": {"1": "0x200", "2": "0x200"}}}
+
+    def run():
+        return audit.signature_findings(db, {7: 0x200}, object(), _B({7: 0x100}), object(), new,
+                                        "future", old, shared=object())
+
+    finding, = run()
+    assert "lost the named game-code proof" in finding.why[0] and not finding.cleared
+    new["7"]["values"]["3"] = "0x200"
+    assert run() == []
+    del new["7"]["values"]["3"]
+    old["7"]["recipes"] = "stale"
+    assert run() == []
+
+
 def test_a_missed_proof_blocks_on_its_declared_build_even_when_a_guarded_backup_matches():
     db = _sig_db([sourcedb.Signature("40 57"), sourcedb.Signature("str Field", ["func_start"])])
     db.symbols[0].game_code = {"signature": 0, "checked_builds": ["checked"]}

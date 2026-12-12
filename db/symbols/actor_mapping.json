@@ -312,6 +312,14 @@
         {
           "pattern": "rtti .?AVClientNormalInGameActor@pa@@",
           "source": "CDAL offline actor mapping: unique signature and disassembly checked on 1.0.0.2976, 3392, 3424, 3446 and 3460; no in-game validation. See docs/guides/MOD_AUTHORS.md, Offline actor mapping."
+        },
+        {
+          "pattern": "48 8B 07 48 89 F9 FF 50 28 41 89 D9 41 C1 E9 1E 41 80 E1 01 48 8B 07 40 88 6C 24 ?? C6 44 24 ?? 00",
+          "ops": [
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 06",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from game code. The normal actor factory extracts bit 30 after the +0x28 dispatch and copies BPL to the outgoing arguments. Its single LEA followed by a store to [RSI] sets the primary table. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -376,6 +384,15 @@
             "read u32 0x7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "48 8B 4B 68 48 8D 54 24 20 48 8B 89 ?? ?? ?? ?? E8 ?? ?? ?? ?? 0F BF 48 0E C5 F8 57 C0 C5 FA 2A C1 C5 FA 59 CE C5 72 58 50 08 C5 7A 10 58 04",
+          "ops": [
+            "add 9",
+            "expect 48 8B 89 ?? ?? ?? ??",
+            "read u32 3"
+          ],
+          "source": "CDAL secondary signature from game code. The transform path dereferences the actor component table a second time before calling the snapshot helper. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -480,6 +497,14 @@
             "read u32 0xf"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "C5 7A 10 58 04 0F BF 48 0C C5 F8 57 C0 C5 FA 2A C1 C5 FA 59 CE C5 72 58 20 48 8B 8D B0 00 00 00 48 8B 01 B2 01 FF 50 20 8D 47 FF",
+          "ops": [
+            "find_in_func 49 8B 46 68 48 8B 88 A0 01 00 00 C5 FC 10 81 ?? ?? ?? ?? C5 FC 11 45 98 C5 FC 10 89 B8 00 00 00",
+            "read u32 15"
+          ],
+          "source": "CDAL secondary signature from game code. A separate block after the CommonTransformSyncActorComponent::TransformSnapshot access identifies this function. The unique vmovups ymm0, ymmword ptr [rcx + 0x98] sequence inside it supplies the field operand. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -586,6 +611,14 @@
             "read u32 0x3"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "0F B7 BF ?? ?? ?? ?? 48 8B 4C 24 50 48 8B 01 B2 01 FF 50 20 0F B7 46 0A 66 3B F8 74 ?? 66 3B D8 74 ?? B3 01 EB ??",
+          "ops": [
+            "expect 0F B7 BF ?? ?? ?? ??",
+            "read u32 3"
+          ],
+          "source": "CDAL secondary signature from game code. The faction condition unconditionally loads the base faction word into EDI after selecting either the base or the last override into EBX. It compares both words with the configured faction. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -621,6 +654,14 @@
             "read u32 0x3"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "0F B7 BF ?? ?? ?? ?? 48 8B 4C 24 50 48 8B 01 B2 01 FF 50 20 0F B7 46 0A 66 3B F8 74 ?? 66 3B D8 74 ?? B3 01 EB ??",
+          "ops": [
+            "find_in_func 8B 87 78 03 00 00 FF C8 48 8B 9F ?? ?? ?? ?? 0F B7 5C C3 04 0F B7 BF 6C 03 00 00",
+            "read u32 11"
+          ],
+          "source": "CDAL secondary signature from game code. The independent base-faction comparison anchors the same condition. The override path decrements the count and then addresses the last eight-byte override. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -657,6 +698,14 @@
             "read u32 0x2"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "0F B7 BF ?? ?? ?? ?? 48 8B 4C 24 50 48 8B 01 B2 01 FF 50 20 0F B7 46 0A 66 3B F8 74 ?? 66 3B D8 74 ?? B3 01 EB ??",
+          "ops": [
+            "find_in_func 0F B7 9F 6C 03 00 00 EB ?? 8B 87 ?? ?? ?? ?? FF C8 48 8B 9F 70 03 00 00",
+            "read u32 11"
+          ],
+          "source": "CDAL secondary signature from game code. The independent base-faction comparison anchors the same condition. The override path decrements the count and then addresses the last eight-byte override. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -695,6 +744,14 @@
             "read u32 0x2"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "30 DB 48 8D 05 ?? ?? ?? ?? 48 89 44 24 20 48 8D 4C 24 20 E8 ?? ?? ?? ?? 0F B6 C3 48 83 C4 40 5B C3",
+          "ops": [
+            "find_in_func 48 8B 48 68 48 8B 49 20 80 B9 ?? ?? ?? ?? 00 75 ?? 48 8B 01",
+            "read u32 10"
+          ],
+          "source": "CDAL secondary signature from game code. A separate block after the CommonStatusActorComponent::DeadFlag access identifies this function. The unique cmp byte ptr [rcx + 0x293], 0 sequence inside it supplies the field operand. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -1066,6 +1123,14 @@
             "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 83 EC ?? 45 0F"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 84 C0 0F 84 ?? ?? ?? ?? 4C 8B AC 24 ?? ?? ?? ?? C5 FA 11 BC 24 ?? ?? ?? ??",
+          "ops": [
+            "call",
+            "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55"
+          ],
+          "source": "CDAL secondary signature from game code. Follow a separately matched direct branch and check the destination in its own code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -1097,6 +1162,14 @@
             "expect 48 8B C4 4C 89 48 20 44 89 40 18 48 89 50 10 55 53 56 57 41 54 41 55 41 56"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "4C 8B F2 4C 8B E9 45 33 FF 41 8B C7 89 44 24 ?? 89 44 24 ?? 65 48 8B 04 25 58 00 00 00",
+          "ops": [
+            "func_start",
+            "expect 48 8B C4 4C 89 48 20 44 89 40 18"
+          ],
+          "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -1725,6 +1798,14 @@
             "expect 48 89 5C 24 ?? 44 88 44 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 49 89 76 08 E9 ?? ?? ?? ?? 48 8D 45 ?? 48 89 45 ?? 89 75 ?? C7 45 ?? 04 00 00 00",
+          "ops": [
+            "call",
+            "expect 48 89 5C 24 ?? 44 88 44 24 ?? 55 56"
+          ],
+          "source": "CDAL secondary signature from game code. Follow a separately matched direct branch and check the destination in its own code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {

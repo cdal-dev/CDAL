@@ -356,6 +356,15 @@
             "read u8 23"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "str TrapFoodData의 _defaultChanceRate를 읽어들이는데 실패했다.",
+          "ops": [
+            "add -0x17",
+            "expect 48 8D 56 ?? 48 8B 07 41 B8 08 00 00 00 48 8B CF FF 50 28 84 C0 75 ?? 48 8D 05",
+            "read u8 3"
+          ],
+          "source": "CDAL secondary signature from game code. The TrapFoodData loader passes the destination of _defaultChanceRate in RDX. Its failure path loads the field's own diagnostic. The checked LEA supplies the row displacement. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -436,6 +445,16 @@
             "expect 40 53 48 83 EC ?? 8B 05 ?? ?? ?? ?? 48 8B DA 85"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "str eTrKillExceededFishInPondRepeatTimer",
+          "ops": [
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 05 ?? ?? ?? ?? 48 8D 0D ?? ?? ?? ?? 48 83 C4 ??",
+            "rip 3 7",
+            "ptr 16",
+            "expect 40 53 48 83 EC ?? 8B 05 ?? ?? ?? ?? 48 8B DA"
+          ],
+          "source": "CDAL secondary signature from game code. Identify the registration routine by its string and follow its table reference to the checked method. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -481,6 +500,32 @@
             "expect E9"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "0F B7 45 ?? 3D 58 03 00 00 0F 87 ?? ?? ?? ?? 48 8D 15 ?? ?? ?? ?? 8B 8C 82 ?? ?? ?? ?? 48 03 CA FF E1",
+          "ops": [
+            "add 0xF31C",
+            "expect 44 8B CB 44 8B C7 48 8B D0 48 8B CE E8",
+            "add 12",
+            "call",
+            "expect E9",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 71 20",
+            "rip 3 7",
+            "ptr 0x90",
+            "find_in_func 4C 8B C2 48 8D 54 24 ?? E8 ?? ?? ?? ?? 90 0F B7 44 24 ??",
+            "add 8",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 49 89 07 48 8D 05 ?? ?? ?? ?? 49 89 07 48 8D 05 ?? ?? ?? ?? 49 89 07",
+            "add 20",
+            "rip 3 7",
+            "ptr 8",
+            "expect B8 F6 02 00 00 C3",
+            "find_ptr",
+            "ptr 0x28",
+            "expect E9"
+          ],
+          "source": "CDAL secondary signature from game code. The AI pool switch case for 0x2F6 leads through pool slot 18 to the third table store. Check the operator type getter in slot 1 returns 0x2F6 and use its unique table pointer to select the slot 6 jump. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -687,6 +732,15 @@
             "expect 40 53 48 83 EC 20 49 8B 41 68 4C 8B C1 48 8B DA"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "40 53 48 83 EC ?? 49 8B 41 68 48 8B DA 0F B6 51 58 48 8B 48 30 48 8B 01 FF 90 10 04 00 00",
+          "ops": [
+            "find_ptr",
+            "ptr -88",
+            "expect 40 53 48 83 EC ?? 49 8B 41 68 4C 8B C1"
+          ],
+          "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot -11 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {

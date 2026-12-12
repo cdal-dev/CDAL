@@ -90,6 +90,16 @@
             "expect E9 ?? ?? ?? ??"
           ],
           "source": "CDAL repair for 1.0.0.3999, from the game's code alone: slot 94 (+0x2F0) of ClientAiActorComponent vtable via constructor anchor"
+        },
+        {
+          "pattern": "EB ?? E8 ?? ?? ?? ?? 33 F6 48 89 B3 88 08 00 00 48 89 B3 90 08 00 00 48 8B BB 68 08 00 00",
+          "ops": [
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8B B9 88 08 00 00",
+            "rip 3 7",
+            "ptr 752",
+            "expect E9 ?? ?? ?? ??"
+          ],
+          "source": "CDAL secondary signature from game code. Locate the table reference within the enclosing routine, then follow the slot and check the target. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {

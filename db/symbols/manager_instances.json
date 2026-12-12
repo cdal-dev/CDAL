@@ -3099,6 +3099,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "0F B7 41 72 48 8B 15 ?? ?? ?? ?? 3B 42 20 73 ?? 48 8D 0C 40 48 C1 E1 04 4C 8B 4A 18 49 83 C1 08 4C 03 C9 EB ?? 49 8D 41 08",
+          "ops": [
+            "add 4",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from game code. A separate voice lookup reads the +0x72 key, bounds it against the manager count at +0x20 and indexes 0x30-byte rows from +0x18. The manager load names the cell written and cleared by the slot 2 and 3 pair. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {

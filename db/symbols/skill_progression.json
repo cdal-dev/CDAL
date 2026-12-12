@@ -166,6 +166,14 @@
             "rip 1 5"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "EB ?? E8 ?? ?? ?? ?? 48 89 7D ?? 48 89 7D ?? 48 8B 9C 24 ?? ?? ?? ?? 48 83 C4 ?? 41 5F 41 5E 5F",
+          "ops": [
+            "func_start",
+            "expect 48 89 5C 24 ?? 55 56 57 41 56 41 57"
+          ],
+          "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -245,6 +253,14 @@
             "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 ?? 48 81 EC ?? ?? ?? ?? 4D 8B F0 48 8B FA"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "41 B8 01 00 00 00 48 8D 55 ?? 48 8D 4D ?? 4C 3B C8 75 ?? E8 ?? ?? ?? ?? EB ?? 41 FF D1 84 C0 75 ?? 8B 05 ?? ?? ?? ?? 89 07 4C 89 6D ??",
+          "ops": [
+            "func_start",
+            "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 ?? 48 81 EC ?? ?? ?? ?? 4D 8B F0 48 8B FA 48 8B F1 4D 8B 78 18 41 0F B7 4F 03 41 0F B7 40 10"
+          ],
+          "source": "CDAL secondary signature from game code. The single-byte read selects the direct or R9 reader and writes the failure result to [RDI]. The slot 2 receiver was identified through the 3576 RTTI table and checked against both later registrations. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -289,6 +305,14 @@
             "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 ?? 48 81 EC ?? ?? ?? ?? 4D 8B F0 48 8B DA"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "41 B8 04 00 00 00 48 8D 55 ?? 48 8D 4D ?? 41 FF D1 84 C0 0F 84 ?? ?? ?? ?? 48 8B 45 ?? 4C 8B 48 28 48 8D 05 ?? ?? ?? ?? 4C 3B C8 0F 84 ?? ?? ?? ?? 41 B8 01 00 00 00 48 8D 55 ?? 48 8D 4D ?? 41 FF D1 84 C0 74 ?? 41 0F B7 47 03 39 45 ?? 74 ?? 8B 05 ?? ?? ?? ?? 89 03",
+          "ops": [
+            "func_start",
+            "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 ?? 48 81 EC ?? ?? ?? ?? 4D 8B F0 48 8B DA 48 8B F1 4D 8B 78 18 41 0F B7 4F 03 41 0F B7 40 10"
+          ],
+          "source": "CDAL secondary signature from game code. The final four-byte and one-byte reads dispatch through R9, then compare the consumed size against the word at +3 and publish the failure result to [RBX]. The slot 2 receiver was identified through the 3576 RTTI table and checked against both later registrations. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -359,6 +383,15 @@
             "rip 2 6"
           ],
           "source": "CDAL repair for 1.0.0.3999, from the game's code alone: constructor vtable store without RTTI (resolves on 1.0.0.3850 and 1.0.0.3999)"
+        },
+        {
+          "pattern": "48 89 07 EB ?? 48 8B FB 48 89 5D ?? 48 8B C3 48 85 FF 48 0F 45 C7 48 89 45 ?? 4C 8D 4D ?? 41 B8 05 00 00 00 48 8D 55 ?? 48 8B CE",
+          "ops": [
+            "add -7",
+            "expect 48 8D 05 ?? ?? ?? ?? 48 89 07",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from game code. The client factory registers component number 5 in R8D after selecting the temporary pointer. The preceding LEA and [RDI] store identify its table. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -1426,6 +1459,15 @@
           "pattern": "rtti .?AVKnowledgeInfoManager@pa@@",
           "ops": [],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "45 8B 77 20 8B FD 66 41 89 8F 8C 00 00 00 41 89 AF 98 00 00 00 45 85 F6",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "add -0x40"
+          ],
+          "source": "CDAL secondary signature from game code. The manager reads the +0x20 count and initializes +0x8C and +0x98. Slots 2 and 3 publish and clear ID 3720. Its unique pointer in data lies at slot 8. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -1459,6 +1501,15 @@
           "pattern": "rtti .?AVSkillTreeInfoManager@pa@@",
           "ops": [],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "48 C1 E1 08 49 8B 87 B0 00 00 00 44 89 04 01 FF C2 41 3B 97 A0 00 00 00 72 ?? 41 BE 0E 02 00 00 4D 39 87 B8 00 00 00",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "add -0x40"
+          ],
+          "source": "CDAL secondary signature from game code. Slot 8 shifts the row index by eight bits, writes into the +0xB0 buffer and compares the counter against +0xA0. The only pointer to this method in data identifies the table. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -1492,6 +1543,15 @@
           "pattern": "rtti .?AVSubLevelInfoManager@pa@@",
           "ops": [],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "44 89 76 08 45 89 B5 B0 00 00 00 41 8B 4D 20 89 8D ?? ?? ?? ?? 45 8B E6 44 89 B5 ?? ?? ?? ?? BA FF FF 00 00",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "add -0x40"
+          ],
+          "source": "CDAL secondary signature from game code. Slot 8 writes +0xB0, reads the count at +0x20 and prepares the 0xFFFF sentinel. The only pointer to this method in data identifies the table. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {

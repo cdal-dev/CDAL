@@ -100,6 +100,13 @@
             "expect C5 FC 10 ?? 20 C5 FC 11 49 20"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3840: an independent RE pass, checked again with diff-query on 1.0.0.3732 and 1.0.0.3840 (2026-11-28)"
+        },
+        {
+          "pattern": "40 53 55 56 57 41 56 48 83 EC ?? 48 89 D3 48 89 CE 0F B7 52 64 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "find_in_func C5 FC 10 4B 20 C5 FC 11 49 20"
+          ],
+          "source": "CDAL secondary signature from game code. Identify the enclosing function from another part of its body and require one local match for the site. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -208,6 +215,13 @@
             "expect C5 FC 10 4B 20 C5 FC 11 4C 01 20"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3840: an independent RE pass, checked again with diff-query on 1.0.0.3732 and 1.0.0.3840 (2026-11-28)"
+        },
+        {
+          "pattern": "40 53 55 56 57 41 56 48 83 EC ?? 48 89 D3 48 89 CE 0F B7 52 64 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "find_in_func C5 FC 10 4B 20 C5 FC 11 4C 01 20"
+          ],
+          "source": "CDAL secondary signature from game code. Identify the enclosing function from another part of its body and require one local match for the site. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {

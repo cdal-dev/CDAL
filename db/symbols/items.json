@@ -565,6 +565,15 @@
         {
           "pattern": "rtti .?AVItemUseData_CustomizeCharacter@pa@@",
           "source": "CDAL: the class's RTTI type name, read from a cdal-dump of game 2.03.02 (exe 1.0.0.2976)"
+        },
+        {
+          "pattern": "str [CustomizeCharacter] : TargetCharacterInfo(%#)는 Playable한 캐릭터에게만 적용할 수 있습니다.",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "add -0x20"
+          ],
+          "source": "CDAL secondary signature from game code. Slot 4 loads the customization target character diagnostic. The only pointer to this method in data identifies the table. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -596,6 +605,15 @@
         {
           "pattern": "rtti .?AVInventoryInfoManager@pa@@",
           "source": "CDAL: the class's RTTI type name, read from a cdal-dump of game 2.03.02 (exe 1.0.0.2976)"
+        },
+        {
+          "pattern": "str [InventoryInfo] InventoryInfoKey[%#]가 없습니다.",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "add -0x40"
+          ],
+          "source": "CDAL secondary signature from game code. Slot 8 loads the missing InventoryInfoKey diagnostic. The only pointer to this method in data identifies the table. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -737,6 +755,15 @@
             "rip 3 7"
           ],
           "source": "CDAL repair for 1.0.0.3999, from the game's code alone: destructor vtable store without RTTI (slot 2 writes ItemInfoManager::sInstance 92)"
+        },
+        {
+          "pattern": "str [%#(%#)] : 재사용 불가능한 Gimmick(%#)이 중복으로 아이템 설정되었습니다. 데이터를 확인해주세요",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "add -0x40"
+          ],
+          "source": "CDAL secondary signature from game code. Slot 8 loads the duplicated non-reusable gimmick item diagnostic. The only pointer to this method in data identifies the table. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -1494,6 +1521,15 @@
         {
           "pattern": "rtti .?AVReserveSlotInfoManager@pa@@",
           "source": "CDAL: the class's RTTI type name, read from a cdal-dump of game 2.03.02 (exe 1.0.0.2976)"
+        },
+        {
+          "pattern": "str [VehicleReserveSlot] 코드에서 무조건쓰는 ReserveSlotKey: %#가 없습니다.",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "add -0x40"
+          ],
+          "source": "CDAL secondary signature from game code. Slot 8 loads the missing vehicle reserve slot diagnostic. The only pointer to this method in data identifies the table. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -1663,6 +1699,14 @@
           "pattern": "48 89 5C 24 08 66 89 54 24 10 57 48 83 EC 20 0F B7 DA",
           "ops": [],
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
+        },
+        {
+          "pattern": "48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 47 58",
+          "ops": [
+            "func_start",
+            "expect 48 89 5C 24 ?? 57 48 83 EC ?? 0F B7 DA"
+          ],
+          "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "prototype": {
@@ -1966,6 +2010,14 @@
           "pattern": "48 89 5C 24 10 66 44 89 44 24 18 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? 41 8B F9 41 0F B7 D8 4C 8B F2 4C 8B E1 4C 8B BD ?? ?? ?? ?? 4C 8B 69 08 45 8B C1 48 8D 54 24 ?? 48 8B 0D ?? ?? ?? ?? 48 8B 49 30 E8",
           "ops": [],
           "source": "CDAL, from the game's code on 1.0.0.3663 and 1.0.0.3732, starting from the stored 1.0.0.3732 address (anchor run 2026-11-23)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 90 4C 89 6C 24 ?? 48 8D 4C 24 ?? E8 ?? ?? ?? ?? EB ?? 48 8B 8D ?? ?? ?? ??",
+          "ops": [
+            "call",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ?? 48 89 7C 24 ??"
+          ],
+          "source": "CDAL secondary signature from game code. Follow a separately matched direct branch and check the destination in its own code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -2296,6 +2348,15 @@
             "expect E9 ?? ?? ?? ??"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "85 C0 74 ?? 41 89 06 48 8D 4C 24 ?? E8 ?? ?? ?? ?? EB ?? 48 8D 4C 24 ?? E8 ?? ?? ?? ??",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 48 8D 4D ?? E8 ?? ?? ?? ?? 90 49 8D 57 08",
+            "call",
+            "expect E9 ?? ?? ?? ??"
+          ],
+          "source": "CDAL secondary signature from game code. Identify the caller from another code sequence, locate the branch within it and check the destination. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -3326,6 +3387,18 @@
             "expect 40 53 48 83 EC 20 48 8B 89 A0 00 00 00 48 89 D3 48 8D 54 24 ??"
           ],
           "source": "CDAL repair for 1.0.0.3999, from the game's code alone: constructor vtable store -> slot 40 (+0x140) E9 thunk without RTTI (resolves on 1.0.0.3850 and 1.0.0.3999)"
+        },
+        {
+          "pattern": "BA 10 00 00 00 B9 40 02 00 00 80 3E 00 74 ?? E8 ?? ?? ?? ?? EB ?? E8 ?? ?? ?? ?? 48 8B F8",
+          "ops": [
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 07 48 89 9F F8 01 00 00",
+            "rip 3 7",
+            "ptr 320",
+            "expect E9",
+            "rip 1 5",
+            "expect 40 53 48 83 EC ?? 48 8B 89 A0 00 00 00"
+          ],
+          "source": "CDAL secondary signature from game code. Identify the enclosing routine separately, find the reference within it and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -3379,6 +3452,15 @@
           "pattern": "48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 41 54 41 55 41 56 41 57 48 81 EC ?? ?? ?? ?? 45 0F B6 E1 41 0F B7 F0",
           "ops": [],
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): the entry: R9B kept in R12B, the tag in R8W"
+        },
+        {
+          "pattern": "48 89 D6 48 89 CD 48 8B 81 A0 00 00 00 48 8B 58 08 49 89 DB 8B 40 10 4C 69 D0 D0 00 00 00",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 8B 00 85 C0 74 ?? 89 06 EB ?? C7 06 00 00 00 00",
+            "call",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ??"
+          ],
+          "source": "CDAL secondary signature from game code. Identify the caller from another code sequence, locate the branch within it and check the destination. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "prototype": {
@@ -3464,6 +3546,18 @@
             "read u32 3"
           ],
           "source": "CDAL repair for 1.0.0.3999, from the game's code alone: InsertSlot (187) storage offset without RTTI (resolves 0xA0 on 1.0.0.3850 and 1.0.0.3999)"
+        },
+        {
+          "pattern": "48 89 6C 24 18 48 89 4C 24 08 56 57 41 56 48 83 EC 20 48 89 CB 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8B B9 E8 01 00 00 41 BE 0E 02 00 00 48 85 FF 74 ?? E8 ?? ?? ?? ?? 65 48 8B 04 25 58 00 00 00 48 8B 10",
+          "ops": [
+            "rip 24 28",
+            "ptr 0x140",
+            "expect E9 ?? ?? ?? ??",
+            "rip 1 5",
+            "find_in_func 40 53 48 83 EC 20 48 8B 89 ?? ?? ?? ?? 48 89 D3 48 8D 54 24 30",
+            "read u32 9"
+          ],
+          "source": "CDAL secondary signature from game code. An independent table reference leads through virtual slot 40 to the method testing CommonEquipSlotActorComponent::StorageOffset. The instruction mov rcx, qword ptr [rcx + 0xa0] supplies the field operand. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -3499,6 +3593,14 @@
             "read u32 3"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 5 builds"
+        },
+        {
+          "pattern": "48 83 EC 40 4C 8B FA 48 8B 59 08 48 8D 53 08 33 F6 48 85 DB 48 0F 44 D6 48 8B 12 48 8D 4C 24 20 E8 ?? ?? ?? ?? 90",
+          "ops": [
+            "find_in_func 3B CA 72 ?? 41 83 BE ?? ?? ?? ?? 00 74 ?? 45 8B 86 B8 00 00 00",
+            "read u32 7"
+          ],
+          "source": "CDAL secondary signature from game code. A separate block before the CommonEquipSlotActorComponent::ActiveSlotNameKey access identifies this function. The unique cmp dword ptr [r14 + 0xb0], 0 sequence inside it supplies the field operand. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -3534,6 +3636,14 @@
             "read u32 3"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 5 builds"
+        },
+        {
+          "pattern": "48 83 EC 40 4C 8B FA 48 8B 59 08 48 8D 53 08 33 F6 48 85 DB 48 0F 44 D6 48 8B 12 48 8D 4C 24 20 E8 ?? ?? ?? ?? 90",
+          "ops": [
+            "find_in_func 41 83 BE B0 00 00 00 00 74 ?? 45 8B 86 ?? ?? ?? ?? 49 8D 96 B0 00 00 00 49 8B CE",
+            "read u32 13"
+          ],
+          "source": "CDAL secondary signature from game code. A separate block before the CommonEquipSlotActorComponent::ActiveSlotOccurrence access identifies this function. The unique mov r8d, dword ptr [r14 + 0xb8] sequence inside it supplies the field operand. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -3571,6 +3681,15 @@
             "read u32 3"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 90 48 89 5C 24 70 83 CE 08 89 74 24 44 48 8B CB E8 ?? ?? ?? ?? 48 85 C0 75 ?? 8B 1D ?? ?? ?? ?? EB ?? 4C 89 6D A8 89 7D B0 45 33 C9",
+          "ops": [
+            "rip 22 26",
+            "find_in_func 74 ?? 48 8B 43 68 48 8B 80 ?? ?? ?? ?? 48 83 C4 20 5B",
+            "read u32 9"
+          ],
+          "source": "CDAL secondary signature from game code. A separate direct call locates the function that accesses ActorComponents::Inventory. Within that function the checked mov rax, qword ptr [rax + 0xb8] instruction supplies the variable operand. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -3613,6 +3732,15 @@
             "read u8 3"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "0F B7 9B C8 00 00 00 48 8B CD E8 ?? ?? ?? ?? 44 0F B7 C6 0F B7 D3 48 8B C8 E8 ?? ?? ?? ?? 48 8B D8 48 39 05 ?? ?? ?? ?? 74 ?? 0F B7 40 08 66 41 3B C7 74 ?? 48 83 7B 10 00",
+          "ops": [
+            "rip 26 30",
+            "find_in_func 48 83 EC 08 4C 8B 49 ?? 8B 41 20 4D 0F BF D0",
+            "read u8 7"
+          ],
+          "source": "CDAL secondary signature from game code. A separate direct call locates the function that accesses InventoryHolder::Buckets. Within that function the checked mov r9, qword ptr [rcx + 0x18] instruction supplies the variable operand. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -3655,6 +3783,15 @@
             "read u8 2"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "0F B7 9B C8 00 00 00 48 8B CD E8 ?? ?? ?? ?? 44 0F B7 C6 0F B7 D3 48 8B C8 E8 ?? ?? ?? ?? 48 8B D8 48 39 05 ?? ?? ?? ?? 74 ?? 0F B7 40 08 66 41 3B C7 74 ?? 48 83 7B 10 00",
+          "ops": [
+            "rip 26 30",
+            "find_in_func 48 83 EC 08 4C 8B 49 18 8B 41 ?? 4D 0F BF D0 49 8D 0C C1",
+            "read u8 10"
+          ],
+          "source": "CDAL secondary signature from game code. A separate direct call locates the function that accesses InventoryHolder::BucketCount. Within that function the checked mov eax, dword ptr [rcx + 0x20] instruction supplies the variable operand. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -3697,6 +3834,15 @@
             "read u8 4"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "49 0F 4F C4 EB ?? 48 85 C0 74 ?? 48 8B D7 48 8B C8 E8 ?? ?? ?? ?? 48 8B D8 EB ?? 44 0F B7 C7 49 8B CE E8 ?? ?? ?? ?? 48 85 C0 75 ??",
+          "ops": [
+            "rip 18 22",
+            "find_in_func 41 57 48 83 EC 20 44 0F B7 79 ?? 45 33 ED 4C 8B E2",
+            "read u8 10"
+          ],
+          "source": "CDAL secondary signature from game code. A separate direct call locates the function that accesses InventoryBucket::SlotCount. Within that function the checked movzx r15d, word ptr [rcx + 8] instruction supplies the variable operand. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -3731,6 +3877,15 @@
             "read u32 3"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "0F B7 9B C8 00 00 00 48 8B CD E8 ?? ?? ?? ?? 44 0F B7 C6 0F B7 D3 48 8B C8 E8 ?? ?? ?? ?? 48 8B D8 48 39 05 ?? ?? ?? ?? 74 ?? 0F B7 40 08 66 41 3B C7 74 ?? 48 83 7B 10 00",
+          "ops": [
+            "rip 26 30",
+            "find_in_func 66 45 39 50 08 7E ?? 49 69 DA ?? ?? ?? ?? 4C 8B 15 ?? ?? ?? ?? 49 03 18",
+            "read u32 10"
+          ],
+          "source": "CDAL secondary signature from game code. A separate direct call locates the function that accesses InventoryItem::Stride. Within that function the checked imul rbx, r10, 0xc8 instruction supplies the variable operand. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -3774,6 +3929,14 @@
             "expect 48 89 5C 24 ?? 48 89 74 24 ?? 48 89 7C 24 ?? 41 56"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 48 81 C3 D0 00 00 00 48 39 F3 75 ?? 48 8B 5C 24 ?? 48 8B 74 24 ?? 48 83 C4 ?? 5F",
+          "ops": [
+            "call",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ?? 48 89 7C 24 ??"
+          ],
+          "source": "CDAL secondary signature from game code. Follow a separately matched direct branch and check the destination in its own code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "prototype": {

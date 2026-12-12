@@ -36,6 +36,14 @@
             "read u32 0x13"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "str UITimeScale_0",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? C5 78 28 C0 C5 FA 10 B3 ?? ?? ?? ?? C4 41 18 57 E4 C5 F8 2E C6",
+            "read u32 13"
+          ],
+          "source": "CDAL secondary signature from game code. The unique reference to UITimeScale_0 identifies the function containing UiControlManager::SmoothedMenuTimeScale. Its checked vmovss xmm6, dword ptr [rbx + 0x31380] instruction supplies the operand. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -290,6 +298,15 @@
             "read u32 0x12"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "C5 7A 10 58 74 48 8B 47 18 48 8B 88 88 00 00 00 48 8B 41 78 48 8B 18 48 8B CB E8 ?? ?? ?? ?? C5 78 28 C0 C5 FA 10 B3 80 13 03 00 C4 41 18 57 E4 C5 F8 2E C6 7A ?? 74 ?? C5 FA 10 05 ?? ?? ?? ??",
+          "ops": [
+            "rip 27 31",
+            "find_in_func C5 F8 2E C6 7A ?? 75 ?? C5 FA 10 85 ?? ?? ?? ?? EB ??",
+            "read u32 12"
+          ],
+          "source": "CDAL secondary signature from game code. A separate direct call locates the function that accesses UiControlDescriptor::RequestedTimeScale. Within that function the checked vmovss xmm0, dword ptr [rbp + 0x24c] instruction supplies the variable operand. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {

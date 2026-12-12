@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <cstring>
 #include <fstream>
+#include <initializer_list>
 #include <iterator>
 #include <map>
 #include <sstream>
@@ -77,6 +78,10 @@ static void test_recipe() {
     CHECK(!cdal::Recipe::parse("read xor32 0; add 1"));
     CHECK(cdal::Recipe::parse("read sub32 0")->produces_value());
     CHECK(!cdal::Recipe::parse("read sub32 0; add 1"));
+    const auto store = cdal::Recipe::parse("read store32 -2");
+    CHECK(store && store->produces_value() && store->ops()[0].type == cdal::Op::Type::ReadStore32);
+    CHECK(!cdal::Recipe::parse("read store32"));
+    CHECK(!cdal::Recipe::parse("read store32 0; add 1"));
     CHECK(cdal::Recipe::parse("func_start")->ops()[0].type == cdal::Op::Type::FuncStart);
     CHECK(!cdal::Recipe::parse("func_start 1"));
     const auto fif = cdal::Recipe::parse("func_start; find_in_func 48 8b ?? 05; expect 90");
@@ -782,6 +787,39 @@ static void test_pack(const fs::path& dir) {
     CHECK(bad.last_error().find("bad pack name") != std::string::npos);
 }
 
+static void test_store32(const fs::path& dir) {
+    auto data = read_all(dir / "fixture.exe");
+    const auto img = cdal::Image::from_mapped(data.data(), data.size());
+    CHECK(img);
+    if (!img) return;
+    const auto recipe = *cdal::Recipe::parse("read store32 0");
+    // End each test at the image boundary so a short instruction cannot depend on trailing bytes.
+    auto read_store = [&](std::initializer_list<std::uint8_t> bytes) {
+        const auto at = data.size() - bytes.size();
+        std::copy(bytes.begin(), bytes.end(), data.begin() + at);
+        return cdal::detail::apply_recipe(*img, {at}, false, recipe, -1, nullptr);
+    };
+    for (auto r : {read_store({0x89, 0x06}), read_store({0x89, 0x07}), read_store({0x89, 0x46, 0})})
+        CHECK(r.ok && r.is_value && r.value == 0);
+    auto r = read_store({0x89, 0x47, 0x7F});
+    CHECK(r.ok && r.is_value && r.value == 0x7F);
+    r = read_store({0x89, 0x86, 0xFF, 0xFF, 0xFF, 0x7F});
+    CHECK(r.ok && r.is_value && r.value == 0x7FFFFFFF);
+    for (auto bad : {read_store({0x89, 0x46, 0x80}), read_store({0x89, 0x87, 0, 0, 0, 0x80})})
+        CHECK(!bad.ok && bad.error == "read store32: negative displacement");
+    for (auto bad : {read_store({0x8B, 0x06}), read_store({0x89, 0x0F}), read_store({0x89, 0x04}),
+                     read_store({0x89, 0xC6}), read_store({0x48, 0x89, 0x07})})
+        CHECK(!bad.ok && bad.error == "read store32: expected mov [rsi/rdi + disp], eax");
+    for (auto bad : {read_store({0x89}), read_store({0x89, 0x47}), read_store({0x89, 0x86, 0, 0, 0})})
+        CHECK(!bad.ok && bad.error == "read out of image");
+
+    // Both opcode and displacement must come from the original bytes under CDAL's overlay.
+    const std::uint8_t clean[]{0x89, 0x87, 0x34, 0x12, 0, 0};
+    const std::vector<cdal::detail::Overlay> ov{{0x1800, clean, sizeof clean}};
+    r = cdal::detail::apply_recipe(*img, {0x1802}, false, *cdal::Recipe::parse("read store32 -2"), -1, &ov);
+    CHECK(r.ok && r.is_value && r.value == 0x1234);
+}
+
 static void test_checked_data(const fs::path& dir) {
     auto bytes = read_all(dir / "checks/exact/cdal-fixture-1.0.cdal");
     // The fixture file name is independent of its arbitrary build name.
@@ -1145,6 +1183,7 @@ int main(int argc, char** argv) {
         test_fixture(argv[1]);
         test_safety_checks(argv[1]);
         test_checked_data(argv[1]);
+        test_store32(argv[1]);
         test_hooked_start(argv[1]);
         test_func_ops(argv[1]);
         test_multi_scan(argv[1]);

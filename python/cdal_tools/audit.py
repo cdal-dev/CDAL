@@ -861,7 +861,8 @@ def signature_findings(db: sourcedb.SourceDB, values: dict[int, int], img: pe.Im
        for a function or code ID, the code changed beyond the protector's noise: the others broke and nothing
        confirms the one left. Data and vtable IDs have no code to compare, so for them the count alone decides.
        Losing all but a supplemental route always needs review, including for offsets (PF-132).
-    A game-code proof must also work on each build it explicitly names.
+    A game-code proof must also work on each build it explicitly names. When paired reports
+    lose a named proof, matching anonymous locations alone cannot confirm the type (PF-141).
 
     `match_meta` is `cdal resolve --match-meta`'s output for this image; `prev_match_meta` the same for the
     previous build's image, which saves re-resolving its signatures there.
@@ -872,7 +873,7 @@ def signature_findings(db: sourcedb.SourceDB, values: dict[int, int], img: pe.Im
     one with strong evidence (placed_by_matcher). A shifted slot, or weaker evidence, keeps it blocking. For 2, a
     `function` ID that is not tier 0 (`tier0`, default tier0_names()) also clears at medium confidence with code at
     least DROPPED_SIMILAR alike and sizes within DROPPED_SIZE_RATIO (Patch Day v2.2); tier 0 keeps the strict test."""
-    from .pattern import parse_ops, resolve_signature
+    from .pattern import is_rtti, is_str, parse_ops, resolve_signature
 
     ids = db.by_id()
     meta = match_meta.get("ids", match_meta)
@@ -914,6 +915,18 @@ def signature_findings(db: sourcedb.SourceDB, values: dict[int, int], img: pe.Im
             out.append(Finding(sid, sym.name, sym.kind, pv.value if pv else None, v,
                                [f"game_code.signature does not reproduce the value on its checked build {build}"]))
             continue
+        # Two offsets into one registration loop can move together to a different
+        # class. A previous named proof is stronger evidence than the count.
+        index = proof.get("signature")
+        if (agree and index is not None and index not in agree
+                and is_str(sym.signatures[index].pattern) and prev_meta is not None
+                and not any(is_str(sym.signatures[j].pattern) or is_rtti(sym.signatures[j].pattern) for j in agree)):
+            pm, pv = prev_meta.get(str(sid)), prev.values.get(sid)
+            if (pv is not None and pm is not None and _current_recipes(sym, pm)
+                    and index in _agreeing(sym, pm, pv.value)):
+                out.append(Finding(sid, sym.name, sym.kind, pv.value, v,
+                                   ["lost the named game-code proof and only byte patterns agree"]))
+                continue
         backup_only = len(agree) == 1 and _supplemental(sym.signatures[agree[0]])
         if not agree or (sym.kind == "offset" and not backup_only):
             continue

@@ -236,6 +236,15 @@
             "read u8 3"
           ],
           "source": "CDAL repair for 1.0.0.3999, from the game's code alone: inside TrItemValue::Construct (145) with sub rsp, 0x80"
+        },
+        {
+          "pattern": "48 8B 15 ?? ?? ?? ?? 48 85 C0 48 0F 45 D0 48 81 C2 DE 02 00 00 4D 8B C5 48 8D 4D A0 E8 ?? ?? ?? ?? 48 8B D8 41 3B F6 77 ?? 8D 14 75 01 00 00 00 03 D6 D1 EA 83 FA 01",
+          "ops": [
+            "rip 29 33",
+            "find_in_func 48 C7 01 FF FF FF FF 0F B7 02 66 89 41 ?? 4C 89 41 10 33 DB",
+            "read u8 13"
+          ],
+          "source": "CDAL secondary signature from game code. A separate direct call locates the function that accesses InventoryItem::Row. Within that function the checked mov word ptr [rcx + 8], ax instruction supplies the variable operand. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -327,6 +336,15 @@
             "read u8 3"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3840: an independent RE pass, checked again with diff-query on 1.0.0.3732 and 1.0.0.3840 (2026-11-28)"
+        },
+        {
+          "pattern": "45 32 E4 EB ?? 66 83 7B 40 00 41 0F 9E C4 0F B7 95 98 00 00 00 48 8B CB E8 ?? ?? ?? ?? 84 C0 75 ?? 41 C7 06 00 00 00 00 48 8B 5C 24 50 48 8B 03 33 D2 48 8B CB",
+          "ops": [
+            "rip 25 29",
+            "find_in_func 66 45 3B 70 0A 74 ?? 0F B7 5E ?? 0F B7 C3 66 41 03 C7",
+            "read u8 10"
+          ],
+          "source": "CDAL secondary signature from game code. A separate direct call locates the function that accesses InventoryItem::Durability. Within that function the checked movzx ebx, word ptr [rsi + 0x40] instruction supplies the variable operand. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -368,6 +386,15 @@
             "read u8 0x1F"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "str ItemInfo의 _maxStackCount를 읽어들이는데 실패했다.",
+          "ops": [
+            "add -0x19",
+            "expect 48 8D 56 ?? 48 8B 07 41 B8 08 00 00 00 48 8B CF FF 50 28 84 C0 75 ?? 33 DB 48 8D 05",
+            "read u8 3"
+          ],
+          "source": "CDAL secondary signature from game code. The ItemInfo loader passes the destination of _maxStackCount in RDX. Its failure path loads the field's own diagnostic. The checked LEA supplies the row displacement. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -617,6 +644,15 @@
             "read u32 0x1A"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "66 89 45 4A 48 8B 44 24 68 48 89 45 50 66 89 75 58 48 8D 55 80 48 8B 8D 98 01 00 00 E8 ?? ?? ?? ?? 90 48 8D 4D 80 E8 ?? ?? ?? ?? 41 8B C6 48 69 C8 C8 00 00 00 49 03 CD 48 8D 55 60",
+          "ops": [
+            "rip 29 33",
+            "find_in_func E8 ?? ?? ?? ?? 8B 47 08 48 69 D8 ?? ?? ?? ?? 48 03 1F 48 89 5C 24 30",
+            "read u32 11"
+          ],
+          "source": "CDAL secondary signature from game code. A separate direct call locates the function that accesses InventoryPlacement::Stride. Within that function the checked imul rbx, rax, 0xe0 instruction supplies the variable operand. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -651,6 +687,15 @@
             "read u32 4"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "66 89 45 4A 48 8B 44 24 68 48 89 45 50 66 89 75 58 48 8D 55 80 48 8B 8D 98 01 00 00 E8 ?? ?? ?? ?? 90 48 8D 4D 80 E8 ?? ?? ?? ?? 41 8B C6 48 69 C8 C8 00 00 00 49 03 CD 48 8D 55 60",
+          "ops": [
+            "rip 29 33",
+            "find_in_func 48 89 83 D0 00 00 00 0F B7 86 ?? ?? ?? ?? 66 89 83 ?? ?? ?? ?? FF 47 08 48 8B 5C 24 38",
+            "read u32 17"
+          ],
+          "source": "CDAL secondary signature from game code. A separate direct call locates the function that accesses InventoryPlacement::Slot. Within that function the checked mov word ptr [rbx + 0xd8], ax instruction supplies the variable operand. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -707,6 +752,15 @@
             "read u8 4"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3840: an independent RE pass, checked again with diff-query on 1.0.0.3732 and 1.0.0.3840 (2026-11-28)"
+        },
+        {
+          "pattern": "48 8B 15 ?? ?? ?? ?? 48 85 C0 48 0F 45 D0 48 81 C2 DE 02 00 00 4D 8B C5 48 8D 4D A0 E8 ?? ?? ?? ?? 48 8B D8 41 3B F6 77 ?? 8D 14 75 01 00 00 00 03 D6 D1 EA 83 FA 01",
+          "ops": [
+            "rip 29 33",
+            "find_in_func 4C 8B E0 0F B7 08 66 41 89 4E ?? 41 0F B7 17 48 8B 0D ?? ?? ?? ??",
+            "read u8 10"
+          ],
+          "source": "CDAL secondary signature from game code. A separate direct call locates the function that accesses InventoryItem::EnchantLevel. Within that function the checked mov word ptr [r14 + 0xa], cx instruction supplies the variable operand. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -895,6 +949,14 @@
         {
           "pattern": "40 53 48 83 EC ?? 4C 8B 41 08 49 8B 80 88 00 00 00 0F B6 50 01 8D 42 FD 83 F8 06 77 ?? 4C 8D 0D",
           "source": "function prologue and holder-policy byte switch, checked with test-sig: unique on 1.0.0.3840 (0xCA4AE90) and 1.0.0.3850 (0xD14ACF0), same callers and body"
+        },
+        {
+          "pattern": "48 85 C0 48 0F 45 C8 B8 FF FF 00 00 66 39 81 A6 00 00 00 74 ?? 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "func_start",
+            "expect 40 53 48 83 EC ?? 4C 8B 41 08 49 8B 80 88 00 00 00"
+          ],
+          "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "prototype": {
@@ -1224,6 +1286,16 @@
             "expect 48 89 5C 24 ?? 48 89 74 24"
           ],
           "source": "written from the game's code by two independent research runs (Claude, with REA's Ghidra tools) on 1.0.0.3732; checked on the 1.0.0.3576, 1.0.0.3663 and 1.0.0.3732 dumps"
+        },
+        {
+          "pattern": "48 83 EC ?? 0F B6 F2 48 8B F9 41 BE 0E 02 00 00 33 ED 41 80 F8 04 0F 84 ?? ?? ?? ??",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "ptr 40",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ??"
+          ],
+          "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot +5 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {

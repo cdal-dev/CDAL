@@ -78,6 +78,14 @@
             "expect 48 83 EC 28 48 8B 81"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "74 ?? 48 8B 41 68 48 8B 0D ?? ?? ?? ?? 48 8B 50 20 0F B7 52 30 E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "func_start",
+            "expect 48 83 EC ?? 48 8B 81 88 00 00 00"
+          ],
+          "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {

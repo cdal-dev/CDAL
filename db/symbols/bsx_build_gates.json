@@ -17,7 +17,16 @@
           ],
           "source": "Checked 1.0.0.2976 at RVA 0x3D3CD39; docs/maintainers/MAINTAINING.md data gates. Also 1.0.0.3392 RVA 0x402C93A. Also 1.0.0.3424 RVA 0x402E1FA. Also 1.0.0.3446 RVA 0x402FAFA. Also 1.0.0.3460 RVA 0x403362A. Also 1.0.0.3462 RVA 0x4033C0A."
         },
-        {"pattern": "41 C6 86 6D 02 00 00 00 41 C6 86 81 02 00 00 03 48 85 DB 74 27 E8 ?? ?? ?? ?? B8 FE 01 00 00", "ops": ["add 11", "read u32 0"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a bytes anchor for the stored address, checked by a second review (2026-11-21)"}
+        {"pattern": "41 C6 86 6D 02 00 00 00 41 C6 86 81 02 00 00 03 48 85 DB 74 27 E8 ?? ?? ?? ?? B8 FE 01 00 00", "ops": ["add 11", "read u32 0"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a bytes anchor for the stored address, checked by a second review (2026-11-21)"},
+        {
+          "pattern": "48 85 C9 74 ?? 48 8B 49 28 48 85 C9 74 ?? 48 8D 55 7F E8 ?? ?? ?? ?? B0 01 48 8B 9C 24 E0 00 00 00 48 81 C4 A0 00 00 00 41 5F 41 5E 41 5D 41 5C",
+          "ops": [
+            "rip 19 23",
+            "find_in_func 84 C0 0F 84 ?? ?? ?? ?? 44 88 B9 ?? ?? ?? ?? 0F B6 81 88 01 00 00 0F BA E8 00",
+            "read u32 11"
+          ],
+          "source": "CDAL secondary signature from game code. A separate direct call locates the function that accesses UIGamePlayControl::Phase. Within that function the checked mov byte ptr [rcx + 0x281], r15b instruction supplies the variable operand. Checked offline on 1.0.0.3999 and 1.0.0.4014."
+        }
       ],
       "game_code": {"signature": 1, "how": "Anchored from the stored address (bytes): Offset 0x281 is a byte in a UI object, used as a 4-state phase byte. On 3732 the update function at 0x40BD780 stores 0 (mov [rcx+0x281], r15b, r15=0) and 2; function 0x40BDD90 stores 1 and 3 (and uses the byte as a bit index into the flag bytes at +0x188); function 0x40B8D20 stores 3 (mov byte [r14+0x281],3) right after clearing +0x26D. 3663 has the same code (stores 1/2/3 at 0x40B98A0/0x40B9290/0x40B4830). Open=0 and closed=3 are consistent with those stores. I could not tie the class to the name UIGamePlayControl: it has no RTTI vtable or string anchor", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
@@ -126,7 +135,15 @@
           ],
           "source": "Checked 1.0.0.3392 at RVA 0xB6ACB4; docs/maintainers/MAINTAINING.md data gates. Also 1.0.0.3424 RVA 0xB6B4B4. Also 1.0.0.3446 RVA 0xB6B574. Also 1.0.0.3460 RVA 0xB6C504. Also 1.0.0.3462 RVA 0xB6C504."
         },
-        {"pattern": "rtti .?AVClientInputActorComponent@pa@@", "ops": ["ptr 0x108", "add 0xE4", "expect 44 38 A7 ?? ?? ?? ?? 74", "read u32 3"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {"pattern": "rtti .?AVClientInputActorComponent@pa@@", "ops": ["ptr 0x108", "add 0xE4", "expect 44 38 A7 ?? ?? ?? ?? 74", "read u32 3"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"},
+        {
+          "pattern": "str MoveAnalog",
+          "ops": [
+            "find_in_func 41 BD 9C 00 00 00 45 33 E4 44 38 A7 ?? ?? ?? ?? 74 ?? 48 8B 05 ?? ?? ?? ??",
+            "read u32 12"
+          ],
+          "source": "CDAL secondary signature from game code. The unique reference to MoveAnalog identifies the function containing ClientInputActorComponent::BlockFlags. Its checked cmp byte ptr [rdi + 0x178], r12b instruction supplies the operand. Checked offline on 1.0.0.3999 and 1.0.0.4014."
+        }
       ],
       "game_code": {"signature": 3, "how": "ClientInputActorComponent slot 33 preserves this in RDI and tests [RDI+0x178] at 0xBA4B74/0xBA55C4. A nonzero byte makes the method write the default vector and skip the MoveAnalog input read.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
@@ -160,7 +177,15 @@
           ],
           "source": "Checked 1.0.0.3392 at RVA 0xB6ACF9; docs/maintainers/MAINTAINING.md data gates. Also 1.0.0.3424 RVA 0xB6B4F9. Also 1.0.0.3446 RVA 0xB6B5B9. Also 1.0.0.3460 RVA 0xB6C549. Also 1.0.0.3462 RVA 0xB6C549."
         },
-        {"pattern": "rtti .?AVClientInputActorComponent@pa@@", "ops": ["ptr 0x108", "add 0x129", "expect 80 FB ?? 0F 85", "read u8 2"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {"pattern": "rtti .?AVClientInputActorComponent@pa@@", "ops": ["ptr 0x108", "add 0x129", "expect 80 FB ?? 0F 85", "read u8 2"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"},
+        {
+          "pattern": "str MoveAnalog",
+          "ops": [
+            "find_in_func B2 01 FF 50 20 80 FB ?? 0F 85 ?? ?? ?? ?? 65 48 8B 04 25 58 00 00 00",
+            "read u8 7"
+          ],
+          "source": "CDAL secondary signature from game code. The unique reference to MoveAnalog identifies the function containing ClientInputActorComponent::PlayerInputMode. Its checked cmp bl, 8 instruction supplies the operand. Checked offline on 1.0.0.3999 and 1.0.0.4014."
+        }
       ],
       "game_code": {"signature": 2, "how": "ClientInputActorComponent slot 33 loads the input mode into EBX and compares BL at 0xBA4BB9/0xBA5609. The immediately following JNE skips the MoveAnalog input read on a mismatch.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
@@ -794,6 +819,15 @@
             "read u32 3"
           ],
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): signature 0 with the deadline's high byte left open"
+        },
+        {
+          "pattern": "8B 45 77 89 45 7F 49 8B 76 08 85 C0 74 ?? 49 8B CE E8 ?? ?? ?? ?? 84 C0 74 ?? 8B 55 7F 49 8B CE E8 ?? ?? ?? ?? 4C 8D 35 ?? ?? ?? ?? 4C 89 75 F7",
+          "ops": [
+            "rip 18 22",
+            "find_in_func 8B 44 24 2C 48 03 D0 48 3B 93 ?? ?? ?? ?? 48 8B 4C 24 50 B2 01",
+            "read u32 10"
+          ],
+          "source": "CDAL secondary signature from game code. A separate direct call locates the function that accesses TimeWrap::CooldownSeconds. Within that function the checked cmp rdx, qword ptr [rbx + 0x218] instruction supplies the variable operand. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {"signature": 1, "how": "Evaluate slot 21 of ConditionData_CheckCanTimeWrap calls the core check, which computes current field time in seconds. The compare at 0x1989892/0x198B722 uses [RBX+0x1F8] as the absolute deadline and refuses when the current time is below it.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
@@ -882,6 +916,15 @@
             "read u8 6"
           ],
           "source": "CDAL repair for 1.0.0.3999, from the game's code alone: terminal progress store inside LoadingManager::Finish (245)"
+        },
+        {
+          "pattern": "B2 01 FF 50 20 84 DB 74 ?? B2 01 48 8B CF E8 ?? ?? ?? ?? 48 8B CF E8 ?? ?? ?? ?? 44 3A B7 54 02 00 00 0F 84 ?? ?? ?? ?? BE 01 00 00 00 E9 ?? ?? ?? ?? CC",
+          "ops": [
+            "rip 15 19",
+            "find_in_func 48 8D 4C 24 70 FF 15 ?? ?? ?? ?? C6 83 54 02 00 00 ?? 83 BB 40 01 00 00 00 76 ??",
+            "read u8 17"
+          ],
+          "source": "CDAL secondary signature from game code. A separate direct call locates the function that accesses LoadingManager::TerminalState. Within that function the checked mov byte ptr [rbx + 0x254], 0x19 instruction supplies the variable operand. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {"signature": 1, "how": "Finish stores 0x19 into the progress byte [RDI+0x24C] at 0x8865E4/0x886D04. The update state machine writes the same final value to [R13+0x24C] at 0x883070/0x883790 before dispatching completion.", "checked_builds": ["1.0.0.3732"], "agreed_runs": 2}

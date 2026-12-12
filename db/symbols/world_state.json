@@ -410,6 +410,14 @@
             "read u8 9"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "str UITimeScale_0",
+          "ops": [
+            "find_in_func 48 8B 4F 68 8B 41 6C 89 41 ?? 48 8B 47 18 4C 8B 68 60",
+            "read u8 9"
+          ],
+          "source": "CDAL secondary signature from game code. The unique reference to UITimeScale_0 identifies the function containing FrameTimer::RawDelta. Its checked mov dword ptr [rcx + 0x74], eax instruction supplies the operand. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -443,6 +451,14 @@
             "read u8 9"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "str UITimeScale_0",
+          "ops": [
+            "find_in_func 48 8B 4F 68 8B 41 74 89 41 ?? 48 8B 47 68 C5 FA 10 40 6C",
+            "read u8 9"
+          ],
+          "source": "CDAL secondary signature from game code. The unique reference to UITimeScale_0 identifies the function containing FrameTimer::UnscaledDelta. Its checked mov dword ptr [rcx + 0x70], eax instruction supplies the operand. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -476,6 +492,16 @@
             "read u32 10"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "48 89 4C 24 08 56 57 41 56 48 83 EC 20 89 D6 48 89 CB 48 8D 05 ?? ?? ?? ?? 48 89 01 48 81 C1 A8 04 00 00 E8 ?? ?? ?? ?? 90 48 8B BB 98 04 00 00 41 BE 0E 02 00 00 48 85 FF 74 ??",
+          "ops": [
+            "rip 21 25",
+            "ptr 0x78",
+            "find_in_func 0F 86 ?? ?? ?? ?? 48 8B 05 ?? ?? ?? ?? 48 8B 88 ?? ?? ?? ?? 48 8B 89 48 0F 00 00 C5 F8 77",
+            "read u32 16"
+          ],
+          "source": "CDAL secondary signature from game code. An independent table reference leads through virtual slot 15 to the method testing WorldSystem::RenderManager. The instruction mov rcx, qword ptr [rax + 0xe0] supplies the field operand. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -509,6 +535,16 @@
             "read u32 17"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "48 89 4C 24 08 56 57 41 56 48 83 EC 20 89 D6 48 89 CB 48 8D 05 ?? ?? ?? ?? 48 89 01 48 81 C1 A8 04 00 00 E8 ?? ?? ?? ?? 90 48 8B BB 98 04 00 00 41 BE 0E 02 00 00 48 85 FF 74 ??",
+          "ops": [
+            "rip 21 25",
+            "ptr 0x78",
+            "find_in_func 48 8B 05 ?? ?? ?? ?? 48 8B 88 E0 00 00 00 48 8B 89 ?? ?? ?? ?? C5 F8 77 E8 ?? ?? ?? ??",
+            "read u32 17"
+          ],
+          "source": "CDAL secondary signature from game code. An independent table reference leads through virtual slot 15 to the method testing RenderManager::WeatherState. The instruction mov rcx, qword ptr [rcx + 0xf48] supplies the field operand. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -715,6 +751,15 @@
           "pattern": "c7 81 78 01 00 00 00 00 00 00 c5 fa 10 42 04 c5 f0 57 c9 c5 f8 2f c1",
           "ops": [],
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
+        },
+        {
+          "pattern": "57 41 54 41 56 41 57 48 83 EC ?? 4C 8B F1 45 33 FF 44 89 7C 24 ?? 48 8B 91 00 02 00 00",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 41 8B BE 60 01 00 00 48 8B 74 24 ??",
+            "call",
+            "expect C7 81 60 01 00 00 00 00 00 00"
+          ],
+          "source": "CDAL secondary signature from game code. Identify the caller from another code sequence, locate the branch within it and check the destination. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -760,6 +805,15 @@
             "read u32 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 8B 12 48 8D 4D 08 E8 ?? ?? ?? ?? 90 48 8D 55 B0 48 8B 4D D0 E8 ?? ?? ?? ?? 90 48 8B 5D 08 48 8B 03 33 D2 48 8B CB FF 50 20 80 7D 10 01",
+          "ops": [
+            "rip 22 26",
+            "expect C7 81 ?? ?? ?? ?? 00 00 00 00 C5 FA 10 42 04 C5 F0 57 C9 C5 F8 2F C1 76 ?? B8 02 00 00 00 EB ?? C5 FA 10 02 C5 F8 2F C1 B8 20 00 00 00",
+            "read u32 2"
+          ],
+          "source": "CDAL secondary signature from game code. A call site identifies the weather state update. The weather state mask comes from mov dword ptr [rcx + 0x160], 0 in the checked target. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -990,6 +1044,15 @@
             "expect 48 8B 42 10 48 8B 88 88 00 00 00 80 79 01 01"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 06 EB ?? 48 8B F7 48 8B 83 D8 01 00 00 48 3B F0 74 ?? 48 8D 8B D8 01 00 00 E8 ?? ?? ?? ??",
+          "ops": [
+            "rip 3 7",
+            "ptr 8",
+            "expect 48 8B 42 10 48 8B 88 88 00 00 00 80 79 01 01 0F 94 C0 C3"
+          ],
+          "source": "CDAL secondary signature from game code. The processor installation path selects a vtable before replacing the slot at +0x1D8. Slot 1 of that table follows context +0x10 and descriptor +0x88, then compares byte +1 with 1 and returns the Boolean. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -1078,6 +1141,15 @@
             "rip 4 8"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "41 B8 3C 14 0D 96 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 05",
+          "ops": [
+            "find_in_func C5 FA 10 05 ?? ?? ?? ?? C5 FA 11 05 ?? ?? ?? ?? C5 FA 11 05",
+            "add 8",
+            "rip 4 8"
+          ],
+          "source": "CDAL secondary signature from game code. The initializer passes 0x960D143C and loads 0.4f, the float for the cloudy bit 0x10. The first of the two consecutive float stores sets the cell the classifier compares. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -1119,6 +1191,15 @@
             "rip 4 8"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "41 B8 C3 4A 9A 8D 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 05",
+          "ops": [
+            "find_in_func C5 FA 10 05 ?? ?? ?? ?? C5 FA 11 05 ?? ?? ?? ?? C5 FA 11 05",
+            "add 8",
+            "rip 4 8"
+          ],
+          "source": "CDAL secondary signature from game code. The initializer passes 0x8D9A4AC3 and loads 0.15f, the float for the fog bit 0x08. The first of the two consecutive float stores sets the cell the classifier compares. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -1162,6 +1243,17 @@
             "expect 89 81 78 01 00 00"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 8B 54 C2 10 44 38 7A 09 0F 84 ?? ?? ?? ?? 48 8B 05 ?? ?? ?? ?? 4C 8B 58 48 49 8B 4B 38",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 41 8B BE 60 01 00 00 48 8B 74 24 ??",
+            "call",
+            "expect C7 81 60 01 00 00 00 00 00 00",
+            "add 55",
+            "expect 89 81 60 01 00 00 C5 FA 10 42 10"
+          ],
+          "source": "CDAL secondary signature from game code. Identify the enclosing routine separately, find the reference within it and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {

@@ -334,6 +334,14 @@
           "pattern": "48 89 5C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 90 48 81 EC 80 01 00 00 49 8B F8 48 8B DA 48 8B F1 45 33 FF 4D 8B 70 18 41 0F B7 4E 03 41 0F B7 40 10 48 83 E8 05 48 3B C1 0F 85 ?? ?? ?? ?? 45 38 78 38 75 ?? B8 C1 7F 00 00 66 3B C1 0F 82 ?? ?? ?? ?? 44 38 7E 21 74 08 44 89 3A E9 ?? ?? ?? ?? 44 89 BD C0 00 00 00 48 8D 4D 00 E8",
           "ops": [],
           "source": "CDAL repair for 1.0.0.3999, from the game's code alone: TrocTrCallVehicleMercenaryAck::Receive entry (resolves on 1.0.0.3850 and 1.0.0.3999)"
+        },
+        {
+          "pattern": "4C 89 4C 24 ?? B1 01 E8 ?? ?? ?? ?? EB ?? 44 0F B6 45 ?? 48 8D 55 ??",
+          "ops": [
+            "func_start",
+            "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55"
+          ],
+          "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -901,6 +909,14 @@
             "expect 48 89 5C 24 08 48 89 6C 24 18 56 57 41 54 41 56"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "84 C0 0F 8E ?? ?? ?? ?? 4C 8D 3D ?? ?? ?? ?? 4C 8D 25 ?? ?? ?? ?? 0F 1F 84 00 00 00 00 00",
+          "ops": [
+            "func_start",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ??"
+          ],
+          "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -1029,6 +1045,15 @@
             "call"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "41 54 41 55 41 56 41 57 48 8D 6C 24 ?? 48 81 EC ?? ?? ?? ?? 45 33 FF 4C 8D 2D ?? ?? ?? ??",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 84 C0 0F 8E ?? ?? ?? ?? 48 8B CF E8 ?? ?? ?? ?? 0F B6 F0",
+            "call",
+            "expect E9 ?? ?? ?? ??"
+          ],
+          "source": "CDAL secondary signature from game code. Identify the caller from another code sequence, locate the branch within it and check the destination. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {

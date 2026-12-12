@@ -29,6 +29,16 @@
           "pattern": "48 8B C4 48 89 58 18 4C 89 48 20 48 89 50 10 48 89 48 08 55 56 57 41 54 41 55 41 56 41 57 48 8D 68 98",
           "ops": [],
           "source": "cdal migrate-signatures, written on 1.0.0.3732 as the fallback for cdal.dll before 0.9"
+        },
+        {
+          "pattern": "48 8B 9A 88 00 00 00 48 8D 53 08 33 F6 48 85 DB 48 0F 44 D6 48 8B 12 48 8D 8D ?? ?? ?? ??",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "ptr 120",
+            "expect 48 8B C4 48 89 58 18 4C 89 48 20"
+          ],
+          "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot +15 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -72,6 +82,14 @@
             "func_start"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to func_start by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 90 4C 8D 2D ?? ?? ?? ?? 80 7C 24 ?? 00 0F 84 ?? ?? ?? ?? 48 8B 86 88 00 00 00",
+          "ops": [
+            "func_start",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ?? 48 89 7C 24 ??"
+          ],
+          "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -113,6 +131,14 @@
             "add -0x307"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "48 8D 55 ?? 48 8B 89 80 00 00 00 E8 ?? ?? ?? ?? 44 89 3B 48 8D 05 ?? ?? ?? ??",
+          "ops": [
+            "func_start",
+            "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55"
+          ],
+          "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -154,6 +180,14 @@
           "pattern": "48 89 5C 24 ?? 48 89 54 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? 49 8B F8 48 8B DA 48 8B F1",
           "ops": [],
           "source": "cdal migrate-signatures, written on 1.0.0.3732 as the fallback for cdal.dll before 0.9"
+        },
+        {
+          "pattern": "0F 84 ?? ?? ?? ?? 49 8B 41 68 48 8B 88 80 00 00 00 48 8B 41 08 48 89 85 ?? ?? ?? ??",
+          "ops": [
+            "func_start",
+            "expect 48 89 5C 24 ?? 48 89 54 24 ?? 55 56"
+          ],
+          "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -195,6 +229,14 @@
             "add -0x2e7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? EB ?? E8 ?? ?? ?? ?? 4C 89 7D ?? 4C 89 7D ?? 48 8D 05 ?? ?? ?? ?? 48 89 45 ?? E9 ?? ?? ?? ?? 41 0F B7 46 03",
+          "ops": [
+            "func_start",
+            "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57"
+          ],
+          "source": "CDAL secondary signature from game code. Use a separate range of the function and check the entry from its unwind information. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -380,6 +422,14 @@
             "func_start"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to func_start by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "48 89 7D ?? 48 89 7D ?? 48 89 7D ?? 89 7D ?? 48 89 7D ?? 48 89 7D ?? 49 89 F8 40 84 F6",
+          "ops": [
+            "func_start",
+            "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55"
+          ],
+          "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -622,6 +672,15 @@
           "pattern": "48 89 5C 24 ?? 4C 89 44 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 ?? 48 81 EC ?? ?? ?? ?? C5 F8 29 B4 24 ?? ?? ?? ?? 4C 8B FA",
           "ops": [],
           "source": "cdal migrate-signatures, written on 1.0.0.3732 as the fallback for cdal.dll before 0.9"
+        },
+        {
+          "pattern": "65 48 8B 04 25 58 00 00 00 41 B8 60 02 00 00 48 8B 08 49 8B 04 08 48 83 B8 E0 02 00 00 00",
+          "ops": [
+            "find_ptr",
+            "ptr -48",
+            "expect 48 89 5C 24 ?? 4C 89 44 24 ?? 55 56"
+          ],
+          "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot -6 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -663,6 +722,14 @@
             "add -0x1e3"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "0F 84 ?? ?? ?? ?? 48 8B 45 ?? 4C 8B 48 28 48 8D 05 ?? ?? ?? ?? 4C 3B C8 0F 84 ?? ?? ?? ?? 41 B8 08 00 00 00 48 8D 55 ?? 48 8D 4D ?? 41 FF D1 84 C0 0F 84 ?? ?? ?? ?? 41 0F B7 46 03 39 45 ?? 74 ?? 8B 05 ?? ?? ?? ?? 89 03 4C 89 6D ?? 4C 89 65 ?? EB ?? 44 8B 45 ?? 48 8D 55 ?? 48 8B CE",
+          "ops": [
+            "func_start",
+            "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 ?? 48 81 EC ?? ?? ?? ?? 49 8B F8 48 8B DA 48 8B F1 45 33 FF 4D 8B 70 18 41 0F B7 4E 03 41 0F B7 40 10"
+          ],
+          "source": "CDAL secondary signature from game code. The last eight-byte read through R9 precedes the length check at [R14+3] and the result path leading to actor lookup. The slot 2 receiver was identified through the 3576 RTTI table and checked against both later registrations. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {

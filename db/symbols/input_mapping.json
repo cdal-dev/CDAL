@@ -453,6 +453,15 @@
             "read u32 3"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "C5 FB 11 A7 54 01 00 00 89 8F 5C 01 00 00 49 8B 40 20 48 8B 88 30 12 00 00 48 8B 99 90 00 00 00 48 8B CF E8 ?? ?? ?? ?? 48 8B 47 48 48 89 85 A0 00 00 00 41 BD 9C 00 00 00 45 33 E4 44 38 A7 78 01 00 00 74 ?? 48 8B 05 ?? ?? ?? ??",
+          "ops": [
+            "rip 36 40",
+            "find_in_func 48 83 EC 40 48 8B F9 66 C7 81 ?? ?? ?? ?? 00 00 4C 8B 41 08 48 8B 05 ?? ?? ?? ??",
+            "read u32 10"
+          ],
+          "source": "CDAL secondary signature from game code. A separate direct call locates the function that accesses ClientInputActorComponent::MoveBlocked. Within that function the checked mov word ptr [rcx + 0x178], 0 instruction supplies the variable operand. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {

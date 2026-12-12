@@ -161,6 +161,16 @@
             "read u32 4"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "48 89 6C 24 18 48 89 74 24 20 48 89 4C 24 08 57 48 83 EC 20 8B EA 48 8B F9 48 8D 05 ?? ?? ?? ?? 48 89 01 48 81 C1 E8 01 00 00 E8 ?? ?? ?? ?? 90 48 8D B7 10 01 00 00 48 8D 5E 50 48 3B DE 74 ??",
+          "ops": [
+            "rip 28 32",
+            "ptr 0x120",
+            "find_in_func C5 FA 11 89 D4 01 00 00 45 32 F6 C5 FA 10 81 ?? ?? ?? ?? C5 C8 57 F6 C5 F8 2F C6",
+            "read u32 15"
+          ],
+          "source": "CDAL secondary signature from game code. An independent table reference leads through virtual slot 36 to the method testing KeyGuideButton::HoldDuration. The instruction vmovss xmm0, dword ptr [rcx + 0x1c8] supplies the field operand. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {

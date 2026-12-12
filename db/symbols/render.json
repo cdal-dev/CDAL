@@ -258,6 +258,13 @@
             "add 0xD"
           ],
           "source": "CDAL repair for 1.0.0.3999, from the game's code alone: post-call instruction inside PlayerCameraComponent::Update (0xE0C8AA stores r13 4C 89 6C 24 50 instead of r14)"
+        },
+        {
+          "pattern": "0F B6 0B 48 03 C9 8B 43 04 4C 69 C0 E0 00 00 00 48 8B 44 CA 38 42 0F B6 9C 00 88 00 00 00",
+          "ops": [
+            "find_in_func 90 4C 89 6C 24 ?? 48 8D 4C 24 ?? E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL secondary signature from game code. Identify the enclosing function from another part of its body and require one local match for the site. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {

@@ -376,6 +376,7 @@ private:
 //   rip D L          cursor = cursor + L + int32 at (cursor + D)   (RIP-relative operand)
 //   call             same as "rip 1 5" (E8/E9 rel32)
 //   read T N         value = T at (cursor + N); T in u8 u16 u32 u64 i8 i16 i32 i64. Must be last.
+//   read store32 N   nonnegative displacement of mov [rsi/rdi + disp], eax at cursor + N, including implicit zero.
 //   ptr N            cursor = the 64-bit pointer at (cursor + N), as an RVA (a vtable slot, or an entry of
 //                    a table of function pointers)
 //   expect P         fail unless the bytes at the cursor match pattern P (?? = any byte); cursor unchanged
@@ -388,7 +389,8 @@ private:
 // Without a read, the result is the cursor as an RVA.
 // ---------------------------------------------------------------------------
 struct Op {
-    enum class Type : std::uint8_t { Add, Rip, Read, Ptr, Expect, ReadXor32, ReadSub32, FuncStart, FindInFunc, FindPtr };
+    enum class Type : std::uint8_t { Add, Rip, Read, Ptr, Expect, ReadXor32, ReadSub32, FuncStart, FindInFunc, FindPtr,
+                                     ReadStore32 };
     Type type = Type::Add;
     std::int64_t a = 0;
     std::int64_t b = 0;
@@ -424,6 +426,9 @@ public:
             } else if (w[0] == "read" && w.size() == 3 && w[1] == "sub32" && detail::parse_int(w[2], op.a)) {
                 op.type = Op::Type::ReadSub32;
                 op.width = 12;
+            } else if (w[0] == "read" && w.size() == 3 && w[1] == "store32" && detail::parse_int(w[2], op.a)) {
+                op.type = Op::Type::ReadStore32;
+                op.width = 6;  // Maximum instruction length for the hooked-byte check.
             } else if (w[0] == "read" && w.size() == 3 && parse_type(w[1], op) &&
                        detail::parse_int(w[2], op.a)) {
                 op.type = Op::Type::Read;
@@ -452,7 +457,7 @@ public:
     const std::vector<Op>& ops() const { return ops_; }
     bool produces_value() const { return !ops_.empty() &&
         (ops_.back().type == Op::Type::Read || ops_.back().type == Op::Type::ReadXor32 ||
-         ops_.back().type == Op::Type::ReadSub32); }
+         ops_.back().type == Op::Type::ReadSub32 || ops_.back().type == Op::Type::ReadStore32); }
 
 private:
     static bool parse_expect(const std::vector<std::string_view>& w, Op& op) {
@@ -1167,6 +1172,30 @@ inline Resolution apply_recipe(const Image& img, const std::vector<std::size_t>&
             }
             r.ok = r.is_value = true;
             r.value = static_cast<std::uint32_t>(detail::load<std::uint32_t>(operand) - detail::load<std::uint32_t>(bytes + 8));
+            return r;
+        }
+        case Op::Type::ReadStore32: {
+            const auto at = cur + static_cast<std::uint64_t>(op.a);
+            std::uint8_t bytes[6];
+            if (!detail::read_original(img, ov, at, 2, bytes)) {
+                r.error = "read out of image"; return r;
+            }
+            // ModR/M: reg = EAX, r/m = RSI or RDI. Only memory modes 00, 01 and 10.
+            const auto mode = bytes[1] >> 6;
+            if (bytes[0] != 0x89 || (bytes[1] & 0x3E) != 0x06 || mode == 3) {
+                r.error = "read store32: expected mov [rsi/rdi + disp], eax"; return r;
+            }
+            const std::size_t n = mode == 0 ? 0 : mode == 1 ? 1 : 4;
+            if (n && !detail::read_original(img, ov, at + 2, n, bytes + 2)) {
+                r.error = "read out of image"; return r;
+            }
+            const auto disp = n == 0 ? 0 : n == 1 ? detail::load<std::int8_t>(bytes + 2)
+                                                  : detail::load<std::int32_t>(bytes + 2);
+            if (disp < 0) {
+                r.error = "read store32: negative displacement"; return r;
+            }
+            r.ok = r.is_value = true;
+            r.value = static_cast<std::uint64_t>(disp);
             return r;
         }
         case Op::Type::Read: {

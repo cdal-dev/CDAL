@@ -147,6 +147,13 @@
             "add 0x11"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "48 3B C1 75 ?? 4D 8B 55 00 49 8B CD 81 FF 83 00 00 00 73 ?? 44 0F B6 84 24 ?? ?? ?? ??",
+          "ops": [
+            "find_in_func 41 FF 92 78 02 00 00 89 7D ?? 0F B6 F0"
+          ],
+          "source": "CDAL secondary signature from game code. Identify the enclosing function from another part of its body and require one local match for the site. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {"signature": 2, "how": "In the extended branch (EDI >= 0x83), the evaluator calls [R10+0x270] with R10=[R13], RCX=R13, RDX pointing to the condition-record pointer on the stack, R9 carrying the preceding R8, and R8=[RSI+0x10], with a byte, R12, and RBP+0x0C in stack arguments 5–7. The result store copies AL to [RBP+4], and RTTI identifies slot 78 of pa::ClientCharacterControlActorComponent as the function that references \"checkConditionExtend error\".", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}

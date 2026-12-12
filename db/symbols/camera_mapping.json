@@ -17,7 +17,17 @@
           ],
           "source": "CDAL d11-cameramap: unique writer pattern checked on five images; 3424 scan and operand bytes retained before input disappeared. See docs/research/CAMERA.md and docs/research/witnesses/CAMERA_WITNESSES.tsv."
         },
-        {"pattern": "48 8D 05 ?? ?? ?? ?? 48 89 01 33 C0 48 89 81 58 01 00 00 48 89 81 88 01 00 00", "ops": ["rip 3 7", "ptr 0x270", "add 0x10B", "expect C5 7A 11 89 ?? ?? ?? ?? C5 7A 11 91 D8 00 00 00 C5 7A 11 99 DC 00 00 00", "read u32 4"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {"pattern": "48 8D 05 ?? ?? ?? ?? 48 89 01 33 C0 48 89 81 58 01 00 00 48 89 81 88 01 00 00", "ops": ["rip 3 7", "ptr 0x270", "add 0x10B", "expect C5 7A 11 89 ?? ?? ?? ?? C5 7A 11 91 D8 00 00 00 C5 7A 11 99 DC 00 00 00", "read u32 4"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"},
+        {
+          "pattern": "49 89 4B 08 53 55 56 57 48 83 EC 48 48 8B F9 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8B 89 A8 01 00 00 49 8D 43 B8 49 89 43 10 33 F6 89 74 24 3A 66 89 74 24 3E 49 89 73 B8",
+          "ops": [
+            "rip 18 22",
+            "ptr 0x280",
+            "find_in_func 41 8B 40 08 89 81 D0 00 00 00 C5 7A 11 89 ?? ?? ?? ?? C5 7A 11 91 D8 00 00 00 C5 7A 11 99 DC 00 00 00",
+            "read u32 14"
+          ],
+          "source": "CDAL secondary signature from game code. An independent table reference leads through virtual slot 80 to the method testing ViewRenderer::CameraDirection. The instruction vmovss dword ptr [rcx + 0xd4], xmm9 supplies the field operand. Checked offline on 1.0.0.3999 and 1.0.0.4014."
+        }
       ],
       "game_code": {"signature": 1, "how": "In both builds the pose writer loads float32 elements at RDX+0x8, +0x18 and +0x28 into XMM9-XMM11 and stores them unchanged at RCX+0xD4, +0xD8 and +0xDC. Those stores immediately follow the R8 world XYZ copy to RCX+0xC8 through +0xD0.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },

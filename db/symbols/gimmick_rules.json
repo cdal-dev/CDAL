@@ -154,6 +154,16 @@
           "pattern": "40 53 48 83 EC ?? 49 8B 41 68 48 8B DA 44 8B 41 58 48 8B 48 30 48 8B 01",
           "ops": [],
           "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
+        },
+        {
+          "pattern": "48 8B D9 C6 44 24 ?? 7B 48 8D 54 24 ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ??",
+          "ops": [
+            "add 19",
+            "rip 3 7",
+            "ptr 32",
+            "expect 40 53 48 83 EC ?? 49 8B 41 68 48 8B DA"
+          ],
+          "source": "CDAL secondary signature from game code. Follow a separate reference to the class table and check the target method. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -194,6 +204,15 @@
           "pattern": "40 53 48 83 EC 20 49 8B 41 68 48 8B DA 4C 8B 44 24 50 4C 8B C9 4C 8B 50 30 49 8B CA 49 8B 02 FF 90 A8 05 00 00",
           "ops": [],
           "source": "CDAL repair for 1.0.0.3999, from the game's code alone: GimmickEventHandlerData_AutoPickUpItemToTarget::Execute entry calling vfunc +0x5A8"
+        },
+        {
+          "pattern": "48 89 4C 24 ?? 53 56 57 48 83 EC ?? 8B FA 48 8B F1 48 8D 59 78 48 89 5C 24 ?? 48 8D 4B 18",
+          "ops": [
+            "find_ptr",
+            "ptr 32",
+            "expect 40 53 48 83 EC ?? 49 8B 41 68 48 8B DA"
+          ],
+          "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot +4 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -379,6 +398,15 @@
           "pattern": "48 89 5C 24 ?? 57 48 83 EC ?? 49 8B 41 68 48 8B D9 48 8B FA 48 8B 48 30 48 8B 01 FF 90 ?? ?? ?? ?? 48 8B 54 24 ?? 48 8B C8 4C 8B 00 4D 8B 88 ?? ?? ?? ?? 44 0F B6 43 58 41 FF D1 48 8B 5C 24",
           "ops": [],
           "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
+        },
+        {
+          "pattern": "40 53 48 83 EC ?? 49 8B 41 68 4C 8B C1 48 8B DA 48 8B 48 30 48 8B 01 FF 90 98 05 00 00",
+          "ops": [
+            "find_ptr",
+            "ptr 192",
+            "expect 48 89 5C 24 ?? 57 48 83 EC ?? 49 8B 41 68"
+          ],
+          "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot +24 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -419,6 +447,15 @@
           "pattern": "40 53 48 83 EC ?? 49 8B 41 68 48 8B DA 48 8B 48 30 48 8B 01 FF 90 ?? ?? ?? ?? 48 8B D3 48 8B 08",
           "ops": [],
           "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
+        },
+        {
+          "pattern": "40 53 48 83 EC ?? 49 8B 41 68 48 8B DA 0F B6 51 58 48 8B 48 30 48 8B 01 FF 90 F8 05 00 00",
+          "ops": [
+            "find_ptr",
+            "ptr 88",
+            "expect 40 53 48 83 EC ?? 49 8B 41 68 48 8B DA"
+          ],
+          "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot +11 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -458,6 +495,15 @@
             "expect 40 53 48 83 EC ?? 49 8B 41 68 48 8B"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 03 66 C7 43 58 00 00 C6 43 5A 00 C7 43 5C 00 00 00 00",
+          "ops": [
+            "rip 3 7",
+            "ptr 2456",
+            "expect 40 53 48 83 EC ?? 49 8B 41 68 48 8B DA"
+          ],
+          "source": "CDAL secondary signature from game code. Use another reference to the table and check the method reached through its slot. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -497,6 +543,15 @@
             "expect 40 53 48 83 EC ?? 49 8B 41 68 48 8B"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "40 53 48 83 EC ?? 49 8B 41 68 4C 8B C1 48 8B DA 48 8B 48 30 48 8B 01 FF 90 68 04 00 00",
+          "ops": [
+            "find_ptr",
+            "ptr 88",
+            "expect 40 53 48 83 EC ?? 49 8B 41 68 48 8B DA"
+          ],
+          "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot +11 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -514,7 +569,7 @@
       "name": "GimmickEventHandlerData_EnableInspect::Execute",
       "kind": "function",
       "found_by": "cdal",
-      "description": "In this description H is the handler data (RCX), O the result buffer (RDX, returned in RAX), T the target actor (R9), P or E the event context (the stack argument at +0x28) and C, or C(T), the target's gimmick component [[T+0x68]+0x30]; the function is slot 4 (+0x20) of the handler class. Calls C’s virtual +0x510 with RCX=C and RDX=H, then writes zero to O. The client implementation resolves another actor using an ID read through C’s owner actor and its component at +0x170. On an eligible actor-type branch, H+0x58 selects argument 0 when nonzero or 3 when zero for the downstream routing function. Not established: meaning of every actor-type branch, downstream mode enum names, visible inspection outcome, thread and lifetime. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3999, GimmickEventHandlerData_EnableInspect::Execute resolved to 0x276C650.",
+      "description": "In this description H is the handler data (RCX), O the result buffer (RDX, returned in RAX), T the target actor (R9), P or E the event context (the stack argument at +0x28) and C, or C(T), the target's gimmick component [[T+0x68]+0x30]; the function is slot 4 (+0x20) of the handler class. Calls C’s virtual +0x510 (+0x540 on 1.0.0.3999 and 1.0.0.4014) with RCX=C and RDX=H, then writes zero to O. The client implementation resolves another actor using an ID read through C’s owner actor and its component at +0x170. On an eligible actor-type branch, H+0x58 selects argument 0 when nonzero or 3 when zero for the downstream routing function. Not established: meaning of every actor-type branch, downstream mode enum names, visible inspection outcome, thread and lifetime. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3999, GimmickEventHandlerData_EnableInspect::Execute resolved to 0x276C650.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
@@ -536,6 +591,16 @@
             "expect 40 53 48 83 EC ?? 49 8B 41 68 48 8B"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 89 4C 24 08 53 48 83 EC 20 48 8B D9 C6 44 24 38 78 48 8D 54 24 38 E8 ?? ?? ?? ?? 90",
+          "ops": [
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 03 48 8B C3",
+            "rip 3 7",
+            "ptr 32",
+            "expect 40 53 48 83 EC 20 49 8B 41 68 48 8B DA 48 8B D1 48 8B 48 30 48 8B 01 FF 90 40 05 00 00 48 8B C3 C7 03 00 00 00 00"
+          ],
+          "source": "CDAL secondary signature from game code. The handler constructor passes type byte 0x78. Its final vtable store selects slot 4, whose body follows the target through +0x68 and +0x30, calls virtual +0x540 with the handler and writes zero to the result. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -575,6 +640,16 @@
             "expect 40 53 48 83 EC ?? 49 8B 41 68 48 8B"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 8B DA 48 8B E9 E8 ?? ?? ?? ?? 8B 45 ?? 48 8D 54 24 ?? 89 44 24 ?? 41 B8 04 00 00 00",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "ptr 112",
+            "expect 40 53 48 83 EC ?? 49 8B 41 68 48 8B DA"
+          ],
+          "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot +14 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -614,6 +689,16 @@
             "expect 40 53 48 83 EC ?? 49 8B 41 68 48 8B"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 89 4C 24 ?? 53 48 83 EC ?? 48 8B D9 C6 44 24 ?? B3 48 8D 54 24 ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ??",
+          "ops": [
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 03 C7 43 60 00 00 00 00",
+            "rip 3 7",
+            "ptr 32",
+            "expect 40 53 48 83 EC ?? 49 8B 41 68 48 8B DA"
+          ],
+          "source": "CDAL secondary signature from game code. Identify the function containing the table reference and check the virtual method reached through the table. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -653,6 +738,16 @@
             "expect 40 53 48 83 EC ?? 49 8B 41 68 48 8B"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 8B DA 48 8B F1 E8 ?? ?? ?? ?? 48 8D 56 58 48 8B CB E8 ?? ?? ?? ?? 48 8B 05 ?? ?? ?? ??",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "ptr -64",
+            "expect 40 53 48 83 EC ?? 49 8B 41 68 48 8B DA"
+          ],
+          "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot -8 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -693,6 +788,16 @@
             "expect 48 89 5C 24 08 57 48 83 EC 20"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 8D 53 60 41 B8 04 00 00 00 48 8B CF FF 50 08 48 8B 07 48 8D 53 65 41 B8 01 00 00 00",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "ptr 128",
+            "expect 48 89 5C 24 ?? 57 48 83 EC ?? 49 8B 41 68"
+          ],
+          "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot +16 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -732,6 +837,15 @@
             "expect 40 53 48 83 EC ?? 49 8B 41 68 48 8B"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "40 53 48 83 EC ?? 49 8B 41 68 48 8B DA 0F B6 51 58 48 8B 48 30 48 8B 01 FF 90 F8 05 00 00",
+          "ops": [
+            "find_ptr",
+            "ptr 176",
+            "expect 40 53 48 83 EC ?? 49 8B 41 68 48 8B DA"
+          ],
+          "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot +22 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -771,6 +885,15 @@
             "expect 40 53 48 83 EC ?? 49 8B 41 68 48 8B"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "40 53 48 83 EC ?? 49 8B 41 68 48 8B DA 0F B6 51 58 48 8B 48 30 48 8B 01 FF 90 D8 02 00 00",
+          "ops": [
+            "find_ptr",
+            "ptr -88",
+            "expect 40 53 48 83 EC ?? 49 8B 41 68 48 8B DA"
+          ],
+          "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot -11 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -811,6 +934,16 @@
             "expect 40 53 48 83 EC ?? 49 8B 41 68 4C 8B"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 8B D9 C6 44 24 ?? CC 48 8D 54 24 ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ??",
+          "ops": [
+            "add 19",
+            "rip 3 7",
+            "ptr 32",
+            "expect 40 53 48 83 EC ?? 49 8B 41 68 4C 8B C1"
+          ],
+          "source": "CDAL secondary signature from game code. Follow a separate reference to the class table and check the target method. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -850,6 +983,16 @@
             "expect 40 53 48 83 EC ?? 49 8B 41 68 4C 8B"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "75 ?? 48 83 C4 ?? 5B C3 48 8B 43 68 48 8B 48 30 48 8B 01 48 83 C4 ?? 5B 48 FF A0 F0 01 00 00",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "ptr -32",
+            "expect 40 53 48 83 EC ?? 49 8B 41 68 4C 8B C1"
+          ],
+          "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot -4 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -889,6 +1032,15 @@
             "expect 40 53 48 83 EC ?? 49 8B 41 68 4C 8B"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "40 53 48 83 EC ?? 49 8B 41 68 4C 8B C1 48 8B DA 48 8B 48 30 48 8B 01 FF 90 B8 04 00 00",
+          "ops": [
+            "find_ptr",
+            "ptr 176",
+            "expect 40 53 48 83 EC ?? 49 8B 41 68 4C 8B C1"
+          ],
+          "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot +22 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -928,6 +1080,16 @@
             "expect 40 53 48 83 EC ?? 49 8B 40 68 4C 8B"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 8B DA 48 8B E9 E8 ?? ?? ?? ?? 8B 45 ?? 48 8D 54 24 ?? 89 44 24 ?? 41 B8 04 00 00 00",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "ptr -152",
+            "expect 40 53 48 83 EC ?? 49 8B 40 68 4C 8B C9"
+          ],
+          "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot -19 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {

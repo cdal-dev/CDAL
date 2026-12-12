@@ -53,7 +53,7 @@ Every translated page and post says it was translated automatically, that Englis
 
 ## Glossary
 
-Never translated, in any language: **CDAL**, **CDAL Studio**, **BSX**, **ID** (a CDAL ID), **hook**, **.asi**, **Nexus Mods**, **Discord**, **GitHub**, file names (`hooks.log`, `Update CDAL.cmd`), command names (`cdal-studio`, `enroll`) and ID names (`StatusComponent::ApplyStatDelta`).
+Never translated, in any language: **CDAL**, **CDAL Studio**, **BSX**, **ID** (a CDAL ID), **hook**, **.asi**, **Nexus Mods**, **Discord**, **GitHub**, file names (`hooks.log`, `Update CDAL.cmd`), command names (`cdal-studio`, `enroll`), recipe operations in Studio’s requirement messages (`read store32`, `find_ptr`) and ID names (`StatusComponent::ApplyStatDelta`).
 
 The chosen word for each term:
 

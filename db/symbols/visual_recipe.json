@@ -35,6 +35,15 @@
             "expect C5 F8 57 C0 74 05"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? C5 FA 5C 15 ?? ?? ?? ?? C5 FA 10 0D ?? ?? ?? ?? C5 F2 5F 05 ?? ?? ?? ??",
+          "ops": [
+            "call",
+            "add 80",
+            "expect C5 F8 57 C0 80 78 29 00 74 ?? C5 FA 5F C1"
+          ],
+          "source": "CDAL secondary signature from game code. Follow a separately matched direct branch and check the destination in its own code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -81,6 +90,17 @@
             "expect C5 EA 5F C1 C3"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? B8 08 15 00 00 E8 ?? ?? ?? ??",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? C5 FA 11 45 ?? E8 ?? ?? ?? ?? C5 FA 11 45 ??",
+            "call",
+            "expect 48 8B 41 38 41 B8 48 00 00 00",
+            "add 130",
+            "expect C5 EA 5F C1 C3"
+          ],
+          "source": "CDAL secondary signature from game code. Identify the enclosing routine separately, find the reference within it and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {

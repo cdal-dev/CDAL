@@ -145,7 +145,7 @@ def _int(s: str) -> int:
 
 @dataclass(frozen=True)
 class Op:
-    kind: str  # add | rip | read | readxor32 | readsub32 | ptr | expect | func_start | find_in_func | find_ptr
+    kind: str  # add | rip | read | readxor32 | readsub32 | readstore32 | ptr | expect | func_start | find_in_func | find_ptr
     a: int = 0
     b: int = 0
     width: int = 0
@@ -157,6 +157,8 @@ class Op:
             return f"read xor32 {self.a:#x}"
         if self.kind == "readsub32":
             return f"read sub32 {self.a:#x}"
+        if self.kind == "readstore32":
+            return f"read store32 {self.a:#x}"
         if self.kind == "add":
             return f"add {self.a:#x}" if self.a >= 0 else f"add -{-self.a:#x}"
         if self.kind == "rip":
@@ -175,7 +177,7 @@ class Op:
         return f"read {t} {self.a:#x}"
 
 
-_VALUE_OPS = ("read", "readxor32", "readsub32")  # terminal ops that produce a value
+_VALUE_OPS = ("read", "readxor32", "readsub32", "readstore32")  # terminal ops that produce a value
 
 
 def parse_ops(ops: list[str] | str) -> list[Op]:
@@ -214,6 +216,8 @@ def parse_ops(ops: list[str] | str) -> list[Op]:
             out.append(Op("readxor32", _int(w[2]), width=11))
         elif w[0] == "read" and len(w) == 3 and w[1] == "sub32":
             out.append(Op("readsub32", _int(w[2]), width=12))
+        elif w[0] == "read" and len(w) == 3 and w[1] == "store32":
+            out.append(Op("readstore32", _int(w[2]), width=6))  # maximum length for the hooked-byte check
         elif w[0] == "read" and len(w) == 3 and w[1] in _READ_TYPES:
             width, signed = _READ_TYPES[w[1]]
             out.append(Op("read", _int(w[2]), width=width, signed=signed))
@@ -242,6 +246,11 @@ def uses_func_ops(ops: list[Op] | list[str]) -> bool:
 def uses_find_ptr(ops: list[Op] | list[str]) -> bool:
     """True if a recipe uses find_ptr."""
     return any((o.kind if isinstance(o, Op) else (o.split() or [""])[0]) in FIND_PTR_OPS for o in ops)
+
+
+def uses_store32(ops: list[Op] | list[str]) -> bool:
+    """True if a recipe needs the store displacement reader."""
+    return any(o.kind == "readstore32" if isinstance(o, Op) else o.split()[:2] == ["read", "store32"] for o in ops)
 
 
 @dataclass
@@ -361,7 +370,7 @@ def run_ops(img: Image, cur: int, ops: list[Op], r: Resolution | None = None) ->
                 return r
         else:
             at = cur + op.a
-            if not img.contains(at, op.width):
+            if not img.contains(at, 2 if op.kind == "readstore32" else op.width):
                 r.error = "read out of image"
                 return r
             if op.kind == "readxor32":
@@ -382,6 +391,21 @@ def run_ops(img: Image, cur: int, ops: list[Op], r: Resolution | None = None) ->
                     r.error = "read sub32 operand out of image"
                     return r
                 v = (struct.unpack_from("<I", img.data, target)[0] - struct.unpack_from("<I", img.data, at+8)[0]) & 0xFFFFFFFF
+            elif op.kind == "readstore32":
+                # ModR/M: reg = EAX, r/m = RSI or RDI. Only memory modes 00, 01 and 10.
+                modrm = img.data[at + 1]
+                mode = modrm >> 6
+                if img.data[at] != 0x89 or (modrm & 0x3E) != 0x06 or mode == 3:
+                    r.error = "read store32: expected mov [rsi/rdi + disp], eax"
+                    return r
+                n = (0, 1, 4)[mode]
+                if not img.contains(at + 2, n):
+                    r.error = "read out of image"
+                    return r
+                v = int.from_bytes(img.data[at + 2:at + 2 + n], "little", signed=True)
+                if v < 0:
+                    r.error = "read store32: negative displacement"
+                    return r
             else:
                 v = int.from_bytes(img.data[at : at + op.width], "little", signed=op.signed)
             r.ok, r.is_value, r.value = True, True, v & 0xFFFFFFFFFFFFFFFF

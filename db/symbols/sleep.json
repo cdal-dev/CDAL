@@ -148,6 +148,18 @@
             "add 0x15"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "wstr [TimeWrap 을 할 수 있는 상태인지 체크] CheckCanTimeWrap()",
+          "ops": [
+            "expect 48 8D 05 ?? ?? ?? ?? C3",
+            "find_ptr",
+            "ptr 8",
+            "find_in_func 48 8B 89 68 01 00 00 E8 ?? ?? ?? ?? 0F B6 D8 80 F3 01",
+            "add 12",
+            "expect 0F B6 D8 80 F3 01"
+          ],
+          "source": "CDAL secondary signature from game code. The CheckCanTimeWrap diagnostic getter has a single table reference. The next slot calls the check through the +0x168 field and inverts AL immediately on return. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {"signature": 1, "how": "Slot 21 of pa::ConditionData_CheckCanTimeWrap acquires the controlled-actor scope through context+0x828, root+0xA0 and user actor+0xD0, tests scope+0x10 and passes [[scope.actor+0x68]+0x168] to the core. The call returns to movzx ebx,al followed by xor bl,1, then scope cleanup and a return of 0 for core true, 1 for core false or 2 for an invalid scope.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}

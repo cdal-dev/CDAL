@@ -233,6 +233,15 @@
             "expect E9 9B CE 95 09"
           ],
           "source": "CDAL, from the game's code on 1.0.0.3850: slot 5 (+0x28) of the vtable, a jmp stub whose target changes per build; vtable-diff pairs 0x146C1C0 with 0x146C0B0 and test-sig gives both on 1.0.0.3840 and 1.0.0.3850 (2026-11-30)"
+        },
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 03 33 FF 48 89 BB 80 03 00 00 48 89 BB 88 03 00 00 48 C7 83 90 03 00 00 FF FF FF FF",
+          "ops": [
+            "rip 3 7",
+            "ptr 40",
+            "expect E9 ?? ?? ?? ??"
+          ],
+          "source": "CDAL secondary signature from game code. Use another reference to the table and check the method reached through its slot. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -278,6 +287,14 @@
             "expect 40 53 48 83 EC 70 C5 F8 29 74 24 60 C5 F8 29 7C"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "C5 FA 10 86 E0 00 00 00 C5 FA 58 4E 20 C5 D2 58 A6 E8 00 00 00 C5 CA 58 96 E4 00 00 00",
+          "ops": [
+            "func_start",
+            "expect 48 89 E0 48 89 58 08 48 89 68 10"
+          ],
+          "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {

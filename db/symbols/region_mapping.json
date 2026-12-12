@@ -36,6 +36,15 @@
             "add -0x30B"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "4C 03 38 BA 10 00 00 00 B9 90 00 00 00 41 80 3F 00 74 ?? E8 ?? ?? ?? ?? EB ??",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 84 C0 75 ?? 8B 05 ?? ?? ?? ?? 41 89 06 48 85 FF",
+            "call",
+            "expect 48 8B C4 48 89 58 10 48 89 70 20"
+          ],
+          "source": "CDAL secondary signature from game code. Identify the caller from another code sequence, locate the branch within it and check the destination. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {"signature": 3, "how": "On 3663 and 3732, the direct calls at 0x5F0203 and 0x5F0543 respectively target the exception-table start with the reader in RCX and the record in RDX. The routine calls a length-prefixed string reader for _stringKey and uses reader vtable slot 5 (+0x28) to fill the two-byte _key at record +0x08 and one-byte fields at +0x0A, +0x0B, and +0x0D through +0x0F, with distinct Korean RegionInfo read-failure messages naming _isBlocked, _isUIMapDisable, _isWild, _isTown, and _regionType at those five byte offsets respectively.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}

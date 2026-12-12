@@ -298,6 +298,14 @@
             "read u8 3"
           ],
           "source": "CDAL repair for 1.0.0.3999, from the game's code alone: Korean error string anchor inside CraftToolInfo::ReadBinary"
+        },
+        {
+          "pattern": "str CraftToolInfo의 _isBlocked를 읽어들이는데 실패했다.",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 0F B7 08 66 89 4F ?? 48 8B 03 41 B8 04 00 00 00",
+            "read u8 11"
+          ],
+          "source": "CDAL secondary signature from game code. The CraftToolInfo blocked-flag diagnostic identifies its reader. The unique conversion call followed by a word load and word store finds the craft group row destination. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {"signature": 2, "how": "The CraftToolInfo reader stores the converted _craftToolGroupInfo row (mov [rdi+N], cx) before that field's failure message: at +0xC through helper 0x179DA80 on 1.0.0.3732, at +0xA through a u16 read and a lookup on 1.0.0.3840.", "checked_builds": ["1.0.0.3840"], "agreed_runs": 2}
@@ -413,6 +421,14 @@
             "func_start"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21); moved to func_start by cdal migrate-signatures, checked on 3 builds"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 0F B7 08 66 89 4F 0A 48 8B 03 41 B8 04 00 00 00 48 8D 94 24 ?? ?? ?? ??",
+          "ops": [
+            "func_start",
+            "expect 48 8B C4 53 56 57 48 83 EC ?? 48 8B FA"
+          ],
+          "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Only function that logs the CraftToolInfo field-read failures (_stringKey, _isBlocked, _craftToolGroupInfo, _ingredientsItemGroupInfo, _failItem, _key); reads a key word to +8, a byte to +0xA, rows to +0xC/+0xE, a vector at +0x10.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
@@ -713,6 +729,14 @@
             "read u8 3"
           ],
           "source": "CDAL repair for 1.0.0.3999, from the game's code alone: Korean error string anchor inside MultiChangeInfo::ReadBinary"
+        },
+        {
+          "pattern": "str MultiChangeInfo의 _craftToolInfo를 읽어들이는데 실패했다.",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 0F B7 08 66 89 4F ?? 48 8D 57 24 48 8B CB",
+            "read u8 11"
+          ],
+          "source": "CDAL secondary signature from game code. The MultiChangeInfo craft tool diagnostic identifies the reader. A conversion call followed by a word load and a word store supplies its converted row destination. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): The word read for _craftToolInfo is stored with mov [rdi+0x26],cx.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}

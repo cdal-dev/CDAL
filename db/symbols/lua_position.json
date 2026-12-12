@@ -22,6 +22,14 @@
             "read u8 3"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "str 필드가 없는데 로딩 완료처리를 하려합니다. 확인이 필요합니다.",
+          "ops": [
+            "find_in_func 48 89 CB 31 F6 48 8B 79 ?? 48 8D 50 B0 E8 ?? ?? ?? ??",
+            "read u8 8"
+          ],
+          "source": "CDAL secondary signature from game code. The unique reference to 필드가 없는데 로딩 완료처리를 하려합니다. 확인이 필요합니다. identifies the function containing ClientTransformSyncActorComponent::Owner. Its checked mov rdi, qword ptr [rcx + 8] instruction supplies the operand. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {"signature": 1, "how": "The component's RTTI vtable slot +0x18 assigns R8 to [RCX+8] at 0x2669789 (3663) and 0x266BC39 (3732), after checking whether the slot is already assigned. Slot +0xC0 reads it into R13 at 0xB32C7C and 0xB335BC, then uses the actor's handle at +0x8 and its array and count at +0xB0/+0xB8.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}

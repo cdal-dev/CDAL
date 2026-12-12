@@ -81,6 +81,7 @@ struct Res {
     pack_sub32: Regex,
     pack_func_ops: Regex,
     pack_find_ptr: Regex,
+    pack_store32: Regex,
     vtable_api: Regex,
     hooks_used: Regex,
     function_hook_id: Regex,
@@ -111,6 +112,7 @@ fn res() -> &'static Res {
         pack_sub32: Regex::new(r"\bread\s+sub32\b").unwrap(),
         pack_func_ops: Regex::new(r#""(?:func_start|find_in_func)\b"#).unwrap(),
         pack_find_ptr: Regex::new(r#""find_ptr""#).unwrap(),
+        pack_store32: Regex::new(r#""\s*read\s+store32\s+[+-]?(?:0[xX][[:xdigit:]]+|[0-9]+)\s*""#).unwrap(),
         vtable_api: Regex::new(r"\bfind_vtable\s*\(|\bclass_name\s*\(|\bcdal_find_vtable\b|\bcdal_class_name\b").unwrap(),
         hooks_used: Regex::new(r"\bFunctionHook\b|\bMidHook\b|\bPatch::create|\bcdal_hook_|\bcdal_patch").unwrap(),
         function_hook_id: Regex::new(r"\.install\s*\(\s*ids::([A-Za-z_]\w*::[A-Za-z_]\w*)").unwrap(),
@@ -680,7 +682,13 @@ pub fn run(cat: &Catalog, root: &Path) -> Result<Report> {
         .iter()
         .filter(|p| p.file_name().is_some_and(|n| n == "pack.json"))
         .any(|p| text::read_lossy(p).map(|t| r.pack_find_ptr.is_match(&t)).unwrap_or(false));
-    let (ver, why) = if uses_pack && pack_find_ptr {
+    let needs_store32 = uses_pack && all
+        .iter()
+        .filter(|p| p.file_name().is_some_and(|n| n == "pack.json"))
+        .any(|p| text::read_lossy(p).map(|t| r.pack_store32.is_match(&t)).unwrap_or(false));
+    let (ver, why) = if needs_store32 {
+        ("unreleased", tr("its site pack uses a read store32 recipe", &[]))
+    } else if uses_pack && pack_find_ptr {
         ("0.9", tr("its site pack uses a find_ptr recipe", &[]))
     } else if uses_pack && pack_func_ops {
         ("0.8", tr("its site pack uses a func_start or find_in_func recipe", &[]))
@@ -701,8 +709,11 @@ pub fn run(cat: &Catalog, root: &Path) -> Result<Report> {
     } else {
         ("0.2", tr("uses IDs and hooks only", &[]))
     };
-    let mod_page_line =
-        format!("Requires CDAL {ver} or later (install it once from the CDAL releases page; don't bundle cdal.dll).");
+    let mod_page_line = if needs_store32 {
+        "Requires an unreleased CDAL build with read store32 support.".into()
+    } else {
+        format!("Requires CDAL {ver} or later (install it once from the CDAL releases page; don't bundle cdal.dll).")
+    };
 
     // What's left: IDs to request, then what the agent said, then the other red lines.
     let mod_name = crate::autoport::load(root).map(|s| s.plan.mod_name).unwrap_or_default();
@@ -1940,6 +1951,15 @@ mod tests {
         )
         .unwrap();
         assert_eq!(run(&cat, &dir).unwrap().requires_cdal, "0.9");
+        std::fs::write(
+            dir.join("pack.json"),
+            r#"{"symbols":[{"signatures":[{"ops":["find_ptr","ptr 0","read store32 0"]}]}]}"#,
+        )
+        .unwrap();
+        let r = run(&cat, &dir).unwrap();
+        assert_eq!(r.requires_cdal, "unreleased");
+        assert!(r.requires_reason.contains("read store32"));
+        assert_eq!(r.mod_page_line, "Requires an unreleased CDAL build with read store32 support.");
         std::fs::remove_dir_all(dir).ok();
     }
 

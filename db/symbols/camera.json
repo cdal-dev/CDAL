@@ -67,6 +67,15 @@
             "expect 40 53 48 83 EC ?? 48 8B DA 48 8D 54 24 ?? E8"
           ],
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
+        },
+        {
+          "pattern": "40 53 48 81 EC ?? ?? ?? ?? C5 F8 29 B4 24 ?? ?? ?? ?? C5 78 29 44 24 ?? 48 8D 54 24 ??",
+          "ops": [
+            "find_ptr",
+            "ptr 56",
+            "expect 40 53 48 83 EC ?? 48 8B DA 48 8D 54 24 ??"
+          ],
+          "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot +7 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -111,6 +120,15 @@
             "expect 40 53 48 83 EC ?? 48 8B DA 48 8D 54 24 ?? E8"
           ],
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
+        },
+        {
+          "pattern": "40 53 48 81 EC ?? ?? ?? ?? C5 F8 29 B4 24 ?? ?? ?? ?? C5 78 29 44 24 ?? 48 8D 54 24 ??",
+          "ops": [
+            "find_ptr",
+            "ptr 64",
+            "expect 40 53 48 83 EC ?? 48 8B DA 48 8D 54 24 ??"
+          ],
+          "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot +8 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -155,6 +173,15 @@
             "expect 40 53 48 83 EC ?? 48 8B DA 48 8D 54 24 ?? E8"
           ],
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
+        },
+        {
+          "pattern": "40 53 48 81 EC ?? ?? ?? ?? C5 F8 29 B4 24 ?? ?? ?? ?? C5 78 29 44 24 ?? 48 8D 54 24 ??",
+          "ops": [
+            "find_ptr",
+            "ptr 48",
+            "expect 40 53 48 83 EC ?? 48 8B DA 48 8D 54 24 ??"
+          ],
+          "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot +6 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -242,6 +269,15 @@
           "pattern": "8B 41 74 C5 FB 10 41 6C C5 FB 11 02 89 42 08 0F B7 41 78 66 89 42 0C 0F",
           "ops": [],
           "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
+        },
+        {
+          "pattern": "40 53 48 81 EC ?? ?? ?? ?? C5 F8 29 B4 24 ?? ?? ?? ?? C5 78 29 44 24 ?? 48 8D 54 24 ??",
+          "ops": [
+            "find_ptr",
+            "ptr -40",
+            "expect 8B 41 74 C5 FB 10 41 6C C5 FB 11 02"
+          ],
+          "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot -5 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -282,6 +318,15 @@
             "expect C5 F8 10 41 5C C5 F8 11 02 48 8B C2"
           ],
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
+        },
+        {
+          "pattern": "40 53 48 81 EC ?? ?? ?? ?? C5 F8 29 B4 24 ?? ?? ?? ?? C5 78 29 44 24 ?? 48 8D 54 24 ??",
+          "ops": [
+            "find_ptr",
+            "ptr -48",
+            "expect C5 F8 10 41 5C C5 F8 11 02 48 8B C2"
+          ],
+          "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot -6 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -373,6 +418,15 @@
             "expect C5 F8 10 02 C5 F8 11 41 5C C3"
           ],
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
+        },
+        {
+          "pattern": "40 53 48 81 EC ?? ?? ?? ?? C5 F8 29 B4 24 ?? ?? ?? ?? C5 78 29 44 24 ?? 48 8D 54 24 ??",
+          "ops": [
+            "find_ptr",
+            "ptr 40",
+            "expect C5 F8 10 02 C5 F8 11 41 5C C3"
+          ],
+          "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot +5 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -666,6 +720,14 @@
           "pattern": "rtti .?AVFreeCamCamera@pa@@",
           "ops": [],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "C6 81 39 01 00 00 00 66 C7 81 50 01 00 00 01 00 C3",
+          "ops": [
+            "find_ptr",
+            "add -0x320"
+          ],
+          "source": "CDAL secondary signature from game code. Slot 100 clears the +0x139 byte and writes the word 1 to +0x150 before returning. The only pointer to this method in data identifies the table. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -698,6 +760,15 @@
           "pattern": "rtti .?AVPhotoCamera@pa@@",
           "ops": [],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "C5 FA 5C 93 38 01 00 00 C5 FA 10 0D ?? ?? ?? ?? C5 F8 2F CA 72 ?? C5 F8 2F 15 ?? ?? ?? ?? 72 ?? 80 BC 24 ?? ?? ?? ?? 00",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "add -0x2D8"
+          ],
+          "source": "CDAL secondary signature from game code. PhotoCamera slot 91 subtracts the float at +0x138 and compares the difference against two thresholds. The only table pointer to this method is at +0x2D8. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {

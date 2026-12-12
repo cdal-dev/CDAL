@@ -104,6 +104,15 @@
             "read u8 8"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "C5 F8 28 F9 48 8B F1 33 D2 48 8B 89 18 12 00 00 E8 ?? ?? ?? ?? 48 8B 8E E0 11 00 00 E8 ?? ?? ?? ?? 45 33 C9 C5 F8 28 D6 C5 F8 28 CF 48 8B 8E E0 12 00 00 E8 ?? ?? ?? ?? 80 3D ?? ?? ?? ?? 00 0F 84 ?? ?? ?? ??",
+          "ops": [
+            "rip 29 33",
+            "find_in_func E8 ?? ?? ?? ?? 48 8B 4B 10 44 0F B6 43 ?? 0F B6 53 30 48 8B 89 70 0B 00 00",
+            "read u8 13"
+          ],
+          "source": "CDAL secondary signature from game code. A separate direct call locates the function that accesses UiPhaseManager::CurrentScreen. Within that function the checked movzx r8d, byte ptr [rbx + 0x32] instruction supplies the variable operand. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -512,6 +521,15 @@
         {
           "pattern": "rtti .?AVGimmickEventHandlerData_SearchNearLevelGimmick@pa@@",
           "source": "Codex mapping review 2026-11-03 (port review:pirate:search-near-vtable), re-resolved on eight builds"
+        },
+        {
+          "pattern": "48 8D 53 70 41 B8 04 00 00 00 48 8B CF FF 50 08 48 8D 53 60 48 8B CF E8 ?? ?? ?? ?? 8B 43 74 48 8D 54 24 ??",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "add -0x8"
+          ],
+          "source": "CDAL secondary signature from game code. Slot 1 reads four bytes into +0x70 and then passes +0x60 to a helper. The only pointer to this method in data identifies the table. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -862,34 +880,45 @@
       "id": 1921,
       "name": "pa::ConditionData_GetDifficultyOption::vftable",
       "kind": "vtable",
-      "description": "Primary RTTI vtable of the difficulty-option condition. A food-difficulty mod hooks inside its slot 1. Table identity does not establish a food-only policy. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. Checked offline with cdal resolve on all eight builds; no in-game validation. On 1.0.0.3999 at 0x5F15660 (ConditionData factory case 0x1A5 in 0x256D550 -> 0x2589080 calling constructor 0x255E1C0 -> 0x2599CE0; adjacent case 0x1A6 alloc shrank 0x20 -> 0x18 and ctor field +0x10 became qword; RTTI stripped on 1.0.0.3999).",
+      "description": "Primary RTTI vtable of the difficulty-option condition. A food-difficulty mod hooks inside its slot 1. Table identity does not establish a food-only policy. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. Checked offline with cdal resolve on all eight builds; no in-game validation. On 1.0.0.3999 and 1.0.0.4014 the named parser and description getter identify the table at 0x5F18AD0. Its slot 1 is ID 1922. A factory case number alone can select a different condition.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.3527",
       "signatures": [
         {
-          "pattern": "45 33 C0 49 8B D4 B9 18 00 00 00 E8 ?? ?? ?? ?? 48 89 45 80 48 85 C0 74 10 BA A5 01 00 00 48 8B C8 E8 ?? ?? ?? ?? 48 8B D8 E9 ?? ?? ?? ?? 45 33 C0 49 8B D4 B9 18 00 00 00 E8 ?? ?? ?? ?? 48 89 45 80 48 85 C0 74 10 BA A6 01 00 00 48 8B C8 E8 ?? ?? ?? ?? 48 8B D8 E9 ?? ?? ?? ?? 45 33 C0 49 8B D4 B9 20 00 00 00 E8 ?? ?? ?? ?? 48 89 45 80 48 85 C0 74 10 BA A7 01 00 00",
-          "ops": [
-            "add 0x21",
-            "expect E8",
-            "rip 1 5",
-            "add 0x2F",
-            "expect 48 8D 05",
-            "rip 3 7"
-          ],
-          "source": "CDAL, from the game's code alone on 1.0.0.3999: pa::ConditionData_GetDifficultyOption::vftable via factory case 0x1A5 in 0x2589080 -> constructor 0x2599CE0 +0x2F (stripped RTTI)"
-        },
-        {
           "pattern": "rtti .?AVConditionData_GetDifficultyOption@pa@@",
           "source": "Codex mapping review 2026-11-03 (focused A06), re-resolved on eight builds"
+        },
+        {
+          "pattern": "wstr [현재 DiffucultyOption 단계를 비료] GetDifficultyOption()>0",
+          "ops": [
+            "expect 48 8D 05 ?? ?? ?? ?? C3",
+            "find_ptr",
+            "add -0xA0"
+          ],
+          "source": "CDAL, from game code. The GetDifficultyOption description getter occupies slot 20 of the 3576 RTTI table. On 3999 and 4014 the same getter uniquely identifies the table whose slot 1 is ID 1922. Checked offline on 1.0.0.3999 and 1.0.0.4014."
+        },
+        {
+          "pattern": "str [ConditionData(%#)]: GetDifficultyOption()의 인자 개수가 잘못되었습니다.",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "add -0x70"
+          ],
+          "source": "CDAL, from game code. The GetDifficultyOption argument-count diagnostic belongs to the slot 14 parser on 3576, 3999 and 4014. Its table reference leads to the same table as the named slot 20 getter and slot 1 is ID 1922. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
-        "signature": 1,
-        "how": "The offset-zero MSVC locator names pa::ConditionData_GetDifficultyOption. The adjacent executable pointers form its primary vtable, whose slot 1 implements the difficulty comparison.",
+        "signature": 2,
+        "how": "The GetDifficultyOption argument-count diagnostic locates the parser in slot 14. Its unique table pointer and the slot 20 description getter identify the same table. Slot 1 is the comparison (1922), which reads the difficulty dword (1923) twice. Earlier check (1.0.0.3663, 1.0.0.3732). The offset-zero MSVC locator names pa::ConditionData_GetDifficultyOption. The adjacent executable pointers form its primary vtable, whose slot 1 implements the difficulty comparison.",
         "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
+          "1.0.0.3999",
+          "1.0.0.4014"
         ],
-        "agreed_runs": 2
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal resolve",
+          "Capstone"
+        ]
       }
     },
     {
@@ -1150,6 +1179,14 @@
             "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55"
           ],
           "source": "Codex mapping review 2026-11-03 (system pro02), re-resolved on eight builds"
+        },
+        {
+          "pattern": "48 8B 01 FF 50 40 4C 8D 45 ?? 48 8D 95 ?? ?? ?? ?? 48 8B C8 E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ??",
+          "ops": [
+            "func_start",
+            "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55"
+          ],
+          "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -1185,6 +1222,15 @@
             "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55"
           ],
           "source": "Codex mapping review 2026-11-03 (system pro03), re-resolved on eight builds"
+        },
+        {
+          "pattern": "48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? B8 20 12 00 00",
+          "ops": [
+            "find_ptr",
+            "ptr -72",
+            "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55"
+          ],
+          "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot -9 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -1215,6 +1261,14 @@
             "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55"
           ],
           "source": "Codex mapping review 2026-11-03 (system pro04), re-resolved on eight builds"
+        },
+        {
+          "pattern": "8B DA C1 EB 02 44 8B 55 ?? 41 3B DA 72 ?? 76 ?? 39 5D ?? 73 ?? 41 B9 06 00 00 00",
+          "ops": [
+            "func_start",
+            "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55"
+          ],
+          "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -1254,6 +1308,16 @@
           "pattern": "4D 8B 48 08 41 B8 ?? ?? ?? ?? 48 8B 44 24 ?? C4 C1 7A 10 41 18 48 8B 08",
           "ops": [],
           "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
+        },
+        {
+          "pattern": "49 8B 19 48 8B 83 88 00 00 00 0F B6 50 01 8D 42 FD 83 F8 06 77 ?? 48 98 4C 8D 15 ?? ?? ?? ??",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "ptr -24",
+            "expect 4D 8B 48 08 41 B8 78 00 00 00"
+          ],
+          "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot -3 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {

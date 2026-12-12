@@ -31,6 +31,57 @@ def test_auto_repaired_offsets_leave_the_field_free_to_move():
                 assert not repair.pins_offset(g.pattern, g.ops), (sym.name, g.pattern)
 
 
+def test_named_registrations_select_the_correct_classes():
+    """PF-141: neighboring constructors share instruction sequences and can shift together."""
+    from cdal_tools import sourcedb
+
+    db = sourcedb.load(REPO / "db")
+    syms = db.by_id()
+    builds = {b.build: b for b in db.builds}
+    checks = {
+        1921: ("GetDifficultyOption()", 0x5F18AD0, 0x5F18AD0),
+        2012: ("UpdateMissionGauge", 0x93E7B0, 0x93E7B0),
+        5104: ("UIGamePlayControlRootNpcSellStore", 0x1158030, 0x1158100),
+        5469: ("HideDialog", 0x953760, 0x953760),
+        5470: ("ShowDialog", 0x953780, 0x953780),
+        5782: ("ArmWrestling_ChangeStatePlay", 0x9293E0, 0x9293E0),
+    }
+    for sid, (label, old, new) in checks.items():
+        sym = syms[sid]
+        proof = sym.signatures[sym.game_code["signature"]]
+        assert proof.pattern.startswith(("str ", "wstr ")) and label in proof.pattern
+        assert builds["1.0.0.3999"].values[sid].value == old
+        assert builds["1.0.0.4014"].values[sid].value == new
+    assert builds["1.0.0.2976"].values[2012].value == 0x7D71A0
+
+
+def test_row_key_has_separate_loaders_and_an_older_runtime_route():
+    from cdal_tools import pattern, sourcedb
+
+    key = sourcedb.load(REPO / "db").by_id()[452]
+    loaders = {s.pattern.split("의")[0] for s in key.signatures if pattern.uses_store32(s.ops)}
+    assert {"str ItemInfo", "str StatusInfo"} <= loaders
+    assert any("expect 89 06 " in " ".join(s.ops) and not pattern.uses_store32(s.ops)
+               for s in key.signatures)
+
+
+def test_store32_keeps_the_addressing_mode_free_to_change():
+    """Fixing the ModR/M byte would pin the implicit zero even without a displacement byte."""
+    from cdal_tools import pattern, repair, sourcedb
+
+    assert repair.pins_offset("8B 03 89 06", ["read store32 2"])
+    assert repair.pins_offset("str Key", ["add -8", "expect 8B 03 89 47 ??", "read store32 2"])
+    assert repair.pins_offset("E8 ?? ?? ?? ??", ["call", "find_in_func 8B 03 89 87", "add 2", "read store32 0"])
+    assert not repair.pins_offset("str Key", ["add -8", "expect 8B 03 89 ??", "read store32 2"])
+    for sym in sourcedb.load(REPO / "db").symbols:
+        if sym.retired:
+            continue
+        for g in sym.signatures:
+            if pattern.uses_store32(g.ops):
+                assert pattern.signature_guarded(g), (sym.name, g.pattern)
+                assert not repair.pins_offset(g.pattern, g.ops), (sym.name, g.pattern)
+
+
 def test_inventory_flags_use_distinct_named_byte_reads():
     """PF-133: a pinned read silently followed the wrong member after the row shrank."""
     from cdal_tools import pattern, sourcedb

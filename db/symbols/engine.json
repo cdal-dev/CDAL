@@ -339,6 +339,19 @@
         {
           "pattern": "rtti .?AVStringInfoManager@pa@@",
           "source": "CDAL: the class's RTTI type name, read from a cdal-dump of game 2.03.02 (exe 1.0.0.2976)"
+        },
+        {
+          "pattern": "49 8B 16 48 8B CF E8 ?? ?? ?? ?? EB ?? 49 8B C4 4C 89 A5 ?? ?? ?? ?? 48 85 C0 74 ?? 48 89 85 ?? ?? ?? ?? 48 8B 03 48 85 C0 75 ?? 48 8B 43 08 48 8B 38 48 8B 0F",
+          "ops": [
+            "add 6",
+            "expect E8",
+            "call",
+            "expect E9",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 03",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from game code. The factory call for the first manager entry leads through a jump thunk to the StringInfoManager constructor. The only LEA followed by the primary vtable write identifies the table. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -369,6 +382,15 @@
             "rip 3 7"
           ],
           "source": "CDAL repair for 1.0.0.3999, from the game's code alone: constructor vtable store without RTTI (slot 2 writes SkillInfo::sTable 1572)"
+        },
+        {
+          "pattern": "str [SkillInfo] 물등에 젖었을 때 걸어줄 Active_Wetness (%#)이 없습니다.",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "add -0x40"
+          ],
+          "source": "CDAL secondary signature from game code. Slot 8 loads the missing Active_Wetness skill diagnostic. The only pointer to this method in data identifies the table. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -472,6 +494,15 @@
             "rip 1 5"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a rtti anchor written by a review of a doubt about this ID (2026-11-21)"
+        },
+        {
+          "pattern": "75 ?? 83 BD ?? ?? ?? ?? 00 74 ?? 48 8D 4D ?? E8 ?? ?? ?? ?? C6 44 24 ?? 02 4C 8B 40 10",
+          "ops": [
+            "add 15",
+            "call",
+            "expect 48 83 EC ?? 0F B7 11 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL secondary signature from game code. Follow a separately matched direct branch and check the destination in its own code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "prototype": {
@@ -635,6 +666,14 @@
         {
           "pattern": "rtti .?AVConditionInfoManager@pa@@",
           "source": "CDAL: the class's RTTI type name, read from a cdal-dump of game 2.03.02 (exe 1.0.0.2976)"
+        },
+        {
+          "pattern": "40 55 53 56 57 41 56 41 57 48 8B EC 48 83 EC ?? 48 8B F1 4C 8B F2 48 8B 0D ?? ?? ?? ?? 48 8D 55 ?? 45 33 FF",
+          "ops": [
+            "find_ptr",
+            "add -0x40"
+          ],
+          "source": "CDAL secondary signature from game code. Slot 8 saves the manager and result pointers in RSI and R14 before loading a global and preparing the stack result. The only pointer to this method in data identifies the table. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -803,6 +842,16 @@
             "expect 8B 41 18 48 8B 0D ?? ?? ?? ?? 3B 41 60 72 ?? 48"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "C7 43 18 FF FF FF FF 44 88 73 1C 48 8D 05 ?? ?? ?? ?? 48 89 03 EB ?? BB 0E 02 00 00 E8 ?? ?? ?? ??",
+          "ops": [
+            "add 11",
+            "rip 3 7",
+            "ptr 8",
+            "expect 8B 41 18 48 8B 0D ?? ?? ?? ?? 3B 41 60 72 ??"
+          ],
+          "source": "CDAL secondary signature from game code. Use another reference to the table and check the method reached through its slot. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "prototype": {
@@ -2823,6 +2872,14 @@
             "expect 48 89 5C 24 10"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "FF E0 32 C9 EB ?? B1 01 EB ?? B1 02 41 8B D1 80 F9 01 48 8B 0D ?? ?? ?? ?? 75 ?? E8 ?? ?? ?? ??",
+          "ops": [
+            "func_start",
+            "expect 48 89 5C 24 ?? 44 89 4C 24 ?? 55 56"
+          ],
+          "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -3593,6 +3650,15 @@
             "expect 48 83 EC ?? 48 89 4C 24 ?? E8 ?? ?? ?? ?? 48 8D"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "4C 8D 3D ?? ?? ?? ?? 4C 89 7D ?? C6 85 ?? ?? ?? ?? 00 48 8D 85 ?? ?? ?? ?? 48 89 45 ??",
+          "ops": [
+            "rip 3 7",
+            "ptr 24",
+            "expect 48 83 EC ?? 48 89 4C 24 ?? E8 ?? ?? ?? ?? 48 8D 54 24 ??"
+          ],
+          "source": "CDAL secondary signature from game code. Use another reference to the table and check the method reached through its slot. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {

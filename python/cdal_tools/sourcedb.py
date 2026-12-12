@@ -10,6 +10,7 @@ from pathlib import Path
 from . import binfmt
 from .pattern import PatternError, is_rtti, parse_ops, produces_value, recipe_text, signature_text
 from .pattern import uses_find_ptr as _uses_find_ptr
+from .pattern import uses_store32 as _uses_store32
 from .pattern import uses_func_ops as _uses_func_ops
 
 NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(::[A-Za-z_][A-Za-z0-9_]*)*$")
@@ -502,7 +503,7 @@ def validate(db: SourceDB, need_fallback: bool = True) -> list[str]:
                 errors.append(f"{where}: signature {i}: only offset entries may use 'read'")
             if g.index is not None and (not isinstance(g.index, int) or not 0 <= g.index < 1 << 31):
                 errors.append(f"{where}: signature {i}: index must be an integer from 0 to 2147483647")
-        # cdal.dll before 0.8 skips func_start/find_in_func; before 0.9 also skips find_ptr: keep one it can run.
+        # Older runtimes skip signatures with unknown operations. Keep one usable legacy route.
         if need_fallback and s.signatures and not s.retired and all(_uses_func_ops(g.ops) for g in s.signatures):
             errors.append(f"{where}: every signature uses func_start or find_in_func, which cdal.dll before 0.8 "
                           "can't run; keep a signature without them as the fallback")
@@ -510,6 +511,10 @@ def validate(db: SourceDB, need_fallback: bool = True) -> list[str]:
                 _uses_find_ptr(g.ops) or _uses_func_ops(g.ops) for g in s.signatures):
             errors.append(f"{where}: every signature uses find_ptr (or func_start/find_in_func), which cdal.dll "
                           "before 0.9 can't run; keep a signature without them as the fallback")
+        elif need_fallback and s.signatures and not s.retired and all(
+                _uses_store32(g.ops) or _uses_find_ptr(g.ops) or _uses_func_ops(g.ops) for g in s.signatures):
+            errors.append(f"{where}: keep a fallback without read store32, find_ptr, func_start or find_in_func "
+                          "for older cdal.dll versions")
 
     # A name used as a namespace for other names cannot also be a symbol (generated headers would clash).
     names = set(seen_names)

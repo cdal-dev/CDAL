@@ -908,7 +908,7 @@
       "name": "Travel::QueueCall4",
       "kind": "code",
       "found_by": "cdal",
-      "description": "A call to LoadingManager::QueueRequest (id 39) that starts a stage transfer (loading selector 3 or 4), in the function at 0x6315C0 on 2.03.02. Its return address (this + 5) identifies a travel or teleport load. Calls 1 to 7 are numbered by their 2.03.02 address order in Crimson FastLoad, not by meaning. On 1.0.0.3999 the call target is 0x8D8FB0 (r8 argument added).",
+      "description": "A call to LoadingManager::QueueRequest (id 39) that starts a stage transfer (loading selector 3 or 4), in the function at 0x6315C0 on 2.03.02. Its return address (this + 5) identifies a travel or teleport load. Calls 1 to 7 are numbered by their 2.03.02 address order in Crimson FastLoad, not by meaning. On 1.0.0.3999 and 1.0.0.4014 the direct call goes to LoadingManager::QueueRequestOut (6322), with the result pointer in RDX and the request in R8.",
       "seen_in": "1.0.0.2976",
       "signatures": [
         {
@@ -949,6 +949,13 @@
             "expect E8 ?? ?? ?? ??"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a rtti anchor for the stored address, checked by a second review (2026-11-21)"
+        },
+        {
+          "pattern": "74 ?? EB ?? 48 8D 1D ?? ?? ?? ?? E8 ?? ?? ?? ?? 83 78 08 01 77 ?? 48 8D 05 ?? ?? ?? ??",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 83 BD ?? ?? ?? ?? 00 74 ?? BB 0E 02 00 00"
+          ],
+          "source": "CDAL secondary signature from game code. Identify the enclosing function from another part of its body and require one local match for the site. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -966,7 +973,7 @@
       "name": "Travel::QueueCall5",
       "kind": "code",
       "found_by": "cdal",
-      "description": "A call to LoadingManager::QueueRequest (id 39) that starts a stage transfer (loading selector 3 or 4), in the function at 0x5F2A00 on 2.03.02. Its return address (this + 5) identifies a travel or teleport load. Calls 1 to 7 are numbered by their 2.03.02 address order in Crimson FastLoad, not by meaning. On 1.0.0.3840 the call is at +0x109E of the same slot 68 function (was +0xA55; the function grew), still a direct call to LoadingManager::QueueRequest (39) with the same request set-up. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.",
+      "description": "A call to LoadingManager::QueueRequest (id 39) that starts a stage transfer (loading selector 3 or 4), in the function at 0x5F2A00 on 2.03.02. Its return address (this + 5) identifies a travel or teleport load. Calls 1 to 7 are numbered by their 2.03.02 address order in Crimson FastLoad, not by meaning. On 1.0.0.3840 the call is at +0x109E of the same slot 68 function (was +0xA55; the function grew), still a direct call to LoadingManager::QueueRequest (39) with the same request set-up. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation. On 1.0.0.3999 and 1.0.0.4014 the direct call goes to LoadingManager::QueueRequestOut (6322), with the result pointer in RDX and the request in R8.",
       "seen_in": "1.0.0.2976",
       "signatures": [
         {
@@ -1016,6 +1023,14 @@
             "add 0x16"
           ],
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): the request built on the stack, the loading manager from the world global, then the call"
+        },
+        {
+          "pattern": "EB ?? 40 32 FF E9 ?? ?? ?? ?? C6 85 ?? ?? ?? ?? 01 C6 85 ?? ?? ?? ?? 00 48 8B 05 ?? ?? ?? ??",
+          "ops": [
+            "find_in_func 48 8B 0D ?? ?? ?? ?? 48 8B 49 10 E8 ?? ?? ?? ?? 90 48 8D 8D ?? ?? ?? ??",
+            "add 11"
+          ],
+          "source": "CDAL secondary signature from game code. Identify the enclosing function from another part of its body and require one local match for the site. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -1196,6 +1211,15 @@
           "pattern": "48 8B C4 48 89 58 10 55 56 57 41 54 41 55 41 56 41 57 48 8D A8 28 FF FF FF 48 81 EC A0 01 00 00 C5 F8 29 70 B8 C5 F8 29 78 A8 C5 78 29 40 98 C5 F8 28 F9",
           "ops": [],
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
+        },
+        {
+          "pattern": "49 8B CD E8 ?? ?? ?? ?? 49 8B 8D 18 01 00 00 49 8B 55 48 48 8B 01 0F B6 92 A8 0C 00 00",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 49 8B 45 68 C5 FA 10 50 74 C5 FA 10 48 6C 48 8B CF",
+            "call",
+            "expect 48 8B C4 48 89 58 10 55 56 57"
+          ],
+          "source": "CDAL secondary signature from game code. Identify the caller from another code sequence, locate the branch within it and check the destination. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "prototype": {
@@ -1257,6 +1281,15 @@
           "pattern": "48 89 D9 80 7C 24 ?? 00 74 ?? B2 01 E8 ?? ?? ?? ?? EB ?? E8 ?? ?? ?? ?? 89 37 48 8D 4C 24 ?? E8 ?? ?? ?? ?? 90 48 8D 05",
           "ops": [],
           "source": "CDAL repair for 1.0.0.3999, from the game's code alone: mov rcx, rbx on the *result_out == 0 branch after QueueRequestOut (6323) with [RBX+0x58], RSP+0x50, [RBX+0xC90], and [RBX+0xCA4] intact"
+        },
+        {
+          "pattern": "75 ?? 40 B7 01 EB ?? 40 30 FF E9 ?? ?? ?? ?? 48 B8 ?? ?? ?? ?? ?? ?? ?? ?? 48 89 45 ??",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 8B 5D ?? 85 DB 0F 84 ?? ?? ?? ?? 48 8D 45 ??",
+            "call",
+            "find_in_func 48 89 D9 80 7C 24 ?? 00 74 ?? B2 01"
+          ],
+          "source": "CDAL secondary signature from game code. Identify the caller from another code sequence, locate the branch within it and check the destination. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -1438,6 +1471,15 @@
             "read u8 4"
           ],
           "source": "CDAL repair for 1.0.0.3999, from the game's code alone: inside LoadingManager::QueueRequestOut (6322) reading [r13+0x18]"
+        },
+        {
+          "pattern": "88 45 43 4C 8D 44 24 70 48 8D 95 20 01 00 00 48 8B 0D ?? ?? ?? ?? 48 8B 49 60 C5 F8 77 E8 ?? ?? ?? ?? 8B 85 20 01 00 00 85 C0 74 ?? 41 89 07 48 8D 4C 24 70 E8 ?? ?? ?? ?? 90",
+          "ops": [
+            "rip 30 34",
+            "find_in_func 49 8B 45 20 49 89 44 24 20 41 0F B6 45 ?? 41 88 44 24 ?? 41 0F B6 45 19",
+            "read u8 13"
+          ],
+          "source": "CDAL secondary signature from game code. A separate direct call locates the function that accesses LoadingRequest::Stage. Within that function the checked movzx eax, byte ptr [r13 + 0x18] instruction supplies the variable operand. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -1491,6 +1533,15 @@
             "read u8 4"
           ],
           "source": "CDAL repair for 1.0.0.3999, from the game's code alone: inside LoadingManager::QueueRequestOut (6322) storing to [r12+0x18]"
+        },
+        {
+          "pattern": "88 45 43 4C 8D 44 24 70 48 8D 95 20 01 00 00 48 8B 0D ?? ?? ?? ?? 48 8B 49 60 C5 F8 77 E8 ?? ?? ?? ?? 8B 85 20 01 00 00 85 C0 74 ?? 41 89 07 48 8D 4C 24 70 E8 ?? ?? ?? ?? 90",
+          "ops": [
+            "rip 30 34",
+            "find_in_func 49 89 44 24 20 41 0F B6 45 ?? 41 88 44 24 ?? 41 0F B6 45 19 41 88 44 24 19",
+            "read u8 14"
+          ],
+          "source": "CDAL secondary signature from game code. A separate direct call locates the function that accesses LoadingManager::Stage. Within that function the checked mov byte ptr [r12 + 0x18], al instruction supplies the variable operand. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -1720,6 +1771,15 @@
             "read u32 8"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "B2 01 FF 50 20 84 DB 74 ?? B2 01 48 8B CF E8 ?? ?? ?? ?? 48 8B CF E8 ?? ?? ?? ?? 44 3A B7 54 02 00 00 0F 84 ?? ?? ?? ?? BE 01 00 00 00 E9 ?? ?? ?? ?? CC",
+          "ops": [
+            "rip 15 19",
+            "find_in_func 48 8D 4C 24 70 FF 15 ?? ?? ?? ?? C6 83 ?? ?? ?? ?? 19 83 BB 40 01 00 00 00 76 ??",
+            "read u32 13"
+          ],
+          "source": "CDAL secondary signature from game code. A separate direct call locates the function that accesses LoadingManager::Progress. Within that function the checked mov byte ptr [rbx + 0x254], 0x19 instruction supplies the variable operand. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -1818,6 +1878,19 @@
             "expect 48 8D 24 24 E9"
           ],
           "source": "CDAL repair for 1.0.0.3999, from the game's code alone: anchored via IngameStringLoadAsync constructor without RTTI to vtable slot 1 (+0x8), then +25 into the 7-byte header protector bridge"
+        },
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 49 89 07 49 89 7F 58 49 89 77 60 EB ?? 4D 8B FD 49 8B D7 49 8B CE 48 83 C4 ?? 41 5F",
+          "ops": [
+            "rip 3 7",
+            "ptr 8",
+            "expect E9 ?? ?? ?? ??",
+            "rip 1 5",
+            "expect E9 ?? ?? ?? ?? 90 90 48 8D 24 24 E9 ?? ?? ?? ?? 48 8D 24 24 E9 ?? ?? ?? ?? 48 8D 24 24 E9 ?? ?? ?? ?? 48 8D 24 24 E9 ?? ?? ?? ??",
+            "add 25",
+            "expect 48 8D 24 24 E9"
+          ],
+          "source": "CDAL secondary signature from game code. The last startup task receives its vtable immediately before the +0x58 and +0x60 fields. Its execute slot jumps to a bridge with four return entries. The third is the polling continuation. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -1859,6 +1932,15 @@
             "read u8 6"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "C6 44 24 78 01 48 8D 54 24 78 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 45 33 F6 BE FF FF FF FF 40 84 ED 74 ?? 48 8B 83 C8 01 00 00",
+          "ops": [
+            "rip 18 22",
+            "find_in_func 48 8D 71 ?? 0F B6 02 3A 06 0F 84 ?? ?? ?? ?? 88 06",
+            "read u8 3"
+          ],
+          "source": "CDAL secondary signature from game code. Loading completion sets the static completion property. Its setter forms the destination byte with LEA, compares it with the requested byte and stores it on change. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {

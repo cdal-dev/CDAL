@@ -150,7 +150,7 @@
           <div class="error"><Icon name="warn" size={16} />{t("The cdal.dll in your game is {installed}, older than the {version} this mod needs, so some features will switch off when you test it. Unzip the newest CDAL zip into bin64 first.", { installed: installed ?? "", version: report.requires_cdal })}</div>
         {:else if unreleased}
           <div class="error"><Icon name="warn" size={16} />{t("CDAL {version} isn't released yet (the newest Studio knows is {known}). Players can't run this mod until it is.", { version: report.requires_cdal, known: store.doctor?.cdal_known ?? "" })}</div>
-        {:else if installed}
+        {:else if installed && versionCmp(installed, report.requires_cdal) !== null}
           <p class="muted"><Icon name="ok" size={14} /> {t("The cdal.dll in your game ({installed}) is new enough to test it.", { installed })}</p>
         {/if}
       </div>

@@ -93,6 +93,13 @@
             "add 0x11"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "41 C6 86 51 01 00 00 04 E9 ?? ?? ?? ?? C5 FA 10 05 ?? ?? ?? ?? C4 C1 78 2F 86 EC 00 00 00",
+          "ops": [
+            "find_in_func 69 10 FD 43 03 00 81 C2 C3 9E 26 00 69 CA FD 43 03 00 81 C1 C3 9E 26 00 89 08 81 E1 00 00 FF FF C1 EA 10 0B CA 33 D2 8B C1 F7 F3 8B CA"
+          ],
+          "source": "CDAL secondary signature from game code. Identify the enclosing function from another part of its body and require one local match for the site. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -141,6 +148,13 @@
             "add 0x14"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "41 C6 86 51 01 00 00 04 E9 ?? ?? ?? ?? C5 FA 10 05 ?? ?? ?? ?? C4 C1 78 2F 86 EC 00 00 00",
+          "ops": [
+            "find_in_func 69 10 FD 43 03 00 81 C2 C3 9E 26 00 69 CA FD 43 03 00 81 C1 C3 9E 26 00 89 08 81 E1 00 00 FF FF C1 EA 10 0B CA 33 D2 8B C1 F7 F3 48 C1 E2 04"
+          ],
+          "source": "CDAL secondary signature from game code. Identify the enclosing function from another part of its body and require one local match for the site. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {

@@ -118,6 +118,10 @@ def pins_offset(pattern: str, ops: list[str]) -> bool:
         elif op.kind == "read":
             start = pos + op.a
             return all(i in fixed for i in range(start, start + op.width))
+        elif op.kind == "readstore32":
+            # The ModR/M byte selects no displacement, disp8 or disp32. Pinning
+            # it prevents a base-only store from following a field that moves.
+            return pos + op.a + 1 in fixed
         else:
             if op.kind != "expect":
                 fixed.clear()

@@ -19,6 +19,15 @@
           "pattern": "48 89 5C 24 18 48 89 4C 24 08 55 56 57 48 83 EC 20 48 8B D9 48 8B B9 88 00 00 00 BD FE 01 00 00 48 85 FF 74 27 E8 ?? ?? ?? ?? 65 48 8B 04 25 58 00 00 00",
           "ops": [],
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
+        },
+        {
+          "pattern": "4C 03 38 BA 10 00 00 00 B9 90 00 00 00 41 80 3F 00 74 ?? E8 ?? ?? ?? ?? EB ??",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B CF 41 80 3F 00 74 ??",
+            "call",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ??"
+          ],
+          "source": "CDAL secondary signature from game code. Identify the caller from another code sequence, locate the branch within it and check the destination. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -227,6 +236,14 @@
         {
           "pattern": "48 8B C4 48 89 58 08 48 89 70 20 57 48 83 EC 60 48 8B FA 48 8B D9 48 8D 35 ?? ?? ?? ?? 48 89 70 10 4C 8D 40 10 48 8B D1 48 8D 48 18 E8 ?? ?? ?? ?? 90 48 8B D7 48 8B CB E8 ?? ?? ?? ?? 84 C0 75 0C 48 8D 0D ?? ?? ?? ?? E9 ?? ?? ?? ?? 48 8B 03 41 B8 04 00 00 00 48 8D 54 24 78 48 8B CB FF 50 28 84 C0 0F 84 ?? ?? ?? ?? 8B 44 24 78 89 47 08 48 8D 57 0C 48 8B 03 41 B8 01 00 00 00 48 8B CB FF 50 28 84 C0 75 0C 48 8D 0D ?? ?? ?? ?? E9 ?? ?? ?? ?? 48 8D 57 0D 48 8B 03 41 B8 01 00 00 00 48 8B CB FF 50 28 84 C0 75 09 48 8D 0D ?? ?? ?? ?? EB 64",
           "source": "CDAL, from the game's code on 1.0.0.3576 and 1.0.0.3663 (two independent runs agree), checked on both builds"
+        },
+        {
+          "pattern": "str GimmickEventTableInfo의 _staticInfoIndex를 읽어들이는데 실패했다.",
+          "ops": [
+            "func_start",
+            "expect 48 8B C4 48 89 58 10 48 89 70 20"
+          ],
+          "source": "CDAL secondary signature from game code. Follow a diagnostic in the method to its unwind entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -892,6 +909,15 @@
             "expect E9"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3840 and 1.0.0.3850: caller of the jmp thunk at 0x3E5320 reaching the const u16* wrapper"
+        },
+        {
+          "pattern": "48 8D AC 24 ?? ?? ?? ?? B8 38 8B 00 00 E8 ?? ?? ?? ?? 48 2B E0 C5 F8 29 B4 24 ?? ?? ?? ??",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 0F B6 08 88 8D ?? ?? ?? ?? 48 89 9D ?? ?? ?? ?? 48 8D 95 ?? ?? ?? ??",
+            "call",
+            "expect E9 ?? ?? ?? ??"
+          ],
+          "source": "CDAL secondary signature from game code. Identify the caller from another code sequence, locate the branch within it and check the destination. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -989,6 +1015,15 @@
             "expect 48 83 EC 28 0F B7 11 48 8B 0D ?? ?? ?? ?? E8"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3840 and 1.0.0.3850: caller of the 41-byte const u16* wrapper at 0x5619C0 (calls 0x563760, fallback EquipTypeInfoManager::sEmptyRow)"
+        },
+        {
+          "pattern": "48 8D AC 24 ?? ?? ?? ?? B8 38 8B 00 00 E8 ?? ?? ?? ?? 48 2B E0 C5 F8 29 B4 24 ?? ?? ?? ??",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 80 78 0F 00 0F 84 ?? ?? ?? ?? 4C 89 AD ?? ?? ?? ??",
+            "call",
+            "expect 48 83 EC ?? 0F B7 11 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL secondary signature from game code. Identify the caller from another code sequence, locate the branch within it and check the destination. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -1130,6 +1165,15 @@
             "expect 48 83 EC 28 0F B7 11 48 8B 0D ?? ?? ?? ?? E8"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3840 and 1.0.0.3850: caller of the 41-byte const u16* wrapper at 0x5AA2D0 (calls 0x5B1C00)"
+        },
+        {
+          "pattern": "4C 89 BD ?? ?? ?? ?? 48 8D 8D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B C8 E8 ?? ?? ?? ?? 48 8B D8",
+          "ops": [
+            "add 22",
+            "call",
+            "expect 48 83 EC ?? 0F B7 11 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL secondary signature from game code. Follow a separately matched direct branch and check the destination in its own code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -1591,6 +1635,14 @@
             "expect 4c 89 4c 24 20 4c 89 44 24 18 48 89 4c 24 08 55"
           ],
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 84 C0 0F 84 ?? ?? ?? ?? 0F B6 8D ?? ?? ?? ?? 48 8B 43 78 48 8D 3C C8 8B 44 24 ??",
+          "ops": [
+            "call",
+            "expect 4C 89 4C 24 ?? 4C 89 44 24 ?? 48 89 4C 24 ??"
+          ],
+          "source": "CDAL secondary signature from game code. Follow a separately matched direct branch and check the destination in its own code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {

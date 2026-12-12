@@ -143,6 +143,18 @@ The terminal recipe `read sub32 N` is its counterpart for subtract-obfuscated im
 
 The C++ runtime reader rejects files with a wrong magic or format, out-of-range offsets, unterminated strings, or non-increasing IDs. The Python inspection reader checks the magic and format and that each entry's signatures lie inside the signature table, but does not fully validate the other tables or ID ordering. A new format version gets a new `format` number. At database selection, runtimes skip files whose headers they cannot read.
 
+### Store displacement
+
+The terminal operation `read store32 N` reads the field offset from the instruction at the cursor plus N. It requires a store of EAX to a dword addressed through RSI or RDI. The decoder accepts exactly these forms.
+
+| Encoding | Result |
+| --- | --- |
+| `89 06` or `89 07` | Zero, with no displacement byte |
+| `89 46 disp8` or `89 47 disp8` | The nonnegative one-byte displacement |
+| `89 86 disp32` or `89 87 disp32` | The nonnegative four-byte displacement |
+
+Identify the instruction boundary from the surrounding code. Stop the pattern or `expect` at `89` so the ModR/M byte can change. A different encoding, negative displacement or incomplete operand fails the lookup. A zero result is a valid offset. Earlier runtimes skip this recipe, so keep a compatible signature. [PF-142](../pitfalls/README.md#pf-142-row-key-stores-can-omit-the-displacement) describes the two loaders.
+
 ## Scanning rules (identical in C++ and Python)
 
 - Patterns are scanned in the sections marked executable (`IMAGE_SCN_MEM_EXECUTE`, `0x20000000`) only. When no section has that flag, the sections marked as holding code (`IMAGE_SCN_CNT_CODE`, `0x20`) are scanned, and when none has either, every section. A section that only says it holds code is not scanned while an executable one exists: the game protector can mark non-executable read-only sections that way, and the CPU never runs code there.

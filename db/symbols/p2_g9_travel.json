@@ -42,6 +42,13 @@
             "add 0xF"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "55 56 57 48 83 EC ?? 31 C0 4C 89 C3 66 89 44 24 ?? 48 89 D5 48 89 CE 4D 85 C0 0F 84 ?? ?? ?? ??",
+          "ops": [
+            "find_in_func 48 8B 46 08 48 39 46 28 75 ?? 0F B7 16"
+          ],
+          "source": "CDAL secondary signature from game code. Identify the enclosing function from another part of its body and require one local match for the site. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {"signature": 4, "how": "On both builds, the direct caller (3663: 0xB7F667B, 3732: 0xB3B1A7B) passes the looked-up StatEntry in RCX and the signed delta in R8, and ApplyDelta keeps the entry in RSI and calls a writer that clamps the sum using the base maximum at entry+0x18 and stores it at entry+0x08. ApplyDelta then looks up settings by the 16-bit selector at entry+0 and reaches the four-byte mov rax,[rsi+0x08] only when the duration at settings+0x48 is nonzero, with mov rcx,rsi between the reload and the comparison against entry+0x28 on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}

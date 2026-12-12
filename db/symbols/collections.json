@@ -300,6 +300,15 @@
           "pattern": "rtti .?AVClientSelfJournalActorComponent@pa@@",
           "ops": [],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "48 89 5F 50 EB ?? 48 8B FB 48 89 5D ?? 48 8B C3 48 85 FF 48 0F 45 C7 48 89 45 ?? 4C 8D 4D ?? 41 B8 29 00 00 00 48 8D 55 ?? 48 8B CE",
+          "ops": [
+            "add -32",
+            "expect 48 8D 05 ?? ?? ?? ?? 48 89 07",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from game code. The client factory registers component number 41 in R8D after selecting the temporary pointer. The preceding LEA and [RDI] store identify its table. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -338,6 +347,17 @@
           "pattern": "rtti .?AVPlatformAchievementInfoManager@pa@@",
           "ops": [],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "B9 80 00 00 00 E8 ?? ?? ?? ?? 48 89 44 24 60 48 85 C0 74 ?? 48 8B 13 48 8B C8 E8 ?? ?? ?? ?? EB ?? 49 8B C7 48 8B D0 48 8D 8D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8B 4B 08 48 81 C1 38 03 00 00 48 8B D0 E8 ?? ?? ?? ?? 90 48 8D 8D ?? ?? ?? ?? E8 ?? ?? ?? ?? B9 A8 00 00 00",
+          "ops": [
+            "rip 27 31",
+            "expect E9 ?? ?? ?? ??",
+            "rip 1 5",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 03 48 89 D8 48 83 C4 20 5B C3",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from game code. The second factory allocates 0x80 bytes, constructs and installs the manager at table +0x338, then allocates 0xA8 bytes for the next manager. The call and entry jump lead to the primary table store. Slot 2 publishes the PlatformAchievementInfo manager and slot 4 references platformachievementInfo. The older 2976 factory uses 0xA0 and 0xC0 around the same index and is excluded. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -371,6 +391,15 @@
           "pattern": "rtti .?AVServerJournalActorComponent@pa@@",
           "ops": [],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "48 89 81 78 01 00 00 48 C7 81 70 01 00 00 08 00 00 00 48 89 99 A0 01 00 00 48 C7 81 98 01 00 00 08 00 00 00",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "add -0x48"
+          ],
+          "source": "CDAL secondary signature from game code. The journal method writes two size-8 entries with pointers at +0x178 and +0x1A0. Its unique pointer in data lies at slot 9. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {

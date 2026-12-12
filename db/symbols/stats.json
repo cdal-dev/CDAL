@@ -220,6 +220,15 @@
             "read u8 9"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "48 8D 45 B0 48 89 44 24 20 4C 8B 4C 24 48 4C 8B 85 D8 00 00 00 0F B7 95 D0 00 00 00 49 8B CC E8 ?? ?? ?? ?? 44 0F B6 E8 0F B7 D3 49 8B CC E8 ?? ?? ?? ?? 48 8B 58 08 0F B7 D7 49 8B CC",
+          "ops": [
+            "rip 32 36",
+            "find_in_func 7F ?? 48 8B 4E 28 48 39 4E ?? 7F ?? 48 3B 6E 40",
+            "read u8 9"
+          ],
+          "source": "CDAL secondary signature from game code. A separate direct call locates the function that accesses StatEntry::Current. Within that function the checked cmp qword ptr [rsi + 8], rcx instruction supplies the variable operand. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -587,6 +596,15 @@
         {
           "pattern": "rtti .?AVGameAudioEffectBuffData@pa@@",
           "source": "CDAL: the class's RTTI type name, read from a cdal-dump of game 2.03.02 (exe 1.0.0.2976)"
+        },
+        {
+          "pattern": "0F B6 83 98 00 00 00 3C 03 73 ?? 48 8D 1D ?? ?? ?? ?? 48 8B 1C C3 48 85 DB 74 ?? EB ??",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "add -0x58"
+          ],
+          "source": "CDAL secondary signature from game code. Slot 11 checks the +0x98 byte against 3 before selecting a table pointer by index. The only pointer to this method in data identifies the table. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -746,6 +764,14 @@
             "read u8 0xE"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "49 8B 46 68 48 8B 48 ?? 48 8B 51 ?? 8B 83 ?? ?? ?? ?? 29 82 ?? ?? ?? ?? 48 8B 5C 24 20 48 8B 03",
+          "ops": [
+            "expect 49 8B 46 68 48 8B 48 ?? 48 8B 51 ??",
+            "read u8 7"
+          ],
+          "source": "CDAL secondary signature from game code. The combo contribution removal code follows the actor component table through status and then the separate stat container before subtracting the contribution. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -798,6 +824,14 @@
             "read u8 0x12"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "49 8B 46 68 48 8B 48 ?? 48 8B 51 ?? 8B 83 ?? ?? ?? ?? 29 82 ?? ?? ?? ?? 48 8B 5C 24 20 48 8B 03",
+          "ops": [
+            "expect 49 8B 46 68 48 8B 48 ?? 48 8B 51 ??",
+            "read u8 11"
+          ],
+          "source": "CDAL secondary signature from game code. The combo contribution removal code follows the actor component table through status and then the separate stat container before subtracting the contribution. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -895,6 +929,15 @@
           "pattern": "rtti .?AVDamageBuffData@pa@@",
           "ops": [],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "48 8D 91 98 00 00 00 41 B8 01 00 00 00 48 8B CB 48 8B 03 FF 50 28 84 C0 0F 84 ?? ?? ?? ?? 48 8D 97 A0 00 00 00",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "add -0x50"
+          ],
+          "source": "CDAL secondary signature from game code. Slot 10 passes the +0x98 field and size 1 to the +0x28 method and then addresses +0xA0. The only pointer to this method in data identifies the table. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -1278,6 +1321,16 @@
             "expect E9"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "41 55 41 56 41 57 48 81 EC ?? ?? ?? ?? 4D 8B F1 4C 8B FA 45 33 ED 48 C7 C5 FF FF FF FF",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "ptr -56",
+            "expect E9 ?? ?? ?? ??"
+          ],
+          "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot -7 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -1314,6 +1367,16 @@
             "expect E9"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "44 8B 44 24 ?? 49 8B 45 08 8B 48 60 48 8D 05 ?? ?? ?? ?? 48 89 07 48 8D 05 ?? ?? ?? ?? 48 89 07",
+          "ops": [
+            "add 22",
+            "rip 3 7",
+            "ptr 4440",
+            "expect E9 ?? ?? ?? ??"
+          ],
+          "source": "CDAL secondary signature from game code. Use another reference to the table and check the method reached through its slot. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -1350,6 +1413,16 @@
             "expect E9"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 49 8B 4E 68 4C 8D 8D ?? ?? ?? ?? 48 8B 15 ?? ?? ?? ?? 4C 8D 85 ?? ?? ?? ??",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "ptr 112",
+            "expect E9 ?? ?? ?? ??"
+          ],
+          "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot +14 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -1386,6 +1459,16 @@
             "expect E9"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "80 78 08 0D 0F 85 ?? ?? ?? ?? 49 8B 4C 24 68 48 8B A8 A0 00 00 00 48 89 BC 24 ?? ?? ?? ??",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "ptr -120",
+            "expect E9 ?? ?? ?? ??"
+          ],
+          "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot -15 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -1419,6 +1502,15 @@
             "read u8 21"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 8B CE E8 ?? ?? ?? ?? 4C 8D 4C 24 50 4D 8B C6 48 8B D7 48 8B C8 E8 ?? ?? ?? ?? 48 8B 5C 24 40 48 8B C7 48 8B 6C 24 48 48 83 C4 20 41 5E 5F 5E",
+          "ops": [
+            "rip 23 27",
+            "find_in_func 48 89 07 E9 ?? ?? ?? ?? 48 8B 43 ?? 48 3B F0 76 ??",
+            "read u8 11"
+          ],
+          "source": "CDAL secondary signature from game code. A separate direct call locates the function that accesses StatEntry::LastUpdateTime. Within that function the checked mov rax, qword ptr [rbx + 0x38] instruction supplies the variable operand. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -1666,6 +1758,19 @@
             "expect E9"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "49 8B C7 48 8B 9C 24 D8 00 01 00 48 81 C4 90 00 01 00 41 5F 41 5E 41 5D 41 5C 5F 5E 5D C3 CC CC E9",
+          "ops": [
+            "add 32",
+            "expect E9",
+            "find_ptr",
+            "add -0xE8",
+            "expect 65 54 72 55 70 64 61 74 65 52 65 67 65 6E 65 72 61 74 65 53 65 72 76 65 72 53 74 61 74 52 65 70 65 61 74 54 69 6D 65 72 00",
+            "ptr 0xE8",
+            "expect E9"
+          ],
+          "source": "CDAL secondary signature from game code. The timer jump directly follows the 0x10090-byte frame teardown. Require its only table pointer to be exactly +0xE8 from the complete game timer name in data and return through that slot. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {

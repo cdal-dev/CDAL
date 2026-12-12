@@ -30,7 +30,16 @@
           "ops": ["expect 48 8B 00", "read u8 2"],
           "source": "CDAL d7-inv: all-five-build checked item reader. Exact ModRM 00 encodes [rax] with zero displacement; the recipe returns that encoded zero, not an unrelated immediate. DB constructor/copy and ItemNo diagnostics independently establish meaning."
         },
-        {"pattern": "4C 8B 6C 24 ?? 49 8B 45 ?? 48 89 45 ?? 41 0F B7 5D 08 66 89 9D ?? ?? ?? ?? 0F B7 BD ?? ?? ?? ??", "ops": ["read u8 0x8"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {"pattern": "4C 8B 6C 24 ?? 49 8B 45 ?? 48 89 45 ?? 41 0F B7 5D 08 66 89 9D ?? ?? ?? ?? 0F B7 BD ?? ?? ?? ??", "ops": ["read u8 0x8"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"},
+        {
+          "pattern": "48 8B D0 49 8B CD E8 ?? ?? ?? ?? 8B 45 A8 83 E0 FB 89 45 A8 89 44 24 68 48 8B 4C 24 70 48 8B 01 B2 01 FF 50 20 4D 89 65 ?? 44 8B 45 B8 44 8B 4D A0 4C 39 2D ?? ?? ?? ?? 0F 84 ?? ?? ?? ?? 41 BA FF FF 00 00 66 45 39 55 08 0F 84 ?? ?? ?? ??",
+          "ops": [
+            "add 37",
+            "expect 4D 89 65 ?? 44 8B 45 B8 44 8B 4D A0 4C 39 2D ?? ?? ?? ?? 0F 84 ?? ?? ?? ?? 41 BA FF FF 00 00 66 45 39 55 08 0F 84 ?? ?? ?? ??",
+            "read u8 3"
+          ],
+          "source": "CDAL secondary signature from game code. After GetItem, the inventory copy routine copies the item prefix to R13. The caller then writes the unassigned ItemNo sentinel to the qword at [R13+disp8] before checking the definition row and quantity. This store has an explicit displacement byte, including for zero. Checked offline on 1.0.0.3999 and 1.0.0.4014."
+        }
       ],
       "game_code": {"signature": 1, "how": "The DB load diagnostic names the qword at source +0x20 ItemNo, and the converter passes it in RDX to a constructor that stores it at [RCX], where default construction writes UINT64_MAX and native copy preserves the qword. The shared reader at 0xAC53B0 and 0xAC5C60 loads +0 from either GetItem or a 0xD0-stride equipment record selected by its +0xC8 tag, and the signature reads the explicit zero displacement in the copied inventory record reader.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     }

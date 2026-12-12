@@ -73,6 +73,15 @@
             "expect E9"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "0F B6 42 10 88 45 ?? 83 F9 02 76 ?? 48 8B 47 10 48 8B 50 10 8B 42 14 39 05 ?? ?? ?? ??",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 41 8B C5 83 E0 FE 89 45 ?? 48 8D 05 ?? ?? ?? ??",
+            "call",
+            "expect E9 ?? ?? ?? ??"
+          ],
+          "source": "CDAL secondary signature from game code. Identify the caller from another code sequence, locate the branch within it and check the destination. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -116,6 +125,24 @@
             "expect E9"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "4C 3B C8 0F 84 ?? ?? ?? ?? 41 B8 10 00 00 00 48 8D 55 ?? 48 8D 4D ?? 41 FF D1 84 C0 0F 84 ?? ?? ?? ?? 0F B7 43 03 39 45 ?? 74 ??",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "ptr 96",
+            "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57",
+            "find_in_func 48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? B8 60 11 00 00 E8 ?? ?? ?? ??",
+            "func_start",
+            "find_ptr",
+            "ptr -48",
+            "expect E9 ?? ?? ?? ??",
+            "add 1344",
+            "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 ?? 48 81 EC ?? ?? ?? ?? 49 8B F0 48 8B FA",
+            "add -1344"
+          ],
+          "source": "CDAL secondary signature from game code. Two unique method pointers bracket this slot in the three-entry tables. Verify the methods 0x30 bytes before and 0x30 bytes after it. Require a jump at the entry and check a distinct sequence in the next unwind range at entry+0x540. Recheck both table and code order after a patch. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -159,6 +186,14 @@
             "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "48 8B 89 A0 11 00 00 E8 ?? ?? ?? ?? 44 89 3B 48 8D 05 ?? ?? ?? ?? 48 89 45 ?? 48 8D 05 ?? ?? ?? ??",
+          "ops": [
+            "func_start",
+            "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55"
+          ],
+          "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -449,6 +484,14 @@
             "rip 4 8"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.2976 through 1.0.0.3732 (2026-12-02): vmovss xmm0, dword ptr [rip+disp32] inside FrameTimer::Update (140) fixed-step branch before 1.0.0.3840"
+        },
+        {
+          "pattern": "41 80 FC 01 75 ?? C5 78 28 D6 EB ?? C4 41 7A 10 95 ?? ?? ?? ?? C5 7A 11 15",
+          "ops": [
+            "find_in_func C5 AA 59 0D ?? ?? ?? ?? C5 FA 11 49 6C C6 05",
+            "rip 4 8"
+          ],
+          "source": "CDAL secondary signature from game code. The timer scale selection checks R12B against 1 and publishes XMM10. In that function the following scale multiply loads the 1/60 second constant and stores the delta at +0x6C. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {

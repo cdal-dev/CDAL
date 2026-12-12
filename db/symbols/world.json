@@ -438,6 +438,14 @@
             "expect 48 8B 51 60"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? C5 78 28 C0 48 89 9D ?? ?? ?? ?? 48 8B 3D ?? ?? ?? ?? 48 89 BD ?? ?? ?? ??",
+          "ops": [
+            "call",
+            "expect 48 8B 51 38 4C 8B D1 48 85 D2 B9 48 00 00 00 48 8D 42 20 48 0F 44 C1 4C 8B 08 49 8B 42 30 4D 8D 81 70 01 00 00"
+          ],
+          "source": "CDAL secondary signature from game code. Follow a separately matched direct branch and check the destination in its own code. The field address at the end distinguishes rain from snow. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "prototype": {
@@ -495,6 +503,14 @@
             "expect 48 8B 51 60"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? C5 F8 2F F8 72 ?? 8B 83 04 01 00 00 39 05 ?? ?? ?? ?? 74 ?? 48 8D 8B 04 01 00 00",
+          "ops": [
+            "call",
+            "expect 48 8B 51 38 4C 8B D1 48 85 D2 B9 48 00 00 00 48 8D 42 20 48 0F 44 C1 4C 8B 08 49 8B 42 30 4D 8D 81 6C 01 00 00"
+          ],
+          "source": "CDAL secondary signature from game code. Follow a separately matched direct branch and check the destination in its own code. The field address at the end distinguishes rain from snow. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "prototype": {
@@ -553,6 +569,14 @@
           "pattern": "48 8B 41 38 41 B8 48 00 00 00 48 85 C0 41 B9 60 01 00 00 48 8D 50 20 B8 D4 01 00 00 49 0F 44 D0 4C 8B 02 4D 85 C0 49 8D 90 AC 01 00 00 48 0F 44 D0 49 8D 80 38 01 00 00",
           "ops": [],
           "source": "CDAL repair for 1.0.0.3999, from the game's code alone: Weather::GetDustIntensity entry with climate pointer at [state+0x38]"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? C5 F8 28 D8 49 8D 82 98 01 00 00 B9 C0 01 00 00 4D 85 D2 48 0F 44 C1 C5 FA 10 08",
+          "ops": [
+            "call",
+            "expect 48 8B 41 38 41 B8 48 00 00 00"
+          ],
+          "source": "CDAL secondary signature from game code. Follow a separately matched direct branch and check the destination in its own code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "prototype": {
@@ -866,6 +890,16 @@
             "read u8 10"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "C6 47 12 00 48 8D 05 ?? ?? ?? ?? 48 89 07 66 C7 47 18 00 00 48 89 5F 20 48 C7 47 28 00 00 00 00 89 5F 30 48 8D 05 ?? ?? ?? ?? 48 89 07 66 C7 47 38 00 00 48 C7 47 3C 00 00 00 00 C6 47 44 00 89 5F 48 33 C0 88 47 4C 66 89 47 4D",
+          "ops": [
+            "rip 38 42",
+            "ptr 0x148",
+            "find_in_func 48 8D 54 24 60 48 8B 0D ?? ?? ?? ?? 48 8B 49 ?? E8 ?? ?? ?? ?? 90",
+            "read u8 15"
+          ],
+          "source": "CDAL secondary signature from game code. An independent table reference leads through virtual slot 41 to the method testing WorldSystem::ActorManager. The instruction mov rcx, qword ptr [rcx + 0x30] supplies the field operand. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -1082,6 +1116,15 @@
             "expect 48 83 EC 28 8B 11 48 8B 0D ?? ?? ?? ?? E8"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3840: an independent RE pass, checked again with diff-query on 1.0.0.3732 and 1.0.0.3840 (2026-11-28)"
+        },
+        {
+          "pattern": "C5 F8 11 85 ?? ?? ?? ?? 48 8D 4D ?? E8 ?? ?? ?? ?? 4C 8D 44 24 ?? 48 8D 95 ?? ?? ?? ??",
+          "ops": [
+            "add 12",
+            "call",
+            "expect 48 83 EC ?? 8B 11 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ??"
+          ],
+          "source": "CDAL secondary signature from game code. Follow a separately matched direct branch and check the destination in its own code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {

@@ -65,6 +65,15 @@
             "read u8 2"
           ],
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): the row-count getter in slot 12 (mov eax, [rcx+N]; ret), shared by every definition manager"
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? 48 0F 45 D0 0F B7 92 AE 03 00 00 E8 ?? ?? ?? ?? 48 8B 3D ?? ?? ?? ?? 48 85 C0 48 8B 0D ?? ?? ?? ?? 8B D3 48 0F 45 F8 E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 48 8B 47 50 8B 49 28 8B 14 88 83 FA FF 75 ?? 33 C0",
+          "ops": [
+            "rip 47 51",
+            "find_in_func 8B EA 48 8B F1 3B 51 ?? 0F 83 ?? ?? ?? ?? 48 8B 49 08 E8 ?? ?? ?? ??",
+            "read u8 7"
+          ],
+          "source": "CDAL secondary signature from game code. The stat entry lookup calls a definition lookup that bounds EDX by the table's dword row count. The operand is read inside that lookup. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -136,7 +145,7 @@
       "name": "DefinitionRow::Key",
       "kind": "offset",
       "found_by": "cdal",
-      "description": "Checked by offline disassembly on 2976/3392/3424/3446/3460; no in-game verification. Serialized u32 _key in ItemInfo and StatusInfo rows: +0 on 2976 and 2.06 (1.0.0.3840, 1.0.0.3850), +8 on 3392 through 1.0.0.3732. Independent of the compact cache ordinal passed to ItemInfo::GetByRow or the historically named StatusInfo::LookupByKey. The 2976 witness explicitly encodes displacement zero in the ItemInfo key comparison; on 1.0.0.3840 (PF-074) ItemInfo::ReadDefinition (0x17FCCE5) writes mov dword ptr [rsi], eax and StatusInfo::ReadDefinition (0x1802ED2) writes mov dword ptr [rdi], eax before reading _staticInfoIndex at +4, and on 1.0.0.3850 ItemInfo::ReadDefinition (0x17FCBD5) and StatusInfo::ReadDefinition (0x1802DC2) keep the same +0 store (checked offline, 2026-11-30). Borrowed memory; no mutation contract.",
+      "description": "Checked by offline disassembly on 2976/3392/3424/3446/3460; no in-game verification. Serialized u32 _key in ItemInfo and StatusInfo rows: +0 on 2976 and 2.06 (1.0.0.3840, 1.0.0.3850), +8 on 3392 through 1.0.0.3732. Independent of the compact cache ordinal passed to ItemInfo::GetByRow or the historically named StatusInfo::LookupByKey. The 2976 witness explicitly encodes displacement zero in the ItemInfo key comparison; on 1.0.0.3840 (PF-074) ItemInfo::ReadDefinition (0x17FCCE5) writes mov dword ptr [rsi], eax and StatusInfo::ReadDefinition (0x1802ED2) writes mov dword ptr [rdi], eax before reading _staticInfoIndex at +4, and on 1.0.0.3850 ItemInfo::ReadDefinition (0x17FCBD5) and StatusInfo::ReadDefinition (0x1802DC2) keep the same +0 store (checked offline, 2026-11-30). Borrowed memory; no mutation contract. On 1.0.0.3999 and 1.0.0.4014 the ItemInfo and StatusInfo loaders store the key at the row base before reading _staticInfoIndex at +4. The key store encodes no displacement byte.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
         {
@@ -184,6 +193,23 @@
             "read u8 12"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3850 (2026-11-30): ItemInfo::ReadDefinition _key failure string -> mov dword ptr [rsi], eax (0x0) + lea rdx, [rsi+4]"
+        },
+        {
+          "pattern": "str StatusInfo의 _key를 읽어들이는데 실패했다.",
+          "ops": [
+            "find_in_func 48 8D 48 18 E8 ?? ?? ?? ?? 90 48 8B 03 41 B8 04 00 00 00 48 8D 54 24 ?? 48 8B CB FF 50 28 84 C0 0F 84 ?? ?? ?? ?? 8B 44 24 ?? 89",
+            "read store32 42"
+          ],
+          "source": "CDAL secondary signature from game code. The StatusInfo _key failure branch identifies the function. Its unique four-byte read through virtual slot +0x28 branches to that diagnostic on failure. Success reloads EAX and stores it in the row at [RDI] before reading _staticInfoIndex at +4 on 3999 and 4014. The equivalent 3576 store uses [RDI+8] after a separate _stringKey read. Checked offline on 1.0.0.3999 and 1.0.0.4014."
+        },
+        {
+          "pattern": "str ItemInfo의 _key를 읽어들이는데 실패했다.",
+          "ops": [
+            "add -29",
+            "expect 48 8B 07 41 B8 04 00 00 00 48 8D 94 24 ?? ?? ?? ?? 48 8B CF FF 50 28 84 C0 75 0E 33 DB 48 8D 05 ?? ?? ?? ?? E9 ?? ?? ?? ?? 8B 84 24 ?? ?? ?? ?? 89",
+            "read store32 48"
+          ],
+          "source": "CDAL secondary signature from game code. The four-byte ItemInfo _key read through virtual slot +0x28 branches around its named error on success. Reloading EAX from the temporary leads to the actual store at [RSI] before the +4 _staticInfoIndex read on 3999 and 4014. On 3576 the store encodes [RSI+8]. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -235,6 +261,15 @@
             "read u8 3"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "49 8B C8 FF 10 4D 8B 9E F0 3E 00 00 49 8B CB E8 ?? ?? ?? ?? C5 FA 11 45 A0 E8 ?? ?? ?? ?? C5 FA 11 45 A4 49 8B CB E8 ?? ?? ?? ?? C5 FA 11 45 A8 49 8B 43 38 48 8D 48 20 41 B8 48 00 00 00",
+          "ops": [
+            "rip 26 30",
+            "expect 48 8B 51 ?? 4C 8B D1 48 85 D2 B9 48 00 00 00 48 8D 42 20 48 0F 44 C1 4C 8B 08 49 8B 42 30 4D 8D 81 70 01 00 00 80 78 29 00",
+            "read u8 3"
+          ],
+          "source": "CDAL secondary signature from game code. A call site identifies the weather getter. The weather resource pointer comes from mov rdx, qword ptr [rcx + 0x38] in the checked target. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -286,6 +321,15 @@
             "read u8 0x12"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "49 8B C8 FF 10 4D 8B 9E F0 3E 00 00 49 8B CB E8 ?? ?? ?? ?? C5 FA 11 45 A0 E8 ?? ?? ?? ?? C5 FA 11 45 A4 49 8B CB E8 ?? ?? ?? ?? C5 FA 11 45 A8 49 8B 43 38 48 8D 48 20 41 B8 48 00 00 00",
+          "ops": [
+            "rip 26 30",
+            "expect 48 8B 51 38 4C 8B D1 48 85 D2 B9 48 00 00 00 48 8D 42 ?? 48 0F 44 C1 4C 8B 08 49 8B 42 30 4D 8D 81 70 01 00 00 80 78 29 00",
+            "read u8 18"
+          ],
+          "source": "CDAL secondary signature from game code. A call site identifies the weather getter. The base climate subobject comes from lea rax, [rdx + 0x20] in the checked target. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -337,6 +381,15 @@
             "read u32 0x22"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "49 8B C8 FF 10 4D 8B 9E F0 3E 00 00 49 8B CB E8 ?? ?? ?? ?? C5 FA 11 45 A0 E8 ?? ?? ?? ?? C5 FA 11 45 A4 49 8B CB E8 ?? ?? ?? ?? C5 FA 11 45 A8 49 8B 43 38 48 8D 48 20 41 B8 48 00 00 00",
+          "ops": [
+            "rip 26 30",
+            "expect 48 8B 51 38 4C 8B D1 48 85 D2 B9 48 00 00 00 48 8D 42 20 48 0F 44 C1 4C 8B 08 49 8B 42 30 4D 8D 81 ?? ?? ?? ?? 80 78 29 00 74 ?? 4D 85 C9",
+            "read u32 33"
+          ],
+          "source": "CDAL secondary signature from game code. A call site identifies the weather getter. The rain term comes from lea r8, [r9 + 0x170] in the checked target. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -388,6 +441,15 @@
             "read u32 0x22"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "49 8B CB E8 ?? ?? ?? ?? C5 FA 11 45 A0 E8 ?? ?? ?? ?? C5 FA 11 45 A4 49 8B CB E8 ?? ?? ?? ?? C5 FA 11 45 A8 49 8B 43 38 48 8D 48 20 41 B8 48 00 00 00 48 85 C0 49 0F 44 C8 48 8B 01",
+          "ops": [
+            "rip 27 31",
+            "expect 48 8B 51 38 4C 8B D1 48 85 D2 B9 48 00 00 00 48 8D 42 20 48 0F 44 C1 4C 8B 08 49 8B 42 30 4D 8D 81 ?? ?? ?? ?? 80 78 29 00 74 ?? 4D 85 C9",
+            "read u32 33"
+          ],
+          "source": "CDAL secondary signature from game code. A call site identifies the weather getter. The snow term comes from lea r8, [r9 + 0x16c] in the checked target. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -481,6 +543,15 @@
             "read u8 10"
           ],
           "source": "CDAL repair for 1.0.0.3999, from the game's code alone: ItemInfoManager (93) slot 10 (+0x50) entry-array load without RTTI (0.8+ find_in_func)"
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? 48 0F 45 D0 0F B7 92 AE 03 00 00 E8 ?? ?? ?? ?? 48 8B 3D ?? ?? ?? ?? 48 85 C0 48 8B 0D ?? ?? ?? ?? 8B D3 48 0F 45 F8 E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 48 8B 47 50 8B 49 28 8B 14 88 83 FA FF 75 ?? 33 C0",
+          "ops": [
+            "rip 47 51",
+            "find_in_func 48 8D 3C 6D 00 00 00 00 48 03 FD 48 C1 E7 04 48 03 7E ?? 48 8B 46 08",
+            "read u8 18"
+          ],
+          "source": "CDAL secondary signature from game code. The stat entry lookup calls a definition lookup that multiplies the ordinal by 3 then 16 and adds the entry array pointer. The operand is read inside that lookup. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -529,6 +600,16 @@
             "read u8 18"
           ],
           "source": "CDAL repair for 1.0.0.3999, from the game's code alone: ItemInfoManager (93) slot 10 (+0x50) row-pointer test without RTTI (0.8+ find_in_func)"
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? 48 0F 45 D0 0F B7 92 AE 03 00 00 E8 ?? ?? ?? ?? 48 8B 3D ?? ?? ?? ?? 48 85 C0 48 8B 0D ?? ?? ?? ?? 8B D3 48 0F 45 F8 E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 48 8B 47 50 8B 49 28 8B 14 88 83 FA FF 75 ?? 33 C0",
+          "ops": [
+            "rip 47 51",
+            "find_in_func 48 8D 3C 6D 00 00 00 00 48 03 FD 48 C1 E7 04 48 03 7E 18",
+            "find_in_func E8 ?? ?? ?? ?? 48 05 30 75 00 00 48 89 47 28 48 8B 7F ?? 48 8B 03",
+            "read u8 18"
+          ],
+          "source": "CDAL secondary signature from game code. The stat entry lookup calls a definition lookup that loads the cached row pointer from the 48-byte entry after refreshing its timestamp. The operand is read inside that lookup. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -578,6 +659,17 @@
             "read u8 29"
           ],
           "source": "CDAL repair for 1.0.0.3999, from the game's code alone: ItemInfoManager (93) dtor -> ~DefinitionTable -> Vector<DefinitionEntry>::Destroy without RTTI"
+        },
+        {
+          "pattern": "48 89 5C 24 10 48 89 4C 24 08 57 48 83 EC 20 8B DA 48 8B F9 48 8D 05 ?? ?? ?? ?? 48 89 01 48 83 E9 80 E8 ?? ?? ?? ?? 90 48 8B CF E8 ?? ?? ?? ?? F6 C3 01 74 ?? E8 ?? ?? ?? ?? BA 0E 02 00 00",
+          "ops": [
+            "rip 44 48",
+            "find_in_func 48 C7 47 30 00 00 00 00 48 8D 4F 18 E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ??",
+            "rip 13 17",
+            "find_in_func 48 8D 1C 76 48 C1 E3 04 48 03 1F 48 89 5C 24 30 48 8D 4B 20 E8 ?? ?? ?? ?? 90 48 8D 4B ?? E8 ?? ?? ?? ?? FF C6 3B 77 ??",
+            "read u8 29"
+          ],
+          "source": "CDAL secondary signature from game code. A separate definition manager destructor calls the shared table cleanup path. It passes the entry array at manager +0x18 to vector cleanup, which scales indices by 3 then 16, releases the row at entry +0x20, and uses the next LEA for the name. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {

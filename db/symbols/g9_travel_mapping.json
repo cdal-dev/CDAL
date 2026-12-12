@@ -23,6 +23,15 @@
             "expect E9"
           ],
           "source": "CDAL repair for 1.0.0.3999, from the game's code alone: caller anchor to ClientTransformSyncActorComponent::RequestPackedPosition E9 thunk (resolves on 1.0.0.3850 and 1.0.0.3999)"
+        },
+        {
+          "pattern": "48 8B C4 4C 89 40 18 48 89 50 10 55 53 56 57 41 54 41 55 41 56 41 57 48 8D A8 C8 FC FF FF",
+          "ops": [
+            "find_ptr",
+            "ptr 16",
+            "expect E9 ?? ?? ?? ??"
+          ],
+          "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot +2 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {"signature": 1, "how": "On both builds, primary pa::ClientTransformSyncActorComponent vtable slot +0x1E8 points to the reported E9 entry, whose target brackets the helper call with scope setup and cleanup, passes the component in RCX and the original packed-position pointer in RDX, and forwards R8B, R9B and the byte at entry RSP+0x28. The helper (0xB39E40 on 3663, 0xB3A780 on 3732) reads float32 X/Y/Z at +0/+4/+8 and sign-extends the int16 cells at +0xC/+0xE, multiplying each by the image's 1000.0f constant and adding it to X/Z respectively.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}

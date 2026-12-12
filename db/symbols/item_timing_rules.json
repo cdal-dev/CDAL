@@ -54,6 +54,15 @@
             "read u32 17"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "80 3C 08 00 49 0F 45 FE E8 ?? ?? ?? ?? 48 8D 14 07 44 0F B7 C3 48 8D 4C 24 60 E8 ?? ?? ?? ?? 8B 44 24 64 89 44 24 60 48 8B 8D A0 01 00 00 48 8B 01 B2 01 FF 50 20 0F B7 D3",
+          "ops": [
+            "rip 27 31",
+            "find_in_func EB ?? 0F B6 C0 41 8B 84 80 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 8B D7",
+            "read u32 9"
+          ],
+          "source": "CDAL secondary signature from game code. A separate direct call locates the function that accesses ItemInfo::ChargeLimits. Within that function the checked mov eax, dword ptr [r8 + rax*4 + 0x84] instruction supplies the variable operand. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {

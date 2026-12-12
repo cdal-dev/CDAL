@@ -137,6 +137,15 @@
             "read u8 14"
           ],
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
+        },
+        {
+          "pattern": "str StatusInfo의 _statusIndexXXXXX를 읽어들이는데 실패했다.",
+          "ops": [
+            "add -0x17",
+            "expect 48 8D 57 ?? 48 8B 03 41 B8 04 00 00 00 48 8B CB FF 50 28 84 C0 75 ?? 48 8D 0D",
+            "read u8 3"
+          ],
+          "source": "CDAL secondary signature from game code. The StatusInfo loader passes the destination of _statusIndexXXXXX in RDX. Its failure path loads the field's own diagnostic. The checked LEA supplies the row displacement. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -189,6 +198,15 @@
             "read u8 18"
           ],
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
+        },
+        {
+          "pattern": "str StatusGroupInfo의 _regenStatusIndexList를 읽어들이는데 실패했다.",
+          "ops": [
+            "add -0x10",
+            "expect 48 8D 57 ?? 48 8B CB E8 ?? ?? ?? ?? 84 C0 75 ?? 48 8D 0D",
+            "read u8 3"
+          ],
+          "source": "CDAL secondary signature from game code. The StatusGroupInfo loader passes the destination of _regenStatusIndexList in RDX. Its failure path loads the field's own diagnostic. The checked LEA supplies the row displacement. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -400,6 +418,30 @@
           "pattern": "48 83 EC ?? 48 8B 42 68 48 8B 08 48 8B 01 FF 90 ?? ?? ?? ?? 84 C0 0F 94 C0 48 83 C4 28 C3",
           "ops": [],
           "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
+        },
+        {
+          "pattern": "0F B7 45 ?? 3D 58 03 00 00 0F 87 ?? ?? ?? ?? 48 8D 15 ?? ?? ?? ?? 8B 8C 82 ?? ?? ?? ?? 48 03 CA FF E1",
+          "ops": [
+            "add 0xE742",
+            "expect 44 8B CB 44 8B C7 48 8B D0 48 8B CE E8",
+            "add 12",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 71 20",
+            "rip 3 7",
+            "ptr 0x90",
+            "find_in_func 4C 8B C2 48 8D 54 24 ?? E8 ?? ?? ?? ?? 90 0F B7 44 24 ??",
+            "add 8",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 49 89 07 48 8D 05 ?? ?? ?? ?? 49 89 07",
+            "add 10",
+            "rip 3 7",
+            "ptr 0x10",
+            "expect B8 D1 02 00 00 C3",
+            "find_ptr",
+            "ptr -8",
+            "expect 48 83 EC ?? 48 8B 42 68 48 8B 08 48 8B 01 FF 90 38 03 00 00"
+          ],
+          "source": "CDAL secondary signature from game code. The AI pool factory bounds the enum at 0x358. Case 0x2D1 leads through its constructor and pool slot 18 to the helper's second vtable store. Slot 2 must return 0x2D1 before slot 1 is accepted. The 3576 RTTI table used 0x2C8. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {

@@ -42,6 +42,17 @@
             "add 0x13"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "41 8B 45 60 C1 E8 1E A8 01 74 ?? 44 89 3A 48 8B C2 E9 ?? ?? ?? ?? 49 8B 8D A0 00 00 00",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "ptr 24",
+            "find_in_func FF 90 48 01 00 00 8B 9D ?? ?? ?? ?? 85 DB",
+            "add 12"
+          ],
+          "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot +3 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {"signature": 2, "how": "Slot 1 of pa::ClientFrameEventCallMercenaryReservedSlot reloads EBX from the RDX error output of the clan component's virtual call at +0x148, tests EBX, and writes a nonzero result to [R13] before returning. On both builds the call chain through ClientActor slot +0x4F8 reaches the helper that writes the error registered as eErrNoCallVehicleMercenaryOnRoof.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
@@ -82,6 +93,17 @@
             "find_in_func 0F 84 F6 FE FF FF"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a rtti anchor for the stored address, checked by a second review (2026-11-21); moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
+        },
+        {
+          "pattern": "41 8B 45 60 C1 E8 1E A8 01 74 ?? 44 89 3A 48 8B C2 E9 ?? ?? ?? ?? 49 8B 8D A0 00 00 00",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "ptr 24",
+            "find_in_func 66 3B D3 0F 84 ?? ?? ?? ?? 48 8B 45 ?? 48 8B 40 68 48 8B 48 20 48 8B 01 4C 8B 45 ?? FF 90 B0 02 00 00 84 C0 0F 84 ?? ?? ?? ??",
+            "add 36"
+          ],
+          "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot +3 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {"signature": 3, "how": "Anchored from the stored address (rtti): Disassembly on both builds confirms the contract: loop over a 0xFFFF-terminated word list, mov rax,[rbx+0x68]; mov rcx,[rax+0x20]; mov rax,[rcx]; r8=[rbp-0x80]; call [rax+0x2b0]; test al,al; je rel32 back to the loop head (0F 84 F6 FE FF FF); fallthrough stores r15d to [r13] and exits. The function is vtable slot 1 of pa::ClientFrameEventCallMercenaryReservedSlot (the only pointer to it), so the anchor is the RTTI vtable, ptr 0x8, add 0x7B3 to the je, with expect on the je bytes (the same distance on both builds). The function's own strings are FrameEven", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}

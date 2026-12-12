@@ -512,6 +512,15 @@
             "read u8 0xB"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
+        },
+        {
+          "pattern": "str LevelGimmickSceneObjectInfo의 _levelGimmickSceneObjectDataList를 읽어들이는데 실패했다.",
+          "ops": [
+            "add -0x10",
+            "expect 48 8D 56 ?? 48 8B CF E8 ?? ?? ?? ?? 84 C0 75 ?? 48 8D 05",
+            "read u8 3"
+          ],
+          "source": "CDAL secondary signature from game code. The LevelGimmickSceneObjectInfo loader passes the destination of _levelGimmickSceneObjectDataList in RDX. Its failure path loads the field's own diagnostic. The checked LEA supplies the row displacement. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -587,6 +596,15 @@
             "read u8 0x7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
+        },
+        {
+          "pattern": "3B FB 0F 45 DF 48 C1 EF 20 45 33 C9 44 8B C7 8B D3 E8 ?? ?? ?? ?? 84 C0 74 ?? 89 9E 78 09 00 00 89 BE 7C 09 00 00 EB ?? 85 FF 74 ??",
+          "ops": [
+            "rip 18 22",
+            "find_in_func 48 85 C0 48 0F 45 C8 39 71 ?? 0F 86 ?? ?? ?? ?? 8B D7",
+            "read u8 9"
+          ],
+          "source": "CDAL secondary signature from game code. A separate direct call locates the function that accesses LevelGimmickSceneObjectInfo::NodeCount. Within that function the checked cmp dword ptr [rcx + 0x58], esi instruction supplies the variable operand. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {

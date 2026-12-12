@@ -96,6 +96,15 @@
             "expect E9"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "48 89 6C 24 ?? 48 89 74 24 ?? 48 89 7C 24 ?? 41 56 48 83 EC ?? 48 8B F9 E8 ?? ?? ?? ??",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 44 0F B6 C0 41 8B D6 48 8B CD",
+            "call",
+            "expect E9 ?? ?? ?? ??"
+          ],
+          "source": "CDAL secondary signature from game code. Identify the caller from another code sequence, locate the branch within it and check the destination. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -136,6 +145,15 @@
             "expect E9"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "0F 84 ?? ?? ?? ?? 48 8B 97 28 01 00 00 3B 6A 50 0F 83 ?? ?? ?? ?? 4C 8D 04 6D 00 00 00 00",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 48 8B 87 A0 00 00 00 88 5C 05 ??",
+            "call",
+            "expect E9 ?? ?? ?? ??"
+          ],
+          "source": "CDAL secondary signature from game code. Identify the caller from another code sequence, locate the branch within it and check the destination. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -420,6 +438,20 @@
           "pattern": "rtti .?AVAppearanceTableData@pa@@",
           "ops": [],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "48 8B CB E8 ?? ?? ?? ?? 48 8B D8 33 C0 EB ?? 33 C0 8B D8 48 8B 4E 38 48 3B D9 74 ?? 48 85 C9",
+          "ops": [
+            "add 3",
+            "expect E8",
+            "call",
+            "expect E9",
+            "call",
+            "find_in_func 66 C7 41 14 01 00 40 88 79 16 48 8D 05 ?? ?? ?? ?? 48 89 01",
+            "add 10",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from game code. The caller replacing the +0x38 appearance object invokes the constructor through a thunk. It writes the derived table after initializing the +0x14 and +0x16 fields. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {

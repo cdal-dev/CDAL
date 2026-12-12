@@ -343,6 +343,8 @@ A `data` ID is the address of the global itself. The description says "dereferen
 
 ## Recipe 5. A hardcoded struct offset
 
+If an offset ID returns zero, use the lookup status to decide whether it resolved. When authoring a pack for a key stored at the row base, check the named loader, match through the `89` opcode and use [read store32](../reference/FORMAT.md#store-displacement) at that opcode. Keep a compatible signature for older scanners.
+
 Before:
 
 ```cpp

@@ -22,6 +22,13 @@
             "find_in_func 84 DB 74 22 48 8B 47 08 48 8B 48 68 C6 44 24 20 09 C5 E0 57 DB 41 B0 01"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "33 C0 48 85 DB 48 0F 44 D0 48 8B 12 48 8D 4C 24 ?? E8 ?? ?? ?? ?? 90 48 8B 43 68 48 8B 48 70 83 79 38 00",
+          "ops": [
+            "find_in_func 84 DB 74 ?? 48 8B 47 08 48 8B 48 68"
+          ],
+          "source": "CDAL secondary signature from game code. Identify the enclosing function from another part of its body and require one local match for the site. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {"signature": 1, "how": "ServerCharacterControlActorComponent slot 63 sets BL when either catch-component dword at +0x38 or +0x28 is nonzero. The TEST BL, BL and JE skip the shared catch-release call with reason 9 at [RSP+0x20], and the skipped path restores RBX from [RSP+0x48] before the tail jump.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}

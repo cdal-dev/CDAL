@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ ba7bb395 -->
+<!-- translated from STUDIO.md @ 12ccbc5d -->
 # CDAL Studio：在一个窗口里移植或新建模组
 
 > 本页为自动翻译，以[英文版](../STUDIO.md)为准；发现错误请在 CDAL Discord 的 #porting-help 中反馈。所链接的页面为英文，标明中文的除外。
@@ -186,7 +186,7 @@ Studio 把这些发现分组为**功能**。它会把每个 hook 调用与提供
 
 “检查”顶部会显示 **已完全移植** 或 **部分移植**，列出剩余事项（附带 **申请** 的待定 ID、未移植程序、地址包工作、已禁用功能）以及来自 `cdal-port-handover.md` 的非阻塞代理说明。红色行优先于“已完全移植”的交接结论。
 
-红色的行必须在发布前修复。黄色的行值得看一看。每一行都写明它找到的文件和行号。这一步还会根据你用到的功能，算出模组页面上的 **"Requires CDAL x.y"**（例如 `func_start` / `find_in_func` 对应 `0.8`，`find_ptr` 对应 `0.9`） 那一行，并与你游戏中的 `cdal.dll` 比较：如果你的较旧，它会在你测试之前告诉你。**复制为清单** 会把清单以 Markdown 的形式提供给你，用于你的拉取请求或你的智能体。
+红色的行必须在发布前修复。黄色的行值得看一看。每一行都写明它找到的文件和行号。这一步还会根据你用到的功能，算出模组页面上的 **"Requires CDAL x.y"**（例如 `func_start` / `find_in_func` 对应 `0.8`，`find_ptr` 对应 `0.9`） 那一行，并与你游戏中的 `cdal.dll` 比较：如果你的较旧，它会在你测试之前告诉你。如果包使用 `read store32`，检查结果会提示需要尚未发布的 CDAL 版本，不显示具体版本号。**复制为清单** 会以 Markdown 格式复制清单。
 
 Lua 脚本会检查 `script.json`、同步的 `uses`/`needs_ids` 组合包（含 `"photo"`）、`locales/*.json` 词库、`game.photo.*` 调用，以及缺失或已退役的 ID。
 

@@ -56,6 +56,15 @@
             "read u32 3"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "C5 F8 2F C7 76 ?? 48 89 5C 24 20 4C 8B CF 4C 8D 44 24 50 C5 F8 28 CE E8 ?? ?? ?? ?? E9 ?? ?? ?? ?? 48 8D 56 08 48 85 F6 49 0F 44 D4 48 8B 12 48 8D 8D C8 01 00 00 E8 ?? ?? ?? ??",
+          "ops": [
+            "rip 24 28",
+            "find_in_func 4C 8D 44 24 40 C4 C1 78 28 CB 48 8B 89 ?? ?? ?? ?? E8 ?? ?? ?? ?? 80 BD 58 01 00 00 00",
+            "read u32 13"
+          ],
+          "source": "CDAL secondary signature from game code. A separate direct call locates the function that accesses ClientCharacterControlActorComponent::MovementController. Within that function the checked mov rcx, qword ptr [rcx + 0x140] instruction supplies the variable operand. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {

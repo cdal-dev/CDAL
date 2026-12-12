@@ -75,6 +75,15 @@
             "rip 3 7"
           ],
           "source": "CDAL repair for 1.0.0.3999, from the game's code alone: InteractionInfoManager constructor vtable store without RTTI (resolves on 1.0.0.3850 and 1.0.0.3999)"
+        },
+        {
+          "pattern": "44 8B 69 20 45 32 E4 45 33 FF 48 8B DA 48 8B F1 45 85 ED 0F 84 ?? ?? ?? ?? BF FF FF 00 00 90 0F B7 C7 44 3B 7E 20",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "add -0x40"
+          ],
+          "source": "CDAL secondary signature from game code. Slot 8 reads the +0x20 count into R13D and bounds the row loop against that count. The only pointer to this method in data identifies the table. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {"signature": 0, "how": "On both builds, the pointer immediately before the first virtual entry names a signature-1 MSVC Complete Object Locator with subobject offset zero and the type descriptor .?AVInteractionInfoManager@pa@@. The primary table starts at slot 0 and has 14 consecutive entries pointing into executable sections on each build.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}

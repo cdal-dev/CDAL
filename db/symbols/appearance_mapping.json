@@ -200,6 +200,14 @@
             "read u8 3"
           ],
           "source": "CDAL repair for 1.0.0.3999, from the game's code alone: loads CharacterControl component from [ActorComponents+0x40] (resolves on 1.0.0.3850 and 1.0.0.3999)"
+        },
+        {
+          "pattern": "48 85 C0 48 0F 44 D6 45 0F B6 C4 48 8B 12 48 8D 4D DF E8 ?? ?? ?? ?? 90 48 8D 8F 48 02 00 00 48 8B 55 F7 E8 ?? ?? ?? ?? 48 85 C0",
+          "ops": [
+            "find_in_func 48 8B 47 08 48 8B 48 68 48 8B 41 ?? 48 8B B8 E8 00 00 00 66 C7 45 B7 00 00",
+            "read u8 11"
+          ],
+          "source": "CDAL secondary signature from game code. A separate block after the ActorComponents::CharacterControl access identifies this function. The unique mov rax, qword ptr [rcx + 0x40] sequence inside it supplies the field operand. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -244,6 +252,14 @@
             "read u32 15"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "48 85 C0 48 0F 44 D6 45 0F B6 C4 48 8B 12 48 8D 4D DF E8 ?? ?? ?? ?? 90 48 8D 8F 48 02 00 00 48 8B 55 F7 E8 ?? ?? ?? ?? 48 85 C0",
+          "ops": [
+            "find_in_func 48 8B 48 68 48 8B 41 40 48 8B B8 ?? ?? ?? ?? 66 C7 45 B7 00 00 C6 45 BA 00",
+            "read u32 11"
+          ],
+          "source": "CDAL secondary signature from game code. A separate block after the ClientCharacterControlActorComponent::PartVisibility access identifies this function. The unique mov rdi, qword ptr [rax + 0xe8] sequence inside it supplies the field operand. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -329,6 +345,15 @@
             "read u8 3"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
+        },
+        {
+          "pattern": "C5 F9 6E CF 8B CF 89 56 ?? 0F 45 C8 8D 41 F0 C4 C2 79 F7 CA 23 CA C5 F9 6E C1 C5 F9 76 D1 C4 E3 59 4A CB 20",
+          "ops": [
+            "add 6",
+            "expect 89 56 ??",
+            "read u8 2"
+          ],
+          "source": "CDAL secondary signature from game code. The priority setter writes the updated bit field to the part. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {
@@ -412,6 +437,15 @@
             "add -0x14"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "48 8B 12 48 8D 4C 24 ?? E8 ?? ?? ?? ?? 90 44 39 B7 20 01 00 00 74 ?? 44 38 B7 28 01 00 00",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 48 89 D8 44 89 33 48 8B 5C 24 ??",
+            "call",
+            "expect 48 89 5C 24 ?? 55 56 57 48 8D 6C 24 ??"
+          ],
+          "source": "CDAL secondary signature from game code. Identify the caller from another code sequence, locate the branch within it and check the destination. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
       "game_code": {

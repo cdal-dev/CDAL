@@ -168,6 +168,9 @@ It is for everyone who handles a report or a patch: the maintainer, AI agents wo
 | [PF-138](#pf-138-patch-watch-waited-for-a-background-window-and-forgot-open-updates) | Patch watch waited for a background window and forgot open updates | tool | fixed |
 | [PF-139](#pf-139-patch-day-repeated-unchanged-audits-and-delayed-tier-0-research) | Patch day repeated unchanged audits and delayed tier 0 research | tool | fixed |
 | [PF-140](#pf-140-a-merged-database-appeared-ready-before-its-downloads-were-verified) | A merged database appeared ready before its downloads were verified | tool | fixed |
+| [PF-141](#pf-141-neighboring-registrations-gave-the-wrong-class) | Neighboring registrations gave the wrong class | value | fixed |
+| [PF-142](#pf-142-row-key-stores-can-omit-the-displacement) | Row key stores can omit the displacement | layout | fixed |
+| [PF-143](#pf-143-the-address-survived-but-the-usage-notes-changed) | The address survived but the usage notes changed | contract | fixed |
 
 Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the wrong address), **contract** (registers, arguments or meaning), **hook** (the hook manager), **tool** (CDAL's own tools), **process** (how we work), **other mod** (a clash with, or a bug in, another mod or loader).
 
@@ -1913,7 +1916,7 @@ Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the w
 - **IDs:** 10, 65, 765, 2013, 2014, 2318, 3511, 3512, 4057, 4191, 4632, 4633, 6184, 6212, 6290, 6322, 6323
 - **What broke:** All 5,151 stored values matched on 1.0.0.4014. For 2,943 the designated game-code signature missed, leaving 2,670 with just one matching recipe. Three of the IDs that lost a second signature triggered strict audit findings. Two apparently stable offsets were wrong on both builds ([PF-133](#pf-133-two-inventory-flags-resolved-to-neighboring-fields)).
 - **Root cause:** 2,058 of the missed signatures used RTTI, much of which was stripped ([PF-120](#pf-120-queuerequest-took-a-result-pointer-and-frame-event-vtables-lost-their-rtti-names-on-1003999)). Another 745 used byte patterns and 140 used strings. These are historical signatures and their recorded checks predate the mismatch.
-- **Fix or workaround:** Slot 22 and its unique deletion thunk recover vtable 2013 independently of the manager factory (2014). The named repeat-timer registration finds dispatch 3511, whose store of 10 identifies 3512 separately from its first load. The initializer computing hash 0x90F92E90 on 4014 identifies 6184 independently of the comparison in 4057. The three strict findings cleared. Added 1,877 further signatures, including 480 condition description getters. Comparing both images found nine more IDs losing coverage. Added checked routes for those too. ID 2318 uses a function body anchor so a port scan of the entry still suggests 10 first. On 4014, 2,056 stored IDs still use fallbacks, including 776 with just one match and 155 of those without a guard.
+- **Fix or workaround:** Slot 22 and its unique deletion thunk recover vtable 2013 independently of the manager factory (2014). The named repeat-timer registration finds dispatch 3511, whose store of 10 identifies 3512 separately from its first load. The initializer computing hash 0x90F92E90 on 4014 identifies 6184 independently of the comparison in 4057. The three strict findings cleared. Added 1,877 further signatures, including 480 condition description getters. Comparing both images found nine more IDs losing coverage. Added checked routes for those too. ID 2318 uses a function body anchor so a port scan of the entry still suggests 10 first. That left 776 single fallbacks, 155 unguarded. A second review added checked alternatives for all 776, including [registration corrections](#pf-141-neighboring-registrations-gave-the-wrong-class) and [row key stores](#pf-142-row-key-stores-can-omit-the-displacement). On 4014 all 2,051 IDs whose designated proof misses now have multiple matches. Historical proofs still need review. For 343, 652 and 664, two method pointers must bracket the entry in the table array and a separate instruction sequence must follow the jump in the next unwind range. Recheck both orders on a patch.
 - **Check that catches it now:** Run the [value audit](../maintainers/MAINTAINING.md#the-value-audit) with fresh match data for both images. Its `signature_coverage` lists new losses, single matches and outstanding proof misses. A missed proof on a build it claims to cover blocks the audit.
 - **Lessons:** Coverage on a build and the number of independent ways to find an ID on the next patch answer different questions.
 
@@ -2020,3 +2023,42 @@ Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the w
 - **Fix or workaround:** [Verify both downloads](../maintainers/MAINTAINING.md#verifying-a-data-release) before publishing the receipt used by Pages and the updater. Wait for the installed build’s own tag whenever the Hub lists the build. Retry failed builds individually. Complete only workflow-marked drafts for the same tag. Recheck both uploaded digests when refreshing the Hub.
 - **Check that catches it now:** `python/tests/test_delivery.py`, `python/tests/test_data_release.py`, `python/tests/test_data_draft.py` and `tests/powershell/delivery.Tests.ps1` cover partial uploads, missing catalogs, stale receipts and public projection. Both updater fixtures give the temporary executable its own process name. They still check for a running game even when a separate game on the runner has an unreadable path.
 - **Lessons:** A merge records compatibility. Only matching downloadable assets confirm publication.
+
+### PF-141: Neighboring registrations gave the wrong class
+
+- **Status:** fixed
+- **Kind:** value
+- **Reported:** 2026-12-12, offline review of fallback signatures.
+- **Builds:** 1.0.0.2976, 1.0.0.3999, 1.0.0.4014
+- **IDs:** 1921, 1922, 1923, 2012, 4733, 5104, 5469, 5470, 5782
+- **What broke:** On 3999 and 4014 the difficulty table belonged to CheckInteractingWithOwnedObject, the sell-store factory created a key guide, and four UI lookups selected adjacent registrations. Both signatures for 2012 selected ChangeStateSubFactionNode. On 2976 they selected the quest gauge wrapper without the int64 argument.
+- **Root cause:** Factory case numbers, member offsets and code distances shifted. Multiple signatures used the same displaced field. A jump or a shared prologue looked valid in either class.
+- **Fix or workaround:** The GetDifficultyOption parser and description getter identify the table whose slot 1 is 1922 and reads 1923. Require the sell-store name and verify its 0x1D8 allocation and four table methods. Follow UpdateMissionGauge (2012), HideDialog (5469), ShowDialog (5470) and ArmWrestling_ChangeStatePlay (5782) by name. ResetQuest uses the same no-argument wrapper as the last event. The 2976 RTTI confirms the two-argument gauge wrapper.
+- **Check that catches it now:** The [paired audit](../maintainers/MAINTAINING.md#the-value-audit) blocks a formerly matching named proof when only byte patterns agree. Database tests check the corrected values and their named proofs.
+- **Lessons:** Follow the label to the constructor and verify the specialization or a known member. Check both the old and new targets.
+
+### PF-142: Row key stores can omit the displacement
+
+- **Status:** fixed
+- **Kind:** layout
+- **Reported:** 2026-12-12, offline loader review.
+- **Builds:** 1.0.0.3576, 1.0.0.3999, 1.0.0.4014
+- **IDs:** 452
+- **What broke:** The only fallback for a key at the row base read a fixed zero from a later instruction.
+- **Root cause:** A store to [RSI] or [RDI] encodes no displacement byte.
+- **Fix or workaround:** Read the actual store in each named loader using [read store32](../reference/FORMAT.md#store-displacement). Keep the guarded zero-only route for older runtimes. ItemInfo gives +8 on 3576. Both loaders give zero on 3999 and 4014.
+- **Check that catches it now:** Python and native fixtures cover implicit zero, explicit displacements and invalid encodings. Validation requires a legacy fallback.
+- **Lessons:** Let the instruction select the displacement width. Check the adjacent field separately.
+
+### PF-143: The address survived but the usage notes changed
+
+- **Status:** fixed
+- **Kind:** contract
+- **Reported:** 2026-12-12, offline cross-check of callers and table slots.
+- **Builds:** 1.0.0.3999, 1.0.0.4014
+- **IDs:** 72, 73, 3681, 5283, 5303, 5304, 5305, 5306, 5353, 5354, 5356, 5358, 5359, 5480, 5664, 5746, 6086, 6322
+- **What broke:** Travel calls 4 and 5 use the result-pointer form. JitgoTtaeng methods gained one slot before historical slot 27. Several register, field-width and table notes described older code.
+- **Root cause:** The method address alone did not establish slot numbers, argument registers or ownership.
+- **Fix or workaround:** Kept the ID names and documented the new slots, shared container table, call to 6322, +0x540 virtual call, buff table load, ItemInfo loader registers and leading two-byte field in 5746.
+- **Check that catches it now:** Compare both callers, inspect the slot before and after each shared stub and follow the field reads to the consumer before relying on a prototype.
+- **Lessons:** Keep a method's historical name separate from its position in a particular table.
