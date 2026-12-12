@@ -49,6 +49,7 @@ def replay(tmp_path, monkeypatch, *, known=False, lose=False):
     assert (pe.fingerprint(exe) == pe.fingerprint(dump)) is not known
     monkeypatch.setattr(pd, "exe_version", lambda _: NEW)
     monkeypatch.setattr(pd, "steam_build_id", lambda _: "1")
+    monkeypatch.setattr(pd.Game, "find", staticmethod(lambda: None))
     run = pd.Run(pd.Options(repo=tmp_path, game_dir=str(game), state_dir=state, temp=tmp_path,
                             no_progress_window=True, no_pull_request=True))
     run.wt, run.logs = wt, wt / "logs"

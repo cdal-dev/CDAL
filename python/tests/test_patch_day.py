@@ -412,7 +412,8 @@ def test_publish_status_passes_the_repairs_fields(monkeypatch, tmp_path):
     assert seen["CDAL_REPAIRS"] == "{}"
     text = (pd.REPO / "tools" / "patch-status.ps1").read_text(encoding="utf-8")
     assert "[string]$Repairs" in text and '$fields["repairs_open"] = $true' in text
-    assert "-Repairs $repairs" in (pd.REPO / "tools" / "patch-watch.ps1").read_text(encoding="utf-8")
+    # The watcher must not publish a second, possibly stale "finished" over this report.
+    assert 'Publish-Status "finished"' not in (pd.REPO / "tools" / "patch-watch.ps1").read_text(encoding="utf-8")
 
 
 def test_enrolled_missing_quick_scan_orders_broken_and_core_first(tmp_path):

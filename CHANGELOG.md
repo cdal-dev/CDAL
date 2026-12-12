@@ -4,6 +4,9 @@ Library and tool versions follow the `vX.Y.Z` release tags. Database updates for
 
 ## Unreleased
 
+- The [patch watch](docs/maintainers/MAINTAINING.md#being-told-when-a-patch-lands) checks every five minutes, waits for Steam and tracks open pull requests separately from completed updates. Reinstall the task to adopt the schedule. Hidden runs finish without waiting for repair workers, failed runs back off, and game jobs now share a Windows reservation. Status publication checks every Git step before pushing.
+- A busy game slot or a running game now defers verification before either image scan starts or patch day announces that work is underway.
+
 - Patch day can resume an interrupted push or pull request with `-Resume`. It checks the recorded commit, remembers a successful build merge independently of repairs and leaves changed requests for review.
 - Patch day restores the public status on a successful retry after a failed check, even when the pull request has not changed.
 

@@ -47,6 +47,7 @@ import sys
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -182,6 +183,58 @@ class Lock:
             pass
         self.f.close()
         self.f = None
+
+
+def game_slot_file(repo: Path) -> Path:
+    if override := os.environ.get("CDAL_GAME_SLOT_FILE"):
+        return Path(override)
+    # Match the app updater's [game] slot_file override, also on Python 3.10 without tomllib.
+    if appdata := os.environ.get("APPDATA"):
+        cfg = Path(appdata) / "CDAL Command Center" / "agent.toml"
+        if cfg.is_file():
+            game = False
+            for line in cfg.read_text(encoding="utf-8-sig").splitlines():
+                line = line.strip()
+                if line.startswith("["):
+                    game = line.partition("]")[0].strip("[ ") == "game"
+                if game and re.match(r"^slot_file\s*=", line):
+                    value = line.split("=", 1)[1].strip()
+                    path = value.split("'")[1] if value.startswith("'") else json.JSONDecoder().raw_decode(value)[0]
+                    if path:
+                        return Path(path)
+    return repo / ".work" / "GAME-SLOT.txt"
+
+
+@contextmanager
+def game_slot(repo: Path):
+    """Share the Command Center game reservation with scheduled checks and manual launches."""
+    slot = game_slot_file(repo)
+    lock = Lock(Path(str(slot) + ".lock"))
+    suffix = " [CDAL lease]"
+    owner = f"CDAL patch day (process {os.getpid()}){suffix}"
+    have_lock = lock.acquire(owner)
+    claimed = False
+    try:
+        text = slot.read_text(encoding="utf-8-sig") if slot.exists() else ""
+        line = next((s.strip() for s in text.splitlines() if s.strip()), "")
+        job = os.environ.get("CDAL_COMMAND_CENTER_JOB")
+        inherited = job and line.startswith("CDAL Command Center:") and f"(job {job}), since " in line
+        if not have_lock:
+            if not inherited:
+                raise Stop(f"Game slot busy ({line or slot}). Try again later.", EXIT_BUSY)
+        elif not inherited:
+            if line and not line.lower().startswith("free") and not line.endswith(suffix):
+                raise Stop(f"Game slot busy ({line}). Try again later.", EXIT_BUSY)
+            # A lease marker without its OS lock belongs to an interrupted job.
+            slot.write_text(owner, encoding="utf-8")
+            claimed = True
+        yield
+    finally:
+        try:
+            if claimed and slot.exists() and slot.read_text(encoding="utf-8-sig") == owner:
+                slot.unlink()
+        finally:
+            lock.release()
 
 
 # --- What the progress window and the patch watch read ------------------------------------------------------
@@ -429,6 +482,8 @@ class Game:
 
     @staticmethod
     def find(name: str = PROCESS) -> "Game | None":
+        if os.name != "nt":
+            return None
         import ctypes
         from ctypes import wintypes
 
@@ -452,6 +507,11 @@ class Game:
         finally:
             k32.CloseHandle(snap)
         return None
+
+    @staticmethod
+    def require_stopped() -> None:
+        if Game.find():
+            raise Stop("The game is running. Close it and retry when the game slot is free.", EXIT_BUSY)
 
     def alive(self) -> bool:
         import ctypes
@@ -850,6 +910,7 @@ class Run:
         self.repo = Path(o.repo)
         self.state = _state_dir(o)
         self.status = Status(self.state, enabled=not o.check or o.rehearse)
+        self.game_reservation = ExitStack()
         self.py = sys.executable
         self.dumps = self.repo / "dumps"
         self.wt: Path | None = None
@@ -1171,7 +1232,7 @@ class Run:
     def make_worktree(self) -> None:
         self.say("Fetching origin/main...")
         self.git("fetch", "--quiet", "origin", "main", check=True)
-        # -Check (what the hourly patch watch runs) has its own worktree: on 1.0.0.3840 it reused patch day's and
+        # -Check (what the patch watch runs on a changed exe) has its own worktree: on 1.0.0.3840 it reused patch day's and
         # removed the build file, report and audit a stopped run had kept (PF-073).
         name = "cdal-patch-check" if self.o.check and not self.o.rehearse else "cdal-patch-day"
         self.wt = _temp(self.o) / name
@@ -1220,9 +1281,14 @@ class Run:
         failed = False
         try:
             try:
-                code = self._main(result_file if full else None)
+                with self.game_reservation:
+                    code = self._main(result_file if full else None)
             except Stop as s:
                 self.say(str(s))
+                # The player can still launch the game during the disk scan.
+                # End an announced run while keeping the watch's retry budget.
+                if s.code == EXIT_BUSY and self.result.get("published"):
+                    self.publish_status("failed", str(s))
                 if full:
                     write_result(result_file, **{**self.result, "state": s.state, "detail": str(s),
                                                  "exit_code": s.code})
@@ -1264,7 +1330,9 @@ class Run:
         exe = bin64 / EXE_NAME
         if not exe.exists():
             raise Failure(f"{exe} not found.")
-        restore_mods(bin64, self.say)   # a run that was interrupted
+        if (bin64 / JOURNAL).exists():
+            with game_slot(self.repo):
+                restore_mods(bin64, self.say)   # a run that was interrupted
         self.build = exe_version(exe)
         self.status.build = self.build or ""
         self.steam_build = steam_build_id(game_dir)
@@ -1334,6 +1402,11 @@ class Run:
         self.result.update(base_commit=self.git("rev-parse", "HEAD", cwd=self.wt, check=True).stdout.strip(),
                            tool_commit=self.git("rev-parse", "HEAD", check=True).stdout.strip())
         self.preflight(prev_image, check_game)
+        if check_game:
+            # Defer before publishing or starting either scan. Hold the same
+            # reservation through verification so another job cannot race us.
+            self.game_reservation.enter_context(game_slot(self.repo))
+            Game.require_stopped()
         if not o.rehearse and not o.no_pull_request:
             self.result["published"] = True
             self.publish_status("running")
@@ -1406,7 +1479,8 @@ class Run:
         with ThreadPoolExecutor(max_workers=1) as pool:
             scan = pool.submit(self.previous_matches, prev_image, base) if prev_image else None
             if check_game:
-                got = self.check_game(exe, bin64)
+                with self.game_reservation.pop_all():  # release before waiting for the previous scan or CI
+                    got = self.check_game(exe, bin64)
         if check_game:
             verified, verify_failed, check_line, dump = got["verified"], got["failed"], got["line"], got["dump"]
             if dump is not None:
@@ -1609,8 +1683,7 @@ class Run:
         if os.name != "nt":
             out["failed"] = "the in-game check needs Windows"
             return out
-        if Game.find():
-            raise Failure("The game is running. Close it so it can be started without mods, then run this again.")
+        Game.require_stopped()
         dump = self.dumps / (f"{self.build}-rehearsal.cddump" if o.rehearse else f"{self.build}.cddump")
         vjson = self.wt / "verify.json"
         values = {}

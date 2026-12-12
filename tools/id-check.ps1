@@ -8,7 +8,7 @@
     this says whether the running game agrees. The steps are:
 
     1. Finds the game through Steam, puts back anything an interrupted earlier run left in bin64, and
-       takes the game slot (.work\GAME-SLOT.txt) if you pass -SlotFile.
+       takes the game slot (.work\GAME-SLOT.txt) by default.
     2. Writes the probe's site lists with `cdal_tools idcheck plan`, one per game run: cdal.dll has 512 mid
        hook sites per process, so every ID takes several runs (4 on 1.0.0.3663). Before anything is listed,
        each site is checked against the exe on disk: a function ID must start a function, a code ID must
@@ -57,7 +57,7 @@ if (-not $Db) { $Db = Join-Path $root "db" }
 $proxyDlls = @("dinput8.dll", "winmm.dll", "version.dll", "winhttp.dll", "wininet.dll", "dsound.dll",
                "xinput1_3.dll", "xinput1_4.dll", "dxgi.dll", "d3d11.dll", "d3d12.dll", "opengl32.dll")
 $keep = @("CrimsonFastLoad.asi")
-$mine = "CDAL id-check:"
+
 
 function Say([string]$msg) { Write-Host "[id-check] $msg" -ForegroundColor Cyan }
 function Warn([string]$msg) { Write-Host "[id-check] ! $msg" -ForegroundColor Yellow }
@@ -149,17 +149,8 @@ function Cdal {
 }
 
 # --- the game slot: one in-game job at a time ---------------------------------------------------------------
-function Get-Slot {
-    if (-not $SlotFile -or -not (Test-Path -LiteralPath $SlotFile)) { return $null }
-    $first = @(Get-Content -LiteralPath $SlotFile | ForEach-Object { $_.Trim([char]0xFEFF).Trim() } | Where-Object { $_ })[0]
-    if ($first -and $first -notmatch '^(?i)free') { return $first }
-    return $null
-}
-function Release-Slot {
-    if (-not $SlotFile) { return }
-    $first = Get-Slot
-    if ($first -and $first.StartsWith($mine)) { Remove-Item -LiteralPath $SlotFile -Force -ErrorAction SilentlyContinue }
-}
+. (Join-Path $here 'game-slot.ps1')
+if (-not $SlotFile) { $SlotFile = Join-Path $root ".work\GAME-SLOT.txt" }
 
 # ==========================================================================================================
 if (-not $GameDir) { $GameDir = Find-GameDir }
@@ -167,10 +158,11 @@ if (-not $GameDir) { Stop-With "Crimson Desert was not found in your Steam libra
 $bin = Join-Path $GameDir "bin64"
 $exe = Join-Path $bin "CrimsonDesert.exe"
 if (-not (Test-Path $exe)) { Stop-With "$exe does not exist. Check -GameDir." }
+$reservation = Enter-CdalGameSlot $SlotFile "CDAL ID check"
+if (-not $reservation) { Stop-With "The game slot is held." 4 }
+try {
 Restore-Bin64 $bin  # an interrupted earlier run
 if (Get-Process -Name "CrimsonDesert" -ErrorAction SilentlyContinue) { Stop-With "The game is running. Close it, then run this again." }
-$held = Get-Slot
-if ($held) { Stop-With "The game slot is held: $held" }
 if (-not (Test-Path (Join-Path $bin "cdal.dll"))) { Stop-With "cdal.dll is not in $bin. Install CDAL first (the probe hooks through it)." }
 if (-not $Probe) {
     $Probe = @((Join-Path $here "CDAL.Probe.asi"), (Join-Path $root "build\Release\CDAL.Probe.asi"),
@@ -195,10 +187,6 @@ if ($Run) { $runs = @($runs | Where-Object { $_ -in @($Run -split ',' | ForEach-
 if (-not $runs) { Stop-With "Nothing to run (no probe-<n>.txt for -Run $Run)." }
 Say "$($runs.Count) game run(s) of about 5 minutes each: $($runs -join ', ')."
 
-if ($SlotFile) {
-    New-Item -ItemType Directory -Force (Split-Path -Parent $SlotFile) | Out-Null
-    Set-Content -LiteralPath $SlotFile -Value ("$mine checking IDs in game, since {0:yyyy-MM-dd HH:mm} UTC" -f (Get-Date).ToUniversalTime())
-}
 $cdalDir = Join-Path $bin "CDAL"
 $log = Join-Path $cdalDir "probe.log"
 $probeTxt = Join-Path $cdalDir "probe.txt"
@@ -294,8 +282,8 @@ try {
 } finally {
     if ($world -and -not $world.HasExited) { $world.WaitForExit(30000) | Out-Null; if (-not $world.HasExited) { $world.Kill() } }
     Restore-Bin64 $bin
-    Release-Slot
 }
+} finally { Exit-CdalGameSlot $reservation }
 
 # 4. The report, over every run's log
 if (-not (Get-ChildItem $Out -Filter "probe-*.log")) { Stop-With "The probe wrote no log: did cdal.dll and the ASI loader load? See $cdalDir." }

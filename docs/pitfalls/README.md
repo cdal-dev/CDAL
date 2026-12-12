@@ -165,6 +165,7 @@ It is for everyone who handles a report or a patch: the maintainer, AI agents wo
 | [PF-135](#pf-135-disk-resolution-made-a-new-dump-look-published) | Disk resolution made a new dump look published | tool | fixed |
 | [PF-136](#pf-136-incomplete-analysis-and-generation-outside-the-candidate) | Incomplete analysis and generation outside the candidate | tool | fixed |
 | [PF-137](#pf-137-an-interrupted-patch-could-leave-a-branch-without-a-pull-request) | An interrupted patch could leave a branch without a pull request | tool | fixed |
+| [PF-138](#pf-138-patch-watch-waited-for-a-background-window-and-forgot-open-updates) | Patch watch waited for a background window and forgot open updates | tool | fixed |
 
 Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the wrong address), **contract** (registers, arguments or meaning), **hook** (the hook manager), **tool** (CDAL's own tools), **process** (how we work), **other mod** (a clash with, or a bug in, another mod or loader).
 
@@ -1978,3 +1979,16 @@ Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the w
 - **Fix or workaround:** Record the proposed tree and parent before committing, then save the commit, queue, permissions and PR text outside the worktree. Reconcile against GitHub before retrying. Check the fetched build before preparing repairs on main. Stop for review on a changed head, closed PR or uncertain repair launch. Let `patch-status.ps1` suppress duplicate updates by comparing the full status it last published.
 - **Check that catches it now:** python/tests/test_patch_delivery.py interrupts pushes, both PR creates, merge confirmation, fetch and worker launch. It checks pending and merged states separately. It also tests a failed poll followed by a successful poll of the same open PR.
 - **Lessons:** Read back the outcome of an ambiguous write. Bound remote calls and preserve both the analysis and the human decision.
+
+### PF-138: Patch watch waited for a background window and forgot open updates
+
+- **Status:** fixed
+- **Kind:** tool
+- **Reported:** 2026-12-12, during a review of unattended patch day.
+- **Builds:** any
+- **IDs:** none
+- **What broke:** An open progress window could keep the watch waiting after patch day finished. An unmerged pull request could then mark an executable handled. Other game jobs could change the game folder before patch day saw a running game. A busy slot could also leave a public running status behind and force the next poll to repeat both scans.
+- **Root cause:** Windows PowerShell waited for descendants. Exit 0 covered both pending and completed updates. The patch lock excluded only patch day, and the other tools checked a text file before claiming it in a separate step. The status publisher also trusted intermediate Git commands without checking for an empty commit. The slot check came after publication and scan startup.
+- **Fix or workaround:** Reinstall the [patch watch](../maintainers/MAINTAINING.md#being-told-when-a-patch-lands). It checks every five minutes, verifies Steam readiness, waits for the direct child and matches its result by run ID. It resumes pending tickets, delays failed retries and treats contention as a deferral. Game jobs reserve a shared file before touching the game. Status writes require a valid commit. Patch day reserves the slot before either scan and closes the public status if a player starts the game during the disk scan.
+- **Check that catches it now:** `tests/powershell/watch.Tests.ps1` covers a real sleeping descendant, pending results, failed status writes and retries. `python/tests/test_patch_slot.py` and the Command Center guard tests cover shared reservations and job ownership. `python/tests/test_patch_resume_cli.py` checks that busy runs skip publication and scanning and that a later game launch clears the running status.
+- **Lessons:** Keep scheduler state independent of background windows. An open pull request needs another check.

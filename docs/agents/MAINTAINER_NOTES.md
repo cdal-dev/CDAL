@@ -62,6 +62,8 @@ Two ways out reach `cdal_session.cpp`, and each writes `exited`, a `session end:
 
 ## BSX gates and patch day
 
+Keep [patch watch](../maintainers/MAINTAINING.md#being-told-when-a-patch-lands) launches tied to a fresh run ID. Pending tickets take precedence over a handled stamp. Only a known build, completed merge or deliberate skip can finish tracking an executable. A busy patch lock or game slot defers the run. Reserve before publishing or scanning if verification needs the game. Check again at launch and close any running status on a late deferral. The watcher waits for its child PID only. Keep the adjacent Windows slot lock and exact Command Center job handoff consistent across the agent, patch day and PowerShell game jobs.
+
 Check enrolled-mod transitions with the catalog's adapter and replacement rules after quarantine. Use the fetched base for known fingerprints, require fresh match data from both images and run the candidate checks before submission. Keep generated outputs inside the candidate and skip pack writes on rehearsal. The two-build regression suite is `test_patch_replay.py` (PF-134 through PF-136).
 
 Keep both clean-image match reports for the [value audit](../maintainers/MAINTAINING.md#the-value-audit). Rebuild them after changing recipes. Check the stored set, including offsets, against the matching recipe digests. Never grant approval from incomplete results. A secondary signature or a condition getter alone cannot establish that a layout survived. Reject automatic repairs that pin the displacement they read and review newly coincident fields of one type (PF-132 and PF-133).
