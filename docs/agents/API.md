@@ -52,7 +52,9 @@ only when CoSave/WorldReady are enabled and the required hooks install. Check
 registers `save(user, writer)` and `load(user, reader)`; names are 1..64 lowercase
 ASCII letters/digits/`_`/`-`, scoped by the owning DLL. `writer->write(context,
 bytes, size)` copies one blob, maximum 65536 bytes. `ready(self, handle)` is false
-until this registration's current load/reset arrives. `unregister_data(self,
+until this registration's current load/reset arrives. A late registration uses
+the [active slot's committed fingerprint](../../bsx/COSAVE.md#c-service).
+Another plugin still loading cannot repeat the reset. `unregister_data(self,
 handle)` cancels queued work and drains callbacks before user data is freed.
 No `bsx_interface` field or existing enum changes.
 

@@ -9,7 +9,7 @@ struct CoSave::Registration {
     bsx_plugin* plugin{};
     bsx_cosave_callbacks callbacks{};
     std::string name;
-    std::uint64_t handle{}, delivered{}, requested{};
+    std::uint64_t handle{}, delivered{}, requested{}, reset_token{};
     bool active{true};
 };
 CoSave* CoSave::instance_{};
@@ -75,14 +75,18 @@ bsx_result CoSave::add(bsx_plugin* plugin,const char* name,const bsx_cosave_call
     auto r=std::make_shared<Registration>();
     r->plugin=plugin; r->callbacks=*cb; r->name=full; r->handle=++next_handle_;
     registrations_[r->handle]=r; *out=r->handle;
-    if(active_) {
-        r->requested=token_;
-        if(fingerprint_valid_) {
-            Job job{Job::late}; job.target=active_target_; job.token=token_;
-            job.fingerprint=active_fingerprint_; job.registrations.push_back(r); enqueue(std::move(job));
-        } else deliveries_.push_back({r,{BSX_COSAVE_MISSING,{}}});
-    }
+    if(active_) request_late(r);
     return BSX_OK;
+}
+void CoSave::request_late(const std::shared_ptr<Registration>& r) {
+    r->requested=token_;
+    if(!fingerprint_valid_ && !busy_ && jobs_.empty()) {
+        deliveries_.push_back({r,{BSX_COSAVE_MISSING,{}}});
+        return;
+    }
+    Job job{Job::late}; job.target=active_target_; job.token=token_;
+    job.registrations.push_back(r);
+    enqueue(std::move(job));
 }
 bsx_result CoSave::remove(bsx_plugin* p,bsx_cosave_handle h) {
     std::lock_guard<std::recursive_mutex> lock(gate_); // also drains any callback on another thread
@@ -142,7 +146,8 @@ void CoSave::publish(Write& w) {
                                  [&] { return snapshot_seq_ >= w.seq || !active_; });
     // A save that started before a load must not publish the newly loaded save's state (for
     // example the snapshot a later save asked for) into the slot it started on.
-    const bool reloaded = w.seq && w.token != token_;
+    if(!w.token) w.token=token_; // FRAME publication without an observed save start
+    const bool reloaded = w.token != token_;
     const bool have_snapshot = frame_thread || (w.seq && snapshot_seq_ >= w.seq && snapshot_token_ == token_);
     if (w.failed || !w.epoch || !active_ || (frame_thread && in_callback_) || !have_snapshot || reloaded) {
         w.blobs.clear();
@@ -192,7 +197,7 @@ void CoSave::finish(Write& w,bool success) {
         if(!w.pair || !w.pair->stable(w.target)) {
             log("publication not committed: native failure/ambiguous transaction; previous co-save retained"); return;
         }
-        Job job{Job::save}; job.target=w.target; job.epoch=w.epoch;
+        Job job{Job::save}; job.target=w.target; job.epoch=w.epoch; job.token=w.token;
         job.pair=std::move(w.pair); job.blobs=std::move(w.blobs); enqueue(std::move(job));
     } catch(const std::exception& e) {
         log(std::string("publication not committed: ")+e.what()+"; previous co-save retained");
@@ -329,26 +334,23 @@ void CoSave::frame() {
         for(const auto& [id,r]:registrations_) owners.push_back(r);
         for(const auto& r:owners) {
             if(token!=token_) break;
-            if(!r->active) continue;
+            // Retry only owners that were still loading. Another PENDING
+            // would clear data already delivered to a ready registration.
+            if(!r->active || r->reset_token==token || r->delivered==token) continue;
             if(!options_.alive(r->plugin)) {
                 if(options_.loading && options_.loading(r->plugin)) reset_pending_=true;
                 continue;
             }
             bsx_cosave_reader reader{sizeof(reader),BSX_COSAVE_PENDING,nullptr,0};
             struct Call { Registration* r; bsx_cosave_reader* reader; } call{r.get(),&reader};
+            r->reset_token=token;
             options_.invoke(r->plugin,[](void* p) { auto& c=*static_cast<Call*>(p); c.r->callbacks.load(c.r->callbacks.user,c.reader); },&call);
         }
         if(token!=token_) return;
     }
     if(!world_ || !loaded_) return;
     active_=true;
-    for(const auto& [id,r]:registrations_) if(r->requested!=token_) {
-        r->requested=token_;
-        if(fingerprint_valid_) {
-            Job job{Job::late}; job.target=active_target_; job.token=token_;
-            job.fingerprint=active_fingerprint_; job.registrations.push_back(r); enqueue(std::move(job));
-        } else deliveries_.push_back({r,{BSX_COSAVE_MISSING,{}}});
-    }
+    for(const auto& [id,r]:registrations_) if(r->requested!=token_) request_late(r);
     auto work=std::move(deliveries_); deliveries_.clear();
     const auto token=token_;
     for(std::size_t idx = 0; idx < work.size(); ++idx) {
@@ -420,6 +422,18 @@ void CoSave::run(Job& job) {
         if(epochs_[job.target.key()]==job.epoch) store_.erase(job.target);
         return;
     }
+    if(job.kind==Job::late) {
+        // A save already in the worker queue can change the matching digest.
+        // Resolve it in queue order, without ever restoring a stale active slot.
+        std::lock_guard<std::recursive_mutex> lock(gate_);
+        if(job.token!=token_) return;
+        if(!fingerprint_valid_) {
+            for(auto& r:job.registrations) deliveries_.push_back({r,{BSX_COSAVE_MISSING,{}}});
+            return;
+        }
+        job.target=active_target_;
+        job.fingerprint=active_fingerprint_;
+    }
     if(job.pair) job.fingerprint=job.pair->fingerprint(job.target);
     if(job.kind==Job::save) {
         std::vector<std::pair<Blob*,std::filesystem::path>> temporary_files;
@@ -443,6 +457,13 @@ void CoSave::run(Job& job) {
                 std::error_code ec; std::filesystem::remove(temporary,ec); continue;
             }
             store_.commit(temporary);
+            // Only a committed save for this world and its own native folder
+            // advances late reads. A new game acquires its first slot here.
+            if(!committed && active_ && job.token==token_ &&
+               ((!saved_generation_ && active_target_.account.empty()) ||
+                (job.target.key()==active_target_.key() && job.target.directory==active_target_.directory))) {
+                active_target_=job.target; active_fingerprint_=job.fingerprint; fingerprint_valid_=true;
+            }
             ++committed;
         }
         if(committed) log("committed slot"+std::to_string(job.target.slot)+", owners="+std::to_string(committed));
@@ -457,7 +478,9 @@ void CoSave::run(Job& job) {
         std::lock_guard<std::recursive_mutex> lock(gate_);
         if(job.token!=token_) { log("read of slot"+std::to_string(job.target.slot)+" finished after a newer load; dropped"); return; }
         log("read slot"+std::to_string(job.target.slot)+", owners="+std::to_string(result.size()));
-        active_target_=job.target; active_fingerprint_=job.fingerprint; fingerprint_valid_=true; loaded_=true;
+        if(job.kind==Job::load) {
+            active_target_=job.target; active_fingerprint_=job.fingerprint; fingerprint_valid_=true; loaded_=true;
+        }
         for(auto& delivery:result) deliveries_.push_back(std::move(delivery));
     }
 }

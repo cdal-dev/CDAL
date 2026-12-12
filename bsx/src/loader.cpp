@@ -150,6 +150,22 @@ struct CallbackScope {
         for (auto* frame = current; frame; frame = frame->previous) if (&frame->plugin == plugin) ++count;
         return count;
     }
+    // Called after cancellation, outside the loader lock. Later readers cannot
+    // start a removed callback. An external caller must wait for every frame,
+    // even one currently unsubscribing and about to resume its callback.
+    static void drain(bsx_plugin* plugin) {
+        const auto local = depth(plugin);
+        if (!local) {
+            while (plugin->active_callbacks.load()) std::this_thread::yield();
+            return;
+        }
+        // Only callback-initiated removals can wait on each other. Count all
+        // nested frames on this thread while avoiding a circular wait.
+        plugin->unsubscribing.fetch_add(local);
+        while (plugin->active_callbacks.load() > plugin->unsubscribing.load())
+            std::this_thread::yield();
+        plugin->unsubscribing.fetch_sub(local);
+    }
 };
 thread_local CallbackScope* CallbackScope::current = nullptr;
 
@@ -918,22 +934,7 @@ bsx_result Loader::unsubscribe(bsx_plugin* plugin, std::uint32_t event, bsx_even
         }), subscriptions_.end());
         if (removed) publish_locked();
     }
-    // Cancellation precedes this drain. A later reader can increment the counter, but
-    // cannot enter a removed callback. Same-thread active frames are allowed to finish.
-    // As with any synchronous drain, callbacks must not form mutual unsubscribe waits.
-    const auto local = CallbackScope::depth(plugin);
-    bool counted = false;
-    if (local > 0) {
-        plugin->unsubscribing.fetch_add(1, std::memory_order_acq_rel);
-        counted = true;
-    }
-    struct Guard {
-        bsx_plugin* p;
-        bool active;
-        ~Guard() { if (active) p->unsubscribing.fetch_sub(1, std::memory_order_acq_rel); }
-    } guard{plugin, counted};
-    while (plugin->active_callbacks.load() > local + (plugin->unsubscribing.load(std::memory_order_acquire) - (counted ? 1u : 0u)))
-        std::this_thread::yield();
+    CallbackScope::drain(plugin);
     return removed ? BSX_OK : BSX_E_NOT_FOUND;
 }
 
@@ -999,19 +1000,7 @@ bsx_result Loader::remove_hotkey(bsx_plugin* plugin, uint64_t token) {
         }), subscriptions_.end());
         if (removed) publish_locked();
     }
-    const auto local = CallbackScope::depth(plugin);
-    bool counted = false;
-    if (local > 0) {
-        plugin->unsubscribing.fetch_add(1, std::memory_order_acq_rel);
-        counted = true;
-    }
-    struct Guard {
-        bsx_plugin* p;
-        bool active;
-        ~Guard() { if (active) p->unsubscribing.fetch_sub(1, std::memory_order_acq_rel); }
-    } guard{plugin, counted};
-    while (plugin->active_callbacks.load() > local + (plugin->unsubscribing.load(std::memory_order_acquire) - (counted ? 1u : 0u)))
-        std::this_thread::yield();
+    CallbackScope::drain(plugin);
     return removed ? BSX_OK : BSX_E_NOT_FOUND;
 }
 
@@ -1151,6 +1140,12 @@ void Loader::drain_deferred() {
         std::atomic_flag& flag;
         ~ClearFlag() { flag.clear(); }
     } clear_guard{draining_deferred_};
+    // Leave the entire FIFO parked while its first caller is still loading.
+    // New submissions can stay on the producer stack until it unblocks.
+    const auto loading = [](const Deferred* call) {
+        return !call->plugin->ready.load() && !call->plugin->callbacks_off.load();
+    };
+    if (waiting_deferred_ && loading(waiting_deferred_)) return;
     deferred_pending_.store(false);
     Deferred* work = nullptr;
     auto* node = deferred_.exchange(nullptr);
@@ -1162,17 +1157,8 @@ void Loader::drain_deferred() {
         work = waiting_deferred_;
         waiting_deferred_ = nullptr;
     }
-    Deferred* waiting_head = nullptr;
-    Deferred* waiting_tail = nullptr;
-    while (work) {
+    while (work && !loading(work)) {
         auto* next = work->next;
-        work->next = nullptr;
-        if (!work->plugin->ready.load() && !work->plugin->callbacks_off.load()) {
-            if (!waiting_head) waiting_head = waiting_tail = work;
-            else { waiting_tail->next = work; waiting_tail = work; }
-            work = next;
-            continue;
-        }
         {
             CallbackScope executing(*work->plugin);
             work->plugin->queued_calls.fetch_sub(1);
@@ -1192,7 +1178,7 @@ void Loader::drain_deferred() {
         delete work;
         work = next;
     }
-    waiting_deferred_ = waiting_head;
+    waiting_deferred_ = work;
     if (waiting_deferred_ || deferred_.load()) deferred_pending_.store(true);
 }
 

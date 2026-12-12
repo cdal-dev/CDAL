@@ -55,9 +55,9 @@ never admits this layout. It uses CDAL hooks with owner `BSX.CoSave`, priority
 1. The enclosing five-argument `SaveCatalogue::WriteSlot` establishes the numeric
    target. A matching handler invocation supplies the bounded account/root/slot
    identity. A zero pending count and a true return alone create nothing.
-2. Successful AL at 379 captures read-only handles/identities for both native
-   files and calls each ready owner's `save` on the observed FRAME thread. Manual
-   saves can write and publish on a worker thread: the start of the slot write
+2. Successful AL at 379 uses each ready owner's plugin data captured on the
+   observed FRAME thread. Manual saves can publish on a worker thread. In
+   that case the start of the slot write
    (`WriteSlot`) asks for a snapshot, the next FRAME calls each ready owner's
    `save` there, and publication uses that snapshot, so plugin data can be one
    frame newer than the moment the save started, never older.
@@ -66,9 +66,10 @@ never admits this layout. It uses CDAL hooks with owner `BSX.CoSave`, priority
    refused and the previous co-save stays. A save whose start came before a save
    load, the title screen or another reset is refused too, even when a later save's
    snapshot is ready: that snapshot belongs to the newly loaded save. Plugin and Lua
-   callbacks still run only on the FRAME thread. Later partition entries discard earlier handles;
-   only the last publish snapshot can commit. Nested/ambiguous writes refuse.
-3. Handles allow native writes/deletes. File IDs, sizes and last-write metadata
+   callbacks still run only on the FRAME thread. Later partitions reuse the
+   snapshot. Nested or ambiguous writes refuse.
+3. After the enclosing write succeeds, BSX opens both native files read-only.
+   Handles allow native writes/deletes. File IDs, sizes and last-write metadata
    must still agree with the named pair after native reads, around worker hashing,
    and before publication. The worker hashes the complete encoded `lobby.save`
    and `save.save`, using SHA-256 and explicit 64-bit little-endian framing of the
@@ -144,6 +145,12 @@ plugin and its pending writes. Do not retain reader/writer pointers, invoke nati
 save operations from callbacks, or assume a snapshot means persistence succeeded.
 Use `ready(self, handle)` before accessing state during a slot switch. A PENDING
 reset is delivered on FRAME after invalidation, so `ready` may become false before
-that callback. Call `unregister_data(self, handle)` before releasing callback user
-data or hot reloading; it cancels queued work and drains callbacks. Registration
-after readiness receives the current matching data asynchronously on FRAME.
+that callback. Each registration gets at most one reset per load token. A plugin
+that finishes loading later cannot reset another plugin's restored data.
+
+Call `unregister_data(self, handle)` before releasing callback user data or hot
+reloading. It cancels queued work and drains callbacks. Registration after
+readiness receives matching data asynchronously on FRAME. A committed co-save
+updates the fingerprint for the active account, slot and native folder. Saving
+elsewhere leaves that selection unchanged. In a new game, the first committed
+co-save establishes the selection.

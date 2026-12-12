@@ -207,7 +207,9 @@ not retrigger it. Conflicts return OK, log both owners/labels, and both callback
 still fire. Registration order determines callback order. The optional label is
 copied (at most 128 bytes); each native plugin may have 128 hotkeys. `remove`
 cancels pending snapshots and waits for this plugin's other-thread callbacks,
-like `unsubscribe`; same-thread removal is supported. It returns NOT_FOUND for
+like `unsubscribe`. A worker removing a hotkey waits even for callbacks that
+are themselves removing a subscription. Same-thread removal is supported.
+It returns NOT_FOUND for
 an absent/foreign token, ARGS for invalid arguments. Raw `unsubscribe(KEY, fn)`
 does not remove hotkey registrations. Load failure or callback shutdown removes
 all of the plugin's registrations. Callback code still needs to return quickly.

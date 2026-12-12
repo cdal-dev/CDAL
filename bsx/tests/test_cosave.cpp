@@ -69,6 +69,7 @@ int main(int argc,char** argv) {
         options.root=root/"BSX"/"cosave";
         options.owner=[&](bsx_plugin* p){return p==owner.identity()?"plugin":p==other.identity()?"other":"";};
         options.alive=[](bsx_plugin* p){return reinterpret_cast<Owner*>(p)->on;};
+        options.loading=[](bsx_plugin* p){return !reinterpret_cast<Owner*>(p)->on;};
         options.invoke=[](bsx_plugin*,void(*fn)(void*),void* p){fn(p);return true;};
         options.log=[&](const std::string& s){logs.push_back(s);};
         CoSave service(options);Store store(options.root);
@@ -146,12 +147,30 @@ int main(int argc,char** argv) {
         Target second{"43",100,root/"native"/"save"/"43"/"slot100"};native_pair(second,'B');
         load(service,second,14);CHECK(owner.status==BSX_COSAVE_MISSING);
         owner.value={'c'};publish(service,second);CHECK(fs::exists(options.root/"43"/"slot100"/"plugin--test.bin"));
+        // A resave produces different native bytes. The old fingerprint still
+        // matches .prev, so using the initial load's digest would restore 'c'.
+        native_pair(second,'C');
+        owner.value={'d'};publish(service,second);
+        owner.value={'x'};publish(service,t); // same slot number on another account
         CHECK(service.remove(other.identity(),handle)==BSX_E_NOT_FOUND);
         CHECK(service.remove(owner.identity(),handle)==BSX_OK);
         before=owner.saves;publish(service,second);CHECK(owner.saves==before);
         // A late registration loads the already active fingerprint on the worker.
         CHECK(service.add(owner.identity(),"test",&callbacks,&handle)==BSX_OK);service.wait_idle();frame(service);
-        CHECK(owner.value==Bytes({'c'}));
+        CHECK(owner.value==Bytes({'d'}));
+        // One plugin still loading must not reset a different owner twice.
+        auto other_callbacks=other.callbacks();bsx_cosave_handle other_handle=0;
+        other.on=false;
+        CHECK(service.add(other.identity(),"test",&other_callbacks,&other_handle)==BSX_OK);
+        service.wait_idle();
+        load(service,second,14);
+        CHECK(owner.value==Bytes({'d'}) && service.ready(owner.identity(),handle));
+        CHECK(!service.ready(other.identity(),other_handle));
+        const auto delivered=owner.loads;
+        frame(service);other.on=true;frame(service);
+        CHECK(service.ready(other.identity(),other_handle) && other.loads==2);
+        CHECK(owner.loads==delivered && owner.status==BSX_COSAVE_PRESENT && owner.value==Bytes({'d'}));
+        CHECK(service.remove(other.identity(),other_handle)==BSX_OK);
         owner.value.clear();publish(service,second);load(service,second,15);
         CHECK(owner.status==BSX_COSAVE_PRESENT && owner.value.empty());
         // A title-screen tick right after LoadSlot starts loading must not drop the queued load;
@@ -199,8 +218,23 @@ int main(int argc,char** argv) {
             service.target(w, fresh); service.publish(w); CHECK(!w.failed);
             service.finish(w, true); service.wait_idle();
             CHECK(fs::exists(options.root/"44"/"slot101"/"plugin--test.bin"));
+            // A new game has no source slot until its first successful save.
+            CHECK(service.remove(owner.identity(),handle)==BSX_OK);
+            owner.value.clear();
+            CHECK(service.add(owner.identity(),"test",&callbacks,&handle)==BSX_OK);service.wait_idle();frame(service);
+            CHECK(owner.status==BSX_COSAVE_PRESENT && owner.value==Bytes({'e','m','p','t','y'}));
             load(service, fresh, 18);
             CHECK(owner.status==BSX_COSAVE_PRESENT && owner.value==Bytes({'e','m','p','t','y'}));
+            // A save finishing after a world reset cannot pick the slot for
+            // a new game, even if its own native pair is still unchanged.
+            CoSave::Write old_world;old_world.slot=fresh.slot;
+            service.begin_write(old_world);service.target(old_world,fresh);service.publish(old_world);
+            bsx_title_screen_event title{sizeof(title),nullptr};
+            service.event(BSX_EVENT_TITLE_SCREEN,&title);world(service,19,false);
+            service.finish(old_world,true);service.wait_idle();
+            CHECK(service.remove(owner.identity(),handle)==BSX_OK);
+            CHECK(service.add(owner.identity(),"test",&callbacks,&handle)==BSX_OK);service.wait_idle();frame(service);
+            CHECK(owner.status==BSX_COSAVE_MISSING && owner.value.empty());
         }
         CHECK(!logs.empty());
         std::cout<<"PASS co-save publish, no-op, failure-after-publish, delete/tombstone, mismatch, crash recovery, bounds, thread, off-thread FRAME snapshot, save across a load, late registration\n";

@@ -54,6 +54,35 @@ void recursive(uint32_t event, const void*, void* user) {
     else state.result = state.loader.unsubscribe(state.plugin, event, recursive);
 }
 
+static void check_deferred_order(bsx::Loader& loader, bsx_plugin& ready) {
+    bsx_plugin loading;
+    loading.name = "loading";
+    std::string order;
+    auto a = [](void* p) { static_cast<std::string*>(p)->push_back('A'); };
+    auto b = [](void* p) { static_cast<std::string*>(p)->push_back('B'); };
+    auto c = [](void* p) { static_cast<std::string*>(p)->push_back('C'); };
+    CHECK(loader.defer(&loading, a, &order) == BSX_OK);
+    CHECK(loader.defer(&ready, b, &order) == BSX_OK);
+    loader.send(BSX_EVENT_FRAME, nullptr);
+    CHECK(order.empty());
+    CHECK(loader.defer(&ready, c, &order) == BSX_OK);
+    loader.send(BSX_EVENT_FRAME, nullptr);
+    CHECK(order.empty());
+    loading.decided = true; loading.state = BSX_PLUGIN_LOADED; loading.ready = true;
+    loader.send(BSX_EVENT_FRAME, nullptr);
+    CHECK(order == "ABC");
+    // Load failure drops the blocked owner's call and releases the rest.
+    bsx_plugin failed;
+    failed.name = "failed";
+    CHECK(loader.defer(&failed, a, &order) == BSX_OK);
+    CHECK(loader.defer(&ready, b, &order) == BSX_OK);
+    loader.send(BSX_EVENT_FRAME, nullptr);
+    CHECK(order == "ABC");
+    failed.callbacks_off = true;
+    loader.send(BSX_EVENT_FRAME, nullptr);
+    CHECK(order == "ABCB" && failed.queued_calls == 0 && ready.queued_calls == 0);
+}
+
 int main(int argc, char** argv) {
     if (argc != 2) return 2;
     const std::filesystem::path scratch = argv[1];
@@ -108,29 +137,41 @@ int main(int argc, char** argv) {
     for (const auto& list : cookies) for (const auto& cookie : list) CHECK(cookie->late == 0);
     CHECK(loader.unsubscribe(&stable, BSX_EVENT_STAT_CHANGE, count) == BSX_OK);
     CHECK(loader.unsubscribe(&stable, BSX_EVENT_FRAME, count) == BSX_OK);
+    check_deferred_order(loader, stable);
     Active active;
     CHECK(loader.subscribe(&stable, BSX_EVENT_STAT_CHANGE, blocking, &active) == BSX_OK);
+    uint64_t hotkey = 0;
+    CHECK(loader.register_hotkey(&stable, 0x74, 0, blocking, &active, "drain", &hotkey) == BSX_OK);
     std::thread blocked1([&] { loader.send(BSX_EVENT_STAT_CHANGE, nullptr); });
     std::thread blocked2([&] { loader.send(BSX_EVENT_STAT_CHANGE, nullptr); });
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
     while (active.entered < 2 && std::chrono::steady_clock::now() < deadline) std::this_thread::yield();
     CHECK(active.entered == 2); // distinct senders may overlap, so drain must wait for both
-    std::atomic<bool> removing{false}, removed{false};
-    bsx_result removal = BSX_E_ARGS;
+    // Hold the state of one callback inside unsubscribe while both external
+    // removers drain. They must wait until the callback itself returns.
+    stable.unsubscribing = 1;
+    std::atomic<unsigned> removing{0}, removed{0};
+    bsx_result removal = BSX_E_ARGS, hotkey_removal = BSX_E_ARGS;
     std::thread remover([&] {
-        removing = true;
+        ++removing;
         removal = loader.unsubscribe(&stable, BSX_EVENT_STAT_CHANGE, blocking);
-        removed = true;
+        ++removed;
     });
-    while (!removing) std::this_thread::yield();
+    std::thread hotkey_remover([&] {
+        ++removing;
+        hotkey_removal = loader.remove_hotkey(&stable, hotkey);
+        ++removed;
+    });
+    while (removing < 2) std::this_thread::yield();
     std::this_thread::sleep_for(std::chrono::milliseconds(20));
     CHECK(!removed);
     active.release = 1;
     std::this_thread::sleep_for(std::chrono::milliseconds(20));
     CHECK(!removed);
+    stable.unsubscribing = 0;
     active.release = 3;
-    blocked1.join(); blocked2.join(); remover.join();
-    CHECK(removal == BSX_OK && active.finished == 2);
+    blocked1.join(); blocked2.join(); remover.join(); hotkey_remover.join();
+    CHECK(removal == BSX_OK && hotkey_removal == BSX_OK && active.finished == 2);
     Recursive recursion{loader, &stable};
     CHECK(loader.subscribe(&stable, BSX_EVENT_STAT_CHANGE, recursive, &recursion) == BSX_OK);
     loader.send(BSX_EVENT_STAT_CHANGE, nullptr);

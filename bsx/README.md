@@ -278,7 +278,9 @@ These helpers are appended to `bsx_interface` in **API 2**, released with BSX 0.
 5. **Report status with `set_status(self, text)`.** BSX copies up to `BSX_STATUS_MAX_LENGTH` (255) bytes, replaces CR/LF with spaces, logs the result, and retains it for a future status window. NULL clears it. The current `plugin_at` layout is unchanged; no status window is added here.
 6. **Share a service with `register_service(self, name, ptr)` and `get_service(name)`.** Names are case-sensitive; include a version, for example `Example/1`, in the name if consumers need one. A provider may replace its own pointer; an existing name owned by another plugin returns `BSX_E_ARGS`. NULL/empty names, NULL pointers/handles and switched-off providers also return `BSX_E_ARGS`. Lookups return NULL until the provider loads successfully and after it is switched off. Failed loads and callback exceptions remove its services. The pointer is borrowed, with no allocation or ownership transfer; keep published pointers valid for the process lifetime because previously returned pointers cannot be revoked. Use `requires_plugins` or `load_after` when a consumer needs the provider to load first.
 
-Deferred callbacks run on the next FRAME and do not guarantee completion-event gameplay timing.
+Deferred callbacks run in queue order before FRAME subscribers. A plugin still
+loading holds up later entries, even from other plugins. A failed load releases
+those entries on the next FRAME. Deferred work cannot guarantee gameplay timing.
 
 ## Dispatch and logging
 
@@ -299,7 +301,9 @@ returns NULL. CoSave defaults off. Register a stable name, save one blob of
 at most 64 KiB, reset state on a no-data load, and unregister before freeing user
 data. Snapshots run at a successful publication on the observed FRAME thread;
 workers write/flush/replace. Loads activate at or after the matching WORLD_READY,
-after SAVE_LOADED. Wrong-thread/ambiguous transactions refuse.
+after SAVE_LOADED. Each registration resets independently. If you reload a plugin
+after saving over the active slot, BSX checks its data against the new committed
+fingerprint. Wrong-thread/ambiguous transactions refuse.
 
 Data lives at `bin64/BSX/cosave/<account>/slotN/<owner>--<name>.bin`, with `.prev`
 and temporary generations. The game save directory is read only. Back up the

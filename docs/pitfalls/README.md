@@ -1092,6 +1092,10 @@ Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the w
 - **Check that catches it now:** `bsx_cosave_tests` (`bsx/tests/test_cosave.cpp`: `BSX_EVENT_TITLE_SCREEN` while a load is queued) and live `tools/bsx-lab.ps1 -LogDriven` runs on 1.0.0.3732.
 - **Lessons:** Title-screen ticks can trail the load call they triggered. Distinguish returning from an established world from cold-boot title ticks overlapping a freshly queued load.
 
+Offline follow-up on 2026-12-12 found a second reset during plugin startup. A shared PENDING retry cleared one owner's restored data while a second owner was still loading. CoSave now records each registration's reset token. `bsx_cosave` checks both owners across several frames.
+
+The same startup review found two dispatch timing errors. `defer` skipped a loading plugin, and worker calls to `unsubscribe` or hotkey removal could return while a callback was inside `unsubscribe`. The loader now holds the queue from the first blocked call and counts all callbacks for an external removal. `bsx_dispatch` covers successful and failed plugin loads and both removal paths.
+
 ### PF-069: After-call thunks clobbered LTCG caller-reused volatile registers
 
 - **Status:** fixed
@@ -1117,6 +1121,8 @@ Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the w
 - **Fix or workaround:** `CoSave::publish()` now only captures/reuses the plugin snapshot blobs and defers `cosave::Pair::open()` until `CoSave::finish()`, once `SaveCatalogue::WriteSlot` has finished both partitions cleanly (`bsx/src/cosave.cpp`).
 - **Check that catches it now:** `bsx_cosave_tests` (`bsx/tests/test_cosave.cpp` two-partition brand-new empty-slot regression test).
 - **Lessons:** Multi-partition transactions do not have a complete file pair until the outer catalogue write finishes; capture state at publish time and verify the file pair only on transaction commit.
+
+Offline follow-up on 2026-12-12 showed that late registration could restore `.prev` after a resave. The loader still used the original fingerprint. Committing a co-save now advances the active slot's fingerprint under the same load token, and late reads select that fingerprint in worker order. `bsx_cosave` changes the native bytes, saves to another account, and checks the first save of a new game and a write finishing after reset.
 
 ### PF-071: Manual inventory equip and unequip did not emit equip events on 1.0.0.3732
 

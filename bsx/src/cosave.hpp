@@ -66,6 +66,7 @@ private:
     struct Delivery { std::shared_ptr<Registration> owner; cosave::Loaded data; };
     void enqueue(Job);
     void queue_load();
+    void request_late(const std::shared_ptr<Registration>&);
     void frame();
     void snapshot(std::vector<Blob>&);
     void invalidate();
