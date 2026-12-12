@@ -843,15 +843,25 @@ bool play_restore_clip_on_layer1_seh(void* body_ap, void* anim_data, float fade_
     return false;
 }
 
+bool has_pending_layer_req_unsafe(const uint8_t* ap_u8, uint32_t layer_idx) noexcept {
+    if (!ap_u8 || *(ap_u8 + 0x21) == 0) return false;
+    const uint32_t layer_count = *reinterpret_cast<const uint32_t*>(ap_u8 + 0x1E0);
+    const auto* reqs = *reinterpret_cast<const uint8_t* const*>(ap_u8 + 0x1D8);
+    if (!reqs || layer_count == 0 || layer_count > 32 || layer_idx >= layer_count) return false;
+    return *reinterpret_cast<const int8_t*>(reqs + static_cast<std::size_t>(layer_idx) * 0xA0u) >= 0;
+}
+
 bool snap_pose_layer_blends_seh(void* ap) noexcept {
     if (!ap) return false;
     __try {
         auto* ap_u8 = static_cast<uint8_t*>(ap);
-        if (*(ap_u8 + 0x15) == 1 || *(ap_u8 + 0x21) != 0) return false;
+        if (*(ap_u8 + 0x15) == 1) return false;
         uint8_t* const* layers = *reinterpret_cast<uint8_t* const* const*>(ap_u8 + 0x1C8);
         const uint32_t layer_count = *reinterpret_cast<const uint32_t*>(ap_u8 + 0x1E0);
         if (!layers || layer_count < 2 || layer_count > 32) return false;
+        const bool expr_override = g_rt.expr_override_active.load(std::memory_order_relaxed);
         for (uint32_t lyr = 0; lyr < layer_count; ++lyr) {
+            if (has_pending_layer_req_unsafe(ap_u8, lyr)) continue;
             uint8_t* blend = *reinterpret_cast<uint8_t* const*>(layers + lyr * 4);
             if (!blend) continue;
             const uint8_t state = *(blend + 0xAD);
@@ -868,6 +878,10 @@ bool snap_pose_layer_blends_seh(void* ap) noexcept {
                     *reinterpret_cast<float*>(blend + 0xB4) = 1.0f;
                     *reinterpret_cast<float*>(blend + 0xBC) = 1.0f;
                 }
+            } else if ((lyr == 5 || lyr == 6) && !expr_override && state == 3) {
+                *(blend + 0xAD) = 1;
+                *reinterpret_cast<float*>(blend + 0xB4) = 1.0f;
+                *reinterpret_cast<float*>(blend + 0xBC) = 0.0f;
             }
         }
         return true;
@@ -881,7 +895,7 @@ bool seek_layer1_on_ap_seh(void* ap, float target) noexcept {
     (void)snap_pose_layer_blends_seh(ap);
     __try {
         auto* ap_u8 = static_cast<uint8_t*>(ap);
-        if (*(ap_u8 + 0x15) == 1 || *(ap_u8 + 0x21) != 0) return false;
+        if (*(ap_u8 + 0x15) == 1 || has_pending_layer_req_unsafe(ap_u8, 1)) return false;
         uint8_t* layers = *reinterpret_cast<uint8_t**>(ap_u8 + 0x1C8);
         void* layer_node = layers ? *reinterpret_cast<void**>(layers + 1 * 0x20 + 0x08) : nullptr;
         if (!layer_node) return false;
@@ -937,7 +951,7 @@ bool read_ease_and_clip_time_seh(void* model, void** out_body_ap, float* out_dur
     __try {
         uint8_t* body_ap = *reinterpret_cast<uint8_t**>(static_cast<uint8_t*>(model) + 0x210);
         if (!body_ap || *(body_ap + 0x15) == 1) return false;
-        if (out_pending_req) *out_pending_req = (*(body_ap + 0x21) != 0);
+        if (out_pending_req) *out_pending_req = has_pending_layer_req_unsafe(body_ap, 1);
 
         *reinterpret_cast<float*>(body_ap + 0x40) = 1.0f;
         *reinterpret_cast<float*>(body_ap + 0x44) = 0.0f;
@@ -2027,8 +2041,12 @@ void write_waist_pos_from_actor_seh() noexcept {
 int32_t detour_play_clip(void* ap, void* req, uint8_t propagate) {
     if (!t_in_own_anim_call && req && is_kliff_anim_player_seh(ap)) {
         const uint8_t layer = *reinterpret_cast<const uint8_t*>(req);
-        if (g_rt.pose_override_active.load(std::memory_order_relaxed) && layer <= 4) return -1;
-        if (g_rt.expr_override_active.load(std::memory_order_relaxed) && (layer == 5 || layer == 6)) return -1;
+        if (core::should_block_game_anim_layer(
+                static_cast<int>(layer),
+                g_rt.pose_override_active.load(std::memory_order_relaxed),
+                g_rt.expr_override_active.load(std::memory_order_relaxed))) {
+            return -1;
+        }
     }
     return g_rt.hook_play_clip.original()(ap, req, propagate);
 }
@@ -2036,24 +2054,36 @@ int32_t detour_play_clip(void* ap, void* req, uint8_t propagate) {
 uint8_t detour_play_queued(void* ap, void* req, uint8_t arg3) {
     if (!t_in_own_anim_call && req && is_kliff_anim_player_seh(ap)) {
         const uint8_t layer = *reinterpret_cast<const uint8_t*>(req);
-        if (g_rt.pose_override_active.load(std::memory_order_relaxed) && layer <= 4) return 0;
-        if (g_rt.expr_override_active.load(std::memory_order_relaxed) && (layer == 5 || layer == 6)) return 0;
+        if (core::should_block_game_anim_layer(
+                static_cast<int>(layer),
+                g_rt.pose_override_active.load(std::memory_order_relaxed),
+                g_rt.expr_override_active.load(std::memory_order_relaxed))) {
+            return 0;
+        }
     }
     return g_rt.hook_play_queued.original()(ap, req, arg3);
 }
 
 uint8_t detour_stop_layer(void* ap, int8_t layer_idx, float fade_out, uint8_t propagate) {
     if (!t_in_own_anim_call && is_kliff_anim_player_seh(ap)) {
-        if (g_rt.pose_override_active.load(std::memory_order_relaxed) && layer_idx >= 0 && layer_idx <= 4) return 0;
-        if (g_rt.expr_override_active.load(std::memory_order_relaxed) && (layer_idx == 5 || layer_idx == 6)) return 0;
+        if (core::should_block_game_anim_layer(
+                static_cast<int>(layer_idx),
+                g_rt.pose_override_active.load(std::memory_order_relaxed),
+                g_rt.expr_override_active.load(std::memory_order_relaxed))) {
+            return 0;
+        }
     }
     return g_rt.hook_stop_layer.original()(ap, layer_idx, fade_out, propagate);
 }
 
 uint8_t detour_stop_alt(void* ap, int8_t layer_idx, uint8_t skip_stop) {
     if (!t_in_own_anim_call && skip_stop == 0 && is_kliff_anim_player_seh(ap)) {
-        if (g_rt.pose_override_active.load(std::memory_order_relaxed) && layer_idx >= 0 && layer_idx <= 4) return 0;
-        if (g_rt.expr_override_active.load(std::memory_order_relaxed) && (layer_idx == 5 || layer_idx == 6)) return 0;
+        if (core::should_block_game_anim_layer(
+                static_cast<int>(layer_idx),
+                g_rt.pose_override_active.load(std::memory_order_relaxed),
+                g_rt.expr_override_active.load(std::memory_order_relaxed))) {
+            return 0;
+        }
     }
     return g_rt.hook_stop_alt.original()(ap, layer_idx, skip_stop);
 }
@@ -2093,7 +2123,8 @@ void detour_update_scene(void* model, float dt, float unscaled_dt) {
         g_rt.look_at_mode.load(std::memory_order_relaxed) > 0 ||
         g_rt.bones_any_override.load(std::memory_order_relaxed) ||
         g_rt.gizmo_active.load(std::memory_order_relaxed);
-    if (any_override) {
+    void* body_model = g_rt.kliff_body_model.load(std::memory_order_relaxed);
+    if (any_override && body_model != nullptr && model == body_model) {
         update_kliff_ease_and_scrub_seh(model);
     }
     float use_dt = dt;
@@ -3119,7 +3150,7 @@ void play_ready_pose_handle_locked(void* body_ap, void* anim_data, const AnimSta
             body_ap, &g_rt.pose_restore_handle, &g_rt.pose_restore_loop, &g_rt.pose_restore_speed);
     }
     if (g_rt.hook_stop_layer) {
-        for (int8_t lyr : {int8_t{0}, int8_t{2}, int8_t{3}, int8_t{4}}) {
+        for (int8_t lyr : {int8_t{0}, int8_t{2}, int8_t{3}, int8_t{4}, int8_t{7}, int8_t{8}}) {
             call_stop_layer_seh(body_ap, lyr, 0.0f, 1);
         }
     }
@@ -3283,6 +3314,7 @@ void stop_face_layer_on_players_locked(float fade_out) {
         call_stop_layer_seh(body_ap, 6, fade_out, 0x1E);
         mark_ap_and_children_dirty_seh(body_ap);
         if (fade_out <= 0.001f ||
+            g_rt.pose_override_active.load(std::memory_order_relaxed) ||
             g_rt.pose_paused.load(std::memory_order_relaxed) ||
             g_rt.world_frozen.load(std::memory_order_relaxed) ||
             g_rt.cloth_freeze.load(std::memory_order_relaxed)) {
@@ -3294,13 +3326,14 @@ void stop_face_layer_on_players_locked(float fade_out) {
 void process_native_expression_frame_locked() {
     if (!g_rt.expr_ready) return;
 
+    const bool pose_override = g_rt.pose_override_active.load(std::memory_order_relaxed);
     const bool eff_paused = g_rt.pose_paused.load(std::memory_order_relaxed) ||
-                            (g_rt.pose_override_active.load(std::memory_order_relaxed) &&
+                            (pose_override &&
                              core::is_pose_effectively_paused(false, g_rt.pose_speed.load(std::memory_order_relaxed)));
     const bool world_frozen = g_rt.world_frozen.load(std::memory_order_relaxed);
     const bool cloth_frozen = g_rt.cloth_freeze.load(std::memory_order_relaxed);
     const float fade_in = core::face_layer_fade_sec(eff_paused, world_frozen, 0.15f);
-    const float fade_out = core::face_layer_fade_sec(eff_paused, world_frozen, 0.2f);
+    const float fade_out = core::face_layer_stop_fade_sec(pose_override, eff_paused, world_frozen, 0.2f);
 
     if (g_rt.expr_pending_anim_data && !g_rt.expr_apply_requested) {
         AnimStateDiag diag{};
@@ -3865,7 +3898,8 @@ void reset_overrides(bool restore_live_actor) noexcept {
         g_rt.pose_speed.store(1.0f, std::memory_order_release);
 
         if (restore_live_actor && (g_rt.expr_override_active.load(std::memory_order_relaxed) || g_rt.requested_expr_idx != 0)) {
-            stop_face_layer_on_players_locked(core::face_layer_fade_sec(
+            stop_face_layer_on_players_locked(core::face_layer_stop_fade_sec(
+                g_rt.pose_override_active.load(std::memory_order_relaxed),
                 g_rt.pose_paused.load(std::memory_order_relaxed),
                 g_rt.world_frozen.load(std::memory_order_relaxed),
                 0.2f));

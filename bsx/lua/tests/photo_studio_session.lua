@@ -1,6 +1,35 @@
 -- SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 -- Appended to the test copy of main.lua by photo_studio_session.cmake.
-local step, scenes = 0, require("studio_scenes")
+local step = 0
+local function make_scene(clip_idx, frame, expr, look, r, g, b)
+  local p = catalog.poses[clip_idx]
+  local joints = {}
+  for i = 1, 19 do joints[i] = {0, 0, 0} end
+  return {
+    schema = "photo_studio_pose_preset", v = 2,
+    pose = {
+      pack_id = "curated", cat_idx = p.cat_idx, pose_idx = p.pose_idx,
+      clip_path = p.male_clip, pose_active = true, pose_paused = true,
+      scrub_norm = frame, pose_speed = 1, hide_idle_props = true,
+      expr_idx = expr, look_idx = look, look_strength = 0.65,
+      yaw_deg = 0, offset_x = 0, offset_z = 0,
+    },
+    camera = { fov_active = true, fov_deg = 43, roll_deg = 0, letterbox_enabled = false, letterbox_aspect_idx = 1 },
+    dof = { override = true, enabled = true, focus = 3.0, focal = 72, aperture = 2.8, bokeh = 5 },
+    env = { applied = true, time_idx = 3, weather_idx = 2 },
+    bones = { anatomical_limits = true, pyr = joints, root_off = {0, 0, 0}, ik_rel = {} },
+    cloth = { freeze = false, wind_ov = false, dir = 90, speed = 0, lift = 0, world_scale = 1, grav_ov = false, grav_scale = 1 },
+    lights = {
+      active_idx = 1, disable_lantern = true, show_handles = false,
+      lights = {{ enabled = true, kind = 1, two_side = true, mood = 1, r = r, g = g, b = b, intensity = 19, range = 12, soft_width = 1.5, height = 1.5, rel_kliff = {-1.6, 2.1, -1.8} }},
+    },
+    grid = { enabled = false },
+  }
+end
+local scenes = {
+  make_scene(14, 0.36, 1, 3, 255, 202, 139),
+  make_scene(36, 0.54, 3, 0, 255, 104, 60),
+}
 bsx.on("frame", function()
   if not world_ready then return end
   step = step + 1
@@ -14,7 +43,7 @@ bsx.on("frame", function()
     assert(not presets.apply_scene(bad_clip), "invalid pose must fail the scene")
     local original_play = push_pose_play
     push_pose_play = function() return false, "pose rejected" end
-    local ok, why = presets.apply_scene(scenes[1].scene)
+    local ok, why = presets.apply_scene(scenes[1])
     push_pose_play = original_play
     assert(not ok and why == "pose rejected", "scene lost the pose error")
     local old = presets.capture_scene("Before")
@@ -52,9 +81,9 @@ bsx.on("frame", function()
     end
     nudge_player_transform(0.25, 0)
     assert(game.photo.status().offset_x == 0.25)
-    assert(#scenes == 6 and #pack_list == 15)
+    assert(#scenes == 2 and #pack_list == 15)
   elseif step <= 1 + #scenes then
-    local scene = scenes[step - 1].scene
+    local scene = scenes[step - 1]
     gizmo.bones[1][1] = 12
     assert(presets.apply_scene(scene))
     local st = game.photo.status()

@@ -68,8 +68,8 @@ Enable the experimental BSX Overlay and approve Changes. You can pose
 and light Kliff without ServerCommands. Free Cam, mouse drag, depth of
 field, weather, time and teleport need [Lua] ServerCommands=1.
 
-After loading a save, press F10 and open Photo Studio Pose. In Presets,
-select [Studio] Golden Hour Portrait and click Load Preset. Use General
+After loading a save, press F10 and open Photo Studio Pose. Pick a pose
+under Character & Pose and adjust lights under Lights & World. Use General
 & Camera > Reset Everything & Return to Gameplay when finished.
 See README.md for controls, saving and update instructions.
 "@

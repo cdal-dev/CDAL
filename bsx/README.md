@@ -314,7 +314,7 @@ whole co-save tree **and matching game saves with the game closed**. See the
 
 ## Optional status overlay and Lua console
 
-For a complete overlay mod, follow [Photo Studio Pose](lua/cookbook/photo_studio_pose/README.md) to enable the overlay, approve Changes and try a starter scene. Client-side posing works with ServerCommands disabled.
+For a complete overlay mod, follow [Photo Studio Pose](lua/cookbook/photo_studio_pose/README.md) to enable the overlay, approve Changes and pose Kliff. Client-side posing works with ServerCommands disabled.
 
 `BSX.Overlay.dll` is **Experimental and off by default**: the installed DLL remains inert unless `[Overlay] Enabled=1` is set in `BSX/plugins/BSX.Overlay.dll.ini` (not `bsx.ini`). It has crashed when combined with the Steam overlay and FSR frame generation. Default/0/invalid values log one off line and start no worker/watchdog, subscription, hotkey, WndProc, ReShade registration or graphics/frame-generation hook. Restart to change the opt-in.
 

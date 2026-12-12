@@ -914,6 +914,7 @@ struct RuntimeState {
     std::uintptr_t addr_init_param = 0;
     std::uintptr_t addr_assign_path = 0;
     std::uintptr_t addr_destroy_desc = 0;
+    std::uintptr_t addr_construct_desc = 0;
     std::uintptr_t addr_set_local_xf = 0;
     std::uintptr_t addr_get_world_xf = 0;
     std::uintptr_t addr_get_parent_world_xf = 0;
@@ -928,6 +929,7 @@ struct RuntimeState {
     std::uintptr_t off_world_actor_mgr = 0;
     std::uintptr_t off_mgr_controlled = 0;
     std::uintptr_t off_actor_components = 0;
+    detail::EffectSpawnDescLayoutPod desc_layout{};
     detail::SceneObjectLayoutPod scene_layout{};
     detail::StringTableLayoutPod str_table_layout{};
 
@@ -970,6 +972,7 @@ void resolve_addrs_locked() {
     check_addr(cdal::ids::Unclassified::ReflectObjectDerivedDefaultConstructorA, g_vfx.addr_init_param);
     check_addr(cdal::ids::pa::StringVectorReflectPropertyBind::Slot65_Callee, g_vfx.addr_assign_path);
     check_addr(cdal::ids::Unclassified::SpouseOverhaulSiteC, g_vfx.addr_destroy_desc);
+    check_addr(cdal::ids::Unclassified::EffectDisplayParamsConstruct, g_vfx.addr_construct_desc);
     check_addr(cdal::ids::Unclassified::SceneObject_SetLocalTransform_NativeBody, g_vfx.addr_set_local_xf);
     check_addr(cdal::ids::EffectParameterMap::ApplyOverrides, g_vfx.addr_apply_overrides);
     check_addr(cdal::ids::Unclassified::SetActiveByteWithParentGate, g_vfx.addr_enable);
@@ -981,6 +984,9 @@ void resolve_addrs_locked() {
     check_off(cdal::ids::WorldSystem::ActorManager, g_vfx.off_world_actor_mgr);
     check_off(cdal::ids::ClientActorManager::ControlledActor, g_vfx.off_mgr_controlled);
     check_off(cdal::ids::Actor::Components, g_vfx.off_actor_components);
+
+    (void)resolve_effect_spawn_desc_layout(
+        g_vfx.addr_destroy_desc, g_vfx.addr_construct_desc, g_vfx.desc_layout);
 
     if (g_vfx.addr_set_local_xf != 0) {
         std::string why;
@@ -1176,16 +1182,17 @@ void bind_ctrl_slot_locked(ActiveEffectEntry& e, std::uintptr_t comp, const Effe
 
 bool spawn_core_ready_locked() noexcept {
     return g_vfx.addr_spawn && g_vfx.addr_init_param && g_vfx.addr_assign_path &&
-           g_vfx.addr_destroy_desc && g_vfx.addr_world_global &&
+           g_vfx.addr_destroy_desc && g_vfx.desc_layout.valid &&
+           g_vfx.addr_world_global &&
            g_vfx.off_world_actor_mgr && g_vfx.off_mgr_controlled && g_vfx.off_actor_components;
 }
 
 void release_handle_refs(const EffectHandle24& h) noexcept {
     if (!h.ref0 && !h.ref2) return;
-    if (!g_vfx.addr_init_param || !g_vfx.addr_destroy_desc) return;
-    alignas(16) uint8_t desc[0x1E0]{};
+    if (!g_vfx.addr_init_param || !g_vfx.addr_destroy_desc || !g_vfx.desc_layout.valid) return;
+    alignas(16) uint8_t desc[detail::kEffectSpawnDescBufSize]{};
     if (!seh_call_init_param(g_vfx.addr_init_param, desc + 0x88u)) return;
-    *reinterpret_cast<void**>(desc + 0x198u) = h.ref0;
+    *reinterpret_cast<void**>(desc + g_vfx.desc_layout.off_target_weak_ref) = h.ref0;
     *reinterpret_cast<void**>(desc + 0x80u) = h.ref2;
     (void)seh_call_destroy_desc(g_vfx.addr_destroy_desc, desc);
 }
@@ -1387,7 +1394,7 @@ bool execute_spawn_native(const VfxSpawnParams& params, EffectHandle24& out_h,
         return false;
     }
 
-    alignas(16) uint8_t desc[0x1E0]{};
+    alignas(16) uint8_t desc[detail::kEffectSpawnDescBufSize]{};
     if (!seh_call_init_param(g_vfx.addr_init_param, desc + 0x88u)) {
         error = "failed to initialize EffectSpawnDesc";
         return false;
@@ -1436,8 +1443,8 @@ bool execute_spawn_native(const VfxSpawnParams& params, EffectHandle24& out_h,
     *reinterpret_cast<uint32_t*>(desc + 0x3Cu) = 1u;
     *reinterpret_cast<uint32_t*>(desc + 0x40u) = 1u;
     *reinterpret_cast<float*>(desc + 0x60u) = 1.0f;
-    *reinterpret_cast<float*>(desc + 0x1A4u) = 1.0f;
-    *reinterpret_cast<uint32_t*>(desc + 0x1D8u) = 0x0100FF00u;
+    *reinterpret_cast<float*>(desc + g_vfx.desc_layout.off_tail_scale) = 1.0f;
+    *reinterpret_cast<uint32_t*>(desc + g_vfx.desc_layout.off_tail_flags) = 0x0100FF00u;
 
     if (params.attach_actor != 0) {
         std::uintptr_t root_scene_obj = 0, root_weak_ref = 0, root_wrapper = 0;
@@ -1541,9 +1548,9 @@ bool execute_spawn_native(const VfxSpawnParams& params, EffectHandle24& out_h,
             error = "tether target scene node weak ref unavailable";
             return false;
         }
-        *reinterpret_cast<void**>(desc + 0x198u) = reinterpret_cast<void*>(target_weak_ref);
+        *reinterpret_cast<void**>(desc + g_vfx.desc_layout.off_target_weak_ref) = reinterpret_cast<void*>(target_weak_ref);
         if (target_bone_id != 0u) {
-            *reinterpret_cast<uint32_t*>(desc + 0x1A0u) = target_bone_id;
+            *reinterpret_cast<uint32_t*>(desc + g_vfx.desc_layout.off_target_bone_id) = target_bone_id;
         }
     }
 
@@ -2753,10 +2760,56 @@ void take_errors(void*, std::vector<std::string>& out) {
     out.swap(g_vfx.pending_errors);
 }
 
+bool resolve_effect_spawn_desc_layout(std::uintptr_t addr_destroy_desc,
+                                      std::uintptr_t addr_construct_desc,
+                                      detail::EffectSpawnDescLayoutPod& out) noexcept {
+    out = detail::EffectSpawnDescLayoutPod{};
+    std::string why;
+    auto follow_thunks = [&why](std::uintptr_t addr) {
+        std::uintptr_t cur = addr;
+        for (int hop = 0; hop < 2 && cur != 0; ++hop) {
+            const auto jbytes = cdal::hooks::read_original(cur, 0x10, nullptr, &why);
+            std::uintptr_t next = 0;
+            if (jbytes.empty() || !detail::follow_jmp_rel32(jbytes.data(), jbytes.size(), cur, next)) {
+                break;
+            }
+            cur = next;
+        }
+        return cur;
+    };
+
+    bool have_dtor = false;
+    detail::EffectSpawnDescLayoutPod dtor_layout{};
+    if (addr_destroy_desc != 0) {
+        const std::uintptr_t dtor_body = follow_thunks(addr_destroy_desc);
+        const auto dbytes = cdal::hooks::read_original(dtor_body, 0x120, nullptr, &why);
+        if (!dbytes.empty()) {
+            have_dtor = detail::parse_effect_spawn_desc_dtor(dbytes.data(), dbytes.size(), dtor_layout);
+        }
+    }
+
+    bool have_ctor = false;
+    detail::EffectSpawnDescLayoutPod ctor_layout{};
+    if (addr_construct_desc != 0) {
+        const std::uintptr_t ctor_body = follow_thunks(addr_construct_desc);
+        const auto cbytes = cdal::hooks::read_original(ctor_body, 0x140, nullptr, &why);
+        if (!cbytes.empty()) {
+            have_ctor = detail::parse_effect_spawn_desc_ctor(cbytes.data(), cbytes.size(), ctor_layout);
+        }
+    }
+
+    return detail::combine_effect_spawn_desc_layouts(have_dtor, dtor_layout, have_ctor, ctor_layout, out);
+}
+
 #else
 
 void reset() noexcept {}
 void ensure_hooks_installed() noexcept {}
+bool resolve_effect_spawn_desc_layout(std::uintptr_t, std::uintptr_t,
+                                      detail::EffectSpawnDescLayoutPod& out) noexcept {
+    out = detail::EffectSpawnDescLayoutPod{};
+    return false;
+}
 std::uint32_t frame_thread_id() noexcept { return 0; }
 std::uintptr_t last_scene_ptr() noexcept { return 0; }
 

@@ -393,6 +393,145 @@ inline bool validate_scene_socket_world_body(const uint8_t* body, std::size_t le
     return true;
 }
 
+inline constexpr std::size_t kEffectSpawnDescBufSize = 0x280u;
+
+struct EffectSpawnDescLayoutPod {
+    std::uintptr_t off_target_weak_ref = 0x198u;
+    std::uintptr_t off_target_bone_id = 0x1A0u;
+    std::uintptr_t off_tail_scale = 0x1A4u;
+    std::uintptr_t off_tail_flags = 0x1D8u;
+    bool valid = false;
+};
+
+inline bool parse_effect_spawn_desc_dtor(const uint8_t* body, std::size_t len,
+                                         EffectSpawnDescLayoutPod& out) noexcept {
+    out = EffectSpawnDescLayoutPod{};
+    if (!body || len < 32u) return false;
+    const std::size_t scan_len = (std::min)(len, std::size_t{0x120});
+    for (std::size_t i = 0; i + 7u <= scan_len; ++i) {
+        const uint8_t rex = body[i];
+        const uint8_t op = body[i + 1u];
+        const uint8_t modrm = body[i + 2u];
+        if ((rex != 0x48u && rex != 0x49u) || op != 0x8Du ||
+            (modrm & 0xF8u) != 0x88u || (modrm & 7u) == 4u) {
+            continue;
+        }
+        uint32_t disp88 = 0;
+        std::memcpy(&disp88, body + i + 3u, sizeof disp88);
+        if (disp88 != 0x88u) continue;
+
+        bool has_80 = false;
+        const std::size_t fwd_end = (std::min)(scan_len, i + std::size_t{28});
+        for (std::size_t j = i + 7u; j + 7u <= fwd_end; ++j) {
+            if (body[j] == rex && body[j + 1u] == 0x8Du && body[j + 2u] == modrm) {
+                uint32_t disp80 = 0;
+                std::memcpy(&disp80, body + j + 3u, sizeof disp80);
+                if (disp80 == 0x80u) {
+                    has_80 = true;
+                    break;
+                }
+            }
+        }
+        if (!has_80) continue;
+
+        const std::size_t back_start = (i >= 24u) ? (i - 24u) : 0u;
+        for (std::size_t k = i; k > back_start;) {
+            --k;
+            if (k + 7u <= i && body[k] == rex && body[k + 1u] == 0x8Du && body[k + 2u] == modrm) {
+                uint32_t target_off = 0;
+                std::memcpy(&target_off, body + k + 3u, sizeof target_off);
+                if (target_off >= 0x180u && target_off <= 0x220u && (target_off & 7u) == 0u) {
+                    out.off_target_weak_ref = static_cast<std::uintptr_t>(target_off);
+                    out.off_target_bone_id = static_cast<std::uintptr_t>(target_off) + 8u;
+                    out.off_tail_scale = static_cast<std::uintptr_t>(target_off) + 0x0Cu;
+                    out.off_tail_flags = static_cast<std::uintptr_t>(target_off) + 0x40u;
+                    out.valid = (out.off_tail_flags + 8u <= kEffectSpawnDescBufSize);
+                    return out.valid;
+                }
+            }
+        }
+    }
+    return false;
+}
+
+inline bool parse_effect_spawn_desc_ctor(const uint8_t* body, std::size_t len,
+                                         EffectSpawnDescLayoutPod& out) noexcept {
+    out = EffectSpawnDescLayoutPod{};
+    if (!body || len < 64u) return false;
+    const std::size_t scan_len = (std::min)(len, std::size_t{0x140});
+    std::uintptr_t tail_scale_off = 0;
+    std::uintptr_t tail_flags_off = 0;
+    for (std::size_t i = 0; i + 10u <= scan_len;) {
+        std::size_t ins_len = 0;
+        std::size_t op_off = 0;
+        const uint8_t b0 = body[i];
+        if ((b0 == 0x41u || b0 == 0x48u || b0 == 0x49u) && i + 11u <= scan_len && body[i + 1u] == 0xC7u) {
+            ins_len = 11u;
+            op_off = i + 1u;
+        } else if (b0 == 0xC7u) {
+            ins_len = 10u;
+            op_off = i;
+        } else {
+            ++i;
+            continue;
+        }
+        const uint8_t modrm = body[op_off + 1u];
+        if ((modrm & 0xF8u) != 0x80u || (modrm & 7u) == 4u) {
+            ++i;
+            continue;
+        }
+        uint32_t disp = 0;
+        uint32_t imm = 0;
+        std::memcpy(&disp, body + op_off + 2u, sizeof disp);
+        std::memcpy(&imm, body + op_off + 6u, sizeof imm);
+        if (imm == 0x3F800000u && disp >= 0x18Cu && disp <= 0x240u && tail_scale_off == 0u) {
+            tail_scale_off = static_cast<std::uintptr_t>(disp);
+        } else if (imm == 0x0100FF00u && disp >= 0x1B0u && disp <= 0x270u && tail_flags_off == 0u) {
+            tail_flags_off = static_cast<std::uintptr_t>(disp);
+        }
+        i += ins_len;
+    }
+    if (tail_scale_off == 0u || tail_flags_off == 0u ||
+        tail_flags_off != tail_scale_off + 0x34u ||
+        ((tail_scale_off - 0x0Cu) & 7u) != 0u ||
+        tail_flags_off + 8u > kEffectSpawnDescBufSize) {
+        return false;
+    }
+    out.off_target_weak_ref = tail_scale_off - 0x0Cu;
+    out.off_target_bone_id = tail_scale_off - 4u;
+    out.off_tail_scale = tail_scale_off;
+    out.off_tail_flags = tail_flags_off;
+    out.valid = true;
+    return true;
+}
+
+inline bool combine_effect_spawn_desc_layouts(bool have_dtor, const EffectSpawnDescLayoutPod& dtor,
+                                              bool have_ctor, const EffectSpawnDescLayoutPod& ctor,
+                                              EffectSpawnDescLayoutPod& out) noexcept {
+    out = EffectSpawnDescLayoutPod{};
+    if (have_dtor && !dtor.valid) return false;
+    if (have_ctor && !ctor.valid) return false;
+    if (have_dtor && have_ctor) {
+        if (dtor.off_target_weak_ref != ctor.off_target_weak_ref ||
+            dtor.off_target_bone_id != ctor.off_target_bone_id ||
+            dtor.off_tail_scale != ctor.off_tail_scale ||
+            dtor.off_tail_flags != ctor.off_tail_flags) {
+            return false;
+        }
+        out = dtor;
+        return true;
+    }
+    if (have_dtor) {
+        out = dtor;
+        return true;
+    }
+    if (have_ctor) {
+        out = ctor;
+        return true;
+    }
+    return false;
+}
+
 struct StringTableLayoutPod {
     std::uintptr_t off_entries = 0;
     std::uintptr_t off_count = 0;
@@ -698,6 +837,9 @@ inline PartAliasMatch classify_weapon_part_alias(std::string_view part_name,
 
 void reset() noexcept;
 void ensure_hooks_installed() noexcept;
+bool resolve_effect_spawn_desc_layout(std::uintptr_t addr_destroy_desc,
+                                      std::uintptr_t addr_construct_desc,
+                                      detail::EffectSpawnDescLayoutPod& out) noexcept;
 std::uint32_t frame_thread_id() noexcept;
 std::uintptr_t last_scene_ptr() noexcept;
 

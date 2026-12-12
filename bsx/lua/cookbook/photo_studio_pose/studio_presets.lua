@@ -2,7 +2,6 @@
 -- Depth of Field, Time & Weather, and Wind & Cloth sections.
 
 local M = {}
-local studio_scenes = require("studio_scenes")
 
 local GRID_STYLES = {
   "Uniform Grid",
@@ -326,11 +325,6 @@ function M.refresh_list(preferred_name)
   local rows, names = {}, {}
   local prev = S.rows[S.selected_idx]
   local sel = 0
-  for i, built in ipairs(studio_scenes) do
-    names[i] = "[Studio] " .. tr(built.label_key)
-    rows[i] = { label = names[i], built = built }
-    if not preferred_name and prev and prev.built == built then sel = i end
-  end
   local saved_count = 0
   if bsx and bsx.fs and bsx.fs.list then
     pcall(bsx.fs.mkdir, "presets")
@@ -349,7 +343,7 @@ function M.refresh_list(preferred_name)
       end
     end
   end
-  if sel == 0 and #studio_scenes > 0 then sel = 1 end
+  if sel == 0 and #rows > 0 then sel = 1 end
   S.rows, S.selected_idx, S.saved_count = rows, sel, saved_count
 
   if S.panel and S.W.list then
@@ -571,13 +565,6 @@ end
 local function load_selected_preset()
   local row = S.rows[S.selected_idx]
   if not row then return toast(tr("toast.pr_nf", { n = S.name_text }), "warn") end
-  if row.built then
-    local ok, why = M.apply_scene(row.built.scene)
-    if not ok then return toast(tr("toast.pr_af", { why = tostring(why) }), "warn") end
-    local msg = tr("toast.pr_ld", { n = row.label })
-    set_status(msg)
-    return toast(msg, "info")
-  end
   local bsx = S.bsx
   if not (bsx and bsx.fs and bsx.fs.read and bsx.json and bsx.json.decode) then
     return toast(tr("toast.fs_un"), "warn")
@@ -607,7 +594,6 @@ end
 local function delete_selected_preset()
   local row = S.rows[S.selected_idx]
   if not row then return toast(tr("toast.pr_nd", { n = S.name_text }), "warn") end
-  if row.built then return toast(tr("toast.pr_ro"), "warn") end
   local bsx = S.bsx
   if not (bsx and bsx.fs and bsx.fs.delete) then return toast(tr("toast.fs_un"), "warn") end
   local target, path = row.label, "presets/" .. row.file
@@ -774,7 +760,7 @@ local function build_presets_widgets(pp)
     local row = S.rows[idx]
     if row then
       S.selected_idx = idx
-      S.name_text = row.built and row.built.id or row.label
+      S.name_text = row.label
       if W.name_in then
         S.suppress = true; pp:set_value(W.name_in, S.name_text); S.suppress = false
       end

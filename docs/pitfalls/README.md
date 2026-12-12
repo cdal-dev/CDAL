@@ -175,6 +175,8 @@ It is for everyone who handles a report or a patch: the maintainer, AI agents wo
 | [PF-145](#pf-145-photo-studio-presets-and-overrides-could-outlive-their-session) | Photo Studio presets and overrides could outlive their session | contract | fixed |
 | [PF-146](#pf-146-lua-reload-and-pause-lost-track-of-script-work) | Lua reload and pause lost track of script work | contract | fixed |
 | [PF-147](#pf-147-bsx-overlay-timed-out-before-the-first-frame) | BSX Overlay timed out before the first FRAME | contract | fixed |
+| [PF-148](#pf-148-effectspawndesc-grew-by-8-bytes-on-1003999-and-1004014) | EffectSpawnDesc grew by 8 bytes on 1.0.0.3999 and 1.0.0.4014 | layout | fixed |
+| [PF-149](#pf-149-photo-studio-pose-stuttered-after-returning-to-the-default-expression) | Photo Studio Pose stuttered after returning to the Default expression | contract | fixed |
 
 Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the wrong address), **contract** (registers, arguments or meaning), **hook** (the hook manager), **tool** (CDAL's own tools), **process** (how we work), **other mod** (a clash with, or a bug in, another mod or loader).
 
@@ -2128,3 +2130,29 @@ Recompose active hooks after restoring persistent tweaks, propagate refused sett
 - **Fix or workaround:** Allow 120 seconds for the first accepted FRAME, then a fresh 30 seconds for discovery. The independent watchdog reports the phase and progress through creation, a later FRAME, queue inspection and Present. Keep the exact queue and successful Present requirements.
 - **Check that catches it now:** `bsx_overlay_discovery` replays the reported delay and checks both deadlines. `bsx_overlay_startup_no_frame` and `bsx_overlay_startup_timeout` exercise a blocked worker. `bsx_overlay_renderer` checks deferred factories and pending creations. A slow launch with [overlay diagnostics](../../bsx/overlay/README.md#frame-generation-and-diagnostics) still needs an in-game retest.
 - **Lessons:** Give slow launches a separate time budget when a required callback can arrive late. Track successful capture separately from permission to inspect it.
+
+### PF-148: EffectSpawnDesc grew by 8 bytes on 1.0.0.3999 and 1.0.0.4014
+
+- **Status:** fixed
+- **Kind:** layout
+- **Reported:** 2026-12-12, by live-game testing of `spellcraft_enchants` on `1.0.0.4014`, where weapon and world VFX spawns logged `effect spawn fault`.
+- **Builds:** 1.0.0.3999, 1.0.0.4014. Earlier builds (`1.0.0.3576` through `1.0.0.3850`) use the `0x1E0` layout.
+- **IDs:** 3051, 5433, 5906, 6073, 6128
+- **What broke:** Every `game.vfx.spawn` call faulted inside `WhiteCrowCompanionFunctionA` (`5433`), and native blood VFX spawning in `blood_physics_runtime.cpp` wrote into shifted tail offsets of `EffectSpawnDesc`.
+- **Root cause:** The embedded `EffectParam` member (`desc + 0x88`, initialized by `ReflectObjectDerivedDefaultConstructorA` `5906`) grew from `0x110` to `0x118` bytes on `1.0.0.3999` and `1.0.0.4014`, expanding `EffectSpawnDesc` from `0x1E0` to `0x1E8` bytes and shifting `target_weak_ref` (`0x198 -> 0x1A0`), `target_bone_id` (`0x1A0 -> 0x1A8`), `tail_scale` (`0x1A4 -> 0x1AC`), and `tail_flags` (`0x1D8 -> 0x1E0`). Writing `1.0f` (`0x3F800000`) to `0x1A4` corrupted the upper 32 bits of `target_weak_ref` at `0x1A0`, causing a non-canonical pointer dereference inside `5433`.
+- **Fix or workaround:** Added fail-closed `cdal::hooks::read_original` decoders (`parse_effect_spawn_desc_dtor` from `3051` -> `6128`, and `parse_effect_spawn_desc_ctor` from `6073` when present) in `bsx/lua/vfx_runtime.hpp`, enlarged the stack descriptor buffer to `0x280` bytes (`kEffectSpawnDescBufSize`), and switched both `bsx/lua/vfx_runtime.cpp` and `bsx/lua/blood_physics_runtime.cpp` to the decoded offsets.
+- **Check that catches it now:** `bsx_lua_api4` (`m2_vfx_runtime_native_unit`) tests real `1.0.0.4014` bytes for `3051`/`6128` and `6073`, synthetic `1.0.0.3850` fixtures, and mismatch rejection. Live `game.vfx.spawn` and blood VFX spawns require an in-game retest on `1.0.0.4014`.
+- **Lessons:** Never assume tail fields after an embedded reflected struct keep fixed offsets across patches; decode them from original destructor and constructor instructions before calling native spawn helpers.
+
+### PF-149: Photo Studio Pose stuttered after returning to the Default expression
+
+- **Status:** fixed
+- **Kind:** contract
+- **Reported:** 2026-12-12, by live-game testing of Photo Studio Pose on `1.0.0.4014`, where switching expressions and returning to Default caused rapid random body and animation stutter until resetting the pose.
+- **Builds:** 1.0.0.4014 and all builds running `BSX.Lua` photo pose hooks.
+- **IDs:** 2028, 6295, 6297, 6310, 6318
+- **What broke:** Starting a pose, selecting facial expressions, and then selecting Default caused the character's pose and upper/full body to jerk rapidly and randomly while advancing `Update` out of lockstep.
+- **Root cause:** Five bugs interacted in `bsx/lua/photo_pose_runtime.cpp` and `bsx/lua/photo_pose_core.hpp`: `detour_update_scene` called `update_kliff_ease_and_scrub_seh` for every Kliff child model (head, hair, gear) rather than only `kliff_body_model`; Layer 1 pending checks read the global `ap + 0x21` byte instead of Layer 1's request slot `[ap + 0x1D8] + layer * 0xA0`, so face requests suppressed Layer 1 snapping and seeking; Layers `7` (`FullbodyAdditive0_Transition`) and `8` (`FullbodyAdditive1_Transition`) were not suppressed or guarded during a pose, firing once `PreUpdate` resumed for expression switches; returning to Default expression cleared `expr_override_active` before issuing a `0.2s` `StopLayer` fade-out while `PreUpdate` returned to `dt = 0.0f`, stranding Layers `5` and `6` in fade state `3`; and unblocking Layer `5`/`6` game calls during an active pose let `AnimPlayer::Update` (`6318`) auto-play random `Face%#_Layered` clips.
+- **Fix or workaround:** Scoped `update_kliff_ease_and_scrub_seh` to `kliff_body_model`, added per-layer `has_pending_layer_req_unsafe`, included Layers `7` and `8` in `core::is_suppressed_body_layer`, blocked game animation calls on Layers `5` and `6` whenever `pose_override_active || expr_override_active` (`core::should_block_game_anim_layer`), stopped Layer `5`/`6` with `0.0f` fade and scrub sampling when a pose is active (`core::face_layer_stop_fade_sec`), and snapped stranded `state == 3` face blends once cleared. Also removed the built-in starter scenes from `photo_studio_pose` (`studio_scenes.lua`).
+- **Check that catches it now:** `photo_pose_core_tests` covers suppressed layers `7`/`8`, `should_block_game_anim_layer`, and `face_layer_stop_fade_sec`, while `bsx_lua_photo_studio_presets` and `bsx_lua_photo_studio_session` verify preset and session behavior without starter scenes. In-game switching between poses, facial expressions, and Default still requires live confirmation on `1.0.0.4014`.
+- **Lessons:** Check every `AnimPlayer` layer slot rather than assuming Layers `0..6` cover all full-body additives, inspect per-layer pending request headers when gating seeks, and flush stop fades immediately whenever `PreUpdate` returns to zero delta time.

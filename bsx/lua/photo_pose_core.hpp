@@ -387,7 +387,18 @@ struct BonesState {
 };
 
 inline bool is_suppressed_body_layer(int layer_idx) noexcept {
-    return layer_idx == 0 || (layer_idx >= 2 && layer_idx <= 4);
+    return layer_idx == 0 || (layer_idx >= 2 && layer_idx <= 4) || layer_idx == 7 || layer_idx == 8;
+}
+
+inline bool should_block_game_anim_layer(int layer_idx, bool pose_override, bool expr_override) noexcept {
+    if (pose_override &&
+        (layer_idx == 1 || is_suppressed_body_layer(layer_idx) || layer_idx == 5 || layer_idx == 6)) {
+        return true;
+    }
+    if (expr_override && (layer_idx == 5 || layer_idx == 6)) {
+        return true;
+    }
+    return false;
 }
 
 inline float scrub_end_limit(float dur) noexcept {
@@ -408,6 +419,11 @@ inline constexpr const char* kFallbackIdleClipPath =
 
 inline float face_layer_fade_sec(bool eff_paused, bool world_frozen, float normal_fade_sec) noexcept {
     return (eff_paused || world_frozen) ? 0.0f : normal_fade_sec;
+}
+
+inline float face_layer_stop_fade_sec(bool pose_override, bool eff_paused, bool world_frozen,
+                                      float normal_fade_sec) noexcept {
+    return (pose_override || eff_paused || world_frozen) ? 0.0f : normal_fade_sec;
 }
 
 inline float pose_stop_fade_sec(bool world_frozen, float normal_fade_sec) noexcept {

@@ -2,7 +2,6 @@
 -- Run with LuaJIT from cookbook/photo_studio_pose. The filesystem, clipboard
 -- and game are all in memory. Exercise the callbacks a player actually uses.
 local presets = require("studio_presets")
-local scenes = require("studio_scenes")
 local catalog = require("pose_catalog")
 
 local function panel()
@@ -67,14 +66,11 @@ local function test_presets()
   })
 
   local a = p.actions
-  assert(#scenes > 0 and #p.items == #scenes)
-  for i, example in ipairs(scenes) do
-    a["lb.pr_ls"](i)
-    a["btn.pr_ld"]()
-    assert(loaded == example.scene)
-    a["btn.pr_dl"]()
-    assert(toast == "toast.pr_ro" and #p.items == #scenes)
-  end
+  assert(#p.items == 1 and p.items[1] == "pr.none")
+  a["btn.pr_ld"]()
+  assert(toast == "toast.pr_nf")
+  a["btn.pr_dl"]()
+  assert(toast == "toast.pr_nd")
   for _, name in ipairs({ "夜", "朝", "夜" }) do
     a["in.pr_nm"](name)
     a["btn.pr_sv"]()
@@ -83,7 +79,7 @@ local function test_presets()
   assert(#fs.list() == 3 and p.items[p.selected] == "夜_2")
   a["btn.pr_dl"]()
   assert(toast == "toast.pr_dl" and #fs.list() == 2)
-  for i = #scenes + 1, #p.items do
+  for i = 1, #p.items do
     a["lb.pr_ls"](i)
     a["btn.pr_ld"]()
     assert(loaded.name == p.items[i] and loaded.pose.expr_idx == 7)

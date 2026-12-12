@@ -225,12 +225,33 @@ int main() {
     CHECK(core::pose_load_timed_out(6.1f));
     CHECK(core::is_suppressed_body_layer(0) && !core::is_suppressed_body_layer(1) && core::is_suppressed_body_layer(2));
     CHECK(core::is_suppressed_body_layer(3) && core::is_suppressed_body_layer(4) && !core::is_suppressed_body_layer(5));
+    CHECK(!core::is_suppressed_body_layer(6) && core::is_suppressed_body_layer(7) && core::is_suppressed_body_layer(8));
+    CHECK(!core::is_suppressed_body_layer(-1) && !core::is_suppressed_body_layer(9));
 
-    // Pose restore fallback clip, paused/world-frozen fade rules, and Kliff anim dt routing.
+    for (int lyr = 0; lyr <= 8; ++lyr) {
+        CHECK(!core::should_block_game_anim_layer(lyr, false, false));
+        CHECK(core::should_block_game_anim_layer(lyr, true, false));
+        CHECK(core::should_block_game_anim_layer(lyr, true, true));
+    }
+    CHECK(!core::should_block_game_anim_layer(-1, true, true));
+    CHECK(!core::should_block_game_anim_layer(9, true, true));
+    CHECK(!core::should_block_game_anim_layer(0, false, true));
+    CHECK(!core::should_block_game_anim_layer(1, false, true));
+    CHECK(!core::should_block_game_anim_layer(4, false, true));
+    CHECK(core::should_block_game_anim_layer(5, false, true));
+    CHECK(core::should_block_game_anim_layer(6, false, true));
+    CHECK(!core::should_block_game_anim_layer(7, false, true));
+    CHECK(!core::should_block_game_anim_layer(8, false, true));
+
+    // Pose restore fallback clip, paused/world-frozen/pose-active fade rules, and Kliff anim dt routing.
     CHECK(std::strstr(core::kFallbackIdleClipPath, "cd_kliff_basic_00_00_nor_std_idle_ing_00.paa") != nullptr);
     CHECK(core::face_layer_fade_sec(false, false, 0.15f) > 0.10f);
     CHECK(core::face_layer_fade_sec(true, false, 0.15f) == 0.0f);
     CHECK(core::face_layer_fade_sec(false, true, 0.20f) == 0.0f);
+    CHECK(core::face_layer_stop_fade_sec(false, false, false, 0.20f) > 0.10f);
+    CHECK(core::face_layer_stop_fade_sec(true, false, false, 0.20f) == 0.0f);
+    CHECK(core::face_layer_stop_fade_sec(false, true, false, 0.20f) == 0.0f);
+    CHECK(core::face_layer_stop_fade_sec(false, false, true, 0.20f) == 0.0f);
     CHECK(core::pose_stop_fade_sec(false, 0.20f) > 0.10f);
     CHECK(core::pose_stop_fade_sec(true, 0.20f) == 0.0f);
 

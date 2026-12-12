@@ -18,8 +18,8 @@ Set ServerCommands in `BSX/plugins/BSX.Lua.dll.ini` and restart the game if chan
 
 ## Take your first photo
 
-1. Stand in an open area. Open **Presets**, choose **[Studio] Golden Hour Portrait** and select **Load Preset**. The pose starts paused. The lights are placed relative to Kliff. For a jumping pose, try **Frozen in Motion**.
-2. In **Character & Pose**, drag **Timeline** or use **-1f** and **+1f** to pick the frame. Choose an expression. **F6** toggles the bone gizmo. For hand placement, select **Free-Hand Grab (IK)**.
+1. Stand in an open area. Under **Character & Pose**, pick a pose from **Pose Catalog** and freeze or scrub the **Timeline**.
+2. Drag **Timeline** or use **-1f** and **+1f** to pick the frame. Choose an expression. **F6** toggles the bone gizmo. For hand placement, select **Free-Hand Grab (IK)**.
 3. If camera controls are enabled, press **F9** to detach the camera. Close the overlay with **F10**. Use **WASD** to move, **E/Q** to rise or descend, **Shift** for fast travel and **Alt** for fine adjustment. For the portrait, start about three metres away and adjust focus under **General & Camera**.
 4. In **Lights & World**, adjust the three lights. **Override Wind** affects cloth. If you also applied Studio weather, wind changes preserve the rain, snow and clouds.
 5. Turn off the grid and gizmos, close the overlay and take a screenshot using your usual capture key.
@@ -31,8 +31,8 @@ Photo overrides are shared. Resetting also clears photo overrides from other Lua
 
 ## Save and share a scene
 
-- **Save Preset** stores a new file under `data/presets/`. Duplicate names get a suffix. International labels are encoded into portable filenames. Select a saved row to delete it. The six built-in scenes are read-only.
-- **Load Scope** chooses which parts to restore. **Apply Cam Pos & Env** starts off. Enable it before loading if you want to move Free Cam back to a saved position or apply the scene's time and weather. **Cam & DOF** controls lens settings independently. No built-in scene moves the camera to a fixed world location.
+- **Save Preset** stores a new file under `data/presets/`. Duplicate names get a suffix. International labels are encoded into portable filenames. Select a saved row to delete it.
+- **Load Scope** chooses which parts to restore. **Apply Cam Pos & Env** starts off. Enable it before loading if you want to move Free Cam back to a saved position or apply the scene's time and weather. **Cam & DOF** controls lens settings independently.
 - **Export Clipboard** copies the current scene as JSON. **Import Clipboard** applies the selected parts of a shared scene and saves a local copy only after the requests succeed. If a pose or speed change fails, earlier changes may already be visible. Use **Reset Everything & Return to Gameplay** before retrying. **Quick Slots** store five scenes in `data/custom_poses.json`.
 - **Save Shot** and **Load Shot** use three bookmarks in `data/bookmarks.json`. Updated hosts restore viewing direction as well as position. Older bookmarks and BSX 0.7.1 restore position without changing aim.
 - **Save INI** stores preferences in `settings.ini`. Freeze lasts for the session. A saved scene can still deliberately restore a frozen world.

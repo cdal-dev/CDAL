@@ -525,8 +525,10 @@ struct RuntimeState {
     std::uintptr_t addr_vfx_init_param = 0;
     std::uintptr_t addr_vfx_assign_path = 0;
     std::uintptr_t addr_vfx_destroy_desc = 0;
+    std::uintptr_t addr_vfx_construct_desc = 0;
     std::uintptr_t addr_vfx_set_local_xf = 0;
     std::uintptr_t addr_collect_hits_5916 = 0;
+    vfx_runtime::detail::EffectSpawnDescLayoutPod vfx_desc_layout{};
     std::atomic<DWORD> frame_tid{0};
 
     std::atomic<float> decal_lifetime_scale{1.0f};
@@ -10556,8 +10558,11 @@ void resolve_blood_vfx_addrs_locked() noexcept {
     check_addr(cdal::ids::Unclassified::ReflectObjectDerivedDefaultConstructorA, g_bp.addr_vfx_init_param);
     check_addr(cdal::ids::pa::StringVectorReflectPropertyBind::Slot65_Callee, g_bp.addr_vfx_assign_path);
     check_addr(cdal::ids::Unclassified::SpouseOverhaulSiteC, g_bp.addr_vfx_destroy_desc);
+    check_addr(cdal::ids::Unclassified::EffectDisplayParamsConstruct, g_bp.addr_vfx_construct_desc);
     check_addr(cdal::ids::Unclassified::SceneObject_SetLocalTransform_NativeBody, g_bp.addr_vfx_set_local_xf);
     check_addr(cdal::ids::PhysicsQuery::CollectHitsByMode, g_bp.addr_collect_hits_5916);
+    (void)vfx_runtime::resolve_effect_spawn_desc_layout(
+        g_bp.addr_vfx_destroy_desc, g_bp.addr_vfx_construct_desc, g_bp.vfx_desc_layout);
 }
 
 bool ensure_blood_combat_triggers(std::string& error) {
@@ -10691,10 +10696,10 @@ bool seh_blood_vfx_destroy_scene_obj(std::uintptr_t scene, std::uintptr_t scene_
 
 void release_blood_handle_refs(const BloodEffectHandle24& h) noexcept {
     if (!h.ref0 && !h.ref2) return;
-    if (!g_bp.addr_vfx_init_param || !g_bp.addr_vfx_destroy_desc) return;
-    alignas(16) uint8_t desc[0x1E0]{};
+    if (!g_bp.addr_vfx_init_param || !g_bp.addr_vfx_destroy_desc || !g_bp.vfx_desc_layout.valid) return;
+    alignas(16) uint8_t desc[vfx_runtime::detail::kEffectSpawnDescBufSize]{};
     if (!seh_blood_vfx_init_param(g_bp.addr_vfx_init_param, desc + 0x88u)) return;
-    *reinterpret_cast<void**>(desc + 0x198u) = h.ref0;
+    *reinterpret_cast<void**>(desc + g_bp.vfx_desc_layout.off_target_weak_ref) = h.ref0;
     *reinterpret_cast<void**>(desc + 0x80u) = h.ref2;
     (void)seh_blood_vfx_destroy_desc(g_bp.addr_vfx_destroy_desc, desc);
 }
@@ -10992,7 +10997,7 @@ bool spawn_native_blood_vfx_on_frame(const char* path,
                                      uint64_t follow_ms = 0) noexcept {
     if (!path || !path[0]) return false;
     if (!g_bp.addr_vfx_spawn || !g_bp.addr_vfx_init_param ||
-        !g_bp.addr_vfx_assign_path || !g_bp.addr_vfx_destroy_desc) {
+        !g_bp.addr_vfx_assign_path || !g_bp.addr_vfx_destroy_desc || !g_bp.vfx_desc_layout.valid) {
         return false;
     }
     std::uintptr_t pactor = 0, pcomps = 0;
@@ -11006,7 +11011,7 @@ bool spawn_native_blood_vfx_on_frame(const char* path,
         return false;
     }
 
-    alignas(16) uint8_t desc[0x1E0]{};
+    alignas(16) uint8_t desc[vfx_runtime::detail::kEffectSpawnDescBufSize]{};
     if (!seh_blood_vfx_init_param(g_bp.addr_vfx_init_param, desc + 0x88u)) return false;
     if (!seh_blood_vfx_assign_path(g_bp.addr_vfx_assign_path, desc + 0xB0u, path)) {
         (void)seh_blood_vfx_destroy_desc(g_bp.addr_vfx_destroy_desc, desc);
@@ -11017,8 +11022,8 @@ bool spawn_native_blood_vfx_on_frame(const char* path,
     *reinterpret_cast<uint32_t*>(desc + 0x3Cu) = 1u;
     *reinterpret_cast<uint32_t*>(desc + 0x40u) = 1u;
     *reinterpret_cast<float*>(desc + 0x60u) = 1.0f;
-    *reinterpret_cast<float*>(desc + 0x1A4u) = 1.0f;
-    *reinterpret_cast<uint32_t*>(desc + 0x1D8u) = 0x0100FF00u;
+    *reinterpret_cast<float*>(desc + g_bp.vfx_desc_layout.off_tail_scale) = 1.0f;
+    *reinterpret_cast<uint32_t*>(desc + g_bp.vfx_desc_layout.off_tail_flags) = 0x0100FF00u;
     *reinterpret_cast<uint32_t*>(desc + 0x24u) = 0u;
     desc[0x3Du] = 0u;
     desc[0x42u] = 1u;
