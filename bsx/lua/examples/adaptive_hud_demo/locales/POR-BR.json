@@ -1,7 +1,7 @@
 {
   "_mod_name": "Estúdio HUD Adaptativo",
   "ui.title": "Estúdio HUD Adaptativo",
-  "status.ready_hint": "HUD Adaptativo pronto (Ctrl+Alt+Shift+F2)",
+  "status.ready_hint": "HUD Adaptativo pronto (F10)",
   "status.line": "Tarjas: {state} ({scale}x) | Telas ativas: {count}{extra}",
   "val.on": "ATIVO",
   "val.off": "INATIVO",

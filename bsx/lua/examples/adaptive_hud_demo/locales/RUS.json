@@ -1,7 +1,7 @@
 {
   "_mod_name": "Студия адаптивного HUD",
   "ui.title": "Студия адаптивного HUD",
-  "status.ready_hint": "Адаптивный HUD готов (Ctrl+Alt+Shift+F2)",
+  "status.ready_hint": "Адаптивный HUD готов (F10)",
   "status.line": "Полосы: {state} ({scale}x) | Виды: {count}{extra}",
   "val.on": "ВКЛ",
   "val.off": "ВЫКЛ",

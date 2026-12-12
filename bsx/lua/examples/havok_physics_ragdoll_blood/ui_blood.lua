@@ -30,11 +30,7 @@ function M.build(ctx)
         p1:set_title(T("p1"))
         p1:clear()
     else
-        p1 = bsx.ui.panel(T("p1"), {
-            title = T("p1"),
-            width = 480,
-            toggle_key = "ctrl+alt+shift+f3",
-        })
+        p1 = bsx.ui.panel(T("p1"))
         ctx.panels.p1 = p1
     end
 

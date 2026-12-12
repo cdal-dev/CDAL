@@ -1,7 +1,7 @@
 {
   "_mod_name": "自適應 HUD 工作室",
   "ui.title": "自適應 HUD 工作室",
-  "status.ready_hint": "自適應 HUD 已就緒 (Ctrl+Alt+Shift+F2)",
+  "status.ready_hint": "自適應 HUD 已就緒 (F10)",
   "status.line": "黑邊: {state} ({scale}x) | 即時檢視: {count}{extra}",
   "val.on": "開",
   "val.off": "關",

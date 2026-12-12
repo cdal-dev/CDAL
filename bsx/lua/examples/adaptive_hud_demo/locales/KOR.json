@@ -1,7 +1,7 @@
 {
   "_mod_name": "적응형 HUD 스튜디오",
   "ui.title": "적응형 HUD 스튜디오",
-  "status.ready_hint": "적응형 HUD 준비됨 (Ctrl+Alt+Shift+F2)",
+  "status.ready_hint": "적응형 HUD 준비됨 (F10)",
   "status.line": "레터박스: {state} ({scale}x) | 활성 뷰: {count}{extra}",
   "val.on": "켜짐",
   "val.off": "꺼짐",

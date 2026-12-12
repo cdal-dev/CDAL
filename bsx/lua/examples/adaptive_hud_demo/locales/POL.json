@@ -1,7 +1,7 @@
 {
   "_mod_name": "Studio Adaptacyjnego HUD",
   "ui.title": "Studio Adaptacyjnego HUD",
-  "status.ready_hint": "Adaptacyjny HUD gotowy (Ctrl+Alt+Shift+F2)",
+  "status.ready_hint": "Adaptacyjny HUD gotowy (F10)",
   "status.line": "Paski kinowe: {state} ({scale}x) | Widoki: {count}{extra}",
   "val.on": "WŁ.",
   "val.off": "WYŁ.",

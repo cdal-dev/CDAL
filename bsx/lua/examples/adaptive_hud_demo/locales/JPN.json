@@ -1,7 +1,7 @@
 {
   "_mod_name": "適応HUDスタジオ",
   "ui.title": "適応HUDスタジオ",
-  "status.ready_hint": "適応HUD 準備完了 (Ctrl+Alt+Shift+F2)",
+  "status.ready_hint": "適応HUD 準備完了 (F10)",
   "status.line": "黒帯: {state} ({scale}x) | 稼働ビュー: {count}{extra}",
   "val.on": "ON",
   "val.off": "OFF",

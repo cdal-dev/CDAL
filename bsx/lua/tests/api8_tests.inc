@@ -15,7 +15,7 @@ void api8_tests(const fs::path& root) {
     )lua", R"({"name":"V7Gate","version":"1.0.0","lua_api":7})");
     {
         Fake fake;
-        fake.settings["Lua/HotReload"] = 0;
+        fake.settings["HotReload"] = 0;
         Requirements req{};
         req.exact_build = [](void*) -> uint32_t { return 3840u; };
         Host host(fake.api, v7_dir, req, configured_limits(fake.api));
@@ -186,7 +186,7 @@ void api8_tests(const fs::path& root) {
     } st;
 
     Fake fake;
-    fake.settings["Lua/HotReload"] = 0;
+    fake.settings["HotReload"] = 0;
     const auto snap = Directory(v8_dir / "v8_full").changes_snapshot();
     fake.settings["Changes/v8_full"] = 1;
     fake.strings["Changes.SHA256/v8_full"] = changes_fingerprint(snap);
@@ -382,7 +382,7 @@ void api8_tests(const fs::path& root) {
             std::vector<Wave21EventRecord> w21_q;
         } dm;
         Fake dfake;
-        dfake.settings["Lua/HotReload"] = 0;
+        dfake.settings["HotReload"] = 0;
         dfake.settings["SnapshotProvider"] = 1;
         Requirements dreq{};
         dreq.user = &dm;
@@ -547,7 +547,7 @@ void api8_tests(const fs::path& root) {
             }};
 
         Fake sfake;
-        sfake.settings["Lua/HotReload"] = 0;
+        sfake.settings["HotReload"] = 0;
         const auto sc_snap = Directory(s_root / "spellcraft_enchants").changes_snapshot();
         sfake.settings["Changes/spellcraft_enchants"] = 1;
         sfake.strings["Changes.SHA256/spellcraft_enchants"] = changes_fingerprint(sc_snap);
@@ -843,7 +843,7 @@ void api8_tests(const fs::path& root) {
             float act_speed = 1.0f;
         } km;
         Fake kfake;
-        kfake.settings["Lua/HotReload"] = 0;
+        kfake.settings["HotReload"] = 0;
         const auto k_snap = Directory(c_root / "combat_overhaul_kit").changes_snapshot();
         kfake.settings["Changes/combat_overhaul_kit"] = 1;
         kfake.strings["Changes.SHA256/combat_overhaul_kit"] = changes_fingerprint(k_snap);
@@ -962,7 +962,7 @@ void api8_tests(const fs::path& root) {
             }
         };
         Fake mfake;
-        mfake.settings["Lua/HotReload"] = 0;
+        mfake.settings["HotReload"] = 0;
         const auto msnap = Directory(m_dir / "vfx_mouse_test").changes_snapshot();
         mfake.settings["Changes/vfx_mouse_test"] = 1;
         mfake.strings["Changes.SHA256/vfx_mouse_test"] = changes_fingerprint(msnap);
@@ -1042,7 +1042,7 @@ void api8_tests(const fs::path& root) {
         };
 
         Fake efake;
-        efake.settings["Lua/HotReload"] = 0;
+        efake.settings["HotReload"] = 0;
         Requirements ereq{};
         ereq.exact_build = [](void*) -> uint32_t { return 3840u; };
         Host ehost(efake.api, ext_dir, ereq, configured_limits(efake.api));
@@ -1298,7 +1298,7 @@ void api8_tests(const fs::path& root) {
         )lua", R"({"name":"GizmoParity","version":"1.0.0","lua_api":7,"changes":true,"uses":["ui","world"]})");
 
         Fake gfake;
-        gfake.settings["Lua/HotReload"] = 0;
+        gfake.settings["HotReload"] = 0;
         const auto g_snap = Directory(g_mod).changes_snapshot();
         gfake.settings["Changes/gizmo_mod"] = 1;
         gfake.strings["Changes.SHA256/gizmo_mod"] = changes_fingerprint(g_snap);
@@ -1415,7 +1415,7 @@ void api8_tests(const fs::path& root) {
             }};
 
         Fake gmfake;
-        gmfake.settings["Lua/HotReload"] = 0;
+        gmfake.settings["HotReload"] = 0;
         const auto gm_snap = Directory(gm_root / "godmode_sandbox").changes_snapshot();
         gmfake.settings["Changes/godmode_sandbox"] = 1;
         gmfake.strings["Changes.SHA256/godmode_sandbox"] = changes_fingerprint(gm_snap);

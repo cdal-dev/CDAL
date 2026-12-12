@@ -1,7 +1,7 @@
 {
   "_mod_name": "自适应 HUD 工坊",
   "ui.title": "自适应 HUD 工坊",
-  "status.ready_hint": "自适应 HUD 已就绪 (Ctrl+Alt+Shift+F2)",
+  "status.ready_hint": "自适应 HUD 已就绪 (F10)",
   "status.line": "黑边: {state} ({scale}x) | 实时视图: {count}{extra}",
   "val.on": "开",
   "val.off": "关",

@@ -1,7 +1,7 @@
 {
   "_mod_name": "Adaptive HUD Studio",
   "ui.title": "Adaptive HUD Studio",
-  "status.ready_hint": "Adaptive HUD ready (Ctrl+Alt+Shift+F2)",
+  "status.ready_hint": "Adaptive HUD ready (F10)",
   "status.line": "Letterbox: {state} ({scale}x) | Live Views: {count}{extra}",
   "val.on": "ON",
   "val.off": "OFF",

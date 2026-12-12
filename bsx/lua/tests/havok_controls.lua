@@ -241,3 +241,10 @@ edit("a.ret")
 pos = { x = 1, y = 2, z = 3 }
 tick()
 assert(not ctx.arena.return_point and ctx.arena.route_msg == "a.rt_ok")
+
+-- Closing the script revokes panel writes before Lua cleanup runs.
+local cleared = false
+function panel:set_value() error("script is stopping") end
+game.physics.reset = function() cleared = true return true end
+on_unload()
+assert(cleared and api.pacify == false)

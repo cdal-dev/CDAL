@@ -116,11 +116,7 @@ local function reset_defaults()
     refresh_status("extra.reset_native", nil, nil)
 end
 
-panel = bsx.ui.panel(T("ui.title"), {
-    title = T("ui.title"),
-    width = 390,
-    toggle_key = "ctrl+alt+shift+f2",
-})
+panel = bsx.ui.panel(T("ui.title"))
 
 local function build_panel()
     if not panel then return end

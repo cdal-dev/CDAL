@@ -1,7 +1,7 @@
 {
   "_mod_name": "Estudio HUD adaptativo",
   "ui.title": "Estudio HUD adaptativo",
-  "status.ready_hint": "HUD adaptativo listo (Ctrl+Alt+Shift+F2)",
+  "status.ready_hint": "HUD adaptativo listo (F10)",
   "status.line": "Bandas negras: {state} ({scale}x) | Vistas activas: {count}{extra}",
   "val.on": "SÍ",
   "val.off": "NO",

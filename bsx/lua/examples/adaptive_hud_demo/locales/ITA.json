@@ -1,7 +1,7 @@
 {
   "_mod_name": "Studio HUD Adattivo",
   "ui.title": "Studio HUD Adattivo",
-  "status.ready_hint": "HUD Adattivo pronto (Ctrl+Alt+Shift+F2)",
+  "status.ready_hint": "HUD Adattivo pronto (F10)",
   "status.line": "Bande cinema: {state} ({scale}x) | Viste live: {count}{extra}",
   "val.on": "ATTIVO",
   "val.off": "DISATTIVO",

@@ -136,7 +136,7 @@ void api9_tests(const fs::path& root) {
     )lua", R"({"name":"V8Gate","version":"1.0.0","lua_api":8,"changes":true,"uses":["camera","server_commands"]})");
     {
         Fake fake;
-        fake.settings["Lua/HotReload"] = 0;
+        fake.settings["HotReload"] = 0;
         const auto snap = Directory(v8_dir / "v8_gate").changes_snapshot();
         fake.settings["Changes/v8_gate"] = 1;
         fake.strings["Changes.SHA256/v8_gate"] = changes_fingerprint(snap);
@@ -603,7 +603,7 @@ void api9_tests(const fs::path& root) {
     } st;
 
     Fake fake;
-    fake.settings["Lua/HotReload"] = 0;
+    fake.settings["HotReload"] = 0;
     const auto snap = Directory(v9_dir / "v9_p1").changes_snapshot();
     fake.settings["Changes/v9_p1"] = 1;
     fake.strings["Changes.SHA256/v9_p1"] = changes_fingerprint(snap);
@@ -1531,7 +1531,7 @@ void api9_tests(const fs::path& root) {
     )lua", R"({"name":"RagTest","version":"1.0.0","lua_api":9,"changes":true,"uses":["physics","server_commands"]})");
     {
         Fake f2;
-        f2.settings["Lua/HotReload"] = 0;
+        f2.settings["HotReload"] = 0;
         const auto s2 = Directory(rag_dir / "rag").changes_snapshot();
         f2.settings["Changes/rag"] = 1;
         f2.strings["Changes.SHA256/rag"] = changes_fingerprint(s2);
@@ -1594,7 +1594,7 @@ void api9_tests(const fs::path& root) {
     int remove_calls_while_paused = 0;
     {
         Fake fp;
-        fp.settings["Lua/HotReload"] = 0;
+        fp.settings["HotReload"] = 0;
         fp.settings["ServerCommands"] = 1;
         const auto sa = Directory(pause_dir / "hud_a").changes_snapshot();
         fp.settings["Changes/hud_a"] = 1;
@@ -1712,7 +1712,7 @@ void api9_tests(const fs::path& root) {
     )lua", R"({"name":"PhysRevert","version":"1.0.0","lua_api":9,"changes":true,"uses":["blood","physics","world","server_commands"]})");
     {
         Fake fr;
-        fr.settings["Lua/HotReload"] = 0;
+        fr.settings["HotReload"] = 0;
         fr.settings["ServerCommands"] = 1;
         const auto sr = Directory(phys_rev_dir / "phys_rev").changes_snapshot();
         fr.settings["Changes/phys_rev"] = 1;
@@ -1850,7 +1850,7 @@ void api9_tests(const fs::path& root) {
     )lua", R"({"name":"SpawnerTest","version":"1.0.0","lua_api":9,"changes":true,"uses":["world","server_commands"]})");
     {
         Fake fs_ok;
-        fs_ok.settings["Lua/HotReload"] = 0;
+        fs_ok.settings["HotReload"] = 0;
         fs_ok.settings["ServerCommands"] = 1;
         const auto ss = Directory(spawn_dir / "spawner").changes_snapshot();
         fs_ok.settings["Changes/spawner"] = 1;
@@ -1904,7 +1904,7 @@ void api9_tests(const fs::path& root) {
     )lua", R"({"name":"SpawnerGated","version":"1.0.0","lua_api":9,"changes":true,"uses":["world","server_commands"]})");
     {
         Fake fg;
-        fg.settings["Lua/HotReload"] = 0;
+        fg.settings["HotReload"] = 0;
         fg.settings["ServerCommands"] = 0;
         const auto sg = Directory(gate_dir / "spawner_gated").changes_snapshot();
         fg.settings["Changes/spawner_gated"] = 1;
@@ -2160,7 +2160,7 @@ void api9_tests(const fs::path& root) {
     })json");
     {
         Fake fp11;
-        fp11.settings["Lua/HotReload"] = 0;
+        fp11.settings["HotReload"] = 0;
         fp11.settings["ServerCommands"] = 1;
         const auto sp11 = Directory(p11_dir / "phase11").changes_snapshot();
         fp11.settings["Changes/phase11"] = 1;
@@ -2266,7 +2266,7 @@ void api9_tests(const fs::path& root) {
     )lua", R"({"name":"Phase11Gated","version":"1.0.0","lua_api":9,"changes":true,"uses":["physics"]})");
     {
         Fake fg11;
-        fg11.settings["Lua/HotReload"] = 0;
+        fg11.settings["HotReload"] = 0;
         fg11.settings["ServerCommands"] = 0;
         const auto sg11 = Directory(p11_gate_dir / "p11_gated").changes_snapshot();
         fg11.settings["Changes/p11_gated"] = 1;
@@ -2301,7 +2301,7 @@ void api9_tests(const fs::path& root) {
     )lua", R"({"name":"Panels8","version":"1.0.0","lua_api":9,"uses":["ui"]})");
     {
         Fake fp8;
-        fp8.settings["Lua/HotReload"] = 0;
+        fp8.settings["HotReload"] = 0;
         Host host(fp8.api, p11_panels_dir, req, configured_limits(fp8.api));
         CHECK(host.start());
         fp8.send(BSX_EVENT_PLUGINS_LOADED);
@@ -2363,7 +2363,7 @@ void api9_tests(const fs::path& root) {
     )lua", R"({"name":"PropSpawnerTest","version":"1.0.0","lua_api":9,"changes":true,"uses":["world","server_commands"]})");
     {
         Fake fp;
-        fp.settings["Lua/HotReload"] = 0;
+        fp.settings["HotReload"] = 0;
         fp.settings["ServerCommands"] = 1;
         const auto sp = Directory(prop_dir / "prop_spawner").changes_snapshot();
         fp.settings["Changes/prop_spawner"] = 1;
@@ -2388,7 +2388,7 @@ void api9_tests(const fs::path& root) {
     const auto owned_dir = root / "v9_owned_spawns";
     {
         Fake f;
-        f.settings["Lua/HotReload"] = 0;
+        f.settings["HotReload"] = 0;
         f.settings["ServerCommands"] = 1;
         for (const std::string folder : {"alice", "bravo"}) {
             script(owned_dir, folder, R"lua(
@@ -2491,7 +2491,7 @@ void api9_tests(const fs::path& root) {
     )lua", R"({"name":"PropSpawnerGated","version":"1.0.0","lua_api":9,"changes":true,"uses":["world","server_commands"]})");
     {
         Fake fpg;
-        fpg.settings["Lua/HotReload"] = 0;
+        fpg.settings["HotReload"] = 0;
         fpg.settings["ServerCommands"] = 0;
         const auto spg = Directory(prop_gate_dir / "prop_gated").changes_snapshot();
         fpg.settings["Changes/prop_gated"] = 1;
@@ -2626,7 +2626,7 @@ void api9_tests(const fs::path& root) {
     })json");
     {
         Fake fp13;
-        fp13.settings["Lua/HotReload"] = 0;
+        fp13.settings["HotReload"] = 0;
         fp13.settings["ServerCommands"] = 1;
         const auto sp13 = Directory(p13_dir / "phase13").changes_snapshot();
         fp13.settings["Changes/phase13"] = 1;
@@ -2672,7 +2672,7 @@ void api9_tests(const fs::path& root) {
     )lua", R"({"name":"Phase13Gated","version":"1.0.0","lua_api":9,"changes":true,"uses":["blood","physics","server_commands"]})");
     {
         Fake fp13g;
-        fp13g.settings["Lua/HotReload"] = 0;
+        fp13g.settings["HotReload"] = 0;
         fp13g.settings["ServerCommands"] = 0;
         const auto sp13g = Directory(p13_gate_dir / "phase13_gated").changes_snapshot();
         fp13g.settings["Changes/phase13_gated"] = 1;
@@ -2823,7 +2823,7 @@ void api9_tests(const fs::path& root) {
     })json");
     {
         Fake fp14;
-        fp14.settings["Lua/HotReload"] = 0;
+        fp14.settings["HotReload"] = 0;
         fp14.settings["ServerCommands"] = 1;
         const auto sp14 = Directory(p14_dir / "phase14").changes_snapshot();
         fp14.settings["Changes/phase14"] = 1;
@@ -2876,7 +2876,7 @@ void api9_tests(const fs::path& root) {
     )lua", R"({"name":"Phase14Gated","version":"1.0.0","lua_api":9,"changes":true,"uses":["blood","server_commands"]})");
     {
         Fake fp14g;
-        fp14g.settings["Lua/HotReload"] = 0;
+        fp14g.settings["HotReload"] = 0;
         fp14g.settings["ServerCommands"] = 0;
         const auto sp14g = Directory(p14_gate_dir / "phase14_gated").changes_snapshot();
         fp14g.settings["Changes/phase14_gated"] = 1;
@@ -3028,7 +3028,7 @@ void api9_tests(const fs::path& root) {
         bst.rag_bowling_thresh = 0.0f;
 
         Fake fb;
-        fb.settings["Lua/HotReload"] = 0;
+        fb.settings["HotReload"] = 0;
         fb.settings["ServerCommands"] = 1;
         const auto sfb = Directory(batch_dir / "batch_resilience").changes_snapshot();
         fb.settings["Changes/batch_resilience"] = 1;
@@ -3079,7 +3079,7 @@ void api9_tests(const fs::path& root) {
                  ro_dir / "havok_physics_ragdoll_blood", fs::copy_options::recursive);
 
         Fake ro_fake;
-        ro_fake.settings["Lua/HotReload"] = 0;
+        ro_fake.settings["HotReload"] = 0;
         ro_fake.settings["ServerCommands"] = 1;
         ro_fake.settings["SnapshotProvider"] = 1;
         // Deliberately omit Changes and Changes.SHA256 so the script loads in read-only mode.
@@ -3373,7 +3373,7 @@ void api9_tests(const fs::path& root) {
         } counters;
 
         Fake wd_fake;
-        wd_fake.settings["Lua/HotReload"] = 0;
+        wd_fake.settings["HotReload"] = 0;
         wd_fake.settings["TimeBudgetMs"] = 20;
         wd_fake.settings["SnapshotProvider"] = 1;
         wd_fake.settings["ServerCommands"] = 1;
@@ -3419,7 +3419,9 @@ void api9_tests(const fs::path& root) {
             return true;
         };
 
-        Host wd_host(wd_fake.api, wd_dir, wd_req, configured_limits(wd_fake.api));
+        const auto wd_limits = configured_limits(wd_fake.api);
+        CHECK(!wd_limits.hot_reload);
+        Host wd_host(wd_fake.api, wd_dir, wd_req, wd_limits);
         CHECK(wd_host.start());
         wd_fake.send(BSX_EVENT_PLUGINS_LOADED);
         uint64_t frame_no = 0;
@@ -3464,6 +3466,26 @@ void api9_tests(const fs::path& root) {
         CHECK(counters.rag_calls == 0);
         CHECK(counters.world_pos_lookups == 0);
         CHECK(wd_host.status()[0].error_count == 0);
+    }
+
+    // A deliberate reload must complete cleanup while the old panel is stopping.
+    {
+        Fake reload_fake;
+        reload_fake.settings["HotReload"] = 1;
+        auto limits = configured_limits(reload_fake.api);
+        limits.dev_mode = true; // logs each actual reload
+        Requirements req_reload{};
+        req_reload.require_ids = [](void*, const std::vector<std::string>&) { return std::string{}; };
+        Host host_reload(reload_fake.api, root / "v9_havok_watchdog", req_reload, limits);
+        CHECK(host_reload.start());
+        reload_fake.send(BSX_EVENT_PLUGINS_LOADED);
+        reload_fake.frame(1);
+        HostTestAccess::settle(host_reload, "havok_physics_ragdoll_blood");
+        reload_fake.frame(2);
+        CHECK(reload_fake.logged("[havok_physics_ragdoll_blood] DevMode reloading"));
+        const auto rows = host_reload.status();
+        CHECK(rows.size() == 1 && rows[0].state.find("on (read-only:") == 0);
+        CHECK(rows[0].error_count == 0 && rows[0].last_error.empty());
     }
 
     // 12C. Watchdog::HostPause coverage for bsx.system.info, bsx.memory.info, bsx.i18n.*,
@@ -3729,7 +3751,7 @@ void api9_tests(const fs::path& root) {
             )", R"({"name":"PhotoMod","version":"1.0","lua_api":9,"changes":true,"uses":["photo"]})");
 
             Fake f;
-            f.settings["Lua/HotReload"] = 0;
+            f.settings["HotReload"] = 0;
             f.settings["ServerCommands"] = 0;  // client-side photo API works without ServerCommands=1
             approve(f, dir, "photo_mod");
             {
@@ -3772,7 +3794,7 @@ void api9_tests(const fs::path& root) {
         } psp_cnt;
 
         Fake psp_fake;
-        psp_fake.settings["Lua/HotReload"] = 0;
+        psp_fake.settings["HotReload"] = 0;
         psp_fake.settings["TimeBudgetMs"] = 20;
         psp_fake.settings["SnapshotProvider"] = 1;
         psp_fake.settings["ServerCommands"] = 1;

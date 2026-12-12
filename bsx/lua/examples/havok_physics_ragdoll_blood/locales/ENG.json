@@ -179,7 +179,7 @@
   "pe.clip_def": "Clipboard Profile",
   "pe.copy": "{name} Copy",
   "pe.copy_p": "{name} (Copy)",
-  "b.rdy": "Havok Physics, Ragdoll & Blood Control ready (Ctrl+Alt+Shift+F3)",
+  "b.rdy": "Havok Physics, Ragdoll & Blood Control ready (F10)",
   "b.en": "Enable Havok Physics, Ragdoll & Blood Control",
   "b.en.tip": "Master switch.\nOFF: stops vortex and reverts blood, physics, ragdolls, and pacify to vanilla.\nON: reapplies sliders.",
   "s.b1": "Body Blood & Wounds",

@@ -166,7 +166,7 @@
   "pe.clip_def": "Profil ze schowka",
   "pe.copy": "{name} Kopia",
   "pe.copy_p": "{name} (Kopia)",
-  "b.rdy": "Fizyka Havok, Ragdoll i Krew: gotowe (Ctrl+Alt+Shift+F3)",
+  "b.rdy": "Fizyka Havok, Ragdoll i Krew: gotowe (F10)",
   "b.en": "Włącz: Fizyka Havok, Ragdoll i Krew",
   "b.en.tip": "Przełącznik główny.\nWYŁ: zatrzymuje wir i przywraca krew, fizykę, ragdolle i pacyfikację do vanilla.\nWŁ: stosuje suwaki.",
   "s.b1": "Krew i rany na ciele",

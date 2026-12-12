@@ -166,7 +166,7 @@
   "pe.clip_def": "Pano Profili",
   "pe.copy": "{name} Kopyası",
   "pe.copy_p": "{name} (Kopya)",
-  "b.rdy": "Havok Fizik, Ragdoll ve Kan Kontrolü hazır (Ctrl+Alt+Shift+F3)",
+  "b.rdy": "Havok Fizik, Ragdoll ve Kan Kontrolü hazır (F10)",
   "b.en": "Havok Fizik, Ragdoll ve Kan Kontrolünü Etkinleştir",
   "b.en.tip": "Ana anahtar.\nKAPALI: girdabı durdurur; kan, fizik, ragdoll ve barış ayarlarını orijinale döndürür.\nAÇIK: kaydırıcıları uygular.",
   "s.b1": "Gövde Kanı ve Yaralar",

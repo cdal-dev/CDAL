@@ -1,7 +1,7 @@
 {
   "_mod_name": "Uyarlanabilir HUD Stüdyosu",
   "ui.title": "Uyarlanabilir HUD Stüdyosu",
-  "status.ready_hint": "Uyarlanabilir HUD hazır (Ctrl+Alt+Shift+F2)",
+  "status.ready_hint": "Uyarlanabilir HUD hazır (F10)",
   "status.line": "Sinema Bandı: {state} ({scale}x) | Görünüm: {count}{extra}",
   "val.on": "AÇIK",
   "val.off": "KAPALI",

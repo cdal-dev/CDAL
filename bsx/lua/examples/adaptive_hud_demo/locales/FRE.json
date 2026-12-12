@@ -1,7 +1,7 @@
 {
   "_mod_name": "Studio HUD adaptatif",
   "ui.title": "Studio HUD adaptatif",
-  "status.ready_hint": "HUD adaptatif prêt (Ctrl+Alt+Shift+F2)",
+  "status.ready_hint": "HUD adaptatif prêt (F10)",
   "status.line": "Bandes noires : {state} ({scale}x) | Vues : {count}{extra}",
   "val.on": "ACTIF",
   "val.off": "INACTIF",

@@ -166,7 +166,7 @@
   "pe.clip_def": "Profilo da Appunti",
   "pe.copy": "{name} Copia",
   "pe.copy_p": "{name} (Copia)",
-  "b.rdy": "Controllo Fisica Havok, Ragdoll e Sangue pronto (Ctrl+Alt+Shift+F3)",
+  "b.rdy": "Controllo Fisica Havok, Ragdoll e Sangue pronto (F10)",
   "b.en": "Attiva Controllo Fisica Havok, Ragdoll e Sangue",
   "b.en.tip": "Interruttore principale.\nOFF: ferma il vortice e riporta sangue, fisica, ragdoll e pacifica a vanilla.\nON: riapplica gli slider.",
   "s.b1": "Sangue sul Corpo e Ferite",

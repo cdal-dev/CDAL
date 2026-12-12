@@ -2247,15 +2247,13 @@ static int frame_hang_child(const std::filesystem::path& fixture, const char* mo
         worker_done.store(true, std::memory_order_release);
     });
 
-    // Keep the window responsive while the worker is stalled until the hang note appears.
+    // The file appears before the watchdog samples live callbacks. Keep the
+    // worker stalled and pump the window until the writer closes the note.
     bool noted = false;
     const ULONGLONG deadline = ::GetTickCount64() + 15000;
-    while (::GetTickCount64() < deadline) {
+    while (!noted && ::GetTickCount64() < deadline) {
         pump(100);
-        for (const auto& de : std::filesystem::directory_iterator(dir)) {
-            if (de.path().filename().string().rfind("hang-", 0) == 0) noted = true;
-        }
-        if (noted) break;
+        noted = read_text(dir / "hooks.log").find("note written: hang-") != std::string::npos;
     }
     ::SetEvent(g_frame_release_event);
     worker.join();

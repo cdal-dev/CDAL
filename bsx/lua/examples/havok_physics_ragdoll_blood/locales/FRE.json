@@ -166,7 +166,7 @@
   "pe.clip_def": "Profil presse-papiers",
   "pe.copy": "{name} Copie",
   "pe.copy_p": "{name} (Copie)",
-  "b.rdy": "Physique Havok, Ragdoll & Contrôle du sang prêt (Ctrl+Alt+Shift+F3)",
+  "b.rdy": "Physique Havok, Ragdoll & Contrôle du sang prêt (F10)",
   "b.en": "Activer Physique Havok, Ragdoll & Contrôle du sang",
   "b.en.tip": "Interrupteur principal.\nOFF : coupe le vortex et rétablit sang, physique, ragdolls et pacif. en Vanilla.\nON : applique tout.",
   "s.b1": "Sang corporel & Plaies",

@@ -305,7 +305,8 @@ whole co-save tree **and matching game saves with the game closed**. See the
 
 `BSX.Overlay.dll` ships default-off in `CDAL-BSX-<version>.zip` from `0.8.0` on (or build from source with `CDAL_BUILD_BSX_OVERLAY=ON` on Windows
 x64/MSVC). The [overlay guide](overlay/README.md) covers installation, ini keys,
-services and rendering behavior. Press F10 by default (`Insert` or F1-F12 can be
+services and rendering behavior. The [Havok panels](lua/examples/havok_physics_ragdoll_blood/README.md) and [Adaptive HUD](lua/examples/adaptive_hud_demo) use the overlay toggle.
+Press F10 by default (`Insert` or F1-F12 can be
 configured in `BSX.Overlay.dll.ini`) or set `[Overlay] StartOpen=1`. The window
 lists BSX/CDAL versions, database build, loaded/disabled plugins and their reasons
 and `set_status` text, Lua script states, and the last configured lines of `bsx.log`.

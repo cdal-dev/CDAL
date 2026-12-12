@@ -166,7 +166,7 @@
   "pe.clip_def": "Zwischenablage-Profil",
   "pe.copy": "{name} Kopie",
   "pe.copy_p": "{name} (Kopie)",
-  "b.rdy": "Havok-Physik, Ragdoll & Blut-Steuerung bereit (Ctrl+Alt+Shift+F3)",
+  "b.rdy": "Havok-Physik, Ragdoll & Blut-Steuerung bereit (F10)",
   "b.en": "Havok-Physik, Ragdoll & Blut-Steuerung aktivieren",
   "b.en.tip": "Hauptschalter.\nAUS: stoppt Wirbel und setzt Blut, Physik, Ragdolls und Befriedung auf Vanilla.\nEIN: wendet Regler an.",
   "s.b1": "Körperblut & Wunden",

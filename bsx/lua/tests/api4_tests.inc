@@ -3501,7 +3501,7 @@ void bus_service_tests(const fs::path& root) {
     )lua", R"({"name":"BusMod","version":"1","lua_api":8})");
 
     Fake fake;
-    fake.settings["Lua/HotReload"] = 0;
+    fake.settings["HotReload"] = 0;
     fake.settings["ServerCommands"] = 0;
     fake.settings["SnapshotProvider"] = 1;
     Requirements req{};

@@ -4,7 +4,7 @@ Flagship BSX Lua API 9 showcase mod (`havok_physics_ragdoll_blood`) providing a 
 
 ## Tabs & Features
 
-1. **Blood & Gore** (`ui_blood.lua`, toggle key `Ctrl+Alt+Shift+F3` or BSX Overlay `F10`):
+1. **Blood & Gore** (`ui_blood.lua`, open BSX Overlay with `F10` by default):
    - Master **Enable Havok Physics, Ragdoll & Blood Control** switch (disabling, pausing, or unloading clears spawned blood/spatter and restores blood, physics, ragdolls, and pacify state back to vanilla).
    - **Body Blood & Wounds**: decal lifetime, fade speed, max body decals (`6..32`, up to 24 simultaneous GPU slots), **Wounds Per Hit (`1..5`)**, **Player Attacker Spatter** (close-range enemy blood spatter onto Kliff with intensity, duration `15..300s`, and **Clean Player Blood** button), and `Player-Only` / `NPC-Only` filters.
    - **Ground Pools, Wall Splatters & Corpse Bleeding**: **Unlimited Blood Pools** (bypasses the vanilla 5-pool eviction cap), **Spawn Blood on Hits & Kills** (raycast-snapped floor pools and directional wall splatters), **Spawned Blood Size (`0.15..2.5`)**, **Corpse Bleed-Out Pools** under settled corpses, smoke-free **Arterial Spray Bursts**, **Bloody Footprints**, **Max Spawned Pools (`32..256`)**, **Clear Spawned Blood** button, plus pool/splatter size and lifetime, droplet count, spray velocity, gravity, simulation speed, opacity, and all-surface projection.

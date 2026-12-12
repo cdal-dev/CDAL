@@ -539,11 +539,11 @@ local function refresh_status(extra, periodic)
     set_text_cached(panels.p5, w.prop_lbl, clip_str(arena.prop_msg, 240))
 end
 
-local function stop_vortex()
+local function stop_vortex(unloading)
     rt_obs.vortex_active = false
     rt_obs.vortex_last_n = 0
     rt_obs.vortex_err_logged = false
-    if w.vortex and panels.p2 then
+    if not unloading and w.vortex and panels.p2 then
         panels.p2:set_value(w.vortex, false)
     end
 end
@@ -559,8 +559,8 @@ local function log_apply_err(section_name, err)
     log_lua_msg(string.format("%s error -> %s", tostring(section_name), tostring(err)))
 end
 
-local function revert_all_to_vanilla()
-    stop_vortex()
+local function revert_all_to_vanilla(unloading)
+    stop_vortex(unloading)
     if game.blood and game.blood.clear_spawned_blood then
         pcall(game.blood.clear_spawned_blood)
     end
@@ -1382,5 +1382,6 @@ function on_unload()
     if game.world and game.world.clear_spawned_props then
         pcall(game.world.clear_spawned_props)
     end
-    revert_all_to_vanilla()
+    -- Panel writes are refused once the host starts stopping this script.
+    revert_all_to_vanilla(true)
 end

@@ -166,7 +166,7 @@
   "pe.clip_def": "Perfil da Transferência",
   "pe.copy": "{name} Cópia",
   "pe.copy_p": "{name} (Cópia)",
-  "b.rdy": "Controle de Física Havok, Ragdoll e Sangue pronto (Ctrl+Alt+Shift+F3)",
+  "b.rdy": "Controle de Física Havok, Ragdoll e Sangue pronto (F10)",
   "b.en": "Ativar Controle de Física Havok, Ragdoll e Sangue",
   "b.en.tip": "Chave geral.\nOFF: para o vórtice e reverte sangue, física, ragdolls e pacificar para vanilla.\nON: reaplica ajustes.",
   "s.b1": "Sangue no Corpo e Ferimentos",

@@ -166,7 +166,7 @@
   "pe.clip_def": "Perfil del portapapeles",
   "pe.copy": "Copia de {name}",
   "pe.copy_p": "{name} (copia)",
-  "b.rdy": "Control de físicas Havok, ragdoll y sangre listo (Ctrl+Alt+Shift+F3)",
+  "b.rdy": "Control de físicas Havok, ragdoll y sangre listo (F10)",
   "b.en": "Activar Control de físicas Havok, ragdoll y sangre",
   "b.en.tip": "Interruptor principal.\nNO: detiene el vórtice y revierte sangre, físicas, ragdolls y pacificación al original.\nSÍ: reaplica los deslizadores.",
   "s.b1": "Sangre corporal y heridas",
