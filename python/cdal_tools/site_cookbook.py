@@ -42,7 +42,7 @@ def build_recipes(root: Path) -> list[dict]:
     return [
         {
             "id": "recipe_photo_studio_pose",
-            "title": "Recipe: Photo Studio Pose (Poses, Bones, Lights & Presets)",
+            "title": "Recipe: Crimson Frame (Poses, Bones, Lights & Presets)",
             "category": "Cookbook Recipes",
             "featured": True,
             "kind": "lua",

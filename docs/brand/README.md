@@ -31,6 +31,10 @@ These ones bring their own background, so they work anywhere:
 | Nexus Mods cover (BSX & BSX Lua) | [nexus-cover-bsx.svg](svg/nexus-cover-bsx.svg), or [nexus-cover-bsx.png](png/nexus-cover-bsx.png) (1920 × 1080). |
 | Nexus Mods header (CDAL) | [nexus-header-cdal.svg](svg/nexus-header-cdal.svg), or [nexus-header-cdal.png](png/nexus-header-cdal.png) (1920 × 480). |
 | Nexus Mods header (BSX & BSX Lua) | [nexus-header-bsx.svg](svg/nexus-header-bsx.svg), or [nexus-header-bsx.png](png/nexus-header-bsx.png) (1920 × 480). |
+| Nexus Mods cover (Crimson Frame) | [nexus-cover-crimson-frame.svg](svg/nexus-cover-crimson-frame.svg), or [nexus-cover-crimson-frame.png](png/nexus-cover-crimson-frame.png) (1920 × 1080). |
+| Nexus Mods header (Crimson Frame) | [nexus-header-crimson-frame.svg](svg/nexus-header-crimson-frame.svg), or [nexus-header-crimson-frame.png](png/nexus-header-crimson-frame.png) (1920 × 480). |
+| README banner (Crimson Frame) | [readme-header-crimson-frame.svg](svg/readme-header-crimson-frame.svg), or [readme-header-crimson-frame.png](png/readme-header-crimson-frame.png) (1280 × 320). |
+| Icon (Crimson Frame) | [icon-crimson-frame.svg](svg/icon-crimson-frame.svg), or [icon-crimson-frame-512.png](png/icon-crimson-frame-512.png) (512 × 512). |
 | A one-colour mark | [mark-mono.svg](svg/mark-mono.svg). The letters and the cursor are cut out of the tile. It takes the CSS `color` of the page, but only when the SVG is inlined; an `<img>` tag shows it black. |
 
 The BSX lockup is a proposal for how BSX could look next to CDAL, not BSX's own logo yet.

@@ -35,7 +35,7 @@ $Showcase = @(
     @{ Id = "fishing_gathering_qol"; RelPath = "bsx\lua\cookbook\fishing_gathering_qol"; Version = "1.0.0"; Tier = "Changes + ServerCommands"; Experimental = $false },
     @{ Id = "auto_potion_lifesaver"; RelPath = "bsx\lua\cookbook\auto_potion_lifesaver"; Version = "1.0.0"; Tier = "Changes + ServerCommands"; Experimental = $false },
     @{ Id = "godmode_sandbox"; RelPath = "bsx\lua\cookbook\godmode_sandbox"; Version = "1.0.0"; Tier = "Changes + ServerCommands"; Experimental = $false },
-    @{ Id = "photo_studio_pose"; RelPath = "bsx\lua\cookbook\photo_studio_pose"; Version = "1.0.0"; Tier = "Changes + Overlay, optional ServerCommands"; Experimental = $false },
+    @{ Id = "photo_studio_pose"; DisplayName = "Crimson Frame"; ZipSlug = "crimson-frame"; RelPath = "bsx\lua\cookbook\photo_studio_pose"; Version = "1.0.0"; Tier = "Changes + Overlay, optional ServerCommands"; Experimental = $false },
     @{ Id = "spellcraft_enchants"; RelPath = "bsx\lua\cookbook\spellcraft_enchants"; Version = "4.0.0"; Tier = "Experimental Test (Changes + ServerCommands)"; Experimental = $true }
 )
 
@@ -68,7 +68,7 @@ Enable the experimental BSX Overlay and approve Changes. You can pose
 and light Kliff without ServerCommands. Free Cam, mouse drag, depth of
 field, weather, time and teleport need [Lua] ServerCommands=1.
 
-After loading a save, press F10 and open Photo Studio Pose. Pick a pose
+After loading a save, press F10 and open Crimson Frame. Pick a pose
 under Character & Pose and adjust lights under Lights & World. Use General
 & Camera > Reset Everything & Return to Gameplay when finished.
 See README.md for controls, saving and update instructions.
@@ -84,8 +84,9 @@ IMPORTANT - EXPERIMENTAL TEST NOTICE:
   as an early preview rather than a finished mod.
 "@
     }
+    $displayName = if ($Entry.DisplayName) { "$($Entry.DisplayName) ($($Entry.Id))" } else { $Entry.Id }
     $text = @"
-Showcase BSX Lua Mod: $($Entry.Id) v$($Entry.Version)
+Showcase BSX Lua Mod: $displayName v$($Entry.Version)
 Layer / Permissions : $($Entry.Tier)
 Requires            : CDAL 0.9.1 (Public Beta) + BSX / BSX Lua 0.7.1 (Public Alpha)
 $warn
@@ -108,7 +109,8 @@ foreach ($entry in $Showcase) {
     if (-not (Test-Path (Join-Path $srcDir "script.json"))) {
         throw "Missing script.json in $srcDir"
     }
-    $zipName = "$($entry.Id)-v$($entry.Version)-bsx.zip"
+    $zipSlug = if ($entry.ZipSlug) { $entry.ZipSlug } else { $entry.Id }
+    $zipName = "$zipSlug-v$($entry.Version)-bsx.zip"
     $zipPath = Join-Path $OutDir $zipName
     if (Test-Path $zipPath) { Remove-Item -Force $zipPath }
 

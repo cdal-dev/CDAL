@@ -1,4 +1,4 @@
--- Pose, emotion, and look-at catalog for Photo Studio Pose.
+-- Pose, emotion, and look-at catalog for Crimson Frame.
 -- Matches pose_manifest.json 1:1 (66 archive-verified clips across 11 categories)
 -- plus the 23 native emotions from emotiontable.xml.
 

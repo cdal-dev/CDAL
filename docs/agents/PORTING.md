@@ -570,7 +570,7 @@ For plugin per-save data, use the default-off [BSX.CoSave/1 service](../../bsx/C
 
 For stat ports, follow the [native stat-system contracts](../research/STAT_SYSTEM.md): select the definition ABI/layout for the build, validate returned row keys, and distinguish stored current from time-dependent current. IDs 293/295/296 take an i64 pointer in R9; ID 294 takes an i64 scalar. Forward the fifth preserveRatio argument for 293/294 and the required writable snapshot for existing ID 77. Do not turn the regeneration hold counter into an unbalanced Boolean setter or treat these native IDs as a direct Lua mutation API.
 
-When porting a camera or posing script, use the [Photo Studio Pose example](../../bsx/lua/cookbook/photo_studio_pose/README.md) for approval, per-feature availability, optional Free Cam direction and cleanup when a save changes.
+When porting a camera or posing script, use the [Crimson Frame example](../../bsx/lua/cookbook/photo_studio_pose/README.md) for approval, per-feature availability, optional Free Cam direction and cleanup when a save changes.
 
 When porting a multiplier to [gameplay hooks](../guides/INTEROP.md), check the returned handle and log the reason on failure. Register it once per script. The host reapplies active hooks after a world change.
 

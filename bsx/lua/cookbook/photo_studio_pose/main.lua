@@ -1,4 +1,4 @@
--- Photo Studio Pose (Lua API 9)
+-- Crimson Frame (Lua API 9)
 -- Four consolidated panels: General & Camera, Character & Pose, Lights & World,
 -- and Presets (full-scene export/import and Quick Slots).
 

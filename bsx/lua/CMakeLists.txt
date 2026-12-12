@@ -152,7 +152,7 @@ if(CDAL_BUILD_TESTS)
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/photo_studio_session.cmake")
     set_tests_properties(bsx_lua_photo_studio_presets bsx_lua_photo_studio_session PROPERTIES TIMEOUT 20)
     set_tests_properties(bsx_lua_run_mock_photo_studio_pose PROPERTIES TIMEOUT 20
-        PASS_REGULAR_EXPRESSION "photo_studio_pose \\(Photo Studio Pose\\): on")
+        PASS_REGULAR_EXPRESSION "photo_studio_pose \\(Crimson Frame\\): on")
     add_executable(bsx_lua_tests tests/host_tests.cpp tests/policy_registers.asm)
     target_link_libraries(bsx_lua_tests PRIVATE bsx_lua_host bsx_luajit_static bsx_lua_policy_detours)
     target_compile_options(bsx_lua_tests PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:${CDAL_WARNINGS}>" "$<$<COMPILE_LANGUAGE:CXX>:/bigobj>")

@@ -1342,7 +1342,7 @@ void api4_flagship_examples(const fs::path& root) {
         on(host, 1);
         CHECK(fix.srv.damage_dealt > 1.0f && fix.srv.parry_window_scale > 1.0f);
     }
-    // Photo Studio Pose: manifest, 4 panels, Free Cam, Roll, FOV, DOF presets, raycast teleport, bookmarks JSON, INI save.
+    // Crimson Frame (photo_studio_pose): manifest, 4 panels, Free Cam, Roll, FOV, DOF presets, raycast teleport, bookmarks JSON, INI save.
     {
         const auto psp_dir = fs::u8path(BSX_LUA_EXAMPLES_DIR).parent_path() / "cookbook" / "photo_studio_pose";
         std::ifstream in(psp_dir / "script.json", std::ios::binary);
