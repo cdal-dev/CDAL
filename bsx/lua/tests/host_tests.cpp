@@ -6,6 +6,7 @@
 #include "focus_view.hpp"
 #include "adapter_decode.hpp"
 #include "action_reader.hpp"
+#include "tracked_destination.hpp"
 #include "audio_banks.hpp"
 #include "combat_anim_runtime.hpp"
 #include "request_observer.hpp"
@@ -1001,6 +1002,7 @@ const std::string inventory_manifest = R"({"name":"Inventory","version":"1","lua
 #include "definition_browse_tests.inc"
 #include "scope_reads_tests.inc"
 #include "snapshot_provider_tests.inc"
+#include "tracked_destination_tests.inc"
 #include "server_commands_tests.inc"
 #include "world_service_tests.inc"
 #include "api4_tests.inc"
@@ -1954,6 +1956,7 @@ int main(int argc, char** argv) {
         else if (which == "definition_browse") definition_browse(root);
         else if (which == "scope_reads") scope_reads(root);
         else if (which == "snapshot_provider") snapshot_provider_test(root);
+        else if (which == "tracked_destination") tracked_destination_test(root);
         else if (which == "focused_player") focused_player_test(root);
         else if (which == "character_changed") character_changed_test(root);
         else if (which == "server_commands") server_commands_test(root);

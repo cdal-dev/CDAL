@@ -3134,6 +3134,7 @@ pub fn deploy_preflight(source_dir: &Path, bin64: &Path) -> Result<PreflightRepo
         || lua_text.contains("game.in_cutscene")
         || lua_text.contains("game.world.target")
         || lua_text.contains("game.world.map_marker")
+        || lua_text.contains("game.world.tracked_destination")
         || lua_text.contains("game.world.ground_height")
         || lua_text.contains("game.world.raycast")
         || lua_text.contains("game.world.map_zoom")

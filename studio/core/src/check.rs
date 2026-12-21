@@ -1370,6 +1370,7 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, latest: &str) -> Re
         || lua_text.contains("game.in_cutscene")
         || lua_text.contains("game.world.target")
         || lua_text.contains("game.world.map_marker")
+        || lua_text.contains("game.world.tracked_destination")
         || lua_text.contains("game.world.ground_height")
         || lua_text.contains("game.world.raycast")
         || lua_text.contains("game.world.map_zoom")

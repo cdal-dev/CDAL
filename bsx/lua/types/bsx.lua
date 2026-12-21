@@ -1983,6 +1983,16 @@ function cdal.clock_rate(factor) end
 ---@field age_ms integer
 ---@field actor? BsxTargetActor
 
+---@class BsxTrackedDestination
+---@field type "mission"
+---@field mission_key integer
+---@field name? string # Internal mission name, not display text; nil when unreadable.
+---@field has_position boolean # False when the map has no position for this mission; x, y and z are nil then.
+---@field x? number
+---@field y? number
+---@field z? number
+---@field sequence integer # Rises when a read finds another mission, position or tracked state.
+
 ---@class BsxMapMarker
 ---@field x number
 ---@field y number
@@ -2986,6 +2996,12 @@ function game.inventory.remove(bucket, slot, count) end
 ---@return BsxMapMarker? marker # Coordinates and sequence, or nil and a reason.
 ---@return string? reason
 function game.world.map_marker() end
+
+---Read the mission the player tracks in the journal or on the map, and the position the map guides to (`[Lua] SnapshotProvider=1`).
+---A quest and a bounty are both missions. Safe, no approval, Lua API 3+. Missing on older hosts: check `type(game.world.tracked_destination) == "function"`.
+---@return BsxTrackedDestination? destination # Or nil and a reason; the reason is "nothing is tracked" when no mission is tracked.
+---@return string? reason
+function game.world.tracked_destination() end
 
 ---Read the most recently observed lock-on / target actor (`[Lua] SnapshotProvider=1`). Safe, Lua API 3+.
 ---@return BsxTargetInfo? target # Actor key (0 when none), sequence, age_ms, and optional captured actor details.

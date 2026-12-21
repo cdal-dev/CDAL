@@ -5536,5 +5536,12 @@
 #define CDAL_ID_pa_uiCommonScript_UIGamePlayControlRootGameOver_StillTimer 6669u /* offset */
 #define CDAL_ID_ClientRequest_SetFieldTimePacketKind 6670u /* offset */
 #define CDAL_ID_pa_MissionStateData_vftable 6671u /* vtable */
+#define CDAL_ID_ActorComponents_SelfQuest 6672u /* offset */
+#define CDAL_ID_ClientSelfQuestActorComponent_QuestManager 6673u /* offset */
+#define CDAL_ID_pa_ClientQuestManager_vftable 6674u /* vtable */
+#define CDAL_ID_ClientQuestManager_TrackedMission 6675u /* offset */
+#define CDAL_ID_ClientSystemBlock_MapDestination 6676u /* offset */
+#define CDAL_ID_MapDestination_KeyType 6677u /* offset */
+#define CDAL_ID_MapDestination_Position 6678u /* offset */
 
 #endif /* CDAL_IDS_H */

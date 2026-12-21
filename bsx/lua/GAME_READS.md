@@ -42,7 +42,8 @@ BSX Lua also exposes the following read helpers. Select `"lua_api": 3` (or highe
 | `game.weather.dust_base_unclamped()` | A finite float32 sum of the two climate terms used at the start of the native dust getter. This is **before** its clamp and optional state-dependent maximum, so it may be negative or exceed 60; it is not final dust intensity. | `WorldSystem::sInstance`, `WorldSystem::RenderManager`, `RenderManager::WeatherState`, `WeatherState::Resource`, `WeatherResource::Climate`, `Climate::DustTermA`, `Climate::DustTermB` |
 | `game.actors(max)` | **Enabled by default (`SnapshotProvider=1`; refuses when `SnapshotProvider=0`).** On `WORLD_READY`: returns a 1-based array of `{actor, key, controlled, kind, dead?, x?, y?, z?, distance?, yaw_deg?, character_row?, character_name?, faction?}` (controlled actor first, up to 256 captured) with `total`, `truncated`, `sequence`. Accepts integer `max` 1..256 (default 64). | `ClientActorManager::FindActorScope`, `ClientActorScope::Release`, `ReadLockScope::Acquire` |
 | `game.focused_player()` | **Enabled by default (`SnapshotProvider=1`; refuses when `SnapshotProvider=0`).** On `WORLD_READY` and the game thread: returns one double-checked copied observation `{key, character_row, character_name?, display_name?, kind, split, sequence, generation, position = {x, y, z, yaw_deg?}}` for the character currently focused by `ClientUserActor` (for example Kliff, Damiane, or Oongka), or `nil, reason`. No raw pointers are exposed. | Host snapshot provider (`SnapshotProvider=1`; no extra `needs_ids`) |
-| `game.world.map_marker()` | Copied last observed player custom waypoint pin `{x, y, z, sequence, age_ms}` captured passively via `pa::TrocTrCreateOrChangeSelfDestinationReq::Slot2_Callee_Check` (3036), or `nil, reason` until a pin is set (`"no map marker set yet"`). It covers pins the player places by hand, not quest objectives or bounty markers. Clears when the player removes the pin or on save/load/title. | Host observer (`pa::TrocTrCreateOrChangeSelfDestinationReq::Slot2_Callee_Check`) |
+| `game.world.map_marker()` | Copied last observed player custom waypoint pin `{x, y, z, sequence, age_ms}` captured passively via `pa::TrocTrCreateOrChangeSelfDestinationReq::Slot2_Callee_Check` (3036), or `nil, reason` until a pin is set (`"no map marker set yet"`). It covers pins the player places by hand, not quest objectives or bounty markers: use `game.world.tracked_destination()` for those. Clears when the player removes the pin or on save/load/title. | Host observer (`pa::TrocTrCreateOrChangeSelfDestinationReq::Slot2_Callee_Check`) |
+| `game.world.tracked_destination()` | The mission the player tracks and where the map guides to for it: `{type = "mission", mission_key, name?, has_position, x?, y?, z?, sequence}`, or `nil, reason`. See [Tracked quest or bounty](#tracked-quest-or-bounty). | Guarded reads on call, no hook (`ClientQuestManager::TrackedMission` 6675, `ClientSystemBlock::MapDestination` 6676) |
 | `game.quests.active(include_completed)`, `game.quests.status(id)` | Lua API 6+, on `WORLD_READY`: copied quest states from the game's quest manager (`key`, `state`, `started`, `completed`, `completion_seconds`, and `row`, `name`, `display_name` when the definition is loaded). They hold no position. `active(false)` lists every quest entry the game stores as started and unfinished. That is not the player's journal: it includes shops, schedules and hidden spawn entries, so expect hundreds. `display_name` can be empty even when the entry has a title. Returns `nil, reason` until the game has made a quest check, or when the running build's quest map layout is not recognised. | Host observer (`CommonQuestManager::HasStartedQuest`, `CommonQuestManager::IsQuestComplete`, `CommonQuestManager::GetQuestCompletionSeconds`) |
 | `game.world.time_scale()` | Current host-driven world speed multiplier (defaults to `1.0`) when `game.world.set_time_scale` (`FrameTimer::PrimaryScaleStore`, 1602) is installed. | Host scale hook (`FrameTimer::PrimaryScaleStore`) |
 | `game.position(actor)` | **Enabled by default (`SnapshotProvider=1`; refuses when `SnapshotProvider=0`).** On `WORLD_READY`: returns `{x, y, z, yaw_deg?}` for any captured actor in the host snapshot, or `nil, reason`. Actor must be an exact positive numeric address. | The three actor-scope IDs above |
@@ -76,6 +77,29 @@ When `SnapshotProvider=0`, `game.stats.read` returns neither stored nor time-dep
 API 3+ provides `game.player_state()` via the host snapshot provider (`[Lua] SnapshotProvider=1`, default `1`; setting `SnapshotProvider=0` returns `nil, "player state flags are not established for lock-free snapshots"`). Call without arguments; passing any argument returns `nil, "player_state takes no arguments"`.
 
 With `[Lua] SnapshotProvider=1` on an exact build and after `WORLD_READY`, `game.player_state()` returns a table of verified snapshot and lifecycle fields only: `world_ready` (boolean), `in_movie` (boolean from `MOVIE`/`MOVIE_AFTER`), optional `dead` (boolean when the controlled actor status component is captured), optional `in_cutscene` (boolean from `GetCutsceneHandle`), optional `in_battle` (boolean only after `BATTLE_STATE`/`BATTLE_STATE_AFTER` has been observed), and optional world/actor metadata (`character_row`, `character_name`, `faction`, `in_safe_zone`, `in_town`, `weather_mask`, `active_slot_key`, `active_slot_occurrence`). Other state flags (mounted, gliding, swimming, climbing, menu) are not exposed.
+
+## Tracked quest or bounty
+
+`game.world.tracked_destination()` (Lua API 3+, `[Lua] SnapshotProvider=1`, after `WORLD_READY`, no approval) reads the mission the player tracks and the position the map guides to for it.
+
+```lua
+local dest, why = game.world.tracked_destination()
+if not dest then
+    bsx.log(why)                       -- "nothing is tracked", or why the read failed
+elseif dest.has_position then
+    bsx.log(("%s at %.0f, %.0f, %.0f"):format(dest.name or dest.mission_key, dest.x, dest.y, dest.z))
+else
+    bsx.log("tracked, but the map has no position for it")
+end
+```
+
+- **`type`** is always `"mission"`. The game stores bounties as missions too, so there is no separate bounty type. One bounty seen in game had `Wanted_Criminal` in its `name`; treat that as a hint, not a rule.
+- **`mission_key`** identifies the mission. **`name`** is the internal name, not display text, and is missing when it can't be read.
+- **`has_position`** is `false` when the map's destination doesn't belong to the tracked mission. Then `x`, `y` and `z` are missing. You never get an earlier position or the player's own pin; [`game.world.map_marker()`](#additional-world-readings) reads the pin. Placing a pin makes the game untrack the mission. Right after a save load, a tracked mission can report `false` for a moment before its position arrives, so read again on a later frame.
+- **`sequence`** rises when a read finds another mission, another position or another tracked state. It only counts changes your scripts' reads see.
+- **`nil, "nothing is tracked"`** means no mission is tracked. Every other reason means the answer is unknown: a game build without the IDs, a world that isn't ready, or state that changed during the read. Try again on a later frame.
+
+The position is where the map points, which can be the centre of a search area. For compatibility with older hosts, check `type(game.world.tracked_destination) == "function"` first.
 
 ## Focused character observation (`game.focused_player` and `character_changed`)
 

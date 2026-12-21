@@ -22136,6 +22136,34 @@
     "6671": {
       "name": "pa::MissionStateData::vftable",
       "kind": "vtable"
+    },
+    "6672": {
+      "name": "ActorComponents::SelfQuest",
+      "kind": "offset"
+    },
+    "6673": {
+      "name": "ClientSelfQuestActorComponent::QuestManager",
+      "kind": "offset"
+    },
+    "6674": {
+      "name": "pa::ClientQuestManager::vftable",
+      "kind": "vtable"
+    },
+    "6675": {
+      "name": "ClientQuestManager::TrackedMission",
+      "kind": "offset"
+    },
+    "6676": {
+      "name": "ClientSystemBlock::MapDestination",
+      "kind": "offset"
+    },
+    "6677": {
+      "name": "MapDestination::KeyType",
+      "kind": "offset"
+    },
+    "6678": {
+      "name": "MapDestination::Position",
+      "kind": "offset"
     }
   }
 }

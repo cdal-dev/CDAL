@@ -254,6 +254,7 @@ struct MockWorld {
     bsx::lua::server_commands::DamageHistory damage;
     std::unordered_map<std::uintptr_t, int64_t> damaged_hp;
     bsx::lua::MapMarkerSnapshot marker{true, -10450.0f, 612.0f, -4350.0f, 1u, 10u};
+    bsx::lua::TrackedDestinationSnapshot tracked{true, true, 1000001u, "Mission_Mock_Tracked", -10480.0f, 610.0f, -4380.0f, 1u};
     bsx::lua::TargetSnapshot target{1002u, 1u, 10u, true};
     float time_scale = 1.0f;
     bool interact_hold_active = false;
@@ -613,6 +614,13 @@ struct MockWorld {
         };
         r.reset_map_marker = [](void* p) {
             static_cast<MockWorld*>(p)->marker.valid = false;
+        };
+        r.read_tracked_destination = [](void* p, bsx::lua::TrackedDestinationSnapshot& out, std::string&) -> bool {
+            out = static_cast<MockWorld*>(p)->tracked;
+            return true;
+        };
+        r.reset_tracked_destination = [](void* p) {
+            ++static_cast<MockWorld*>(p)->tracked.sequence;
         };
         r.read_action = [](void* p, uint8_t layer, bsx::lua::ActionSample& out, std::string&) {
             const auto& m = *static_cast<MockWorld*>(p);

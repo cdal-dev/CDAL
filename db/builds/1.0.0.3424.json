@@ -4128,6 +4128,34 @@
     "6671": {
       "value": "0x5987608",
       "status": "resolved"
+    },
+    "6672": {
+      "value": "0x138",
+      "status": "resolved"
+    },
+    "6673": {
+      "value": "0x18",
+      "status": "resolved"
+    },
+    "6674": {
+      "value": "0x590A7F8",
+      "status": "resolved"
+    },
+    "6675": {
+      "value": "0x190",
+      "status": "resolved"
+    },
+    "6676": {
+      "value": "0xA8",
+      "status": "resolved"
+    },
+    "6677": {
+      "value": "0x8",
+      "status": "resolved"
+    },
+    "6678": {
+      "value": "0x20",
+      "status": "resolved"
     }
   },
   "checked_ids": [

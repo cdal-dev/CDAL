@@ -119,6 +119,346 @@
           "capstone"
         ]
       }
+    },
+    {
+      "id": 6672,
+      "name": "ActorComponents::SelfQuest",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Offset of the pa::ClientSelfQuestActorComponent pointer in the table that Actor::Components (195) points to: 0x138 on every checked build. Dereference once and compare the object's vtable with pa::ClientSelfQuestActorComponent::vftable (2013) before using it: other actor classes, and the server's actors, have another component there or none. pa::ClientField slot 8 (0xB47F50 on 4090) follows it from a client actor's owner to the quest manager. The component setup code registers this component under index 0x27, and 0x27 * 8 is this offset. The locally controlled actor (194) carried it in one in-game session on 1.0.0.4090. Not established: actor lifetime or a safe thread.",
+      "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.3527, 1.0.0.3576, 1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "80 7C 24 30 00 74 22 48 8B 44 24 28 48 8B 80 D0 00 00 00 48 85 C0 74 11 48 8B 40 68 48 8B 88 ?? ?? ?? ?? 48 8B 59 ?? EB 02 33 DB",
+          "ops": [
+            "read u32 0x1F"
+          ],
+          "source": "CDAL, from the game's code alone: the pa::ClientField slot 8 body (scope found, actor's owner at +0xD0, component table at +0x68, this slot, then the manager); unique on all 12 checked images"
+        },
+        {
+          "pattern": "48 8B 43 68 48 8B 88 ?? ?? ?? ?? 48 8D 55 ?? 48 8B 49 08 E8 ?? ?? ?? ?? 90 80 7D ?? 00 75",
+          "ops": [
+            "read u32 7"
+          ],
+          "source": "CDAL, from the game's code alone: pa::ClientActorManager::UpdateActorPhase (5983) reads the same component slot; unique on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090"
+        },
+        {
+          "pattern": "48 8B 43 68 48 8B 88 ?? ?? ?? ?? 48 8B 49 ?? E8 ?? ?? ?? ?? 48 8B 4B 68 C5 FA 10 8E ?? ?? 00 00 48 8B 89 ?? ?? 00 00 E8",
+          "ops": [
+            "read u32 7"
+          ],
+          "source": "CDAL, from the game's code alone: the actor update passes the component's manager to the manager's update; unique on 1.0.0.2976 through 1.0.0.3576"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "pa::ClientField slot 8 resolves a client actor, takes its owner at +0xD0, loads the component table at +0x68, then this slot, and returns the object at +0x18 of it. The component registration for vtable 2013 passes index 0x27, which is the same slot.",
+        "checked_builds": [
+          "1.0.0.2976",
+          "1.0.0.3392",
+          "1.0.0.3424",
+          "1.0.0.3446",
+          "1.0.0.3460",
+          "1.0.0.3462",
+          "1.0.0.3479",
+          "1.0.0.3527",
+          "1.0.0.3576",
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal resolve",
+          "Capstone"
+        ]
+      }
+    },
+    {
+      "id": 6673,
+      "name": "ClientSelfQuestActorComponent::QuestManager",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Offset of the owned pa::ClientQuestManager pointer in pa::ClientSelfQuestActorComponent (2013): 0x18 on every checked build. The component's deleting destructor deletes the object at this offset, and pa::ClientField slot 8 returns it. Dereference once and compare the object's vtable with pa::ClientQuestManager::vftable (6674). Not established: when it is null, or its lifetime.",
+      "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.3527, 1.0.0.3576, 1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "80 7C 24 30 00 74 22 48 8B 44 24 28 48 8B 80 D0 00 00 00 48 85 C0 74 11 48 8B 40 68 48 8B 88 ?? ?? ?? ?? 48 8B 59 ?? EB 02 33 DB",
+          "ops": [
+            "read u8 0x26"
+          ],
+          "source": "CDAL, from the game's code alone: the pa::ClientField slot 8 body returns [component + this offset]; unique on all 12 checked images"
+        },
+        {
+          "pattern": "48 8B DA 48 8B F1 48 8B 49 ?? 48 8D 54 24 ?? 49 8B F8 E8 ?? ?? ?? ?? 8B 44 24 ?? 85 C0 74 ??",
+          "ops": [
+            "read u8 9"
+          ],
+          "source": "CDAL, from the game's code alone: pa::ClientSelfQuestActorComponent slot 22 passes the manager to a call (the method behind 2013's own proof)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "pa::ClientField slot 8 loads the self-quest component and returns the pointer at this offset. The component's deleting destructor releases the object at the same offset.",
+        "checked_builds": [
+          "1.0.0.2976",
+          "1.0.0.3392",
+          "1.0.0.3424",
+          "1.0.0.3446",
+          "1.0.0.3460",
+          "1.0.0.3462",
+          "1.0.0.3479",
+          "1.0.0.3527",
+          "1.0.0.3576",
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal resolve",
+          "Capstone"
+        ]
+      }
+    },
+    {
+      "id": 6674,
+      "name": "pa::ClientQuestManager::vftable",
+      "kind": "vtable",
+      "found_by": "cdal",
+      "description": "Primary vtable of pa::ClientQuestManager, the player's client-side quest manager owned by pa::ClientSelfQuestActorComponent (2013, member 6673). Its constructor stores it at +0. Use it to tell the client manager from the server's own CommonQuestManager before reading a client-only field such as ClientQuestManager::TrackedMission (6675). Not established: lifetime, or that any slot is safe to call.",
+      "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.3527, 1.0.0.3576, 1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 01 33 D2 48 89 91 ?? ?? 00 00 48 89 91 ?? ?? 00 00 48 C7 81 ?? ?? 00 00 FF FF FF FF C6 81 ?? ?? 00 00 16",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone: the constructor's vtable store, followed by its empty destination key and the 0x16 (no key) tag; unique on 1.0.0.3392 and later checked images"
+        },
+        {
+          "pattern": "48 89 5C 24 08 57 48 83 EC 20 48 8B F9 E8 ?? ?? ?? ?? B9 0E 02 00 00 65 48 8B 04 25 58 00 00 00 48 8B 10 80 3C 11 00 BA 10 00 00 00 B9 20 03 00 00 74 ?? E8 ?? ?? ?? ?? EB ?? E8 ?? ?? ?? ?? 48 8B D8 48 85 C0 75 ?? E8 ?? ?? ?? ?? 45 33 C9 45 33 C0 BA 01 00 00 00 B9 02 00 00 A0 FF 15 ?? ?? ?? ?? 48 89 5C 24 38 48 85 DB 74 ?? 4C 8B 47 08 49 8B 50 08",
+          "ops": [
+            "find_in_func 48 8B CB E8 ?? ?? ?? ?? 90 48 8B 5C 24 30 48 83 C4 20 5F C3",
+            "add 3",
+            "call",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 01 33 D2",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone: pa::ClientSelfQuestActorComponent::CreateManager (2014, slot +0x140 of 2013) calls the constructor that stores it"
+        },
+        {
+          "pattern": "rtti .?AVClientQuestManager@pa@@",
+          "source": "CDAL, from the game's code alone: the RTTI class name, on builds before 1.0.0.3999 stripped the names"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "CreateManager (2014), slot +0x140 of pa::ClientSelfQuestActorComponent, allocates the manager and calls its constructor, whose first store is this vtable. On 1.0.0.3392 through 1.0.0.3576 the class name in RTTI gives the same table.",
+        "checked_builds": [
+          "1.0.0.3392",
+          "1.0.0.3424",
+          "1.0.0.3446",
+          "1.0.0.3460",
+          "1.0.0.3462",
+          "1.0.0.3479",
+          "1.0.0.3527",
+          "1.0.0.3576",
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal resolve",
+          "Capstone"
+        ]
+      }
+    },
+    {
+      "id": 6675,
+      "name": "ClientQuestManager::TrackedMission",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Offset in pa::ClientQuestManager (6674) of the u16 MissionInfo row ordinal of the mission the player tracks, 0xFFFF for none: 0x190 through 1.0.0.3576 and 0x188 from 1.0.0.3999. The manager's update moves an accepted trace request into it, and the tracked-mission getter reads it under the manager's read lock (ReadLockScope::Acquire, 319, on the lock pointer at +8). It is a row ordinal, not the mission key: read the key from the row in MissionInfoManager::sInstance (4265). Seen in game on 1.0.0.4090 on 2026-12-21, read only: it held the row of a tracked quest and of a tracked bounty, and 0xFFFF after untracking. The pending trace request, 0x120 further on, is another field. Not established: the update's rate or thread, and what writes it on load.",
+      "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.3527, 1.0.0.3576, 1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 12 48 8D 4D 20 E8 ?? ?? ?? ?? 90 0F B7 83 ?? ?? ?? ?? 66 89 06 48 8B 4D 20",
+          "ops": [
+            "read u32 0x10"
+          ],
+          "source": "CDAL, from the game's code alone: the tracked-mission getter reads the word under the manager's read lock and returns it; unique on all 12 checked images"
+        },
+        {
+          "pattern": "0F B7 BE ?? ?? ?? ?? 66 89 BD ?? ?? 00 00 0F B7 9E ?? ?? 00 00 66 89 9D ?? ?? 00 00 41 BE FF FF 00 00",
+          "ops": [
+            "read u32 3"
+          ],
+          "source": "CDAL, from the game's code alone: the manager's update loads the old tracked row, then the pending one, before it stores the new row; unique on all 12 checked images"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The getter returns 0xFFFF without a client actor, otherwise the u16 at this offset of the quest manager, read under ReadLockScope::Acquire. The manager's update loads the same field, takes the pending row and stores it back here.",
+        "checked_builds": [
+          "1.0.0.2976",
+          "1.0.0.3392",
+          "1.0.0.3424",
+          "1.0.0.3446",
+          "1.0.0.3460",
+          "1.0.0.3462",
+          "1.0.0.3479",
+          "1.0.0.3527",
+          "1.0.0.3576",
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal resolve",
+          "Capstone"
+        ]
+      }
+    },
+    {
+      "id": 6676,
+      "name": "ClientSystemBlock::MapDestination",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Offset of the pointer to the current map destination record, in the block that Unclassified::SystemPointerBlock_E8 (6068) points to: 0xA8 on every build with a value. The record is what the map and minimap guide to: a u64 key at +0, a u8 key type at +8 and a float3 world position at +0x20. A mission has type 2 and a key whose low 16 bits are its MissionInfo row and whose other bits are all one. Clearing writes a key of all ones, type 0x16 and a zero position; read offline, a manual pin has type 0x16 with a nonzero position. The setter is 1292 and the clearer 2986. It is interface state: compare the key with ClientQuestManager::TrackedMission (6675) before treating it as the tracked mission's position. Seen in game on 1.0.0.4090 on 2026-12-21, read only, for one quest and one bounty. Not established: a lock or an owning thread, so copy it twice and compare.",
+      "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.3527, 1.0.0.3576, 1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 05 ?? ?? ?? ?? 48 8B 98 ?? ?? ?? ?? C4 C1 78 10 04 24 C4 E3 79 14 43 ?? 08 C4 E1 F9 D6 03 48 8D 53 ??",
+          "ops": [
+            "read u32 0xA"
+          ],
+          "source": "CDAL, from the game's code alone: the setter (1292) loads the record and stores the key type at +8; unique on all 12 checked images"
+        },
+        {
+          "pattern": "48 8B 88 ?? ?? ?? ?? 48 C7 01 FF FF FF FF C6 41 ?? 16 89 71 18 C5 FB 10 05 ?? ?? ?? ?? C5 FB 11 41 ??",
+          "ops": [
+            "read u32 3"
+          ],
+          "source": "CDAL, from the game's code alone: the clearer (2986) loads the record and writes the empty key, type 0x16 and the zero position; unique on 1.0.0.3392 and later checked images"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The map destination setter (1292) loads the global block (6068), then the record pointer at this offset, and stores the type, the key at +0 and the position. The clearer (2986) loads the same pointer and writes the empty values.",
+        "checked_builds": [
+          "1.0.0.3392",
+          "1.0.0.3424",
+          "1.0.0.3446",
+          "1.0.0.3460",
+          "1.0.0.3462",
+          "1.0.0.3479",
+          "1.0.0.3527",
+          "1.0.0.3576",
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal resolve",
+          "Capstone"
+        ]
+      }
+    },
+    {
+      "id": 6677,
+      "name": "MapDestination::KeyType",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Offset of the u8 key type in the map destination record that ClientSystemBlock::MapDestination (6676) points to: 0x08 on every build with a value. The record's u64 key is at +0: the setter stores it through the bare record pointer, which this ID's signature pins. Type 2 is a mission (the key's low 16 bits are its MissionInfo row, the other bits are all one) and 0x16 is no key. Other types exist and are not listed here.",
+      "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.3527, 1.0.0.3576, 1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 05 ?? ?? ?? ?? 48 8B 98 ?? ?? ?? ?? C4 C1 78 10 04 24 C4 E3 79 14 43 ?? 08 C4 E1 F9 D6 03 48 8D 53 ??",
+          "ops": [
+            "read u8 0x19"
+          ],
+          "source": "CDAL, from the game's code alone: the setter (1292) stores the key type, then the key at +0; unique on all 12 checked images"
+        },
+        {
+          "pattern": "48 8B 88 ?? ?? ?? ?? 48 C7 01 FF FF FF FF C6 41 ?? 16 89 71 18 C5 FB 10 05 ?? ?? ?? ?? C5 FB 11 41 ??",
+          "ops": [
+            "read u8 0x10"
+          ],
+          "source": "CDAL, from the game's code alone: the clearer (2986) writes the no-key type 0x16 here; unique on 1.0.0.3392 and later checked images"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The setter (1292) writes the caller's type byte at this offset of the record and the u64 key at +0. The clearer (2986) writes 0x16 at the same offset after a key of all ones.",
+        "checked_builds": [
+          "1.0.0.3392",
+          "1.0.0.3424",
+          "1.0.0.3446",
+          "1.0.0.3460",
+          "1.0.0.3462",
+          "1.0.0.3479",
+          "1.0.0.3527",
+          "1.0.0.3576",
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal resolve",
+          "Capstone"
+        ]
+      }
+    },
+    {
+      "id": 6678,
+      "name": "MapDestination::Position",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Offset of the float3 world position (x, y, z) in the map destination record that ClientSystemBlock::MapDestination (6676) points to: 0x20 on every build with a value. The setter copies 8 and 4 bytes to it, and the clearer writes zeros. It is stale or zero unless the record's key and type (6677) name the destination you expect. For a tracked mission it matched the mission's own interface position in game on 1.0.0.4090 on 2026-12-21, for one quest and one bounty.",
+      "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.3527, 1.0.0.3576, 1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 05 ?? ?? ?? ?? 48 8B 98 ?? ?? ?? ?? C4 C1 78 10 04 24 C4 E3 79 14 43 ?? 08 C4 E1 F9 D6 03 48 8D 53 ??",
+          "ops": [
+            "read u8 0x23"
+          ],
+          "source": "CDAL, from the game's code alone: the setter (1292) takes this address in the record to copy the caller's position; unique on all 12 checked images"
+        },
+        {
+          "pattern": "48 8B 88 ?? ?? ?? ?? 48 C7 01 FF FF FF FF C6 41 ?? 16 89 71 18 C5 FB 10 05 ?? ?? ?? ?? C5 FB 11 41 ??",
+          "ops": [
+            "read u8 0x21"
+          ],
+          "source": "CDAL, from the game's code alone: the clearer (2986) stores the zero position here; unique on 1.0.0.3392 and later checked images"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The setter (1292) computes record + this offset and stores the caller's float3 there. The clearer (2986) stores a zero float3 at the same offset.",
+        "checked_builds": [
+          "1.0.0.3392",
+          "1.0.0.3424",
+          "1.0.0.3446",
+          "1.0.0.3460",
+          "1.0.0.3462",
+          "1.0.0.3479",
+          "1.0.0.3527",
+          "1.0.0.3576",
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal resolve",
+          "Capstone"
+        ]
+      }
     }
   ]
 }

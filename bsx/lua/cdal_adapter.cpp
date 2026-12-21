@@ -16,6 +16,7 @@
 #include "havok_powers_runtime.hpp"
 #include "combat_anim_runtime.hpp"
 #include "action_reader.hpp"
+#include "tracked_destination.hpp"
 #include "cutscene_handle.hpp"
 #include "photo_pose_runtime.hpp"
 #include "text_override_runtime.hpp"
@@ -14332,6 +14333,13 @@ bool load_generic_table_layout(DataTableKind kind, GenericTableLayoutPod& lay, s
             return false;
         }
         break;
+    case DataTableKind::Missions:
+        lay.key_size = 4;
+        if (!req_addr(cdal::ids::MissionInfoManager::sInstance, lay.table_global)) {
+            error = "MissionInfoManager IDs unavailable on this build";
+            return false;
+        }
+        break;
     case DataTableKind::Stores:
         lay.key_size = 2;
         if (!req_addr(cdal::ids::StoreInfoManager::sInstance, lay.table_global)) {
@@ -16625,6 +16633,117 @@ bool read_quest_status(void*, uint32_t id_or_key, QuestStatusEntry& out, std::st
     }
     return true;
 }
+
+namespace tracked_dest {
+namespace td = bsx::lua::tracked_destination;
+td::Sequence sequence;
+
+struct Verified {
+    td::Layout layout;
+    std::string refusal;
+};
+
+// Optional feature: its IDs are not part of the shared snapshot provider's requirements, so a database without
+// them switches off this call alone.
+Verified verify() {
+    using namespace cdal::ids;
+    constexpr uint32_t ids[]{
+        WorldSystem::sInstance, WorldSystem::ActorManager, ClientActorManager::ControlledActor, Actor::Components,
+        pa::ClientNormalInGameActor::vftable, pa::ClientChildOnlyInGameActor::vftable,
+        ActorComponents::SelfQuest, pa::ClientSelfQuestActorComponent::vftable,
+        ClientSelfQuestActorComponent::QuestManager, pa::ClientQuestManager::vftable,
+        ClientQuestManager::TrackedMission, Unclassified::SystemPointerBlock_E8,
+        ClientSystemBlock::MapDestination, MapDestination::KeyType, MapDestination::Position,
+        MissionInfoManager::sInstance, DefinitionTable::Capacity, DefinitionRow::Key
+    };
+    constexpr auto count = static_cast<uint32_t>(std::size(ids));
+    const auto refuse = [&](std::string why) {
+        report_cdal_feature_ids("BSX.Lua", "TrackedDestination", false, why.c_str(), ids, count);
+        return Verified{{}, "tracked destination unavailable on this build: " + std::move(why)};
+    };
+    char missing[1024]{};
+    if (cdal_require(ids, count, missing, sizeof missing) != CDAL_OK)
+        return refuse(missing[0] ? missing : cdal_last_error());
+    for (const auto id : ids)
+        if (!cdal_build_supports(id, 0)) return refuse("it needs stored IDs on an exact build");
+    td::Layout l;
+    const auto offset = [](uint32_t id, std::uintptr_t& dst) {
+        uint64_t v = 0;
+        if (cdal_value(id, &v) != CDAL_OK || v > 0x10000) return false;
+        dst = static_cast<std::uintptr_t>(v);
+        return true;
+    };
+    if (!offset(Actor::Components, l.actor_components) || !offset(ActorComponents::SelfQuest, l.self_quest) ||
+        !offset(ClientSelfQuestActorComponent::QuestManager, l.quest_manager) ||
+        !offset(ClientQuestManager::TrackedMission, l.tracked_mission) ||
+        !offset(ClientSystemBlock::MapDestination, l.map_destination) ||
+        !offset(MapDestination::KeyType, l.key_type) || !offset(MapDestination::Position, l.position))
+        return refuse("an offset has no value");
+    l.component_vtable = cdal_address(pa::ClientSelfQuestActorComponent::vftable);
+    l.manager_vtable = cdal_address(pa::ClientQuestManager::vftable);
+    l.system_block = cdal_address(Unclassified::SystemPointerBlock_E8);
+    if (!l.component_vtable || !l.manager_vtable || !l.system_block) return refuse("an address has no value");
+    report_cdal_feature_ids("BSX.Lua", "TrackedDestination", true, "", ids, count);
+    return {l, {}};
+}
+
+bool read(void*, TrackedDestinationSnapshot& out, std::string& error) {
+    using snapshot_provider::state;
+    out = {};
+    if (!state.initialized) { error = "snapshot provider not installed"; return false; }
+    static const Verified verified = verify();
+    if (!verified.refusal.empty()) { error = verified.refusal; return false; }
+    std::uintptr_t manager = 0;
+    uint64_t tick = 0;
+    {
+        SrwSharedGuard guard(state.lock);
+        manager = state.latest.manager;
+        tick = state.latest.tick_ms;
+    }
+    if (!manager || GetTickCount64() - tick > snapshot_provider::stale_snapshot_ms ||
+        !snapshot_provider::live_manager_matches(manager)) {
+        error = "actor snapshot not captured yet or stale";
+        return false;
+    }
+    const auto copy = [](std::uintptr_t at, auto& dest) noexcept {
+        return snapshot_provider::seh_copy(&dest, reinterpret_cast<const void*>(at), sizeof dest);
+    };
+    // The quest component is on the actor in ClientActorManager::ControlledActor. While another character is
+    // controlled that is still the primary actor; quest state has not been checked in that case.
+    std::uintptr_t actor = 0, after = 0, vt = 0;
+    if (!copy(manager + state.off_mgr_controlled, actor) || !td::plausible(actor) || !copy(actor, vt) || !vt ||
+        (vt != state.vt_client_normal && vt != state.vt_client_child)) {
+        error = "the player's actor is not available";
+        return false;
+    }
+    td::Sample s;
+    if (const char* why = td::sample(verified.layout, actor, s, copy)) { error = why; return false; }
+    if (!copy(manager + state.off_mgr_controlled, after) || after != actor ||
+        !snapshot_provider::live_manager_matches(manager)) {
+        error = td::reason_changed;
+        return false;
+    }
+    if (s.tracked) {
+        TableRowHit hit;
+        std::string ignored;
+        if (!server_queue::read_table_row(nullptr, DataTableKind::Missions, s.row, hit, ignored) || !hit.key) {
+            error = td::reason_definition;
+            return false;
+        }
+        out.mission_key = hit.key;
+        out.name = std::move(hit.internal_name);
+    }
+    out.tracked = s.tracked;
+    out.has_position = s.has_position;
+    out.x = s.x;
+    out.y = s.y;
+    out.z = s.z;
+    out.sequence = sequence.observe(s);
+    return true;
+}
+
+void reset(void*) { sequence.reset(); }
+}  // namespace tracked_dest
 
 bool read_active_quests(void*, std::vector<QuestStatusEntry>& out, std::string& error) {
     out.clear();
@@ -20136,6 +20255,8 @@ Requirements cdal_requirements(const bsx_interface* api) {
     out.snapshot_stat = snapshot_provider::snapshot_stat;
     out.read_map_marker = snapshot_provider::read_map_marker;
     out.reset_map_marker = snapshot_provider::reset_map_marker;
+    out.read_tracked_destination = wave16_api::tracked_dest::read;
+    out.reset_tracked_destination = wave16_api::tracked_dest::reset;
     out.read_target = snapshot_provider::read_target;
     out.read_action = snapshot_provider::read_action;
     out.character_display_name_offset = [](void*, std::uintptr_t& off) -> bool {

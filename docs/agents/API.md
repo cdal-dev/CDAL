@@ -6,6 +6,8 @@ The [public delivery record](../maintainers/STATUS_SITE.md#how-it-updates) descr
 
 With snapshots enabled, [`game.focused_player()`](../../bsx/lua/GAME_READS.md#focused-character-observation-gamefocused_player-and-character_changed) (Lua API 3+) returns a copied key, row and position or `nil, reason`. Lua API 4+ adds `bsx.on("character_changed", fn)`. The first confirmed observation sets a baseline. `game.player_state()`, `game.player_position()` and the controlled record in `game.actors()` follow focus. Raw pointers and native command targets keep their original meaning.
 
+[`game.world.tracked_destination()`](../../bsx/lua/GAME_READS.md#tracked-quest-or-bounty) (Lua API 3+) returns the tracked mission's key, name and map position. `nil, "nothing is tracked"` is an answer; every other reason means unknown. Use `x`, `y` and `z` only when `has_position` is true.
+
 When `[Lua] SnapshotProvider=0` is set explicitly (the read-only snapshot provider defaults to `1`), `game.player_state()` takes no arguments and returns `nil, reason`.
 No mounted, combat, movement, death/revival or pause/menu fields are established
 as safe lock-free snapshots. Source inspection shows it needs no IDs and makes

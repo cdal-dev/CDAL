@@ -104,6 +104,7 @@ MODULE_FIELDS = {
     "weather": ["---@field weather BsxWeather", "game.weather = {}"],
     "world": ["---@field world BsxWorld", "game.world = {}"],
     "map_marker": ["function game.world.map_marker("],
+    "tracked_destination": ["function game.world.tracked_destination("],
     "target": ["function game.world.target("],
     "time_scale": ["function game.world.time_scale("],
     "set_time": ["function game.world.set_time("],

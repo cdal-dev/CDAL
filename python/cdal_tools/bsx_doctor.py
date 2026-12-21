@@ -548,6 +548,7 @@ _SNAPSHOT_MARKERS = (
     "character_changed",
     "game.world.raycast_",
     "game.world.map_marker",
+    "game.world.tracked_destination",
     "game.world.target",
 )
 

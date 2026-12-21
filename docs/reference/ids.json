@@ -5,55 +5,55 @@
    "build": "1.0.0.2976",
    "pe_timestamp": "0x6AB28F00",
    "size_of_image": "0x173AB000",
-   "values": 1144
+   "values": 1147
   },
   {
    "build": "1.0.0.3392",
    "pe_timestamp": "0x6AE2C6A6",
    "size_of_image": "0x1435A000",
-   "values": 1029
+   "values": 1036
   },
   {
    "build": "1.0.0.3424",
    "pe_timestamp": "0x6AE387F2",
    "size_of_image": "0x145B9000",
-   "values": 1030
+   "values": 1037
   },
   {
    "build": "1.0.0.3446",
    "pe_timestamp": "0x6AE46DD0",
    "size_of_image": "0x14268000",
-   "values": 1031
+   "values": 1038
   },
   {
    "build": "1.0.0.3460",
    "pe_timestamp": "0x6AE58024",
    "size_of_image": "0x13EE0000",
-   "values": 1032
+   "values": 1039
   },
   {
    "build": "1.0.0.3462",
    "pe_timestamp": "0x6AE5F627",
    "size_of_image": "0x13E7F000",
-   "values": 1032
+   "values": 1039
   },
   {
    "build": "1.0.0.3479",
    "pe_timestamp": "0x6AE6E3E8",
    "size_of_image": "0x14073000",
-   "values": 2010
+   "values": 2017
   },
   {
    "build": "1.0.0.3527",
    "pe_timestamp": "0x6AEA07A6",
    "size_of_image": "0x13EB2000",
-   "values": 2009
+   "values": 2016
   },
   {
    "build": "1.0.0.3576",
    "pe_timestamp": "0x6AED2E85",
    "size_of_image": "0x13CC4000",
-   "values": 3862
+   "values": 3869
   },
   {
    "build": "1.0.0.3663",
@@ -83,13 +83,13 @@
    "build": "1.0.0.3999",
    "pe_timestamp": "0x6B196C20",
    "size_of_image": "0x13BA7000",
-   "values": 5218
+   "values": 5225
   },
   {
    "build": "1.0.0.4014",
    "pe_timestamp": "0x6B1B65C1",
    "size_of_image": "0x1349D000",
-   "values": 5280
+   "values": 5287
   },
   {
    "build": "1.0.0.4084",
@@ -101,7 +101,7 @@
    "build": "1.0.0.4090",
    "pe_timestamp": "0x6B2386B5",
    "size_of_image": "0x13C1F000",
-   "values": 5280
+   "values": 5287
   }
  ],
  "ids": [
@@ -529889,6 +529889,739 @@
     "1.0.0.4084": null,
     "1.0.0.4090": {
      "value": "0x5BEBDD8",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6672,
+   "name": "ActorComponents::SelfQuest",
+   "cpp": "cdal::ids::ActorComponents::SelfQuest",
+   "c": "CDAL_ID_ActorComponents_SelfQuest",
+   "kind": "offset",
+   "area": "mission_mapping",
+   "retired": false,
+   "description": "Offset of the pa::ClientSelfQuestActorComponent pointer in the table that Actor::Components (195) points to: 0x138 on every checked build. Dereference once and compare the object's vtable with pa::ClientSelfQuestActorComponent::vftable (2013) before using it: other actor classes, and the server's actors, have another component there or none. pa::ClientField slot 8 (0xB47F50 on 4090) follows it from a client actor's owner to the quest manager. The component setup code registers this component under index 0x27, and 0x27 * 8 is this offset. The locally controlled actor (194) carried it in one in-game session on 1.0.0.4090. Not established: actor lifetime or a safe thread.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "pa::ClientField slot 8 resolves a client actor, takes its owner at +0xD0, loads the component table at +0x68, then this slot, and returns the object at +0x18 of it. The component registration for vtable 2013 passes index 0x27, which is the same slot.",
+    "checked_builds": [
+     "1.0.0.2976",
+     "1.0.0.3392",
+     "1.0.0.3424",
+     "1.0.0.3446",
+     "1.0.0.3460",
+     "1.0.0.3462",
+     "1.0.0.3479",
+     "1.0.0.3527",
+     "1.0.0.3576",
+     "1.0.0.3999",
+     "1.0.0.4014",
+     "1.0.0.4090"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal resolve",
+     "Capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "80 7C 24 30 00 74 22 48 8B 44 24 28 48 8B 80 D0 00 00 00 48 85 C0 74 11 48 8B 40 68 48 8B 88 ?? ?? ?? ?? 48 8B 59 ?? EB 02 33 DB",
+     "ops": [
+      "read u32 0x1F"
+     ]
+    },
+    {
+     "pattern": "48 8B 43 68 48 8B 88 ?? ?? ?? ?? 48 8D 55 ?? 48 8B 49 08 E8 ?? ?? ?? ?? 90 80 7D ?? 00 75",
+     "ops": [
+      "read u32 7"
+     ]
+    },
+    {
+     "pattern": "48 8B 43 68 48 8B 88 ?? ?? ?? ?? 48 8B 49 ?? E8 ?? ?? ?? ?? 48 8B 4B 68 C5 FA 10 8E ?? ?? 00 00 48 8B 89 ?? ?? 00 00 E8",
+     "ops": [
+      "read u32 7"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": {
+     "value": "0x138",
+     "status": "resolved"
+    },
+    "1.0.0.3392": {
+     "value": "0x138",
+     "status": "resolved"
+    },
+    "1.0.0.3424": {
+     "value": "0x138",
+     "status": "resolved"
+    },
+    "1.0.0.3446": {
+     "value": "0x138",
+     "status": "resolved"
+    },
+    "1.0.0.3460": {
+     "value": "0x138",
+     "status": "resolved"
+    },
+    "1.0.0.3462": {
+     "value": "0x138",
+     "status": "resolved"
+    },
+    "1.0.0.3479": {
+     "value": "0x138",
+     "status": "resolved"
+    },
+    "1.0.0.3527": {
+     "value": "0x138",
+     "status": "resolved"
+    },
+    "1.0.0.3576": {
+     "value": "0x138",
+     "status": "resolved"
+    },
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x138",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x138",
+     "status": "resolved"
+    },
+    "1.0.0.4084": null,
+    "1.0.0.4090": {
+     "value": "0x138",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6673,
+   "name": "ClientSelfQuestActorComponent::QuestManager",
+   "cpp": "cdal::ids::ClientSelfQuestActorComponent::QuestManager",
+   "c": "CDAL_ID_ClientSelfQuestActorComponent_QuestManager",
+   "kind": "offset",
+   "area": "mission_mapping",
+   "retired": false,
+   "description": "Offset of the owned pa::ClientQuestManager pointer in pa::ClientSelfQuestActorComponent (2013): 0x18 on every checked build. The component's deleting destructor deletes the object at this offset, and pa::ClientField slot 8 returns it. Dereference once and compare the object's vtable with pa::ClientQuestManager::vftable (6674). Not established: when it is null, or its lifetime.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "pa::ClientField slot 8 loads the self-quest component and returns the pointer at this offset. The component's deleting destructor releases the object at the same offset.",
+    "checked_builds": [
+     "1.0.0.2976",
+     "1.0.0.3392",
+     "1.0.0.3424",
+     "1.0.0.3446",
+     "1.0.0.3460",
+     "1.0.0.3462",
+     "1.0.0.3479",
+     "1.0.0.3527",
+     "1.0.0.3576",
+     "1.0.0.3999",
+     "1.0.0.4014",
+     "1.0.0.4090"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal resolve",
+     "Capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "80 7C 24 30 00 74 22 48 8B 44 24 28 48 8B 80 D0 00 00 00 48 85 C0 74 11 48 8B 40 68 48 8B 88 ?? ?? ?? ?? 48 8B 59 ?? EB 02 33 DB",
+     "ops": [
+      "read u8 0x26"
+     ]
+    },
+    {
+     "pattern": "48 8B DA 48 8B F1 48 8B 49 ?? 48 8D 54 24 ?? 49 8B F8 E8 ?? ?? ?? ?? 8B 44 24 ?? 85 C0 74 ??",
+     "ops": [
+      "read u8 9"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": {
+     "value": "0x18",
+     "status": "resolved"
+    },
+    "1.0.0.3392": {
+     "value": "0x18",
+     "status": "resolved"
+    },
+    "1.0.0.3424": {
+     "value": "0x18",
+     "status": "resolved"
+    },
+    "1.0.0.3446": {
+     "value": "0x18",
+     "status": "resolved"
+    },
+    "1.0.0.3460": {
+     "value": "0x18",
+     "status": "resolved"
+    },
+    "1.0.0.3462": {
+     "value": "0x18",
+     "status": "resolved"
+    },
+    "1.0.0.3479": {
+     "value": "0x18",
+     "status": "resolved"
+    },
+    "1.0.0.3527": {
+     "value": "0x18",
+     "status": "resolved"
+    },
+    "1.0.0.3576": {
+     "value": "0x18",
+     "status": "resolved"
+    },
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x18",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x18",
+     "status": "resolved"
+    },
+    "1.0.0.4084": null,
+    "1.0.0.4090": {
+     "value": "0x18",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6674,
+   "name": "pa::ClientQuestManager::vftable",
+   "cpp": "cdal::ids::pa::ClientQuestManager::vftable",
+   "c": "CDAL_ID_pa_ClientQuestManager_vftable",
+   "kind": "vtable",
+   "area": "mission_mapping",
+   "retired": false,
+   "description": "Primary vtable of pa::ClientQuestManager, the player's client-side quest manager owned by pa::ClientSelfQuestActorComponent (2013, member 6673). Its constructor stores it at +0. Use it to tell the client manager from the server's own CommonQuestManager before reading a client-only field such as ClientQuestManager::TrackedMission (6675). Not established: lifetime, or that any slot is safe to call.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "CreateManager (2014), slot +0x140 of pa::ClientSelfQuestActorComponent, allocates the manager and calls its constructor, whose first store is this vtable. On 1.0.0.3392 through 1.0.0.3576 the class name in RTTI gives the same table.",
+    "checked_builds": [
+     "1.0.0.3392",
+     "1.0.0.3424",
+     "1.0.0.3446",
+     "1.0.0.3460",
+     "1.0.0.3462",
+     "1.0.0.3479",
+     "1.0.0.3527",
+     "1.0.0.3576",
+     "1.0.0.3999",
+     "1.0.0.4014",
+     "1.0.0.4090"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal resolve",
+     "Capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 01 33 D2 48 89 91 ?? ?? 00 00 48 89 91 ?? ?? 00 00 48 C7 81 ?? ?? 00 00 FF FF FF FF C6 81 ?? ?? 00 00 16",
+     "ops": [
+      "rip 3 7"
+     ]
+    },
+    {
+     "pattern": "48 89 5C 24 08 57 48 83 EC 20 48 8B F9 E8 ?? ?? ?? ?? B9 0E 02 00 00 65 48 8B 04 25 58 00 00 00 48 8B 10 80 3C 11 00 BA 10 00 00 00 B9 20 03 00 00 74 ?? E8 ?? ?? ?? ?? EB ?? E8 ?? ?? ?? ?? 48 8B D8 48 85 C0 75 ?? E8 ?? ?? ?? ?? 45 33 C9 45 33 C0 BA 01 00 00 00 B9 02 00 00 A0 FF 15 ?? ?? ?? ?? 48 89 5C 24 38 48 85 DB 74 ?? 4C 8B 47 08 49 8B 50 08",
+     "ops": [
+      "find_in_func 48 8B CB E8 ?? ?? ?? ?? 90 48 8B 5C 24 30 48 83 C4 20 5F C3",
+      "add 3",
+      "call",
+      "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 01 33 D2",
+      "rip 3 7"
+     ]
+    },
+    {
+     "pattern": "rtti .?AVClientQuestManager@pa@@",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": {
+     "value": "0x5908970",
+     "status": "resolved"
+    },
+    "1.0.0.3424": {
+     "value": "0x590A7F8",
+     "status": "resolved"
+    },
+    "1.0.0.3446": {
+     "value": "0x590C8A8",
+     "status": "resolved"
+    },
+    "1.0.0.3460": {
+     "value": "0x59109F0",
+     "status": "resolved"
+    },
+    "1.0.0.3462": {
+     "value": "0x59119F0",
+     "status": "resolved"
+    },
+    "1.0.0.3479": {
+     "value": "0x59119F0",
+     "status": "resolved"
+    },
+    "1.0.0.3527": {
+     "value": "0x5917A30",
+     "status": "resolved"
+    },
+    "1.0.0.3576": {
+     "value": "0x5919AB8",
+     "status": "resolved"
+    },
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x5B75D58",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x5B75D58",
+     "status": "resolved"
+    },
+    "1.0.0.4084": null,
+    "1.0.0.4090": {
+     "value": "0x5B78DE0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6675,
+   "name": "ClientQuestManager::TrackedMission",
+   "cpp": "cdal::ids::ClientQuestManager::TrackedMission",
+   "c": "CDAL_ID_ClientQuestManager_TrackedMission",
+   "kind": "offset",
+   "area": "mission_mapping",
+   "retired": false,
+   "description": "Offset in pa::ClientQuestManager (6674) of the u16 MissionInfo row ordinal of the mission the player tracks, 0xFFFF for none: 0x190 through 1.0.0.3576 and 0x188 from 1.0.0.3999. The manager's update moves an accepted trace request into it, and the tracked-mission getter reads it under the manager's read lock (ReadLockScope::Acquire, 319, on the lock pointer at +8). It is a row ordinal, not the mission key: read the key from the row in MissionInfoManager::sInstance (4265). Seen in game on 1.0.0.4090 on 2026-12-21, read only: it held the row of a tracked quest and of a tracked bounty, and 0xFFFF after untracking. The pending trace request, 0x120 further on, is another field. Not established: the update's rate or thread, and what writes it on load.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "The getter returns 0xFFFF without a client actor, otherwise the u16 at this offset of the quest manager, read under ReadLockScope::Acquire. The manager's update loads the same field, takes the pending row and stores it back here.",
+    "checked_builds": [
+     "1.0.0.2976",
+     "1.0.0.3392",
+     "1.0.0.3424",
+     "1.0.0.3446",
+     "1.0.0.3460",
+     "1.0.0.3462",
+     "1.0.0.3479",
+     "1.0.0.3527",
+     "1.0.0.3576",
+     "1.0.0.3999",
+     "1.0.0.4014",
+     "1.0.0.4090"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal resolve",
+     "Capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8B 12 48 8D 4D 20 E8 ?? ?? ?? ?? 90 0F B7 83 ?? ?? ?? ?? 66 89 06 48 8B 4D 20",
+     "ops": [
+      "read u32 0x10"
+     ]
+    },
+    {
+     "pattern": "0F B7 BE ?? ?? ?? ?? 66 89 BD ?? ?? 00 00 0F B7 9E ?? ?? 00 00 66 89 9D ?? ?? 00 00 41 BE FF FF 00 00",
+     "ops": [
+      "read u32 3"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": {
+     "value": "0x190",
+     "status": "resolved"
+    },
+    "1.0.0.3392": {
+     "value": "0x190",
+     "status": "resolved"
+    },
+    "1.0.0.3424": {
+     "value": "0x190",
+     "status": "resolved"
+    },
+    "1.0.0.3446": {
+     "value": "0x190",
+     "status": "resolved"
+    },
+    "1.0.0.3460": {
+     "value": "0x190",
+     "status": "resolved"
+    },
+    "1.0.0.3462": {
+     "value": "0x190",
+     "status": "resolved"
+    },
+    "1.0.0.3479": {
+     "value": "0x190",
+     "status": "resolved"
+    },
+    "1.0.0.3527": {
+     "value": "0x190",
+     "status": "resolved"
+    },
+    "1.0.0.3576": {
+     "value": "0x190",
+     "status": "resolved"
+    },
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x188",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x188",
+     "status": "resolved"
+    },
+    "1.0.0.4084": null,
+    "1.0.0.4090": {
+     "value": "0x188",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6676,
+   "name": "ClientSystemBlock::MapDestination",
+   "cpp": "cdal::ids::ClientSystemBlock::MapDestination",
+   "c": "CDAL_ID_ClientSystemBlock_MapDestination",
+   "kind": "offset",
+   "area": "mission_mapping",
+   "retired": false,
+   "description": "Offset of the pointer to the current map destination record, in the block that Unclassified::SystemPointerBlock_E8 (6068) points to: 0xA8 on every build with a value. The record is what the map and minimap guide to: a u64 key at +0, a u8 key type at +8 and a float3 world position at +0x20. A mission has type 2 and a key whose low 16 bits are its MissionInfo row and whose other bits are all one. Clearing writes a key of all ones, type 0x16 and a zero position; read offline, a manual pin has type 0x16 with a nonzero position. The setter is 1292 and the clearer 2986. It is interface state: compare the key with ClientQuestManager::TrackedMission (6675) before treating it as the tracked mission's position. Seen in game on 1.0.0.4090 on 2026-12-21, read only, for one quest and one bounty. Not established: a lock or an owning thread, so copy it twice and compare.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "The map destination setter (1292) loads the global block (6068), then the record pointer at this offset, and stores the type, the key at +0 and the position. The clearer (2986) loads the same pointer and writes the empty values.",
+    "checked_builds": [
+     "1.0.0.3392",
+     "1.0.0.3424",
+     "1.0.0.3446",
+     "1.0.0.3460",
+     "1.0.0.3462",
+     "1.0.0.3479",
+     "1.0.0.3527",
+     "1.0.0.3576",
+     "1.0.0.3999",
+     "1.0.0.4014",
+     "1.0.0.4090"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal resolve",
+     "Capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8B 05 ?? ?? ?? ?? 48 8B 98 ?? ?? ?? ?? C4 C1 78 10 04 24 C4 E3 79 14 43 ?? 08 C4 E1 F9 D6 03 48 8D 53 ??",
+     "ops": [
+      "read u32 0xA"
+     ]
+    },
+    {
+     "pattern": "48 8B 88 ?? ?? ?? ?? 48 C7 01 FF FF FF FF C6 41 ?? 16 89 71 18 C5 FB 10 05 ?? ?? ?? ?? C5 FB 11 41 ??",
+     "ops": [
+      "read u32 3"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": {
+     "value": "0xA8",
+     "status": "resolved"
+    },
+    "1.0.0.3424": {
+     "value": "0xA8",
+     "status": "resolved"
+    },
+    "1.0.0.3446": {
+     "value": "0xA8",
+     "status": "resolved"
+    },
+    "1.0.0.3460": {
+     "value": "0xA8",
+     "status": "resolved"
+    },
+    "1.0.0.3462": {
+     "value": "0xA8",
+     "status": "resolved"
+    },
+    "1.0.0.3479": {
+     "value": "0xA8",
+     "status": "resolved"
+    },
+    "1.0.0.3527": {
+     "value": "0xA8",
+     "status": "resolved"
+    },
+    "1.0.0.3576": {
+     "value": "0xA8",
+     "status": "resolved"
+    },
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0xA8",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0xA8",
+     "status": "resolved"
+    },
+    "1.0.0.4084": null,
+    "1.0.0.4090": {
+     "value": "0xA8",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6677,
+   "name": "MapDestination::KeyType",
+   "cpp": "cdal::ids::MapDestination::KeyType",
+   "c": "CDAL_ID_MapDestination_KeyType",
+   "kind": "offset",
+   "area": "mission_mapping",
+   "retired": false,
+   "description": "Offset of the u8 key type in the map destination record that ClientSystemBlock::MapDestination (6676) points to: 0x08 on every build with a value. The record's u64 key is at +0: the setter stores it through the bare record pointer, which this ID's signature pins. Type 2 is a mission (the key's low 16 bits are its MissionInfo row, the other bits are all one) and 0x16 is no key. Other types exist and are not listed here.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "The setter (1292) writes the caller's type byte at this offset of the record and the u64 key at +0. The clearer (2986) writes 0x16 at the same offset after a key of all ones.",
+    "checked_builds": [
+     "1.0.0.3392",
+     "1.0.0.3424",
+     "1.0.0.3446",
+     "1.0.0.3460",
+     "1.0.0.3462",
+     "1.0.0.3479",
+     "1.0.0.3527",
+     "1.0.0.3576",
+     "1.0.0.3999",
+     "1.0.0.4014",
+     "1.0.0.4090"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal resolve",
+     "Capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8B 05 ?? ?? ?? ?? 48 8B 98 ?? ?? ?? ?? C4 C1 78 10 04 24 C4 E3 79 14 43 ?? 08 C4 E1 F9 D6 03 48 8D 53 ??",
+     "ops": [
+      "read u8 0x19"
+     ]
+    },
+    {
+     "pattern": "48 8B 88 ?? ?? ?? ?? 48 C7 01 FF FF FF FF C6 41 ?? 16 89 71 18 C5 FB 10 05 ?? ?? ?? ?? C5 FB 11 41 ??",
+     "ops": [
+      "read u8 0x10"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": {
+     "value": "0x8",
+     "status": "resolved"
+    },
+    "1.0.0.3424": {
+     "value": "0x8",
+     "status": "resolved"
+    },
+    "1.0.0.3446": {
+     "value": "0x8",
+     "status": "resolved"
+    },
+    "1.0.0.3460": {
+     "value": "0x8",
+     "status": "resolved"
+    },
+    "1.0.0.3462": {
+     "value": "0x8",
+     "status": "resolved"
+    },
+    "1.0.0.3479": {
+     "value": "0x8",
+     "status": "resolved"
+    },
+    "1.0.0.3527": {
+     "value": "0x8",
+     "status": "resolved"
+    },
+    "1.0.0.3576": {
+     "value": "0x8",
+     "status": "resolved"
+    },
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x8",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x8",
+     "status": "resolved"
+    },
+    "1.0.0.4084": null,
+    "1.0.0.4090": {
+     "value": "0x8",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6678,
+   "name": "MapDestination::Position",
+   "cpp": "cdal::ids::MapDestination::Position",
+   "c": "CDAL_ID_MapDestination_Position",
+   "kind": "offset",
+   "area": "mission_mapping",
+   "retired": false,
+   "description": "Offset of the float3 world position (x, y, z) in the map destination record that ClientSystemBlock::MapDestination (6676) points to: 0x20 on every build with a value. The setter copies 8 and 4 bytes to it, and the clearer writes zeros. It is stale or zero unless the record's key and type (6677) name the destination you expect. For a tracked mission it matched the mission's own interface position in game on 1.0.0.4090 on 2026-12-21, for one quest and one bounty.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "The setter (1292) computes record + this offset and stores the caller's float3 there. The clearer (2986) stores a zero float3 at the same offset.",
+    "checked_builds": [
+     "1.0.0.3392",
+     "1.0.0.3424",
+     "1.0.0.3446",
+     "1.0.0.3460",
+     "1.0.0.3462",
+     "1.0.0.3479",
+     "1.0.0.3527",
+     "1.0.0.3576",
+     "1.0.0.3999",
+     "1.0.0.4014",
+     "1.0.0.4090"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal resolve",
+     "Capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8B 05 ?? ?? ?? ?? 48 8B 98 ?? ?? ?? ?? C4 C1 78 10 04 24 C4 E3 79 14 43 ?? 08 C4 E1 F9 D6 03 48 8D 53 ??",
+     "ops": [
+      "read u8 0x23"
+     ]
+    },
+    {
+     "pattern": "48 8B 88 ?? ?? ?? ?? 48 C7 01 FF FF FF FF C6 41 ?? 16 89 71 18 C5 FB 10 05 ?? ?? ?? ?? C5 FB 11 41 ??",
+     "ops": [
+      "read u8 0x21"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": {
+     "value": "0x20",
+     "status": "resolved"
+    },
+    "1.0.0.3424": {
+     "value": "0x20",
+     "status": "resolved"
+    },
+    "1.0.0.3446": {
+     "value": "0x20",
+     "status": "resolved"
+    },
+    "1.0.0.3460": {
+     "value": "0x20",
+     "status": "resolved"
+    },
+    "1.0.0.3462": {
+     "value": "0x20",
+     "status": "resolved"
+    },
+    "1.0.0.3479": {
+     "value": "0x20",
+     "status": "resolved"
+    },
+    "1.0.0.3527": {
+     "value": "0x20",
+     "status": "resolved"
+    },
+    "1.0.0.3576": {
+     "value": "0x20",
+     "status": "resolved"
+    },
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x20",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x20",
+     "status": "resolved"
+    },
+    "1.0.0.4084": null,
+    "1.0.0.4090": {
+     "value": "0x20",
      "status": "resolved"
     }
    }

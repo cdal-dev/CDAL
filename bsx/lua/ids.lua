@@ -162,6 +162,7 @@
 ---| '"ActorComponents::Knowledge"'
 ---| '"ActorComponents::MercenaryClan"'
 ---| '"ActorComponents::RemoteCatch"'
+---| '"ActorComponents::SelfQuest"'
 ---| '"ActorComponents::Status"'
 ---| '"ActorComponents::TransformSync"'
 ---| '"ActorEquipment::RequestEquipItem"'
@@ -653,6 +654,7 @@
 ---| '"ClientNet::OnRecvPacket"'
 ---| '"ClientNudePrefabData::Parse"'
 ---| '"ClientPhysicsActorComponent::EnqueueImpulse"'
+---| '"ClientQuestManager::TrackedMission"'
 ---| '"ClientRagdollSubComp::ApplyHitDirectionImpulse"'
 ---| '"ClientRemoteCatchActorComponent::AttachmentDistance"'
 ---| '"ClientRemoteCatchActorComponent::AttachmentKind"'
@@ -728,6 +730,7 @@
 ---| '"ClientRoot::ControlContext"'
 ---| '"ClientSelfJournalActorComponent::ApplyJournalDataList"'
 ---| '"ClientSelfQuestActorComponent::CreateManager"'
+---| '"ClientSelfQuestActorComponent::QuestManager"'
 ---| '"ClientSelfQuestDialogActorComponent::HasSpeakingActor"'
 ---| '"ClientSelfQuestDialogActorComponent::IsSpeakingForActor"'
 ---| '"ClientSequencerStageManager::GetCutsceneHandle"'
@@ -738,6 +741,7 @@
 ---| '"ClientStatusActorComponent::NotifyDead"'
 ---| '"ClientStatusActorComponent::Revive"'
 ---| '"ClientSubLevelActorComponent::ProcessExperienceDelta"'
+---| '"ClientSystemBlock::MapDestination"'
 ---| '"ClientTargetActorComponent::Owner"'
 ---| '"ClientTargetActorComponent::UpdateJustCandidates"'
 ---| '"ClientTargetActorComponent::UpdateJustCandidates_ResultWrite"'
@@ -2435,6 +2439,8 @@
 ---| '"Map::SetDestinationMarker_Changed"'
 ---| '"Map::SetDestinationMarker_Site"'
 ---| '"Map::TravelDialogResult"'
+---| '"MapDestination::KeyType"'
+---| '"MapDestination::Position"'
 ---| '"MapIcon::UpdateCachedInfo"'
 ---| '"MapMarker::Update_PositionWrite"'
 ---| '"MapTeleport::SetPendingFlag"'
@@ -4712,6 +4718,7 @@
 ---| '"pa::ClientProjectile_Shot::Slot2_GroundHeightQuery"'
 ---| '"pa::ClientProjectile_Shot::Slot34_Call"'
 ---| '"pa::ClientProjectile_Wave::Slot3_Callee_RegisterCall"'
+---| '"pa::ClientQuestManager::vftable"'
 ---| '"pa::ClientRemoteCatchActorComponent::Slot33"'
 ---| '"pa::ClientRemoteCatchActorComponent::Slot33_Call"'
 ---| '"pa::ClientRemoteCatchActorComponent::Slot33_Call2"'
@@ -5652,6 +5659,7 @@ local ids = {
     ["ActorComponents::Knowledge"] = "ActorComponents::Knowledge",
     ["ActorComponents::MercenaryClan"] = "ActorComponents::MercenaryClan",
     ["ActorComponents::RemoteCatch"] = "ActorComponents::RemoteCatch",
+    ["ActorComponents::SelfQuest"] = "ActorComponents::SelfQuest",
     ["ActorComponents::Status"] = "ActorComponents::Status",
     ["ActorComponents::TransformSync"] = "ActorComponents::TransformSync",
     ["ActorEquipment::RequestEquipItem"] = "ActorEquipment::RequestEquipItem",
@@ -6143,6 +6151,7 @@ local ids = {
     ["ClientNet::OnRecvPacket"] = "ClientNet::OnRecvPacket",
     ["ClientNudePrefabData::Parse"] = "ClientNudePrefabData::Parse",
     ["ClientPhysicsActorComponent::EnqueueImpulse"] = "ClientPhysicsActorComponent::EnqueueImpulse",
+    ["ClientQuestManager::TrackedMission"] = "ClientQuestManager::TrackedMission",
     ["ClientRagdollSubComp::ApplyHitDirectionImpulse"] = "ClientRagdollSubComp::ApplyHitDirectionImpulse",
     ["ClientRemoteCatchActorComponent::AttachmentDistance"] = "ClientRemoteCatchActorComponent::AttachmentDistance",
     ["ClientRemoteCatchActorComponent::AttachmentKind"] = "ClientRemoteCatchActorComponent::AttachmentKind",
@@ -6218,6 +6227,7 @@ local ids = {
     ["ClientRoot::ControlContext"] = "ClientRoot::ControlContext",
     ["ClientSelfJournalActorComponent::ApplyJournalDataList"] = "ClientSelfJournalActorComponent::ApplyJournalDataList",
     ["ClientSelfQuestActorComponent::CreateManager"] = "ClientSelfQuestActorComponent::CreateManager",
+    ["ClientSelfQuestActorComponent::QuestManager"] = "ClientSelfQuestActorComponent::QuestManager",
     ["ClientSelfQuestDialogActorComponent::HasSpeakingActor"] = "ClientSelfQuestDialogActorComponent::HasSpeakingActor",
     ["ClientSelfQuestDialogActorComponent::IsSpeakingForActor"] = "ClientSelfQuestDialogActorComponent::IsSpeakingForActor",
     ["ClientSequencerStageManager::GetCutsceneHandle"] = "ClientSequencerStageManager::GetCutsceneHandle",
@@ -6228,6 +6238,7 @@ local ids = {
     ["ClientStatusActorComponent::NotifyDead"] = "ClientStatusActorComponent::NotifyDead",
     ["ClientStatusActorComponent::Revive"] = "ClientStatusActorComponent::Revive",
     ["ClientSubLevelActorComponent::ProcessExperienceDelta"] = "ClientSubLevelActorComponent::ProcessExperienceDelta",
+    ["ClientSystemBlock::MapDestination"] = "ClientSystemBlock::MapDestination",
     ["ClientTargetActorComponent::Owner"] = "ClientTargetActorComponent::Owner",
     ["ClientTargetActorComponent::UpdateJustCandidates"] = "ClientTargetActorComponent::UpdateJustCandidates",
     ["ClientTargetActorComponent::UpdateJustCandidates_ResultWrite"] = "ClientTargetActorComponent::UpdateJustCandidates_ResultWrite",
@@ -7925,6 +7936,8 @@ local ids = {
     ["Map::SetDestinationMarker_Changed"] = "Map::SetDestinationMarker_Changed",
     ["Map::SetDestinationMarker_Site"] = "Map::SetDestinationMarker_Site",
     ["Map::TravelDialogResult"] = "Map::TravelDialogResult",
+    ["MapDestination::KeyType"] = "MapDestination::KeyType",
+    ["MapDestination::Position"] = "MapDestination::Position",
     ["MapIcon::UpdateCachedInfo"] = "MapIcon::UpdateCachedInfo",
     ["MapMarker::Update_PositionWrite"] = "MapMarker::Update_PositionWrite",
     ["MapTeleport::SetPendingFlag"] = "MapTeleport::SetPendingFlag",
@@ -10202,6 +10215,7 @@ local ids = {
     ["pa::ClientProjectile_Shot::Slot2_GroundHeightQuery"] = "pa::ClientProjectile_Shot::Slot2_GroundHeightQuery",
     ["pa::ClientProjectile_Shot::Slot34_Call"] = "pa::ClientProjectile_Shot::Slot34_Call",
     ["pa::ClientProjectile_Wave::Slot3_Callee_RegisterCall"] = "pa::ClientProjectile_Wave::Slot3_Callee_RegisterCall",
+    ["pa::ClientQuestManager::vftable"] = "pa::ClientQuestManager::vftable",
     ["pa::ClientRemoteCatchActorComponent::Slot33"] = "pa::ClientRemoteCatchActorComponent::Slot33",
     ["pa::ClientRemoteCatchActorComponent::Slot33_Call"] = "pa::ClientRemoteCatchActorComponent::Slot33_Call",
     ["pa::ClientRemoteCatchActorComponent::Slot33_Call2"] = "pa::ClientRemoteCatchActorComponent::Slot33_Call2",

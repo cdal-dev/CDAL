@@ -4582,6 +4582,18 @@
     "6671": {
       "value": "0x5604FF0",
       "status": "resolved"
+    },
+    "6672": {
+      "value": "0x138",
+      "status": "resolved"
+    },
+    "6673": {
+      "value": "0x18",
+      "status": "resolved"
+    },
+    "6675": {
+      "value": "0x190",
+      "status": "resolved"
     }
   },
   "checked_ids": [

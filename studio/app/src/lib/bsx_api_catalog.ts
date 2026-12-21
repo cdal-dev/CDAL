@@ -8200,6 +8200,42 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       ]
     },
     {
+      "name": "game.world.tracked_destination",
+      "category": "game.world",
+      "detail": "() -> BsxTrackedDestination?, string?",
+      "doc": "Read the mission the player tracks in the journal or on the map, and the position the map guides to (`[Lua] SnapshotProvider=1`). A quest and a bounty are both missions. Safe, no approval, Lua API 3+. Missing on older hosts: check `type(game.world.tracked_destination) == \"function\"`.",
+      "insert": "game.world.tracked_destination()",
+      "tier": "safe",
+      "luaApi": "Lua API 3+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "snapshots",
+          "world"
+        ],
+        "ini": [
+          "[Lua] SnapshotProvider=1"
+        ],
+        "changes": false,
+        "native": false,
+        "minApi": 3
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "BsxTrackedDestination?",
+          "name": "destination",
+          "doc": "Or nil and a reason; the reason is \"nothing is tracked\" when no mission is tracked."
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
       "name": "game.world.target",
       "category": "game.world",
       "detail": "() -> BsxTargetInfo?, string?",
@@ -29672,6 +29708,52 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
           "name": "actor?",
           "type": "BsxTargetActor",
           "doc": ""
+        }
+      ]
+    },
+    "BsxTrackedDestination": {
+      "base": "",
+      "doc": "",
+      "fields": [
+        {
+          "name": "type",
+          "type": "\"mission\"",
+          "doc": ""
+        },
+        {
+          "name": "mission_key",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "name?",
+          "type": "string",
+          "doc": "Internal mission name, not display text; nil when unreadable."
+        },
+        {
+          "name": "has_position",
+          "type": "boolean",
+          "doc": "False when the map has no position for this mission; x, y and z are nil then."
+        },
+        {
+          "name": "x?",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "y?",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "z?",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "sequence",
+          "type": "integer",
+          "doc": "Rises when a read finds another mission, position or tracked state."
         }
       ]
     },

@@ -85,6 +85,7 @@ HELPERS = {
     "game.world.reset_weather": (3, "changes", ()),
     "game.world.teleport": (3, "changes", ()),
     "game.world.map_marker": (3, None, ()),
+    "game.world.tracked_destination": (3, None, ()),
     "game.world.target": (3, None, ()),
     "game.world.time_scale": (3, None, ()),
     "game.world.set_time_scale": (3, "changes", ()),

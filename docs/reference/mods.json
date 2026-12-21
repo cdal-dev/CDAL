@@ -8,8 +8,8 @@
    "pe_timestamp": "0x6AB28F00",
    "bsx_checked": true,
    "ids": {
-    "found": 1144,
-    "total": 5488,
+    "found": 1147,
+    "total": 5495,
     "gone": 0,
     "held": 0,
     "lost": 0,
@@ -29,8 +29,8 @@
    "pe_timestamp": "0x6AE2C6A6",
    "bsx_checked": true,
    "ids": {
-    "found": 1029,
-    "total": 5488,
+    "found": 1036,
+    "total": 5495,
     "gone": 0,
     "held": 0,
     "lost": 168,
@@ -50,8 +50,8 @@
    "pe_timestamp": "0x6AE387F2",
    "bsx_checked": true,
    "ids": {
-    "found": 1030,
-    "total": 5488,
+    "found": 1037,
+    "total": 5495,
     "gone": 0,
     "held": 0,
     "lost": 0,
@@ -71,8 +71,8 @@
    "pe_timestamp": "0x6AE46DD0",
    "bsx_checked": true,
    "ids": {
-    "found": 1031,
-    "total": 5488,
+    "found": 1038,
+    "total": 5495,
     "gone": 0,
     "held": 0,
     "lost": 0,
@@ -92,8 +92,8 @@
    "pe_timestamp": "0x6AE58024",
    "bsx_checked": true,
    "ids": {
-    "found": 1032,
-    "total": 5488,
+    "found": 1039,
+    "total": 5495,
     "gone": 0,
     "held": 0,
     "lost": 1,
@@ -113,8 +113,8 @@
    "pe_timestamp": "0x6AE5F627",
    "bsx_checked": true,
    "ids": {
-    "found": 1032,
-    "total": 5488,
+    "found": 1039,
+    "total": 5495,
     "gone": 0,
     "held": 0,
     "lost": 0,
@@ -134,8 +134,8 @@
    "pe_timestamp": "0x6AE6E3E8",
    "bsx_checked": true,
    "ids": {
-    "found": 2010,
-    "total": 5488,
+    "found": 2017,
+    "total": 5495,
     "gone": 0,
     "held": 0,
     "lost": 0,
@@ -155,8 +155,8 @@
    "pe_timestamp": "0x6AEA07A6",
    "bsx_checked": true,
    "ids": {
-    "found": 2009,
-    "total": 5488,
+    "found": 2016,
+    "total": 5495,
     "gone": 0,
     "held": 0,
     "lost": 2,
@@ -176,8 +176,8 @@
    "pe_timestamp": "0x6AED2E85",
    "bsx_checked": true,
    "ids": {
-    "found": 3862,
-    "total": 5488,
+    "found": 3869,
+    "total": 5495,
     "gone": 0,
     "held": 0,
     "lost": 0,
@@ -198,16 +198,16 @@
    "bsx_checked": true,
    "ids": {
     "found": 4907,
-    "total": 5433,
+    "total": 5440,
     "gone": 55,
     "held": 0,
-    "lost": 62,
+    "lost": 69,
     "lost_why": {
      "held": 0,
      "quarantined": 0,
      "changed_meaning": 50,
      "removed": 3,
-     "not_found": 9
+     "not_found": 16
     }
    }
   },
@@ -219,7 +219,7 @@
    "bsx_checked": true,
    "ids": {
     "found": 4907,
-    "total": 5432,
+    "total": 5439,
     "gone": 56,
     "held": 0,
     "lost": 1,
@@ -240,7 +240,7 @@
    "bsx_checked": true,
    "ids": {
     "found": 5023,
-    "total": 5305,
+    "total": 5312,
     "gone": 183,
     "held": 0,
     "lost": 130,
@@ -261,7 +261,7 @@
    "bsx_checked": true,
    "ids": {
     "found": 5134,
-    "total": 5305,
+    "total": 5312,
     "gone": 183,
     "held": 0,
     "lost": 0,
@@ -281,8 +281,8 @@
    "pe_timestamp": "0x6B196C20",
    "bsx_checked": true,
    "ids": {
-    "found": 5228,
-    "total": 5290,
+    "found": 5235,
+    "total": 5297,
     "gone": 197,
     "held": 1,
     "lost": 19,
@@ -303,8 +303,8 @@
    "pe_timestamp": "0x6B1B65C1",
    "bsx_checked": true,
    "ids": {
-    "found": 5290,
-    "total": 5290,
+    "found": 5297,
+    "total": 5297,
     "gone": 197,
     "held": 1,
     "lost": 0,
@@ -326,16 +326,16 @@
    "bsx_checked": true,
    "ids": {
     "found": 5200,
-    "total": 5290,
+    "total": 5297,
     "gone": 197,
     "held": 1,
-    "lost": 90,
+    "lost": 97,
     "lost_why": {
      "held": 0,
      "quarantined": 88,
      "changed_meaning": 0,
      "removed": 0,
-     "not_found": 2
+     "not_found": 9
     },
     "adapted": 10
    }
@@ -347,8 +347,8 @@
    "pe_timestamp": "0x6B2386B5",
    "bsx_checked": true,
    "ids": {
-    "found": 5290,
-    "total": 5290,
+    "found": 5297,
+    "total": 5297,
     "gone": 197,
     "held": 1,
     "lost": 0,

@@ -1445,6 +1445,8 @@ void Runtime::state_receive(uint32_t type, const void* data, void* user) noexcep
         r.in_battle.store(false, std::memory_order_relaxed);
         if (r.limits.snapshot_provider && r.requirements.reset_map_marker)
             r.requirements.reset_map_marker(r.requirements.user);
+        if (r.limits.snapshot_provider && r.requirements.reset_tracked_destination)
+            r.requirements.reset_tracked_destination(r.requirements.user);
         if (r.limits.server_commands && r.requirements.reset_server_queue)
             r.requirements.reset_server_queue(r.requirements.user);
         if (r.requirements.reset_world_observers)
@@ -1937,6 +1939,7 @@ void Runtime::load(Script& s) {
                 has_read("game.focused_player") || has_read("character_changed") ||
                 has_read("game.position") || has_read("game.player_position") ||
                 has_read("game.world.target") || has_read("game.world.map_marker") ||
+                has_read("game.world.tracked_destination") ||
                 has_read("game.world.ground_height") || has_read("game.world.raycast") ||
                 has_read("game.world.map_zoom") || has_read("game.camera.pose") ||
                 has_read("game.camera.dof") || has_read("game.appearance.parts") ||

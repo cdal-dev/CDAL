@@ -3,6 +3,7 @@
 #include "audio_banks.hpp"
 #include "audio_module.hpp"
 #include "request_observer.hpp"
+#include "tracked_destination.hpp"
 #include "transform_math.hpp"
 #include "photo_pose_core.hpp"
 #include <cassert>
@@ -1391,6 +1392,39 @@ int world_map_marker(lua_State* L) {
     number_field(L, "z", static_cast<double>(marker.z));
     number_field(L, "sequence", static_cast<double>(marker.sequence));
     number_field(L, "age_ms", static_cast<double>(marker.age_ms));
+    return 1;
+}
+int world_tracked_destination(lua_State* L) {
+    if (lua_gettop(L) != 0) return failure(L, "tracked_destination takes no arguments");
+    auto& s = script(L);
+    std::string reason;
+    if (!snapshot_ready(s, false, "tracked destination requires [Lua] SnapshotProvider=1", reason))
+        return failure(L, reason.c_str());
+    if (!s.owner.requirements.read_tracked_destination)
+        return failure(L, "tracked destination unavailable");
+    TrackedDestinationSnapshot dest;
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.read_tracked_destination(s.owner.requirements.user, dest, reason);
+    }
+    if (!ok)
+        return failure(L, reason.empty() ? "tracked destination unavailable" : reason.c_str());
+    if (!dest.tracked) return failure(L, tracked_destination::reason_nothing);
+    lua_createtable(L, 0, 8);
+    lua_pushliteral(L, "mission"); lua_setfield(L, -2, "type");
+    number_field(L, "mission_key", static_cast<double>(dest.mission_key));
+    if (!dest.name.empty()) {
+        lua_pushlstring(L, dest.name.data(), dest.name.size());
+        lua_setfield(L, -2, "name");
+    }
+    lua_pushboolean(L, dest.has_position ? 1 : 0); lua_setfield(L, -2, "has_position");
+    if (dest.has_position) {
+        number_field(L, "x", static_cast<double>(dest.x));
+        number_field(L, "y", static_cast<double>(dest.y));
+        number_field(L, "z", static_cast<double>(dest.z));
+    }
+    number_field(L, "sequence", static_cast<double>(dest.sequence));
     return 1;
 }
 int world_target(lua_State* L) {
@@ -11365,6 +11399,7 @@ void setup_modules(lua_State* L, int globals) {
             lua_newtable(L);
             lua_pushcfunction(L, world_map_marker); lua_setfield(L, -2, "map_marker");
             lua_pushcfunction(L, world_target); lua_setfield(L, -2, "target");
+            lua_pushcfunction(L, world_tracked_destination); lua_setfield(L, -2, "tracked_destination");
             lua_pushcfunction(L, world_time_scale); lua_setfield(L, -2, "time_scale");
             if (script(L).manifest.lua_api >= 4) {
                 lua_pushcfunction(L, world_game_speed); lua_setfield(L, -2, "game_speed");

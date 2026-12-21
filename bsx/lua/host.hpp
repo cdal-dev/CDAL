@@ -103,6 +103,7 @@ enum class DataTableKind : uint8_t {
     Recipes = 6,
     Items = 7,
     Categories = 8,
+    Missions = 9,
 };
 
 struct TableRowHit {
@@ -341,6 +342,17 @@ struct MapMarkerSnapshot {
     float z = 0.0f;
     uint64_t sequence = 0;
     uint64_t age_ms = 0;
+};
+
+struct TrackedDestinationSnapshot {
+    bool tracked = false;
+    bool has_position = false;
+    uint32_t mission_key = 0;
+    std::string name;  // MissionInfo internal name; empty when unreadable
+    float x = 0.0f;
+    float y = 0.0f;
+    float z = 0.0f;
+    uint64_t sequence = 0;
 };
 
 struct CameraPoseSnapshot {
@@ -1139,6 +1151,8 @@ struct Requirements {
     bool (*snapshot_stat)(void*, std::uintptr_t actor, uint32_t stat_id, StatSnapshot& out, std::string& error) = nullptr;
     bool (*read_map_marker)(void*, MapMarkerSnapshot& out, std::string& error) = nullptr;
     void (*reset_map_marker)(void*) = nullptr;
+    bool (*read_tracked_destination)(void*, TrackedDestinationSnapshot& out, std::string& error) = nullptr;
+    void (*reset_tracked_destination)(void*) = nullptr;
     bool (*read_target)(void*, TargetSnapshot& out, std::string& error) = nullptr;
     bool (*character_display_name_offset)(void*, std::uintptr_t& out) = nullptr;
     // Opt-in host-owned server-thread command queue ([Lua] ServerCommands=1).
