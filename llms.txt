@@ -25,6 +25,7 @@ AI-assisted inspection and development follow LICENSE. AI or other automated too
 - [include/cdal/cdal.h](include/cdal/cdal.h): C ABI of cdal.dll
 - [include/cdal/hooks.h](include/cdal/hooks.h): C ABI of the hook manager
 - [bsx/include/bsx/bsx.h](bsx/include/bsx/bsx.h): BSX plugin ABI
+- [Native hot reload](bsx/examples/reload_starter/README.md) with the [SDK helper](bsx/include/bsx/reload.h), [CMake integration](bsx/include/bsx/reload.cmake), [panel and event handling](bsx/examples/combat_report/README.md) and [named state, player actions and hook decisions](bsx/examples/world_hud_live/README.md)
 - [bsx/include/bsx/locale.h](bsx/include/bsx/locale.h): built-in `BSX.Locale/1` (public) and `BSX.Locale.Control/1` (plugin-only) C ABI for all 15 Crimson Desert languages
 - [bsx/include/bsx/camera.h](bsx/include/bsx/camera.h): built-in `BSX.Camera/1` public C ABI for camera pose, controlled-player pose, exclusive camera leases, direct pose/FOV/roll control, and Lua Free Cam conflict detection (zero `BSX.Lua.dll` dependency)
 - [bsx/include/bsx/lua_service.h](bsx/include/bsx/lua_service.h): BSX Lua and overlay-state C service ABI

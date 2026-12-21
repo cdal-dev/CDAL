@@ -1,0 +1,22 @@
+# Also builds standalone from an unpacked SDK.
+cmake_minimum_required(VERSION 3.20)
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+    project(WorldHudReload LANGUAGES C CXX)
+    set(CDAL_SDK "${CMAKE_CURRENT_SOURCE_DIR}/../../.." CACHE PATH "CDAL SDK root")
+else()
+    set(CDAL_SDK "${CMAKE_CURRENT_SOURCE_DIR}/../../..")
+endif()
+
+add_library(WorldHudReload MODULE plugin.cpp)
+set_target_properties(WorldHudReload PROPERTIES PREFIX "")
+include("${CDAL_SDK}/bsx/include/bsx/reload.cmake")
+bsx_enable_reload(WorldHudReload LIVE LOGIC basic.cpp ALTERNATE alerts.cpp)
+foreach(target IN ITEMS WorldHudReload WorldHudReload_logic WorldHudReload_alternate)
+    if(MSVC)
+        target_compile_options(${target} PRIVATE /W4 /utf-8)
+    else()
+        target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+endforeach()
+install(FILES "README.md" "${CDAL_SDK}/LICENSE" "${CDAL_SDK}/THIRD_PARTY_NOTICES.md"
+    DESTINATION BSX/plugins/WorldHudReload COMPONENT WorldHudReload EXCLUDE_FROM_ALL)

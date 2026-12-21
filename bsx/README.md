@@ -32,6 +32,9 @@ Lua API 3 can [browse cached item and stat definitions](lua/GAME_READS.md#defini
 | `src/bsx_asi.cpp` | `BSX.asi`: starts CDAL and runs the loader's early phase from `InitializeASI`, and the normal phase after a delay. It hooks the game functions behind the game events. |
 | `src/completion.cpp`, `src/completion_state.hpp` | Native completion observers and their tested load-generation, readiness and copied-payload state. |
 | `examples/hello_bsx.c` | The smallest plugin, in C. |
+| [Reload Starter](examples/reload_starter/README.md) | Add hot reload to an existing C or C++ plugin with `include/bsx/reload.h` and `reload.cmake`. Includes a standalone example using only FRAME and the log. |
+| [Combat Report](examples/combat_report/README.md) | Change panel controls and combat event subscriptions while keeping live history. |
+| [World HUD Live](examples/world_hud_live/README.md) | Add named settings, read the player and change a resident callback's decision. Healing requires a fresh click after switching characters. |
 | `examples/world_hud` | Native C++ HUD plugin consuming `"BSX.Overlay.UI/1"`, `"BSX.World/1"`, and `"BSX.Locale/1"` (all 15 languages with live rebuild). Unavailable HP clears the progress bar. The result of the last heal request has its own line. |
 | `tests/` | The loader test and one test plugin source built 16 ways. |
 
@@ -175,6 +178,8 @@ Input research is documented in the [native input guide](../docs/research/INPUT_
 5. **Check and load.** Just before loading a plugin, BSX checks that each required plugin is loaded and that every CDAL id the plugin listed resolves (`cdal_require`). A plugin that fails a check is disabled with the reason, for example `needs Map::ApplyWaypoint_Write: no value for this game build`, instead of crashing the game. A plugin whose `bsx_plugin_load` returns 0, or throws a C++ exception, is marked failed. It stays in memory, because it may already have hooked something, but it gets no events.
 6. **Report.** `BSX/bsx.log` lists every decision. `plugin_count` and `plugin_at` give the same list to plugins, for a future in-game menu.
 7. **Plugins loaded.** BSX sends `BSX_EVENT_PLUGINS_LOADED` to every subscriber, in subscription order.
+
+Loaded plugins remain resident. BSX API 3 has no unload callback. To replace calculations, panel controls, selected event handlers and hook decisions during development, use [native hot reload](examples/reload_starter/README.md). Keep all registrations in the resident DLL.
 
 ## Game events
 

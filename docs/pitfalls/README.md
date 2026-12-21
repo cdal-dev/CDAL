@@ -222,6 +222,8 @@ It is for everyone who handles a report or a patch: the maintainer, AI agents wo
 | [PF-192](#pf-192-open-designer-kept-the-old-theme-and-push-live-reported-an-unknown-operation) | Open Designer kept the old theme and Push Live reported an unknown operation | tool | fixed |
 | [PF-193](#pf-193-the-base-input-hooks-missed-the-horses-action-checks) | The base input hooks missed the horse's action checks | contract | workaround |
 | [PF-194](#pf-194-a-capsule-hit-led-to-a-scene-node) | A capsule hit led to a scene node | contract | workaround |
+| [PF-195](#pf-195-guides-assumed-bsx-calls-an-unload-export) | Guides assumed BSX calls an unload export | contract | fixed |
+| [PF-196](#pf-196-a-delayed-heal-click-could-reach-a-different-player) | A delayed heal click could reach a different player | contract | fixed |
 
 Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the wrong address), **contract** (registers, arguments or meaning), **hook** (the hook manager), **tool** (CDAL's own tools), **process** (how we work), **other mod** (a clash with, or a bug in, another mod or loader).
 
@@ -2626,9 +2628,9 @@ Recompose active hooks after restoring persistent tweaks, propagate refused sett
 - **Builds:** 1.0.0.4090 test build, Visual Studio 2022 Release x64.
 - **IDs:** none
 - **What broke:** MSBuild reported success and the existing tests passed after changes to included companion files. The staged Lua DLL still lacked the new build name and trace labels. Its output timestamp predated those edits. The packaging check stopped before installation.
-- **Root cause:** The incremental build reused earlier outputs. MSBuild warned with MSB8029 that intermediate or output paths under the temporary directory can interfere with incremental builds. The exact dependency tracking failure was not isolated.
-- **Fix or workaround:** Rebuild affected libraries, modules and test executables from clean inputs. In disposable build directories, explicitly rebuild each affected target when project references are disabled.
-- **Check that catches it now:** Before packaging, check that the compiled host and tests contain the new build-specific behavior, verify the expected imports, run the rebuilt tests and compare the packaged hashes with the checked outputs.
+- **Root cause:** The incremental build reused earlier outputs. MSBuild warned with MSB8029 that intermediate or output paths under the temporary directory can interfere with incremental builds. The exact dependency tracking failure was not isolated. In a separate native reload test, MSBuild omitted a model header under Windows Temp from its dependency log and published an unchanged companion DLL.
+- **Fix or workaround:** Rebuild affected libraries, modules and test executables from clean inputs. In disposable build directories, explicitly rebuild each affected target when project references are disabled. Native reload development targets force compilation with Visual Studio. The reload target still builds only the logic DLL. Ninja and Makefile development builds also refresh the logic objects when a file copy preserves an older timestamp.
+- **Check that catches it now:** Before packaging, check that the compiled host and tests contain the new build-specific behavior, verify the expected imports, run the rebuilt tests and compare the packaged hashes with the checked outputs. The bsx_reload_sdk test changes only the model revision and requires rejection followed by recovery. It also checks the actual panel and click behavior after copying an older source file.
 - **Lessons:** A passing test run can describe the previous build. Confirm which binaries ran before treating it as evidence for a new patch.
 
 ### PF-183: cdal request and compat attached incidental call targets when a pattern already matched a CDAL ID
@@ -2790,3 +2792,29 @@ Recompose active hooks after restoring persistent tweaks, propagate refused sett
 - **Lessons:** The horse's sampled X/Z/Y spans were 1.100/1.100/2.090 m nearby and 1.101/1.100/2.475 m while mounted. The two poses and locations differed. These cross-sections cannot establish full animal length or a wagon's turning clearance. The rider's origin was 1.51 m above the horse's during the mounted measurement.
 
   From one embedded start, travel of 1, 3 and 8 m gave the same type-5 depth of about 0.114 m. Outward travel could miss. A type-2 zero gave no depth. For 24 warm ground groups at each size, median times for one, four and eight independent calls were 9.5, 18.9 and 30.75 µs. The initial player snapshot and worker logging were outside those timings. No external lock sharing was tested.
+
+### PF-195: Guides assumed BSX calls an unload export
+
+- **Status:** fixed
+- **Kind:** contract
+- **Reported:** 2026-12-21, native hot reload review.
+- **Builds:** all builds with BSX API 3.
+- **IDs:** none
+- **What broke:** Two guides told authors to rely on an unload callback for UI or service teardown. The loader never calls it.
+- **Root cause:** An example exported a cleanup function and its offline test called it directly. The loader only queries and loads plugins. Other plugins can retain service pointers for the process lifetime.
+- **Fix or workaround:** Corrected both guides. Keep plugins resident and use [native hot reload](../../bsx/examples/reload_starter/README.md) for synchronous logic on copied data. The optional LIVE helper also keeps overlay actions and event subscriptions in the resident DLL.
+- **Check that catches it now:** The Windows bsx_combat_report test uses the real loader and overlay store across DLL changes. The bsx_reload test checks failed trials, a decision still running on another thread and an externally held reference. The bsx_world_hud_live test checks stale clicks and player changes before queuing a command.
+- **Lessons:** A cleanup function alone cannot establish that all callback and service users have released a DLL.
+
+### PF-196: A delayed heal click could reach a different player
+
+- **Status:** fixed
+- **Kind:** contract
+- **Reported:** 2026-12-21, offline World HUD Live regression test.
+- **Builds:** all builds using the native LIVE helper with player snapshots.
+- **IDs:** none
+- **What broke:** A heal click on one injured character could queue healing for the next injured character.
+- **Root cause:** A click arrived after FRAME drained the deferred queue and before the new player snapshot reached the panel. The layout stayed the same, so the button kept its handle. By the time the click arrived on the next FRAME, both player checks saw the new character.
+- **Fix or workaround:** Rebuild the controls when the sampled player key changes. Clearing the panel removes queued clicks and fresh handles invalidate actions from earlier snapshots. Keep the player and HP checks before queuing a heal.
+- **Check that catches it now:** [bsx_world_hud_live](../../bsx/tests/reload/test_world_live.cpp) queues a click during sampling and resubmits the old handle after refresh. Neither queues a heal. A fresh click queues only the missing HP.
+- **Lessons:** Check whose controls produced the action as well as who is active when it runs.

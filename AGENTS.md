@@ -22,6 +22,8 @@ Declare Lua dependencies in `requires` and check the result of each `game.hooks`
 
 For quests, read [the focused character](bsx/lua/GAME_READS.md#focused-character-observation-gamefocused_player-and-character_changed) after WORLD_READY. Check CoSave access separately. Keep primary actor operations and automatic recovery separate from these reads.
 
+For [native hot reload](bsx/examples/reload_starter/README.md), keep BSX callbacks and ownership in the resident plugin. Use synchronous logic over copied values. With `LIVE`, a companion can describe one panel, select approved FRAME events, add named scalar state and request bound button actions. Keep registration, service calls and teardown resident. A resident hook can call a pure decision with `bsx_reload_hook_call`. Never let it touch FRAME data.
+
 ## Files to read, in this order
 
 | File | What you get from it |

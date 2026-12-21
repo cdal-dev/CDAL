@@ -106,7 +106,7 @@ if (GetModuleHandleExA(0, "BSX.asi", &bsx) && bsx) {
 
 ### Building an external menu bridge
 
-- **Ship the bridge as a BSX plugin in `BSX/plugins`**: A BSX plugin gets `BSX_EVENT_PLUGINS_LOADED` for service discovery, clean `bsx_plugin_unload` teardown before `BSX.Lua.dll` unloads, `"BSX.ExternalMenu.Host/1"` (or raw `bsx->register_service`) to publish `"BSX.ExternalMenu.State/1"`, and access to `BSX.Lua.Console/1` (`:reload <folder>`) if a player disabled `HotReload`.
+- **Ship the bridge as a BSX plugin in `BSX/plugins`**: A BSX plugin gets `BSX_EVENT_PLUGINS_LOADED` for service discovery, `"BSX.ExternalMenu.Host/1"` (or raw `bsx->register_service`) to publish `"BSX.ExternalMenu.State/1"`, and access to `BSX.Lua.Console/1` (`:reload <folder>`) if a player disabled `HotReload`. Keep the bridge and any published service tables resident. BSX API 3 provides no unload callback.
 - **Discover scripts and map UI snapshots**: Query `BSX.Status/1` to find loaded `settings.ini`-only scripts (`file` starts with `"scripts/"`) that have no panel. On `BSX.Lua.UI/5` snapshots, `panel.owner` is the script folder name (capped at 63 bytes) to pass to `BSX.Lua.Settings/1`; `set_entry` updates `settings.ini` atomically and relies on default `HotReload=1` for automatic reload.
 - **Filter HUDs and manage snapshot memory**: Pinned `bsx.ui.hud` panels contain a `BSX_LUA_UI_HUD_CONFIG` widget so a settings menu bridge can skip HUD-only panels. Fetch listbox items via `copy_list_items`, and allocate `bsx_lua_ui_panel_v5` buffers on the heap (each panel struct is about 72 KB, ~4.6 MB at the 64-panel cap).
 

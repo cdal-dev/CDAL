@@ -4,6 +4,8 @@ Library and tool versions follow the `vX.Y.Z` release tags. Database updates for
 
 ## Unreleased
 
+- **[Native BSX hot reload](bsx/examples/reload_starter/README.md)** lets C and C++ authors rebuild calculations, overlay controls and handlers for selected events while playing. The original plugin keeps its callbacks and data. The SDK includes CMake install and reload targets, a small starter and [Combat Report](bsx/examples/combat_report/README.md) to try swapping a panel and its event subscriptions. [World HUD Live](bsx/examples/world_hud_live/README.md) adds persistent session variables, player snapshots, opt-in button actions, save, world and equipment events and replaceable hook decisions. Pending heal clicks expire when the controlled character changes. Rebuild existing LIVE plugins and their companions together once. Development builds pick up header-only edits and copied calculations with older timestamps. Corrected two guides that assumed BSX calls an unload export.
+
 - The **[native capsule sweep example](docs/guides/CAPSULE_SWEEPS.md)** shows how to test local clearance in C++. It compares collision layers, checks who owns a hit and distinguishes touching a surface from starting inside it.
 
 - **[Movement on foot and horseback](docs/guides/HORSE_MOVEMENT.md)** shows how to test walk, jog and sprint on foot and walk, trot and gallop on horseback without simulating Shift. The standalone C++ example traces each input owner separately.

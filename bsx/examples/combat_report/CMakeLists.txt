@@ -1,0 +1,22 @@
+# Also builds standalone from an unpacked SDK.
+cmake_minimum_required(VERSION 3.20)
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+    project(CombatReport LANGUAGES C CXX)
+    set(CDAL_SDK "${CMAKE_CURRENT_SOURCE_DIR}/../../.." CACHE PATH "CDAL SDK root")
+else()
+    set(CDAL_SDK "${CMAKE_CURRENT_SOURCE_DIR}/../../..")
+endif()
+
+add_library(CombatReport MODULE plugin.cpp)
+set_target_properties(CombatReport PROPERTIES PREFIX "")
+include("${CDAL_SDK}/bsx/include/bsx/reload.cmake")
+bsx_enable_reload(CombatReport LIVE LOGIC skills.c ALTERNATE targets.cpp)
+foreach(target IN ITEMS CombatReport CombatReport_logic CombatReport_alternate)
+    if(MSVC)
+        target_compile_options(${target} PRIVATE /W4 /utf-8)
+    else()
+        target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+endforeach()
+install(FILES "${CDAL_SDK}/LICENSE" "${CDAL_SDK}/THIRD_PARTY_NOTICES.md"
+    DESTINATION BSX/plugins/CombatReport COMPONENT CombatReport EXCLUDE_FROM_ALL)
