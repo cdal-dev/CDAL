@@ -13375,7 +13375,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "name": "game.quests.active",
       "category": "game.quests",
       "detail": "(include_completed?) -> BsxQuestStatus[]?, string?",
-      "doc": "List observed started/completed quest entries in `CommonQuestManager` (`include_completed` defaults to `true`; pass `false` for in-progress quests only). Safe, Lua API 6+.",
+      "doc": "List observed started/completed quest entries in `CommonQuestManager` (`include_completed` defaults to `true`; pass `false` for in-progress entries only). It lists what the game stores, including shops, schedules and hidden spawns, not only the journal. Safe, Lua API 6+.",
       "insert": "game.quests.active(",
       "tier": "safe",
       "luaApi": "Lua API 6+",

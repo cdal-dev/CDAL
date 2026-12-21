@@ -4,6 +4,8 @@ Library and tool versions follow the `vX.Y.Z` release tags. Database updates for
 
 ## Unreleased
 
+- **BSX Lua** `game.quests.active()` and `game.quests.status()` read the quest list again on game builds 1.0.0.3999 and later, where the list came back empty ([PF-197](docs/pitfalls/README.md#pf-197-active-quests-came-back-empty-after-the-quest-map-moved)). They now return an error when the game's layout is not recognised. The list holds every entry the game has started, including shops, schedules and hidden spawns, not only journal quests.
+
 - **[Native BSX hot reload](bsx/examples/reload_starter/README.md)** lets C and C++ authors rebuild calculations, overlay controls and handlers for selected events while playing. The original plugin keeps its callbacks and data. The SDK includes CMake install and reload targets, a small starter and [Combat Report](bsx/examples/combat_report/README.md) to try swapping a panel and its event subscriptions. [World HUD Live](bsx/examples/world_hud_live/README.md) adds persistent session variables, player snapshots, opt-in button actions, save, world and equipment events and replaceable hook decisions. Pending heal clicks expire when the controlled character changes. Rebuild existing LIVE plugins and their companions together once. Development builds pick up header-only edits and copied calculations with older timestamps. Corrected two guides that assumed BSX calls an unload export.
 
 - The **[native capsule sweep example](docs/guides/CAPSULE_SWEEPS.md)** shows how to test local clearance in C++. It compares collision layers, checks who owns a hit and distinguishes touching a surface from starting inside it.

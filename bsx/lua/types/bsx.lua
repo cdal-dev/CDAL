@@ -3866,7 +3866,7 @@ function game.buffs.active(actor_key) end
 ---@return string? reason
 function game.quests.status(id) end
 
----List observed started/completed quest entries in `CommonQuestManager` (`include_completed` defaults to `true`; pass `false` for in-progress quests only). Safe, Lua API 6+.
+---List observed started/completed quest entries in `CommonQuestManager` (`include_completed` defaults to `true`; pass `false` for in-progress entries only). It lists what the game stores, including shops, schedules and hidden spawns, not only the journal. Safe, Lua API 6+.
 ---@param include_completed? boolean # Default `true` (started + completed); pass `false` for started, unfinished quests only.
 ---@return BsxQuestStatus[]? quests
 ---@return string? reason

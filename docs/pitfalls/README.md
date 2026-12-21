@@ -224,6 +224,7 @@ It is for everyone who handles a report or a patch: the maintainer, AI agents wo
 | [PF-194](#pf-194-a-capsule-hit-led-to-a-scene-node) | A capsule hit led to a scene node | contract | workaround |
 | [PF-195](#pf-195-guides-assumed-bsx-calls-an-unload-export) | Guides assumed BSX calls an unload export | contract | fixed |
 | [PF-196](#pf-196-a-delayed-heal-click-could-reach-a-different-player) | A delayed heal click could reach a different player | contract | fixed |
+| [PF-197](#pf-197-active-quests-came-back-empty-after-the-quest-map-moved) | Active quests came back empty after the quest map moved | layout | fixed |
 
 Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the wrong address), **contract** (registers, arguments or meaning), **hook** (the hook manager), **tool** (CDAL's own tools), **process** (how we work), **other mod** (a clash with, or a bug in, another mod or loader).
 
@@ -2816,5 +2817,18 @@ Recompose active hooks after restoring persistent tweaks, propagate refused sett
 - **What broke:** A heal click on one injured character could queue healing for the next injured character.
 - **Root cause:** A click arrived after FRAME drained the deferred queue and before the new player snapshot reached the panel. The layout stayed the same, so the button kept its handle. By the time the click arrived on the next FRAME, both player checks saw the new character.
 - **Fix or workaround:** Rebuild the controls when the sampled player key changes. Clearing the panel removes queued clicks and fresh handles invalidate actions from earlier snapshots. Keep the player and HP checks before queuing a heal.
-- **Check that catches it now:** [bsx_world_hud_live](../../bsx/tests/reload/test_world_live.cpp) queues a click during sampling and resubmits the old handle after refresh. Neither queues a heal. A fresh click queues only the missing HP.
+- **Check that catches it now:** [bsx_world_hud_live](https://github.com/cdal-dev/CDAL/blob/main/bsx/tests/reload/test_world_live.cpp) queues a click during sampling and resubmits the old handle after refresh. Neither queues a heal. A fresh click queues only the missing HP.
 - **Lessons:** Check whose controls produced the action as well as who is active when it runs.
+
+### PF-197: Active quests came back empty after the quest map moved
+
+- **Status:** fixed
+- **Kind:** layout
+- **Reported:** 2026-12-20, a mod author's report (`cdal-dev/CDAL#46`) that `game.quests.active(false)` returned an empty table.
+- **Builds:** 1.0.0.3999 and later. The last in-game check before that was on 1.0.0.3732.
+- **IDs:** 3802, 3803
+- **What broke:** `game.quests.active` returned an empty list and `game.quests.status` reported every quest as not started, with no error.
+- **Root cause:** On 1.0.0.3999 the quest-state map in `CommonQuestManager` moved from `+0x28` to `+0x20`. Patch day recorded the move in the ID descriptions and repaired the signatures. BSX Lua kept its own fixed offsets, read other fields as the map header and treated the result as an empty map.
+- **Fix or workaround:** BSX Lua now reads the four offsets from the running build's own `CommonQuestManager::HasStartedQuest`. If that code has another shape, both calls return `nil` and `quest map layout not recognised on this build`.
+- **Check that catches it now:** `bsx_lua_api9` decodes the map offsets from the three stored signatures of 3802 and refuses a cut-off or inconsistent body. In game on 1.0.0.4090 (2026-12-21) the list returned 843 entries, 749 of them started, and every key and name matched the game's quest table.
+- **Lessons:** When patch day notes a layout move in an ID description, search `bsx/` for the old offsets in the same pull request. A reader that can't trust its layout must return an error, because an empty list looks like a valid answer. The list is not the journal: 272 of the 749 started entries were hidden spawns, and the rule the journal uses is unknown.

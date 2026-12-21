@@ -16416,17 +16416,40 @@ struct QuestPod {
     uint8_t state = 0;
 };
 
-int seh_quest_map_lookup(std::uintptr_t mgr, uint32_t key, bool& found, QuestPod& out) noexcept {
+// CommonQuestManager's map moved by -0x08 on 1.0.0.3999 (PF-197), so its offsets come from the
+// running build's own HasStartedQuest. A failure is reported; it never reads as "no quests".
+bool quest_map_layout(QuestMapLayout& out, std::string& error) {
+    static SRWLOCK lock = SRWLOCK_INIT;
+    static bool ready = false;
+    static QuestMapLayout cached{};
+    SrwExclusiveGuard guard(lock);
+    if (!ready) {
+        const auto addr = cdal_build_supports(cdal::ids::CommonQuestManager::HasStartedQuest, 0)
+            ? cdal_address(cdal::ids::CommonQuestManager::HasStartedQuest) : 0;
+        if (!addr) { error = "CommonQuestManager::HasStartedQuest unavailable on this build"; return false; }
+        std::string why;
+        const auto code = cdal::hooks::read_original(addr, 0xA0, nullptr, &why);
+        if (!decode_quest_map_layout(code.data(), code.size(), cached)) {
+            error = "quest map layout not recognised on this build";
+            return false;
+        }
+        ready = true;
+    }
+    out = cached;
+    return true;
+}
+
+int seh_quest_map_lookup(std::uintptr_t mgr, const QuestMapLayout& lay, uint32_t key, bool& found, QuestPod& out) noexcept {
     found = false;
     out = {};
     if (!mgr) return 1;
     __try {
         uint32_t cap = 0, count = 0;
         std::uintptr_t buckets = 0, nodes = 0;
-        if (!seh_copy(&cap, reinterpret_cast<const void*>(mgr + 0x28), sizeof cap) ||
-            !seh_copy(&count, reinterpret_cast<const void*>(mgr + 0x2C), sizeof count) ||
-            !seh_copy(&buckets, reinterpret_cast<const void*>(mgr + 0x38), sizeof buckets) ||
-            !seh_copy(&nodes, reinterpret_cast<const void*>(mgr + 0x40), sizeof nodes)) {
+        if (!seh_copy(&cap, reinterpret_cast<const void*>(mgr + lay.capacity), sizeof cap) ||
+            !seh_copy(&count, reinterpret_cast<const void*>(mgr + lay.count), sizeof count) ||
+            !seh_copy(&buckets, reinterpret_cast<const void*>(mgr + lay.buckets), sizeof buckets) ||
+            !seh_copy(&nodes, reinterpret_cast<const void*>(mgr + lay.nodes), sizeof nodes)) {
             return 2;
         }
         if (count == 0 || cap == 0 || !buckets || !nodes) return 0;
@@ -16468,16 +16491,16 @@ int seh_quest_map_lookup(std::uintptr_t mgr, uint32_t key, bool& found, QuestPod
     }
 }
 
-int seh_quest_map_dump(std::uintptr_t mgr, QuestPod* out_buf, uint32_t max_out, uint32_t& out_count) noexcept {
+int seh_quest_map_dump(std::uintptr_t mgr, const QuestMapLayout& lay, QuestPod* out_buf, uint32_t max_out, uint32_t& out_count) noexcept {
     out_count = 0;
     if (!mgr) return 1;
     __try {
         uint32_t cap = 0, count = 0;
         std::uintptr_t buckets = 0, nodes = 0;
-        if (!seh_copy(&cap, reinterpret_cast<const void*>(mgr + 0x28), sizeof cap) ||
-            !seh_copy(&count, reinterpret_cast<const void*>(mgr + 0x2C), sizeof count) ||
-            !seh_copy(&buckets, reinterpret_cast<const void*>(mgr + 0x38), sizeof buckets) ||
-            !seh_copy(&nodes, reinterpret_cast<const void*>(mgr + 0x40), sizeof nodes)) {
+        if (!seh_copy(&cap, reinterpret_cast<const void*>(mgr + lay.capacity), sizeof cap) ||
+            !seh_copy(&count, reinterpret_cast<const void*>(mgr + lay.count), sizeof count) ||
+            !seh_copy(&buckets, reinterpret_cast<const void*>(mgr + lay.buckets), sizeof buckets) ||
+            !seh_copy(&nodes, reinterpret_cast<const void*>(mgr + lay.nodes), sizeof nodes)) {
             return 2;
         }
         if (count == 0 || cap == 0 || !buckets || !nodes) return 0;
@@ -16563,9 +16586,11 @@ bool read_quest_status(void*, uint32_t id_or_key, QuestStatusEntry& out, std::st
         error = "quest manager not yet observed (open quest journal or trigger a quest check)";
         return false;
     }
+    QuestMapLayout lay{};
+    if (!quest_map_layout(lay, error)) return false;
     bool found = false;
     QuestPod pod{};
-    const int rc = seh_quest_map_lookup(mgr, id_or_key, found, pod);
+    const int rc = seh_quest_map_lookup(mgr, lay, id_or_key, found, pod);
     if (rc != 0) {
         error = "failed reading CommonQuestManager state";
         return false;
@@ -16580,7 +16605,7 @@ bool read_quest_status(void*, uint32_t id_or_key, QuestStatusEntry& out, std::st
             out.name = hit.internal_name;
             out.display_name = hit.display_name;
             if (hit.key != id_or_key) {
-                (void)seh_quest_map_lookup(mgr, hit.key, found, pod);
+                (void)seh_quest_map_lookup(mgr, lay, hit.key, found, pod);
             }
         }
     }
@@ -16609,9 +16634,11 @@ bool read_active_quests(void*, std::vector<QuestStatusEntry>& out, std::string& 
         error = "quest manager not yet observed (open quest journal or trigger a quest check)";
         return false;
     }
+    QuestMapLayout lay{};
+    if (!quest_map_layout(lay, error)) return false;
     std::vector<QuestPod> pods(2048);
     uint32_t count = 0;
-    const int rc = seh_quest_map_dump(mgr, pods.data(), static_cast<uint32_t>(pods.size()), count);
+    const int rc = seh_quest_map_dump(mgr, lay, pods.data(), static_cast<uint32_t>(pods.size()), count);
     if (rc != 0) {
         error = "failed reading CommonQuestManager hash map";
         return false;

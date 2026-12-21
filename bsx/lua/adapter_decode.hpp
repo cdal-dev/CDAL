@@ -148,4 +148,50 @@ inline bool decode_interaction_ack_fail_packet(const std::uint8_t* packet, std::
     return true;
 }
 
+// Field offsets of the quest-state hash map in CommonQuestManager.
+struct QuestMapLayout {
+    std::uint32_t capacity = 0;
+    std::uint32_t count = 0;
+    std::uint32_t buckets = 0;
+    std::uint32_t nodes = 0;
+};
+
+// Reads the layout from CommonQuestManager::HasStartedQuest (3802), which walks the map itself:
+//   cmp dword [rbx+count],0 / je / mov ecx,[rbx+capacity] / test ecx,ecx ... add r10,[rbx+buckets] ...
+//   mov rax,[rbx+nodes] / mov r8,[rax+rcx*8]
+// The map sits at +0x28 through 1.0.0.3850 and at +0x20 from 1.0.0.3999 (PF-197).
+// Fails closed: every step must be present, in order, and the four fields must keep their spacing.
+inline bool decode_quest_map_layout(const unsigned char* b, std::size_t size, QuestMapLayout& out) noexcept {
+    out = {};
+    if (!b) return false;
+    std::size_t i = 0;
+    const auto find = [&](std::size_t len, auto&& matches) noexcept -> bool {
+        for (; i + len <= size; ++i)
+            if (matches(b + i)) return true;
+        return false;
+    };
+    QuestMapLayout l{};
+    if (!find(11, [](const unsigned char* p) noexcept {
+            return p[0] == 0x83 && p[1] == 0x7B && p[3] == 0x00 && p[4] == 0x74 &&
+                   p[6] == 0x8B && p[7] == 0x4B && p[9] == 0x85 && p[10] == 0xC9; }))
+        return false;
+    l.count = b[i + 2];
+    l.capacity = b[i + 8];
+    i += 11;
+    if (!find(4, [](const unsigned char* p) noexcept { return p[0] == 0x4C && p[1] == 0x03 && p[2] == 0x53; }))
+        return false;
+    l.buckets = b[i + 3];
+    i += 4;
+    if (!find(8, [](const unsigned char* p) noexcept {
+            return p[0] == 0x48 && p[1] == 0x8B && p[2] == 0x43 &&
+                   p[4] == 0x4C && p[5] == 0x8B && p[6] == 0x04 && p[7] == 0xC8; }))
+        return false;
+    l.nodes = b[i + 3];
+    if (l.count != l.capacity + 4u || l.buckets != l.capacity + 0x10u || l.nodes != l.capacity + 0x18u ||
+        (l.capacity & 7u) != 0u || l.capacity >= 0x80u)
+        return false;
+    out = l;
+    return true;
+}
+
 }  // namespace bsx::lua
