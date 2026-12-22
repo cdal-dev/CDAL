@@ -239,7 +239,7 @@ export interface BsxConfigReport { bin64: string; settings: BsxSettingEntry[] }
 export interface InstalledScript {
   id: string; folder: string; name: string; version: string; lua_api: number; enabled: boolean;
   changes: boolean; native: boolean; approved_changes: boolean; approved_native: boolean;
-  needs_approval: boolean; missing_caps?: string[]; current_sha256?: string | null;
+  needs_approval: boolean; missing_caps?: string[]; notes?: string[]; current_sha256?: string | null;
 }
 export interface ConsentOutcome {
   script: InstalledScript; enabled_caps: string[]; restart_required: boolean;

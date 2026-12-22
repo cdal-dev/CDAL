@@ -621,6 +621,8 @@ void Loader::load_rest() {
                 published_.push_back(p.get());
     }
 
+    check_conflicts();
+
     std::size_t loaded = 0;
     for (auto& p : plugins_)
         if (p->state == BSX_PLUGIN_LOADED) ++loaded;
@@ -685,6 +687,19 @@ void Loader::query(bsx_plugin& p) {
         p.cdal_ids.assign(info->cdal_ids, info->cdal_ids + info->cdal_id_count);
     if (BSX_HAS(info, requires_plugins)) p.requires_plugins = strings(info->requires_plugins);
     if (BSX_HAS(info, load_after)) p.load_after = strings(info->load_after);
+    if (p.api_version >= 4) {
+        const auto rules = [&](const char* const* list, std::vector<VersionRule>& out, const char* field) {
+            for (const auto& text : strings(list)) {
+                if (auto rule = parse_version_rule(text)) out.push_back(std::move(*rule));
+                else log(nullptr, BSX_LOG_WARN, p.name + ": ignored \"" + text + "\" in " + field + ": " + kVersionRuleSyntax);
+            }
+        };
+        if (BSX_HAS(info, version_rules)) rules(info->version_rules, p.version_rules, "version_rules");
+        if (BSX_HAS(info, conflicts)) rules(info->conflicts, p.conflicts, "conflicts");
+        // The version is checked as p loads, so the other plugin has to come first.
+        for (const auto& rule : p.version_rules)
+            if (std::count(p.requires_plugins.begin(), p.requires_plugins.end(), rule.name) == 0) p.load_after.push_back(rule.name);
+    }
     if (BSX_HAS(info, flags)) p.early = (info->flags & BSX_PLUGIN_EARLY) != 0;
 
     if (has_min && p.min_api_version > BSX_API_VERSION)
@@ -731,6 +746,41 @@ std::vector<bsx_plugin*> Loader::order() {
     return out;
 }
 
+// Logged, and shown with the plugin's status, because the plugin itself still runs.
+void Loader::note(bsx_plugin& p, const std::string& message) {
+    log(nullptr, BSX_LOG_WARN, p.name + " " + message);
+    std::lock_guard<std::mutex> lock(mutex_);
+    p.notes += (p.notes.empty() ? "" : "; ") + message;
+}
+
+// Returns why a required plugin's version stops p from loading, or "".
+std::string Loader::check_versions(bsx_plugin& p) {
+    for (const auto& rule : p.version_rules) {
+        const bsx_plugin* q = find(rule.name);
+        if (!q || q->state != BSX_PLUGIN_LOADED) continue;
+        const auto match = match_version(rule, q->version);
+        if (match == VersionMatch::Yes) continue;
+        const bool required = std::find(p.requires_plugins.begin(), p.requires_plugins.end(), rule.name) != p.requires_plugins.end();
+        const auto detail = describe(rule) + ", but " + installed_version(q->version);
+        if (required && match == VersionMatch::No) return "needs plugin " + detail;
+        note(p, (required ? "needs plugin " : "is made for plugin ") + detail);
+    }
+    return {};
+}
+
+// After every plugin has loaded, so the order they load in doesn't matter.
+void Loader::check_conflicts() {
+    for (bsx_plugin* p : ordered_) {
+        if (p->state != BSX_PLUGIN_LOADED) continue;
+        for (const auto& rule : p->conflicts) {
+            bsx_plugin* q = find(rule.name);
+            if (!q || q == p || q->state != BSX_PLUGIN_LOADED || match_version(rule, q->version) == VersionMatch::No) continue;
+            note(*p, "has a known conflict with plugin " + describe(rule) + ", and " + installed_version(q->version) +
+                         ": both are running, so either may misbehave");
+        }
+    }
+}
+
 void Loader::load(bsx_plugin& p) {
     for (const auto& n : p.requires_plugins) {
         bsx_plugin* q = find(n);
@@ -739,6 +789,7 @@ void Loader::load(bsx_plugin& p) {
             return decide(p, BSX_PLUGIN_DISABLED, "needs plugin " + n + ", which is not an early plugin");
         if (q->state != BSX_PLUGIN_LOADED) return decide(p, BSX_PLUGIN_DISABLED, "needs plugin " + n + ", which is not loaded");
     }
+    if (auto wrong = check_versions(p); !wrong.empty()) return decide(p, BSX_PLUGIN_DISABLED, std::move(wrong));
     if (!p.cdal_ids.empty()) {
         if (!config_.cdal_ready) return decide(p, BSX_PLUGIN_DISABLED, "needs CDAL, which is not ready: " + config_.cdal_error);
         char msg[1024] = {};
@@ -1519,7 +1570,7 @@ bsx_result Loader::status_at(std::uint32_t index, bsx_status_row_v1* out) {
         std::memcpy(dest, src.data(), n); dest[n] = 0;
     };
     copy(out->file, p.file); copy(out->name, p.name); copy(out->version, p.version);
-    out->state = p.state; copy(out->reason, p.reason); copy(out->status, p.status);
+    out->state = p.state; copy(out->reason, p.reason); copy(out->status, p.status.empty() || p.notes.empty() ? p.status + p.notes : p.status + "; " + p.notes);
     return BSX_OK;
 }
 

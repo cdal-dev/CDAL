@@ -13,6 +13,7 @@ static const uint32_t needs[] = {CDAL_ID_WorldSystem_sInstance};
 
 static const bsx_plugin_info info = {
     sizeof(bsx_plugin_info), BSX_API_VERSION, "Hello BSX", "0.1.0", "CDAL", needs, 1, NULL, NULL, 0,
+    2, /* min_api_version: the oldest plugin API it runs on */
 };
 
 static const bsx_interface* bsx;

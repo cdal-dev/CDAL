@@ -25,7 +25,7 @@
 
 static const bsx_plugin_info info = {
     sizeof(bsx_plugin_info), BSX_API_VERSION, PLUGIN_NAME, "0.1.0", "CDAL",
-    NULL, 0, NULL, NULL, PLUGIN_FLAGS
+    NULL, 0, NULL, NULL, PLUGIN_FLAGS, 3
 };
 #define LAST_EVENT BSX_EVENT_REVIVE
 static const char* const event_names[] = {
@@ -438,7 +438,7 @@ BSX_EXPORT int bsx_plugin_load(const bsx_interface* iface) {
     int n;
     cdal_result required;
     load_tick = GetTickCount64();
-    if (!iface || iface->struct_size < sizeof *iface || iface->api_version < BSX_API_VERSION ||
+    if (!iface || iface->struct_size < sizeof *iface || iface->api_version < info.min_api_version ||
         !iface->plugin_dir_utf8 || !iface->log || !iface->subscribe) return 0;
     n = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, iface->plugin_dir_utf8, -1,
                           path, (int)(sizeof path / sizeof *path));

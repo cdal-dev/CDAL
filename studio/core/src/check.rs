@@ -13,7 +13,7 @@ use crate::catalog::Catalog;
 use crate::doctor::State;
 use crate::features;
 use crate::scan;
-use crate::text;
+use crate::{text, version_rules};
 use crate::Result;
 
 #[derive(Debug, Clone, Serialize)]
@@ -856,6 +856,27 @@ const LUA_FUNCTION_RELEASES: [(&str, &str); 11] = [
     (":unindent(", "0.10.1"),
 ];
 
+/// The CDAL release whose BSX Lua first reads version ranges, `optional` and `conflicts` in script.json.
+const MANIFEST_RULES_RELEASE: &str = "0.10.1";
+
+/// What in script.json needs [`MANIFEST_RULES_RELEASE`], if anything does.
+fn manifest_rules_field(root: &Path) -> Option<&'static str> {
+    let raw = std::fs::read_to_string(root.join("script.json")).ok()?;
+    let doc: serde_json::Value = serde_json::from_str(raw.trim_start_matches('\u{feff}')).ok()?;
+    let entries = |key: &str| doc.get(key).and_then(|v| v.as_array()).cloned().unwrap_or_default();
+    if !entries("optional").is_empty() {
+        return Some("script.json optional");
+    }
+    if !entries("conflicts").is_empty() {
+        return Some("script.json conflicts");
+    }
+    ["requires", "needs_plugins"]
+        .iter()
+        .flat_map(|key| entries(key))
+        .any(|v| v.as_str().and_then(version_rules::parse).is_some_and(|rule| rule.ranged()))
+        .then_some("script.json >=")
+}
+
 /// The lowest CDAL version a Lua script runs on, and the function that asks for it when the API alone doesn't.
 fn lua_required_cdal(api: u32, code: &str) -> (&'static str, Option<&'static str>) {
     let by_api = LUA_API_RELEASES.iter().find(|(top, _)| api <= *top).unwrap_or(&LUA_API_RELEASES[LUA_API_RELEASES.len() - 1]).1;
@@ -1228,7 +1249,7 @@ fn validate_script_manifest(root: &Path, s: &features::Script, api: u32) -> Opti
     };
     const VALID_KEYS: &[&str] = &[
         "name", "version", "author", "needs_ids", "needs_plugins", "packs",
-        "lua_api", "uses", "requires", "changes", "native", "data_only",
+        "lua_api", "uses", "requires", "optional", "conflicts", "changes", "native", "data_only",
     ];
     const VALID_CAPS: &[&str] = &[
         "player", "snapshots", "positions", "inventory", "definitions", "world",
@@ -1255,7 +1276,7 @@ fn validate_script_manifest(root: &Path, s: &features::Script, api: u32) -> Opti
                     return Some(format!("script.json {k:?} must be boolean true or false."));
                 }
             }
-            "needs_ids" | "needs_plugins" | "packs" | "uses" | "requires" => {
+            "needs_ids" | "needs_plugins" | "packs" | "uses" | "requires" | "optional" | "conflicts" => {
                 let Some(arr) = v.as_array() else {
                     return Some(format!("script.json {k:?} must be an array."));
                 };
@@ -1268,7 +1289,14 @@ fn validate_script_manifest(root: &Path, s: &features::Script, api: u32) -> Opti
                     if !valid_manifest_str(item) {
                         return Some(format!("script.json {k:?} entries must be non-empty strings (<= 256 bytes, no control characters)."));
                     }
-                    let st = item.as_str().unwrap_or("");
+                    let mut st = item.as_str().unwrap_or("").to_string();
+                    if matches!(k.as_str(), "needs_plugins" | "requires" | "optional" | "conflicts") {
+                        let Some(rule) = version_rules::parse(&st) else {
+                            return Some(format!("script.json {k:?} has {st:?}: {}.", version_rules::SYNTAX));
+                        };
+                        st = rule.name;
+                    }
+                    let st = st.as_str();
                     if !seen.insert(st.to_string()) {
                         return Some(format!("script.json {k:?} contains duplicate entry {st:?}."));
                     }
@@ -1297,6 +1325,11 @@ fn validate_script_manifest(root: &Path, s: &features::Script, api: u32) -> Opti
     }
     if !s.requires.is_empty() && api < 4 {
         return Some("script.json \"requires\" requires \"lua_api\": 4+.".into());
+    }
+    for key in ["optional", "conflicts"] {
+        if obj.get(key).and_then(|v| v.as_array()).is_some_and(|a| !a.is_empty()) && api < 4 {
+            return Some(format!("script.json {key:?} requires \"lua_api\": 4+."));
+        }
     }
     if s.uses.iter().any(|u| u == "server_commands" || u == "server_stats") && !s.changes {
         return Some("script.json \"uses\" server_commands/server_stats requires \"changes\": true.".into());
@@ -1978,7 +2011,11 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, latest: &str) -> Re
         .filter(|i| i.state == State::Fail)
         .map(|i| Left { text: tr("Fix: {title}. {detail}", &[("title", i.title.clone()), ("detail", i.detail.clone())]), kind: "fix".into(), feature: String::new(), mod_page_note: String::new(), url: String::new(), at: i.at.clone() })
         .collect();
-    let (req_cdal, req_function) = lua_required_cdal(api, &lua_text);
+    let (mut req_cdal, mut req_function) = lua_required_cdal(api, &lua_text);
+    if let Some(field) = manifest_rules_field(root) {
+        // Older BSX Lua refuses these in script.json, whatever the lua_api.
+        (req_cdal, req_function) = (MANIFEST_RULES_RELEASE, Some(field));
+    }
     Report {
         flavor: "lua".into(),
         verdict: if left.is_empty() { "fully" } else { "partly" }.into(),
@@ -2214,6 +2251,36 @@ mod tests {
         .unwrap();
         assert_eq!(hooks(&run(&cat, &dir).unwrap()), State::Warn, "no owner at all still warns");
         std::fs::remove_dir_all(dir).ok();
+    }
+
+    #[test]
+    fn script_json_version_rules_are_checked() {
+        let cat = Catalog::embedded().unwrap();
+        let root = std::env::temp_dir().join(format!("studio-check-rules-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::write(root.join("main.lua"), "bsx.log('hi')\n").unwrap();
+        let check = |fields: &str| {
+            let text = format!("{{\"name\":\"x\",\"version\":\"1\",{fields}}}");
+            std::fs::write(root.join("script.json"), text).unwrap();
+            let r = run(&cat, &root).unwrap();
+            let problems: Vec<String> = r.items.iter().filter(|i| i.state == State::Fail).map(|i| i.detail.clone()).collect();
+            (problems.join(" "), r.requires_cdal, r.requires_reason)
+        };
+        let (problems, cdal, reason) = check(r#""lua_api":4,"requires":["kit >=1.2 <2"]"#);
+        assert_eq!((problems.as_str(), cdal.as_str()), ("", MANIFEST_RULES_RELEASE), "{reason}");
+        let (problems, cdal, reason) = check(r#""lua_api":4,"optional":["kit"]"#);
+        assert_eq!((problems.as_str(), cdal.as_str()), ("", MANIFEST_RULES_RELEASE));
+        assert!(reason.contains("script.json optional"), "{reason}");
+        assert_eq!(check(r#""lua_api":4,"requires":["kit"]"#).1, "0.8");
+        for (fields, want) in [
+            (r#""lua_api":4,"requires":["kit >1"]"#, "expected Name"),
+            (r#""lua_api":4,"needs_plugins":["Core","Core >=1"]"#, "duplicate entry"),
+            (r#""lua_api":3,"conflicts":["kit"]"#, "4+"),
+        ] {
+            let (problems, ..) = check(fields);
+            assert!(problems.contains(want), "{fields}: {problems}");
+        }
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]

@@ -10,7 +10,7 @@ use regex::Regex;
 use serde::{Deserialize, Serialize};
 
 use crate::catalog::Catalog;
-use crate::text;
+use crate::{text, version_rules};
 use crate::{Error, Result};
 
 /// The C++ files `cdal enroll` reads (mods.py SOURCE_EXTS).
@@ -66,6 +66,7 @@ pub struct Script {
     pub version: String,
     #[serde(default)]
     pub needs_ids: Vec<String>,
+    /// Plugin names, without the version ranges script.json may give.
     #[serde(default)]
     pub needs_plugins: Vec<String>,
     #[serde(default)]
@@ -212,7 +213,7 @@ fn feature_name(lines: &[&str], line_no: usize, at: &str, given: Option<&str>) -
 
 pub fn read_script(path: &Path) -> Result<Script> {
     let raw = text::read_lossy(path)?;
-    let s: Script = serde_json::from_str(&raw).map_err(|e| Error::new(format!("{}: {e}", path.display())))?;
+    let mut s: Script = serde_json::from_str(&raw).map_err(|e| Error::new(format!("{}: {e}", path.display())))?;
     if s.name.trim().is_empty() {
         return Err(Error::new("script.json: name is empty"));
     }
@@ -225,6 +226,11 @@ pub fn read_script(path: &Path) -> Result<Script> {
     for u in &s.uses {
         if capability_ids(u).is_none() {
             return Err(Error::new(format!("script.json: unknown uses capability '{u}'")));
+        }
+    }
+    for name in &mut s.needs_plugins {
+        if let Some(rule) = version_rules::parse(name) {
+            *name = rule.name;
         }
     }
     Ok(s)

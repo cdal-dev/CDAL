@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #pragma once
+#include "../src/version_rule.hpp"
 #include <string>
 #include <string_view>
 #include <vector>
@@ -7,6 +8,9 @@ namespace bsx::lua {
 struct Manifest {
     std::string name, version;
     std::vector<std::string> ids, plugins, packs, uses, requires;
+    // The version ranges of `requires` and `plugins`, and the optional and conflicting mods:
+    // each names a script folder or a BSX plugin.
+    std::vector<VersionRule> script_versions, plugin_versions, optional, conflicts;
     bool changes = false;
     bool native = false;
     bool data_only = false;

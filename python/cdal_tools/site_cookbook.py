@@ -172,7 +172,7 @@ static void on_frame(uint32_t, const void*, void*) {
 
 static const bsx_plugin_info g_info = {
     sizeof(bsx_plugin_info), BSX_API_VERSION, "Smart Memory Trim", "1.0.0", "CDAL Cookbook",
-    nullptr, 0, nullptr, nullptr, 0, BSX_API_VERSION
+    nullptr, 0, nullptr, nullptr, 0, 3
 };
 
 BSX_EXPORT const bsx_plugin_info* bsx_plugin_query(void) { return &g_info; }

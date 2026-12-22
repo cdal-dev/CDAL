@@ -11,7 +11,7 @@
 static int failures;
 #define CHECK(c) do { if (!(c)) { std::fprintf(stderr, "%d: %s\n", __LINE__, #c); ++failures; } } while (0)
 constexpr bsx::CompletionPlayer player{100, 200, 300}, other{101, 201, 301};
-static_assert(BSX_EVENT_WORLD_READY == 9 && BSX_API_VERSION == 3);
+static_assert(BSX_EVENT_WORLD_READY == 9 && BSX_API_VERSION >= 3);
 static_assert(offsetof(bsx_world_ready_event, generation) == 8 && offsetof(bsx_world_ready_event, actor) == 16);
 static_assert(offsetof(bsx_world_ready_event, requested_stage) == 24 && sizeof(bsx_world_ready_event) == 32);
 

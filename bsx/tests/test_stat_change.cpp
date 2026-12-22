@@ -27,7 +27,7 @@ void operator delete[](void* p, std::size_t) noexcept { ::operator delete(p); }
 static int failures;
 #define CHECK(c) do { if (!(c)) { std::fprintf(stderr, "%d: %s\n", __LINE__, #c); ++failures; } } while (0)
 using P = std::uintptr_t;
-static_assert(BSX_API_VERSION == 3 && BSX_EVENT_BATTLE_STATE == 15 && BSX_EVENT_STAT_CHANGE == 16);
+static_assert(BSX_API_VERSION >= 3 && BSX_EVENT_BATTLE_STATE == 15 && BSX_EVENT_STAT_CHANGE == 16);
 static_assert(sizeof(bsx_stat_change_event) == 48 && offsetof(bsx_stat_change_event, delta) == 24);
 
 namespace {

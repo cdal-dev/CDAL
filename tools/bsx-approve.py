@@ -19,8 +19,11 @@ from pathlib import Path
 
 FIELDS = (
     "name", "version", "author", "needs_ids", "needs_plugins", "packs",
-    "lua_api", "uses", "requires", "changes", "native", "data_only",
+    "lua_api", "uses", "requires", "optional", "conflicts",
+    "changes", "native", "data_only",
 )
+# "Name", "Name >=1.2", "Name <2" or "Name >=1.2 <2" (python/cdal_tools/version_rules.py checks the numbers too).
+_RULE = re.compile(r"[ \t]*([^<>]*[^<> \t])[ \t]*(?:(?:>=|<)[ \t]*[vV]?[0-9]+(?:\.[0-9]+){0,3}[ \t]*){0,2}")
 CAPABILITIES = {
     "player", "snapshots", "positions", "inventory", "definitions", "world",
     "bus", "ui", "hud", "blood", "physics", "combat", "camera", "photo",
@@ -155,12 +158,19 @@ def manifest(data: bytes) -> dict:
             raise ValueError(f"{key}: expected boolean true or false")
         if key == "lua_api" and (type(value) is not int or value not in range(1, 11)):
             raise ValueError("lua_api: expected integer 1..10")
-        if key in ("needs_ids", "needs_plugins", "packs", "uses", "requires"):
+        if key in ("needs_ids", "needs_plugins", "packs", "uses", "requires", "optional", "conflicts"):
             if (not isinstance(value, list) or len(value) > 128 or not all(string(v) for v in value)
                     or len(set(value)) != len(value)):
                 raise ValueError(f"{key}: expected at most 128 unique nonempty strings (256 bytes each)")
             if key == "packs" and not all(safe_relative(v) for v in value):
                 raise ValueError("packs: expected safe relative paths inside the script folder")
+            if key in ("needs_plugins", "requires", "optional", "conflicts"):
+                names = [_RULE.fullmatch(v) for v in value]
+                if None in names:
+                    raise ValueError(f"{key}: expected Name, Name >=1.2, Name <2 or Name >=1.2 <2")
+                value = [m[1] for m in names]
+                if len(set(value)) != len(value):
+                    raise ValueError(f"{key}: a name is listed twice")
             if key == "requires" and not all("/" not in v and "\\" not in v and safe_relative(v) for v in value):
                 raise ValueError("requires: expected script folder names without slashes")
     if not all(key in obj for key in ("name", "version")):
@@ -173,6 +183,8 @@ def manifest(data: bytes) -> dict:
         raise ValueError("uses requires lua_api 4")
     if obj.get("requires") and api < 4:
         raise ValueError("requires requires lua_api 4")
+    if (obj.get("optional") or obj.get("conflicts")) and api < 4:
+        raise ValueError("optional and conflicts require lua_api 4")
     if obj.get("data_only") and (api < 4 or not obj.get("changes", False)):
         raise ValueError("data_only requires lua_api 4+ and changes: true")
     if len(uses) > 32:

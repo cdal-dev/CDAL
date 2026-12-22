@@ -1518,6 +1518,7 @@ static std::vector<std::pair<std::string, std::string>> script_load_order(
         std::filesystem::path path;
         std::string folder;
         std::vector<std::string> requires;
+        std::vector<VersionRule> optional;
         std::string dep_error;
         bool added = false;
     };
@@ -1531,14 +1532,16 @@ static std::vector<std::pair<std::string, std::string>> script_load_order(
         try {
             if (safe_relative_path(n.folder)) {
                 const Directory d(n.path);
-                n.requires = parse_manifest(d.read("script.json", 65536)).requires;
+                auto manifest = parse_manifest(d.read("script.json", 65536));
+                n.requires = std::move(manifest.requires);
+                n.optional = std::move(manifest.optional);
             }
         } catch (...) {}
         by_folder.emplace(n.folder, i);
         nodes.push_back(std::move(n));
     }
     std::vector<int> indegree(nodes.size(), 0);
-    std::vector<std::vector<std::size_t>> dependents(nodes.size());
+    std::vector<std::vector<std::size_t>> dependents(nodes.size()), wanted(nodes.size());
     for (std::size_t i = 0; i < nodes.size(); ++i) {
         for (const auto& dep : nodes[i].requires) {
             if (dep == nodes[i].folder) {
@@ -1552,13 +1555,23 @@ static std::vector<std::pair<std::string, std::string>> script_load_order(
             dependents[it->second].push_back(i);
             ++indegree[i];
         }
+        // An optional script loads first when it is there; it never blocks or fails this one.
+        for (const auto& rule : nodes[i].optional) {
+            const auto it = by_folder.find(rule.name);
+            if (it != by_folder.end() && it->second != i) wanted[i].push_back(it->second);
+        }
     }
     std::vector<std::size_t> order;
     order.reserve(nodes.size());
     while (order.size() < nodes.size()) {
         std::size_t picked = nodes.size();
         for (std::size_t i = 0; i < nodes.size(); ++i) {
-            if (!nodes[i].added && indegree[i] == 0) { picked = i; break; }
+            if (nodes[i].added || indegree[i] != 0) continue;
+            if (picked == nodes.size()) picked = i; // the choice when optional scripts wait for each other
+            if (std::all_of(wanted[i].begin(), wanted[i].end(), [&](std::size_t w) { return nodes[w].added; })) {
+                picked = i;
+                break;
+            }
         }
         if (picked == nodes.size()) break;
         nodes[picked].added = true;
@@ -1620,9 +1633,55 @@ void Runtime::discover() {
         scripts.push_back(std::move(next));
         load(*scripts.back());
     }
+    check_conflicts();
     {
         std::lock_guard<std::mutex> lock(queue_mutex);
         queue_global_cap = (std::min)((std::max)(scripts.size(), std::size_t{1}) * std::size_t{256}, std::size_t{4096});
+    }
+}
+// The version of a running script (by folder) or loaded BSX plugin (by name); nullopt when there is none.
+std::optional<std::string> Runtime::running_version(const std::string& name) const {
+    for (const auto& s : scripts)
+        if (s->folder == name) {
+            if (s->state == "on") return s->manifest.version;
+            break;
+        }
+    if (!api.is_loaded || !api.is_loaded(name.c_str())) return std::nullopt;
+    for (uint32_t i = 0, n = api.plugin_count && api.plugin_at ? api.plugin_count() : 0; i < n; ++i) {
+        bsx_plugin_status p{};
+        p.struct_size = sizeof p;
+        if (api.plugin_at(i, &p) == BSX_OK && p.state == BSX_PLUGIN_LOADED && name == p.name) return p.version ? p.version : "";
+    }
+    return std::string();
+}
+void Runtime::check_versions(Script& s) {
+    const auto check = [&](const VersionRule& rule, const char* what, bool required) {
+        const auto version = running_version(rule.name);
+        if (!version) return; // a missing required one is refused before this; a missing optional one is normal
+        const auto match = match_version(rule, *version);
+        if (match == VersionMatch::Yes) return;
+        const auto message = what + describe(rule) + ", but " + installed_version(*version);
+        if (required && match == VersionMatch::No) throw std::runtime_error(message);
+        log(BSX_LOG_WARN, "[" + s.folder + "] " + message);
+        s.version_note += (s.version_note.empty() ? "" : "; ") + message;
+    };
+    for (const auto& rule : s.manifest.script_versions) check(rule, "needs script ", true);
+    for (const auto& rule : s.manifest.plugin_versions) check(rule, "needs plugin ", true);
+    for (const auto& rule : s.manifest.optional) check(rule, "is made for ", false);
+}
+// After a batch has loaded, so the order doesn't matter. Only a warning: both keep running.
+void Runtime::check_conflicts() {
+    for (auto& s : scripts) {
+        std::string note;
+        if (s->state == "on")
+            for (const auto& rule : s->manifest.conflicts) {
+                const auto version = rule.name == s->folder ? std::nullopt : running_version(rule.name);
+                if (!version || match_version(rule, *version) == VersionMatch::No) continue;
+                note += (note.empty() ? "" : "; ") + ("has a known conflict with " + describe(rule)) + ", and " +
+                    installed_version(*version) + ": both are running, so either may misbehave";
+            }
+        if (!note.empty() && note != s->conflict_note) log(BSX_LOG_WARN, "[" + s->folder + "] " + note);
+        s->conflict_note = std::move(note);
     }
 }
 void Runtime::load(Script& s) {
@@ -1636,7 +1695,7 @@ void Runtime::load(Script& s) {
         s.spawned_actors = s.spawned_props = false;
         const auto folder = root / std::filesystem::u8path(s.folder);
         s.manifest = {}; s.set_state("pending"); s.paused.store(false, std::memory_order_relaxed); s.memory_failed = false; s.peak = 0;
-        s.last_ms = 0; s.log_count = 0;
+        s.last_ms = 0; s.log_count = 0; s.version_note.clear();
         s.changes_allowed = false; s.changes_note.clear(); s.native_failure.clear();
         s.pending_changes_sha256.clear();
         s.approved_sha256.clear();
@@ -1806,6 +1865,7 @@ void Runtime::load(Script& s) {
         }
         for (const auto& name : s.manifest.plugins)
             if (!api.is_loaded || !api.is_loaded(name.c_str())) throw std::runtime_error("needs plugin " + name);
+        check_versions(s);
         std::size_t pack_bytes = 0, pack_sites = 0;
         for (const auto& pack : s.manifest.packs) {
             try {
@@ -2039,6 +2099,9 @@ std::size_t Runtime::reload_scripts(std::set<std::string> folders, bool unload) 
             for (const auto& dependency : s->manifest.requires) {
                 if (folders.count(dependency)) { folders.insert(s->folder); break; }
             }
+            for (const auto& rule : s->manifest.optional) {
+                if (folders.count(rule.name)) { folders.insert(s->folder); break; }
+            }
         }
     } while (folders.size() != before);
 
@@ -2062,6 +2125,7 @@ std::size_t Runtime::reload_scripts(std::set<std::string> folders, bool unload) 
         if (limits.dev_mode) log(BSX_LOG_INFO, "[" + folder + "] DevMode reloading");
         load(s);
     }
+    check_conflicts();
     return batch.size();
 }
 
@@ -2205,6 +2269,8 @@ void Runtime::publish_status() {
         if (s.state == "on" && !s.changes_allowed && !s.native_allowed && s.changes_note.empty()) display += " (read-only)";
         details += "[" + s.folder + "] " + s.manifest.name + ": " + display;
         const auto diagnostics = "errors=" + std::to_string(s.error_count) +
+            (s.version_note.empty() ? "" : "; " + s.version_note) +
+            (s.conflict_note.empty() ? "" : "; " + s.conflict_note) +
             (s.last_error.empty() ? "" : "; last error: " + s.last_error);
         details += "; " + diagnostics + '\n';
         bsx_status_row_v1 row{};

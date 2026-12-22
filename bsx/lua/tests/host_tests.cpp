@@ -1770,6 +1770,7 @@ void request_events(const fs::path& root) {
 #include "keys_tests.inc"
 #include "i18n_tests.inc"
 #include "recipe_text_override_tests.inc"
+#include "versions_tests.inc"
 #include "robustness_tests.inc"
 void adapter_decode_tests() {
     unsigned char sr_a0[12]{0x48,0x89,0x83,0xA0,0x01,0x00,0x00,0x48,0x8B,0x5C,0x24,0x20};
@@ -1950,6 +1951,7 @@ int main(int argc, char** argv) {
         else if (which == "timeout_jit") timeout(root, true);
         else if (which == "isolation") isolation(root);
         else if (which == "manifest") manifests(root);
+        else if (which == "versions") versions(root);
         else if (which == "lifecycle") lifecycle(root);
         else if (which == "diagnostics") diagnostics(root);
         else if (which == "modules") modules(root);

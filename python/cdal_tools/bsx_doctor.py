@@ -8,6 +8,8 @@ import re
 import stat
 from pathlib import Path
 
+from . import version_rules
+
 
 LANGUAGES = (
     "ENG", "GER", "FRE", "SPA-ES", "SPA-MX", "ITA", "POL", "POR-BR",
@@ -22,7 +24,8 @@ CORE = {"Delay": (0, 3600), "SafeMode": (0, 1), "Keys": (0, 1), "Gamepad": (0, 1
 LUA = {"Lua": {"TimeBudgetMs": (1, 2000), "MaxScriptMemoryMB": (1, 64), "HotReload": (0, 1), "SnapshotProvider": (0, 1), "ServerCommands": (0, 1), "DevMode": (0, 1)},
        "Console": {"Changes": (0, 1)}}
 OVERLAY = {"Overlay": {"Enabled": (0, 1), "Debug": (0, 1), "StartOpen": (0, 1), "DefaultTab": "tab", "LogLines": (1, 1000), "HdrPaperWhiteNits": (80, 1000), "KeepVisible": (0, 1), "PinnedAlpha": (20, 100), "ToggleKey": "key", "Language": "language", "Backend": "backend", "Theme": "theme", "UiScale": "ui_scale", "OverlayAlpha": (50, 100), "ShowDevTabs": (0, 1)}}
-FIELDS = ("name", "version", "author", "needs_ids", "needs_plugins", "packs", "lua_api", "uses", "requires", "changes", "native", "data_only")
+FIELDS = ("name", "version", "author", "needs_ids", "needs_plugins", "packs", "lua_api", "uses", "requires", "optional", "conflicts", "changes", "native", "data_only")
+RULE_FIELDS = ("needs_plugins", "requires", "optional", "conflicts")  # entries may give a version range
 CAPABILITIES = {
     "player": (
         "WorldSystem::sInstance", "WorldSystem::ActorManager", "ClientActorManager::ControlledActor",
@@ -199,12 +202,19 @@ def manifest(data: bytes) -> dict:
             raise ValueError(f"{key}: expected boolean true or false")
         if key == "lua_api" and (type(value) is not int or value not in range(1, 11)):
             raise ValueError("lua_api: expected integer 1..10")
-        if key in ("needs_ids", "needs_plugins", "packs", "uses", "requires"):
+        if key in ("needs_ids", "needs_plugins", "packs", "uses", "requires", "optional", "conflicts"):
             if (not isinstance(value, list) or len(value) > 128 or not all(string(v) for v in value)
                     or len(set(value)) != len(value)):
                 raise ValueError(f"{key}: expected at most 128 unique nonempty strings (256 bytes each)")
             if key == "packs" and not all(safe_relative(v) for v in value):
                 raise ValueError("packs: expected safe relative paths inside the script folder")
+            if key in RULE_FIELDS:
+                rules = [version_rules.parse(v) for v in value]
+                if None in rules:
+                    raise ValueError(f"{key}: '{value[rules.index(None)]}': {version_rules.SYNTAX}")
+                if len({r.name for r in rules}) != len(rules):
+                    raise ValueError(f"{key}: a name is listed twice")
+                value = [r.name for r in rules]
             if key == "requires" and not all("/" not in v and "\\" not in v and safe_relative(v) for v in value):
                 raise ValueError("requires: expected script folder names without slashes")
     if not all(key in obj for key in ("name", "version")):
@@ -217,6 +227,9 @@ def manifest(data: bytes) -> dict:
         raise ValueError("uses requires lua_api 4")
     if obj.get("requires") and api < 4:
         raise ValueError("requires requires lua_api 4")
+    for key in ("optional", "conflicts"):
+        if obj.get(key) and api < 4:
+            raise ValueError(f"{key} requires lua_api 4")
     if obj.get("data_only") and (api < 4 or not obj.get("changes", False)):
         raise ValueError("data_only requires lua_api 4+ and changes: true")
     if len(uses) > 32:
@@ -237,6 +250,29 @@ def expanded_needs_ids(obj: dict) -> list[str]:
             if name not in seen:
                 seen.add(name)
                 out.append(name)
+    return out
+
+
+def rules(obj: dict, key: str) -> list[version_rules.Rule]:
+    """The entries of a checked manifest's needs_plugins, requires, optional or conflicts."""
+    return [version_rules.parse(text) for text in obj.get(key, [])]
+
+
+def script_problems(folder: str, scripts: dict[str, dict]) -> list[str]:
+    """What script.json says about the other installed scripts and isn't met, as the host would say it.
+    Rules about BSX plugins need the game: a DLL's name and version are only known once it is loaded."""
+    out = []
+    for key, text in (("requires", "needs script {}"), ("optional", "is made for {}"), ("conflicts", "has a known conflict with {}")):
+        for rule in rules(scripts[folder], key):
+            other = scripts.get(rule.name)
+            if other is None or rule.name == folder:
+                if key == "requires":
+                    out.append(f"needs script {rule.name}, which is not installed")
+                continue
+            met = version_rules.match(rule, other["version"])
+            wrong, link = (met is not False, "and") if key == "conflicts" else (met is not True, "but")
+            if wrong:
+                out.append(f"{text.format(rule)}, {link} version {other['version']} is installed")
     return out
 
 
@@ -387,12 +423,13 @@ def diagnose(bin64: Path) -> Report:
                 report.problem(f"Plugin {path.name}: {error}")
         if folders and not any(p.name.lower() == "bsx.lua.dll" for p in plugin_files):
             report.problem("Scripts are installed but BSX/plugins/BSX.Lua.dll is missing")
+        manifests = {}
         for folder in folders[:64]:
             try:
                 if not safe_relative(folder.name):
                     raise ValueError("unsafe script folder name")
                 checked_stat(folder)
-                obj = manifest(read_file(folder / "script.json", 65536))
+                obj = manifests[folder.name] = manifest(read_file(folder / "script.json", 65536))
                 tweaks_path = folder / "tweaks.json"
                 if obj.get("data_only"):
                     tweaks_bytes = read_file(tweaks_path, 4 * 1024 * 1024)
@@ -440,6 +477,9 @@ def diagnose(bin64: Path) -> Report:
                                     f"[{tier}]\n{folder.name}=1\n[{tier}.SHA256]\n{folder.name}={digest}")
             except (OSError, ValueError, UnicodeError, RecursionError) as error:
                 report.problem(f"Script {folder.name}: off: {error}")
+        for name in manifests:
+            for text in script_problems(name, manifests):
+                report.problem(f"Script {name}: {text}")
     except (OSError, ValueError) as error:
         report.problem(f"Cannot inspect install: {error}")
     return report

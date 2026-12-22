@@ -45,8 +45,9 @@ extern "C" {
  *      opt-in WORLD_READY (9), with requested_stage/follows_save appended to its payload;
  *      passive KEY (25) and BSX.Hotkeys/1; opt-in HIT/DEATH/REVIVE (26-28);
  *      opt-in BSX.CoSave/1 service;
- *      no existing interface or payload fields change */
-#define BSX_API_VERSION 3u
+ *      no existing interface or payload fields change
+ *   4: bsx_plugin_info.version_rules and conflicts; no interface, event or payload change */
+#define BSX_API_VERSION 4u
 
 #define BSX_STATUS_MAX_LENGTH 255u /* bytes, excluding the terminating NUL */
 
@@ -129,6 +130,18 @@ typedef struct bsx_plugin_info {
      * Newer headers can target this loader by declaring a supported minimum and checking
      * interface size/version before using optional fields. API-1 loaders ignore this field. */
     uint32_t min_api_version;
+    /* API 4. Both are NULL-terminated or NULL, and read only when api_version >= 4 and
+     * struct_size covers the field; an older BSX ignores them, so keep min_api_version at what
+     * the plugin really needs. An entry is a plugin name and a version range: "Name >=1.2",
+     * "Name <2" or "Name >=1.2 <2". Only the numbers of a version count ("1.2-beta" is 1.2).
+     *
+     * version_rules: a plugin also named in requires_plugins keeps this one from loading when it is
+     * outside its range. Any other plugin is optional: it loads first when present, and one outside
+     * its range is only a warning. So is a plugin that doesn't state a version. */
+    const char* const* version_rules;
+    /* Plugins with a known problem next to this one; without a range, every version. When both are
+     * loaded, BSX writes a warning and shows it with this plugin's status. Nothing is refused. */
+    const char* const* conflicts;
 } bsx_plugin_info;
 
 /* bsx_plugin_info.flags */

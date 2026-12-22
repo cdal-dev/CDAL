@@ -18,7 +18,7 @@ For a complete Lua API 9 example with optional ServerCommands controls, follow [
 
 For [API 10 actions and abilities](docs/guides/BSX_ABILITIES.md), require a host built with API 10. After a program update, compare the installed Lua host with the manifest before changing a script. Keep action tags, visual contacts, queue acceptance, server HP changes and death observations separate. Damage can use a requested or periodic server status pass. Let it expire without a matching record. Ignore `is_ability` when triggering spells from `combat_damage`. Use `game.audio.post_banked` for named one-shot game effects with a known bank.
 
-Declare Lua dependencies in `requires` and check the result of each `game.hooks` edit. See [how reload and hook failures work](docs/guides/INTEROP.md).
+Declare Lua dependencies in `requires`, with [version ranges, optional mods and known conflicts](docs/guides/INTEROP.md#versions-optional-mods-and-known-conflicts) where they matter, and check the result of each `game.hooks` edit. See [how reload and hook failures work](docs/guides/INTEROP.md).
 
 For quests, read [the focused character](bsx/lua/GAME_READS.md#focused-character-observation-gamefocused_player-and-character_changed) after WORLD_READY. Check CoSave access separately. Keep primary actor operations and automatic recovery separate from these reads.
 

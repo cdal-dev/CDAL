@@ -511,7 +511,7 @@ A BSX plugin is a DLL in `BSX/plugins` with two exports, `bsx_plugin_query` and 
 
 For completed changes, declare BSX API 2 and subscribe separately to `BSX_EVENT_SAVE_LOADED`, `BSX_EVENT_EQUIP_APPLIED` or `BSX_EVENT_UNEQUIP_APPLIED`. Check each subscription result. These dispatch at the next FRAME boundary after native success and readiness checks, before FRAME subscribers. They preserve events 3–5 and their payloads. Equipment events describe controlled-character slot changes with unknown cause, not necessarily a button press; copy scalar data and do not retain borrowed actor/component pointers. Subscribe before starting the save load; there is no replay. See [completion events](../../bsx/EVENTS.md#completion-events-api-2).
 
-For plugin plumbing, use the [API 2 helpers](../../bsx/README.md#api-helpers): unsubscribe, deferred calls on the next frame, per-plugin settings, status text and named services. Set `min_api_version = 2` when the plugin needs them.
+For plugin plumbing, use the [API 2 helpers](../../bsx/README.md#api-helpers): unsubscribe, deferred calls on the next frame, per-plugin settings, status text and named services. Set `min_api_version = 2` when the plugin needs them. Always set it: zero means the API of the header you build with, which an older BSX refuses. If the mod needs, prefers or clashes with certain versions of another mod, state that in the plugin's info instead of checking it in code ([how](../guides/INTEROP.md#versions-optional-mods-and-known-conflicts)).
 
 For a Lua test arena, use [API 9 spawn and cleanup calls](../../bsx/lua/README.md). List and remove only this script's spawns. After a queued teleport, confirm arrival from a fresh position and invalidate retries on load or return to title.
 

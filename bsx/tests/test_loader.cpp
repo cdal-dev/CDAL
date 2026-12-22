@@ -156,7 +156,7 @@ int main(int argc, char** argv) {
         {"LoadThrows", BSX_PLUGIN_FAILED, "bsx_plugin_load threw a C++ exception"},
         {"CycleA", BSX_PLUGIN_DISABLED, "load order cycle: it must load after CycleB"},
         {"CycleB", BSX_PLUGIN_DISABLED, "load order cycle: it must load after CycleA"},
-        {"Future", BSX_PLUGIN_DISABLED, "built for BSX API 4, this BSX has API 3"},
+        {"Future", BSX_PLUGIN_DISABLED, "built for BSX API 5, this BSX has API 4"},
         {"Core", BSX_PLUGIN_DISABLED, "another plugin is already named \"Core\""},
         {nullptr, BSX_PLUGIN_DISABLED, "not a BSX plugin"},
         {nullptr, BSX_PLUGIN_DISABLED, "the plugin chose not to load"},
@@ -196,8 +196,8 @@ int main(int argc, char** argv) {
     CHECK(log.find("user fails") == std::string::npos);  // a failed plugin gets no events
     CHECK(enabled.size() == 5);  // each game event is tried once, even with multiple subscribers
     CHECK(log.find("generation 999") == std::string::npos); // completion sent during plugin load
-    for (const char* line : {"[Core] API 3 subscribe 6 = 0", "[Core] API 3 subscribe 7 = 0",
-                             "[Core] API 3 subscribe 8 = 0", "[Late] API 3 subscribe 6 = 0"})
+    for (const char* line : {"[Core] API 4 subscribe 6 = 0", "[Core] API 4 subscribe 7 = 0",
+                             "[Core] API 4 subscribe 8 = 0", "[Late] API 4 subscribe 6 = 0"})
         CHECK(log.find(line) != std::string::npos);
     const bsx_save_loaded_event saved{sizeof saved, 4, 11, 99, reinterpret_cast<void*>(0x1234)};
     const bsx_equipment_applied_event equipped{sizeof equipped, BSX_EQUIPMENT_CAUSE_UNKNOWN, 11,
@@ -314,9 +314,9 @@ int main(int argc, char** argv) {
         third.flush_log();
         const auto text = read_file(unavailable.log_path);
         CHECK(attempted.size() == 5);
-        CHECK(text.find("[Core] API 3 subscribe 6 = 4") != std::string::npos);
-        CHECK(text.find("[Core] API 3 subscribe 7 = 4") != std::string::npos);
-        CHECK(text.find("[Core] API 3 subscribe 8 = 4") != std::string::npos);
+        CHECK(text.find("[Core] API 4 subscribe 6 = 4") != std::string::npos);
+        CHECK(text.find("[Core] API 4 subscribe 7 = 4") != std::string::npos);
+        CHECK(text.find("[Core] API 4 subscribe 8 = 4") != std::string::npos);
         CHECK(text.find("[Core] completion") == std::string::npos);
         CHECK(text.find("[Core] frame 8") != std::string::npos);
     }

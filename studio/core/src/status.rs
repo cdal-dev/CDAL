@@ -591,6 +591,7 @@ mod tests {
             approved_native: false,
             needs_approval: true,
             missing_caps: vec![],
+            notes: Vec::new(),
             current_sha256: None,
         };
         let partial = my_mods(None, Some("1.0.0.4"), &[native_script], &[], true, false);
@@ -610,6 +611,7 @@ mod tests {
             approved_native: false,
             needs_approval: false,
             missing_caps: vec![],
+            notes: Vec::new(),
             current_sha256: None,
         };
         let lua_run = lastrun::RunDetail {

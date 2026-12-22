@@ -18,7 +18,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import bsx_doctor
+from . import bsx_doctor, version_rules
 from .catalog import c_name, cpp_name
 from .sourcedb import BUILD_RE, SourceDB, Symbol
 
@@ -287,6 +287,14 @@ def _script_errors(script) -> list[str]:
     return errors
 
 
+def _plugin_names(entries):
+    """needs_plugins without the version ranges: an enrollment records names only."""
+    if not isinstance(entries, list) or not all(isinstance(v, str) for v in entries):
+        return entries  # _script_errors reports it
+    rules = [version_rules.parse(v) for v in entries]
+    return [rule.name if rule else text for rule, text in zip(rules, entries)]
+
+
 def read_script(path: str | Path) -> dict:
     """Read enrollment fields only; do not execute Lua or open the declared plugins/packs."""
     doc = json.loads(Path(path).read_text(encoding="utf-8-sig"))
@@ -307,7 +315,7 @@ def read_script(path: str | Path) -> dict:
         expanded_ids = bsx_doctor.expanded_needs_ids({**doc, "needs_ids": ids})
     else:
         expanded_ids = list(dict.fromkeys(ids))
-    metadata = {"version": doc.get("version"), "needs_plugins": doc.get("needs_plugins", []),
+    metadata = {"version": doc.get("version"), "needs_plugins": _plugin_names(doc.get("needs_plugins", [])),
                 "packs": doc.get("packs", [])}
     errors = _script_errors(metadata)
     if errors:

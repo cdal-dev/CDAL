@@ -251,6 +251,32 @@ if(CDAL_BUILD_TESTS)
             "PATH=path_list_prepend:$<TARGET_FILE_DIR:cdal_runtime>")
     endif()
 
+    # File names sort against the load order, so a wrong order shows.
+    set(BSX_VERSION_PLUGIN_DIR ${CMAKE_CURRENT_BINARY_DIR}/version-plugins)
+    set(BSX_VERSION_PLUGINS z_library 1 a_fits 2 b_newer 3 c_older 4 d_optional 5 e_unknown 6 f_no_version 7
+                            g_conflicting 8 h_pair 9 i_pair 10 j_unreadable 11 k_old_api 12)
+    set(bsx_version_targets)
+    while(BSX_VERSION_PLUGINS)
+        list(POP_FRONT BSX_VERSION_PLUGINS name case)
+        add_library(bsx_vp_${name} MODULE tests/plugins/test_plugin_versions.c)
+        target_link_libraries(bsx_vp_${name} PRIVATE bsx_headers)
+        target_compile_definitions(bsx_vp_${name} PRIVATE TP_CASE=${case})
+        set_target_properties(bsx_vp_${name} PROPERTIES OUTPUT_NAME ${name} PREFIX ""
+            LIBRARY_OUTPUT_DIRECTORY ${BSX_VERSION_PLUGIN_DIR}$<0:> C_VISIBILITY_PRESET hidden)
+        list(APPEND bsx_version_targets bsx_vp_${name})
+    endwhile()
+    add_executable(bsx_versions_tests tests/test_versions.cpp)
+    target_link_libraries(bsx_versions_tests PRIVATE bsx_loader)
+    target_compile_options(bsx_versions_tests PRIVATE ${CDAL_WARNINGS})
+    add_dependencies(bsx_versions_tests ${bsx_version_targets})
+    add_test(NAME bsx_versions COMMAND bsx_versions_tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/version_rules.tsv
+        ${BSX_VERSION_PLUGIN_DIR} ${CMAKE_CURRENT_BINARY_DIR}/version-scratch)
+    set_tests_properties(bsx_versions PROPERTIES TIMEOUT 60)
+    if(WIN32)
+        set_tests_properties(bsx_versions PROPERTIES ENVIRONMENT_MODIFICATION
+            "PATH=path_list_prepend:$<TARGET_FILE_DIR:cdal_runtime>")
+    endif()
+
     foreach(test dispatch log sanity events replay stat_change world_ready keys settings locale camera)
         add_executable(bsx_${test}_tests tests/test_${test}.cpp)
         target_link_libraries(bsx_${test}_tests PRIVATE bsx_loader)

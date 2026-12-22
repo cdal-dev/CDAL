@@ -109,7 +109,7 @@ def test_bsx_event_requirements_match_native():
 
 def test_after_event_numbers_and_independent_requirements(event_db):
     header = (REPO / "bsx/include/bsx/bsx.h").read_text(encoding="utf-8")
-    assert "#define BSX_API_VERSION 3u" in header
+    assert "#define BSX_API_VERSION 4u" in header
     numbers = dict((name, int(value)) for name, value in
                    re.findall(r"BSX_EVENT_(\w+_AFTER)\s*=\s*(\d+)", header))
     assert list(numbers.values()) == list(range(17, 25))

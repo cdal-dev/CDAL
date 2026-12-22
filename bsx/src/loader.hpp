@@ -14,6 +14,7 @@
 #include "key_observer.hpp"
 #include "gamepad.hpp"
 #include "settings.hpp"
+#include "version_rule.hpp"
 
 #include <cstdint>
 #include <array>
@@ -41,6 +42,7 @@ struct bsx_plugin {
     std::uint32_t min_api_version = 0;
     std::vector<std::uint32_t> cdal_ids;
     std::vector<std::string> requires_plugins, load_after;
+    std::vector<bsx::VersionRule> version_rules, conflicts;
     bool early = false;  // BSX_PLUGIN_EARLY
 
     bsx_plugin_state state = BSX_PLUGIN_DISABLED;
@@ -54,6 +56,7 @@ struct bsx_plugin {
     bsx_interface iface{};
     std::map<std::pair<std::string, std::string>, std::string> settings; // immutable after load starts
     std::string status; // copied, under Loader::mutex_
+    std::string notes;  // unmet version rules and conflicts, shown after status; under Loader::mutex_
     std::set<bsx::settings::Key> warned_settings; // under Loader::mutex_
 };
 
@@ -184,6 +187,9 @@ private:
     void query(bsx_plugin& p);
     std::vector<bsx_plugin*> order();
     void load(bsx_plugin& p);
+    void note(bsx_plugin& p, const std::string& message);
+    std::string check_versions(bsx_plugin& p);
+    void check_conflicts();
     void decide(bsx_plugin& p, bsx_plugin_state state, std::string reason);
     bsx_plugin* find(const std::string& name);
     bsx_result enable_event(bsx_plugin* plugin, std::uint32_t event);

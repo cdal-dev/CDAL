@@ -101,10 +101,29 @@ def test_plugin_and_lua_ini(tmp_path):
     ('"lua_api":4,"uses":["nope"]', "unknown uses capability"),
     ('"lua_api":4,"uses":["server_stats"]', "server_stats"),
     ('"lua_api":4,"uses":["server_commands"]', "server_commands"),
+    ('"needs_plugins":["Core >=x"]', "expected Name"), ('"needs_plugins":["Core","Core >=1"]', "listed twice"),
+    ('"optional":["Core"]', "optional requires lua_api 4"), ('"conflicts":["Core"]', "conflicts requires lua_api 4"),
+    ('"lua_api":4,"requires":["a/b >=1"]', "without slashes"),
 ])
 def test_manifest_errors(extra, expected):
     with pytest.raises(ValueError, match=expected):
         doctor.manifest(('{"name":"x","version":"1",' + extra + '}').encode())
+
+
+def test_script_problems_name_both_versions():
+    def made(**fields):
+        return doctor.manifest(json.dumps({"name": "x", "version": "1", "lua_api": 4, **fields}).encode())
+    scripts = {"kit": made(version="1.1"), "odd": made(version="soon"), "app": made(
+        requires=["kit >=1.2", "gone", "odd >=1"], optional=["kit >=1.1", "Some Plugin >=9"],
+        conflicts=["kit <2", "odd >=3", "gone"])}
+    assert doctor.script_problems("app", scripts) == [
+        "needs script kit 1.2 or newer, but version 1.1 is installed",
+        "needs script gone, which is not installed",
+        "needs script odd 1 or newer, but version soon is installed",
+        "has a known conflict with kit older than 2, and version 1.1 is installed",
+        "has a known conflict with odd 3 or newer, and version soon is installed",
+    ]
+    assert doctor.script_problems("kit", scripts) == []
 
 
 def test_uses_expands_ids_and_devmode_ini(tmp_path):

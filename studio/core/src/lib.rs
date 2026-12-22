@@ -46,6 +46,7 @@ pub mod scripter;
 pub mod startup;
 pub mod status;
 mod text;
+pub mod version_rules;
 pub mod workcopy;
 
 pub use catalog::Catalog;

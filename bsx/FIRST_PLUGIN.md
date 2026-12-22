@@ -61,7 +61,7 @@ The plugin keeps running with whatever works. That is the most important habit o
 7. **Threads**: BSX calls event, hotkey and co-save callbacks on the game's frame thread, one at a time, so Fight Tally needs no lock. Keep callbacks short: the game waits for them.
 8. **Saved data from disk is not trusted.** `on_cosave_load` checks the status, the size and a version number before it uses the bytes, and starts from zero otherwise.
 
-The [BSX guide](README.md) describes every event, what it proves and what it doesn't, and [API.md](../docs/agents/API.md#bsx-bsxbsxh-preview-api-version-3) has every function.
+The [BSX guide](README.md) describes every event, what it proves and what it doesn't, and [API.md](../docs/agents/API.md#bsx-bsxbsxh-preview-api-version-4) has every function.
 
 ## 5. Test it without the game
 

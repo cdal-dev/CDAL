@@ -22,7 +22,7 @@ On builds without `bsx_checked` in CDAL's build database, BSX leaves game events
 If you already use CDAL in an `.asi` mod ([QUICKSTART.md](QUICKSTART.md#plugin-authors)), moving onto BSX replaces your boilerplate entry point:
 
 1. Remove `DllMain` worker-thread creation, `in_game_process()`, and `cdal::init()`. `BSX.asi` checks the process, initializes CDAL once, and checks your required IDs before calling your plugin.
-2. Export `bsx_plugin_query()` returning a static `bsx_plugin_info` struct ([bsx.h](../../bsx/include/bsx/bsx.h)), listing every required `cdal_ids` entry (`CDAL_ID_*`), `requires_plugins`, `load_after`, and `min_api_version = 3`.
+2. Export `bsx_plugin_query()` returning a static `bsx_plugin_info` struct ([bsx.h](../../bsx/include/bsx/bsx.h)), listing every required `cdal_ids` entry (`CDAL_ID_*`), `requires_plugins`, `load_after`, and `min_api_version = 3`. Version ranges, optional plugins and known conflicts are in [INTEROP.md](INTEROP.md#versions-optional-mods-and-known-conflicts).
 3. Export `bsx_plugin_load(const bsx_interface* bsx)` to subscribe to events, read `<plugin>.dll.ini` via `bsx->config_int` / `bsx->config_string`, register or look up services, and install any extra `cdal::hooks` detours using your plugin name as owner.
 4. Keep registrations and panel callbacks in the resident plugin. Remove retained panels explicitly when your feature closes. BSX API 3 does not call `bsx_plugin_unload`. Use [native hot reload](../../bsx/examples/reload_starter/README.md) for panel controls, selected event handlers, named settings and hook decisions. [World HUD Live](../../bsx/examples/world_hud_live/README.md) shows how to request a resident action.
 

@@ -35,6 +35,47 @@ In the consumer's `script.json`, list `"my_library"` in `"requires"`:
   ```
 - **Event bus**: For loose publish/subscribe messaging between unrelated scripts, use `bsx.bus.on(topic, fn)` and `bsx.bus.emit(topic, payload)` (no `"requires"` dependency needed). The handler gets `payload, topic, sender`, so it can check which script sent a message.
 
+### Versions, optional mods and known conflicts
+
+A mod can say which versions of another mod it works with, which mods it uses when they are there, and which it is known to clash with. BSX compares that with what is installed and writes one plain sentence in `BSX/bsx.log` and the overlay's status page when something doesn't fit. CDAL Companion shows the same for installed scripts before the game starts.
+
+Write each entry as a name, with a range if you need one: `"Name"`, `"Name >=1.2"`, `"Name <2"` or `"Name >=1.2 <2"`. Only the numbers at the start of a version count (up to four), so `1.2-beta` counts as `1.2`, and `1.10` is newer than `1.9`.
+
+In a script's `script.json`:
+
+```json
+{
+  "name": "Consumer Mod",
+  "version": "1.0.0",
+  "lua_api": 5,
+  "requires": ["my_library >=1.2"],
+  "needs_plugins": ["Fight Tally >=1.0"],
+  "optional": ["map_pack >=2"],
+  "conflicts": ["old_map_pack", "camera_kit <1.4"]
+}
+```
+
+| Field | Names | When it isn't met |
+|---|---|---|
+| `requires` | script folders | the script stays off |
+| `needs_plugins` | BSX plugins | the script stays off |
+| `optional` | script folders or BSX plugins | a warning when the installed version is outside the range; nothing when the mod is missing. An optional script starts first |
+| `conflicts` | script folders or BSX plugins | a warning when that mod is installed in that range. Both mods still load |
+
+In a C or C++ plugin, set the last two fields of `bsx_plugin_info` ([bsx.h](../../bsx/include/bsx/bsx.h), plugin API 4):
+
+```c
+static const char* const requires_plugins[] = {"Core", NULL};
+static const char* const version_rules[] = {"Core >=1.2", "Map Kit >=2", NULL};
+static const char* const conflicts[] = {"Old Map Kit", "Camera Kit <1.4", NULL};
+```
+
+A version rule for a plugin in `requires_plugins` must be met, or the plugin stays off. Any other name in `version_rules` is optional: it loads first when it is there, and a version outside the range is a warning.
+
+If the other mod's version doesn't start with a number, BSX can't compare it: a required script or plugin is still accepted, with a warning.
+
+**Older BSX releases.** BSX before plugin API 4 ignores the two plugin fields, so keep `min_api_version` at what the plugin really needs. BSX Lua in CDAL 0.10.0 and older refuses `optional`, `conflicts` and ranges in `script.json` and leaves the script off. Say on your mod page that the script needs CDAL 0.10.1; `cdal-studio check` tells you when that applies.
+
 ## 2. Shared Lua gameplay hooks and `BSX/lua_overrides.ini`
 
 When two scripts tweak the same mechanic (for example, `on_move_speed` or `on_damage` with `target = "dealt"`), `game.hooks.add(...)` and `tweaks.json` compose sequentially instead of racing:

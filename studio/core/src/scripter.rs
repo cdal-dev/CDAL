@@ -20,7 +20,7 @@ use crate::catalog::Catalog;
 use crate::doctor::{self, State};
 use crate::enroll::slug;
 use crate::i18n::tr;
-use crate::{check, scaffold, Error, Result};
+use crate::{check, scaffold, version_rules, Error, Result};
 
 const SKIP_DIRS: &[&str] = &[".git", "target", "node_modules", "build", "__pycache__"];
 const MAX_EDIT_BYTES: u64 = 2 * 1024 * 1024;
@@ -40,6 +40,8 @@ pub struct InstalledScript {
     pub approved_native: bool,
     pub needs_approval: bool,
     pub missing_caps: Vec<String>,
+    /// What script.json says about other installed scripts and isn't met.
+    pub notes: Vec<String>,
     pub current_sha256: Option<String>,
 }
 
@@ -376,6 +378,7 @@ fn read_installed_dir(
             approved_native,
             needs_approval,
             missing_caps,
+            notes: Vec::new(),
             current_sha256: digest,
         });
     }
@@ -396,7 +399,49 @@ pub fn list_installed_scripts(bin64: &Path) -> Result<Vec<InstalledScript>> {
     read_installed_dir(&bin64, &scripts_dir, true, &ini_text, &mut out)?;
     read_installed_dir(&bin64, &disabled_dir, false, &ini_text, &mut out)?;
     out.sort_by(|a, b| a.id.cmp(&b.id));
+    let notes: Vec<_> = out.iter().map(|s| dependency_notes(s, &out)).collect();
+    for (s, notes) in out.iter_mut().zip(notes) {
+        s.notes = notes;
+    }
     Ok(out)
+}
+
+/// Checks requires, optional and conflicts against the scripts that are on. Names of BSX plugins are left to the
+/// game: a DLL's plugin name is only known once BSX has loaded it.
+fn dependency_notes(script: &InstalledScript, all: &[InstalledScript]) -> Vec<String> {
+    let manifest = fs::read_to_string(Path::new(&script.folder).join("script.json")).unwrap_or_default();
+    let Ok(manifest) = serde_json::from_str::<Value>(manifest.trim_start_matches('\u{feff}')) else {
+        return Vec::new();
+    };
+    let mut notes = Vec::new();
+    if !script.enabled {
+        return notes;
+    }
+    for key in ["requires", "optional", "conflicts"] {
+        for text in manifest.get(key).and_then(|v| v.as_array()).into_iter().flatten().filter_map(|v| v.as_str()) {
+            let Some(rule) = version_rules::parse(text) else { continue };
+            let Some(other) = all.iter().find(|s| s.enabled && s.id == rule.name && s.id != script.id) else {
+                if key == "requires" {
+                    notes.push(tr("Needs the script {name}, which is missing or turned off.", &[("name", rule.name)]));
+                }
+                continue;
+            };
+            let args = [("rule", text.to_string()), ("version", other.version.clone())];
+            match (key, rule.matches(&other.version)) {
+                ("conflicts", None | Some(true)) => {
+                    notes.push(tr("Has a known conflict with {rule}, and version {version} is installed.", &args));
+                }
+                ("requires", None | Some(false)) => {
+                    notes.push(tr("Needs {rule}, but version {version} is installed.", &args));
+                }
+                ("optional", None | Some(false)) => {
+                    notes.push(tr("Is made for {rule}, but version {version} is installed.", &args));
+                }
+                _ => {}
+            }
+        }
+    }
+    notes
 }
 
 pub fn set_script_enabled(bin64: &Path, id: &str, enabled: bool) -> Result<InstalledScript> {
@@ -1843,7 +1888,7 @@ pub fn export_mod_zip_with_layout(
             if let Some(arr) = sj.get("requires").and_then(|x| x.as_array()) {
                 for dep in arr {
                     if let Some(ds) = dep.as_str() {
-                        if !valid_script_id(ds) {
+                        if !version_rules::parse(ds).is_some_and(|rule| valid_script_id(&rule.name)) {
                             warnings.push(format!("[Warn] script.json requires: invalid mod id {ds:?}"));
                         } else {
                             requires.push(ds.to_string());
@@ -5056,6 +5101,36 @@ mod tests {
         assert!(ini.contains("ServerCommands=1"));
         assert!(ini.contains("[Changes.SHA256]"));
         let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn installed_scripts_say_which_version_rules_are_not_met() {
+        let bin64 = temp_dir("rules");
+        let scripts = bin64.join("BSX/scripts");
+        for (id, fields) in [
+            ("kit", r#""version":"1.1""#),
+            ("app", r#""version":"1","requires":["kit >=1.2","gone"],"optional":["kit >=2","Some Plugin >=1"],"conflicts":["kit <2","gone"]"#),
+            ("fine", r#""version":"1","requires":["kit >=1"],"optional":["kit"],"conflicts":["kit >=2"]"#),
+        ] {
+            fs::create_dir_all(scripts.join(id)).unwrap();
+            fs::write(scripts.join(id).join("main.lua"), "bsx.log('x')\n").unwrap();
+            fs::write(scripts.join(id).join("script.json"), format!("{{\"name\":\"{id}\",\"lua_api\":4,{fields}}}")).unwrap();
+        }
+        let notes = |id: &str| {
+            let all = list_installed_scripts(&bin64).unwrap();
+            all.into_iter().find(|s| s.id == id).unwrap().notes
+        };
+        assert_eq!(
+            notes("app"),
+            [
+                "Needs kit >=1.2, but version 1.1 is installed.",
+                "Needs the script gone, which is missing or turned off.",
+                "Is made for kit >=2, but version 1.1 is installed.",
+                "Has a known conflict with kit <2, and version 1.1 is installed.",
+            ]
+        );
+        assert!(notes("fine").is_empty() && notes("kit").is_empty());
+        let _ = fs::remove_dir_all(&bin64);
     }
 
     #[test]

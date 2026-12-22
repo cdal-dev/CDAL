@@ -91,6 +91,26 @@ class Parser {
         expect(']');
         return out;
     }
+    std::vector<VersionRule> rules() {
+        std::vector<VersionRule> out;
+        std::set<std::string> names;
+        for (const auto& text : array()) {
+            auto rule = parse_version_rule(text);
+            if (!rule) bad("'" + text + "': " + kVersionRuleSyntax);
+            if (!names.insert(rule->name).second) bad("'" + rule->name + "' is listed twice");
+            out.push_back(std::move(*rule));
+        }
+        return out;
+    }
+    // For the older keys: the plain names, and the entries that also give a version.
+    std::vector<std::string> names(std::vector<VersionRule>& versions) {
+        std::vector<std::string> out;
+        for (auto& rule : rules()) {
+            out.push_back(rule.name);
+            if (rule.ranged()) versions.push_back(std::move(rule));
+        }
+        return out;
+    }
 public:
     explicit Parser(std::string_view t) : text(t) {}
     Manifest parse() {
@@ -106,7 +126,8 @@ public:
                 if (!keys.insert(key).second) bad("duplicate key");
                 expect(':');
                 expected = "nonempty UTF-8 string, at most 256 bytes, no control characters";
-                if (key == "needs_ids" || key == "needs_plugins" || key == "packs" || key == "uses" || key == "requires")
+                if (key == "needs_ids" || key == "needs_plugins" || key == "packs" || key == "uses" || key == "requires" ||
+                    key == "optional" || key == "conflicts")
                     expected = "array of at most 128 unique nonempty UTF-8 strings (256 bytes each)";
                 if (key == "lua_api") expected = "integer 1.." + std::to_string(max_api);
                 if (key == "changes" || key == "native" || key == "data_only") expected = "boolean true or false";
@@ -114,10 +135,12 @@ public:
                 else if (key == "version") m.version = string();
                 else if (key == "author") string();
                 else if (key == "needs_ids") m.ids = array();
-                else if (key == "needs_plugins") m.plugins = array();
+                else if (key == "needs_plugins") m.plugins = names(m.plugin_versions);
                 else if (key == "packs") m.packs = array();
                 else if (key == "uses") m.uses = array();
-                else if (key == "requires") m.requires = array();
+                else if (key == "requires") m.requires = names(m.script_versions);
+                else if (key == "optional") m.optional = rules();
+                else if (key == "conflicts") m.conflicts = rules();
                 else if (key == "lua_api") {
                     space();
                     // Diagnose a future version only for a complete positive JSON integer.
@@ -149,7 +172,7 @@ public:
                     else if (text.substr(pos, 5) == "false") { pos += 5; }
                     else bad();
                 } else bad("unknown key; nearest valid key is '" + settings::nearest(key,
-                    {"name", "version", "author", "needs_ids", "needs_plugins", "packs", "lua_api", "uses", "requires", "changes", "native", "data_only"}) + "'");
+                    {"name", "version", "author", "needs_ids", "needs_plugins", "packs", "lua_api", "uses", "requires", "optional", "conflicts", "changes", "native", "data_only"}) + "'");
             } while (take(','));
             expect('}');
         }
@@ -160,6 +183,8 @@ public:
         if (m.native && m.lua_api < 3) throw std::runtime_error("native requires lua_api 3");
         if (!m.uses.empty() && m.lua_api < 4) throw std::runtime_error("uses requires lua_api 4");
         if (!m.requires.empty() && m.lua_api < 4) throw std::runtime_error("requires requires lua_api 4");
+        if (!m.optional.empty() && m.lua_api < 4) throw std::runtime_error("optional requires lua_api 4");
+        if (!m.conflicts.empty() && m.lua_api < 4) throw std::runtime_error("conflicts requires lua_api 4");
         if (m.data_only && m.lua_api < 4) throw std::runtime_error("data_only requires lua_api 4");
         if (m.data_only && !m.changes) throw std::runtime_error("data_only requires changes=true");
         if (m.uses.size() > 32) throw std::runtime_error("uses allows at most 32 capabilities");

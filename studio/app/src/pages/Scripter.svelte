@@ -1875,6 +1875,9 @@
                   {/if}
                 </div>
                 <span class="mono faint tiny">{s.id} · v{s.version}</span>
+                {#each s.notes ?? [] as note}
+                  <span class="tiny warn-txt">{note}</span>
+                {/each}
               </button>
               <div class="mgr-actions row">
                 <button class="head-chip" disabled={busy} onclick={(e) => toggleScriptEnabled(s, e)}>

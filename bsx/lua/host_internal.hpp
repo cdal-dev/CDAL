@@ -137,6 +137,7 @@ struct Script {
     std::string state = "pending";
     std::atomic<bool> state_on{false};
     std::string dep_error;
+    std::string version_note, conflict_note; // warnings from script.json; the script still runs
     bool tweaks_json_attempted = false;
     bool text_tweaks_attempted = false;
     bool has_tweaks_json_snapshot = false;
@@ -923,6 +924,9 @@ struct Runtime {
     void frame(const Event&);
     void discover();
     void load(Script&);
+    std::optional<std::string> running_version(const std::string& name) const;
+    void check_versions(Script&);
+    void check_conflicts();
     void reload_changes();
     std::size_t reload_scripts(std::set<std::string> folders, bool unload);
     void emit(Script&, const Event&);
