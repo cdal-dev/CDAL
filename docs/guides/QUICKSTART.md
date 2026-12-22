@@ -21,6 +21,8 @@ For one-click Windows setup (including Ultimate ASI Loader and BSX), use **[CDAL
 2. Unzip it into the folder that holds `CrimsonDesert.exe`. On Steam that is `steamapps/common/Crimson Desert/bin64`. You get `cdal.dll` and a `CDAL/` folder beside the executable.
 3. That's all. Mods that use CDAL find it on their own, and mods that don't are unaffected.
 
+On Linux or Steam Deck, follow [Linux and Steam Deck](../../bsx/README.md#linux-and-steam-deck).
+
 Install CDAL by hand, once for all your mods. Never install a second `cdal.dll` from a mod's own zip; there must be one per game folder.
 
 To check it is working, start the game with a mod that hooks through CDAL (a **hook** redirects a game function to the mod's code). `bin64\CDAL\hooks.log` lists every hook placed through CDAL, which mod owns it, and any other hook found at the same address.
@@ -45,12 +47,12 @@ Run it again whenever a mod's page asks for newer CDAL data: the same zip is ref
 `Update CDAL.cmd` compares the version of your `cdal.dll` with the newest release (with no `cdal.dll` at all, it offers to install the newest release). When yours is the newest, it says `CDAL v<version> is installed, the newest release.`, and offers to update a BSX that isn't from that release. When you answer `Y` to a newer one, it:
 
 1. downloads that release's `CDAL-<version>.zip`, and `CDAL-BSX-<version>.zip` too if you have BSX (`cdal.dll` and `BSX.asi` must come from the same release), and checks both against their SHA-256 on GitHub;
-2. copies your old `cdal.dll`, `BSX.asi`, `BSX.Lua.dll` and `BSX.Overlay.dll` to `bin64\CDAL\backup\<old version>`, so you can go back by copying them back;
+2. copies every file it replaces to `bin64\CDAL\backup\<old version>`, so you can go back by copying them back;
 3. installs the new files. It keeps your `BSX\bsx.ini`, `BSX\plugins\BSX.Overlay.dll.ini`, and the CDAL data this tool installed, which is at least as new as the release's.
 
 You need a newer release only when a mod's page asks for one, for example "Requires CDAL 0.7". Skipping it is fine. Automatic updates never install a release: they only show a notification that one is out.
 
-The `Update CDAL.cmd` that came with CDAL 0.7.0 or older can't install a release: it only says that one is out. To get from 0.7.0 to a newer release, install that release by hand once (unzip its `CDAL-<version>.zip`, and `CDAL-BSX-<version>.zip` if you have BSX, into `bin64`, replacing the old files). From then on, `Update CDAL.cmd` asks and installs releases itself.
+An older `Update CDAL.cmd` can't always install a newer release. The one from CDAL 0.7.0 or older only says that one is out. Those from 0.7.1 to 0.9.2 can stop with `... holds a file this tool doesn't install` when you have BSX. Install that release by hand once: unzip its `CDAL-<version>.zip`, and `CDAL-BSX-<version>.zip` if you have BSX, into `bin64`, replacing the old files (keep your own `BSX\bsx.ini` if you changed it). From then on, `Update CDAL.cmd` asks and installs releases itself.
 
 #### When there's no data for your game version yet
 

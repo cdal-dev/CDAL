@@ -225,6 +225,7 @@ It is for everyone who handles a report or a patch: the maintainer, AI agents wo
 | [PF-195](#pf-195-guides-assumed-bsx-calls-an-unload-export) | Guides assumed BSX calls an unload export | contract | fixed |
 | [PF-196](#pf-196-a-delayed-heal-click-could-reach-a-different-player) | A delayed heal click could reach a different player | contract | fixed |
 | [PF-197](#pf-197-active-quests-came-back-empty-after-the-quest-map-moved) | Active quests came back empty after the quest map moved | layout | fixed |
+| [PF-198](#pf-198-players-updaters-refused-a-release-with-a-new-file-type) | Players' updaters refused a release with a new file type | process | fixed |
 
 Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the wrong address), **contract** (registers, arguments or meaning), **hook** (the hook manager), **tool** (CDAL's own tools), **process** (how we work), **other mod** (a clash with, or a bug in, another mod or loader).
 
@@ -2832,3 +2833,16 @@ Recompose active hooks after restoring persistent tweaks, propagate refused sett
 - **Fix or workaround:** BSX Lua now reads the four offsets from the running build's own `CommonQuestManager::HasStartedQuest`. If that code has another shape, both calls return `nil` and `quest map layout not recognised on this build`.
 - **Check that catches it now:** `bsx_lua_api9` decodes the map offsets from the three stored signatures of 3802 and refuses a cut-off or inconsistent body. In game on 1.0.0.4090 (2026-12-21) the list returned 843 entries, 749 of them started, and every key and name matched the game's quest table.
 - **Lessons:** When patch day notes a layout move in an ID description, search `bsx/` for the old offsets in the same pull request. A reader that can't trust its layout must return an error, because an empty list looks like a valid answer. The list is not the journal: 272 of the 749 started entries were hidden spawns, and the rule the journal uses is unknown.
+
+### PF-198: Players' updaters refused a release with a new file type
+
+- **Status:** fixed
+- **Kind:** process
+- **Reported:** 2026-12-22, our own review of the 0.10.0 release files.
+- **Builds:** all builds. CDAL 0.8.0 to 0.9.2 with BSX installed, updating to 0.10.0.
+- **IDs:** none
+- **What broke:** `Update CDAL.cmd` stopped with `CDAL-BSX-v0.10.0.zip holds a file this tool doesn't install` and installed neither CDAL nor BSX. Data updates still worked.
+- **Root cause:** The 0.10.0 BSX zip added `Approve_BSX_scripts.sh` and `bsx-approve.py`. The updater of the new release allowed them. The one that does the update is the older one already in the game folder, and its list has no `.sh` or `.py`.
+- **Fix or workaround:** The Linux helper ships as `BSX/approve-bsx-scripts-linux`, without an extension, which every updater since 0.8.0 accepts. The updater now leaves out a harmless file it doesn't know, with a line that says so, instead of stopping. An unknown program still stops it. For 0.10.0, install the release by hand once ([QUICKSTART.md](../guides/QUICKSTART.md#installing-a-newer-cdal-release)).
+- **Check that catches it now:** `cdal_tools release-check` keeps the file lists of released updaters and checks the new zips against each of them. `release.yml` runs it on the packages, and `python/tests/test_release_check.py` tests it.
+- **Lessons:** What a shipped tool accepts can't be changed afterwards. Test a new release with the tools players already have, not only with the ones in the same release.

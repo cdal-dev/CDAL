@@ -1,4 +1,4 @@
-<!-- translated from QUICKSTART.md#players @ 06abf84b -->
+<!-- translated from QUICKSTART.md#players @ 08a2ed3b -->
 # 빠른 시작: 플레이어
 
 > 이 페이지는 자동 번역이에요. [영어 원문](../QUICKSTART.md#players)이 기준이에요. 오류는 CDAL Discord의 #help에 알려 주세요. 번역된 것은 플레이어용 부분뿐이며, 플러그인 작성자용 부분은 [영어](../QUICKSTART.md#plugin-authors)예요.
@@ -19,6 +19,8 @@ Windows에서 원클릭 설치(Ultimate ASI Loader 및 BSX 포함)를 하려면 
 1. [릴리스](https://github.com/cdal-dev/CDAL/releases)(또는 Nexus Mods)에서 `CDAL-<version>.zip`을 내려받으세요.
 2. `CrimsonDesert.exe`가 있는 폴더에 압축을 푸세요. Steam이라면 `steamapps/common/Crimson Desert/bin64`예요. 실행 파일 옆에 `cdal.dll`과 `CDAL/` 폴더가 생겨요.
 3. 끝이에요. CDAL을 쓰는 모드는 스스로 CDAL을 찾고, 쓰지 않는 모드에는 영향이 없어요.
+
+Linux나 Steam Deck에서는 [Linux and Steam Deck](../../../bsx/README.md#linux-and-steam-deck)(영어)를 따라 하세요.
 
 CDAL은 모든 모드를 위해 직접 한 번만 설치하세요. 모드 zip에 들어 있는 두 번째 `cdal.dll`은 절대 설치하지 마세요. 게임 폴더마다 하나뿐이어야 해요.
 
@@ -44,12 +46,12 @@ CDAL을 쓰는 모드는 계속 동작하며, 새 주소가 나올 때까지 꺼
 `Update CDAL.cmd`는 당신의 `cdal.dll` 버전을 최신 릴리스와 비교해요(`cdal.dll`이 아예 없으면 최신 릴리스 설치를 제안해요). 최신이면 `CDAL v<version> is installed, the newest release.`라고 표시해요. BSX가 그 릴리스의 것이 아니면 업데이트를 제안해요. 새 릴리스에 `Y`라고 답하면 다음을 해요:
 
 1. 그 릴리스의 `CDAL-<version>.zip`과, BSX가 있다면 `CDAL-BSX-<version>.zip`도(`cdal.dll`과 `BSX.asi`는 같은 릴리스여야 해요) 내려받고, 둘 다 GitHub의 SHA-256과 대조해요.
-2. 기존 `cdal.dll`, `BSX.asi`, `BSX.Lua.dll`, `BSX.Overlay.dll`을 `bin64\CDAL\backup\<old version>`에 복사해요. 다시 복사해 넣으면 되돌릴 수 있어요.
+2. 바꾸는 파일을 모두 `bin64\CDAL\backup\<old version>`에 복사해요. 다시 복사해 넣으면 되돌릴 수 있어요.
 3. 새 파일을 설치해요. 당신의 `BSX\bsx.ini`, `BSX\plugins\BSX.Overlay.dll.ini`와, 이 도구가 설치한 CDAL 데이터(적어도 릴리스에 포함된 것만큼 새로운 것)는 그대로 둬요.
 
 새 릴리스는 모드 페이지에서 요구할 때(예: "Requires CDAL 0.7")만 필요해요. 건너뛰어도 괜찮아요. 자동 업데이트는 릴리스를 절대 설치하지 않고, 나왔다는 사실만 알려요.
 
-CDAL 0.7.0 이하에 들어 있던 `Update CDAL.cmd`는 릴리스를 설치할 수 없고 나왔다는 사실만 알려 줘요. 0.7.0에서 새 릴리스로 가려면 그 릴리스를 한 번만 직접 설치하세요(`CDAL-<version>.zip`과, BSX가 있다면 `CDAL-BSX-<version>.zip`을 `bin64`에 풀어 기존 파일을 바꿔요). 그 뒤로는 `Update CDAL.cmd`가 릴리스에 대해 묻고 스스로 설치해요.
+오래된 `Update CDAL.cmd`는 새 릴리스를 설치하지 못할 때가 있어요. CDAL 0.7.0 이하의 것은 나왔다는 사실만 알려 줘요. 0.7.1부터 0.9.2까지의 것은 BSX가 있으면 `... holds a file this tool doesn't install`라고 표시하고 멈출 수 있어요. 그 릴리스를 한 번만 직접 설치하세요. `CDAL-<version>.zip`과, BSX가 있다면 `CDAL-BSX-<version>.zip`을 `bin64`에 풀어 기존 파일을 바꿔요(직접 고친 `BSX\bsx.ini`는 그대로 두세요). 그 뒤로는 `Update CDAL.cmd`가 릴리스에 대해 묻고 스스로 설치해요.
 
 ### 게임 버전의 데이터가 아직 없을 때
 

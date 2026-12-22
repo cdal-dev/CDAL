@@ -18,7 +18,7 @@ LIMITS = {
     "PORTING_GUIDE.md": 2040,
     "GAME_UPDATES.md": 900,
     "REQUEST_IDS.md": 1750,
-    "QUICKSTART.md": 2900,
+    "QUICKSTART.md": 2960,  # raised from 2900 (+60) for the updaters that can't install a newer release, and Linux
     "PACKS.md": 4000,
     "STUDIO.md": 6370,  # raised from 6080 (+290) for the player view, and uninstall --bsx-only
     "MOD_AUTHORS.md": 5500,  # raised from 5200 (+300) for gradual MinHook migration, rollback, and read_original guidance

@@ -32,21 +32,27 @@ function New-Game([string]$name, [switch]$NoVersionBsx) {
     $asi = if ($NoVersionBsx) { Bytes 'BSX without a version' } else { [IO.File]::ReadAllBytes("$env:WINDIR\System32\notepad.exe") + (Bytes 'release') }
     New-Zip "$g\CDAL-BSX-$tag.zip" ([ordered]@{
         'BSX.asi' = $asi; 'BSX/bsx.ini' = (Bytes 'from the release')
-        'BSX/bsx-approve.ps1' = (Bytes 'approve'); 'BSX/Approve_BSX_scripts.sh' = (Bytes '#!/bin/sh'); 'BSX/bsx-approve.py' = (Bytes '# approve')
+        'BSX/bsx-approve.ps1' = (Bytes 'approve'); 'BSX/approve-bsx-scripts-linux' = (Bytes '# approve')
+        'BSX/later.py' = (Bytes 'a helper this updater does not know')
         'BSX/plugins/BSX.Lua.dll' = (Bytes 'new lua'); 'BSX/plugins/BSX.Overlay.dll' = (Bytes 'new overlay')
         'BSX/plugins/BSX.Overlay.dll.ini' = (Bytes "[Overlay]`r`nEnabled=0"); 'BSX/scripts/README.txt' = (Bytes 'readme') })
     New-Zip "$g\CDAL-$tag.zip" ([ordered]@{ 'cdal.dll' = [IO.File]::ReadAllBytes("$env:WINDIR\System32\notepad.exe"); 'CDAL/release.txt' = (Bytes $tag) })
     New-Zip "$g\CDAL-data-1.0.0.1.zip" ([ordered]@{ 'CDAL/cdal-signatures.cdal' = (Bytes 'data') })
     $mocks = {
         if ($env:CDAL_TEST_RUNNING) { function Get-Process([string]$Name) { [pscustomobject]@{ Path = $null } } }
-        function Get-Token { return }
+        function Get-Token { if ($env:CDAL_TEST_TOKEN) { return 'expired' } }
         function Get-DeliveryStatus { if ($env:CDAL_TEST_PENDING) { [pscustomobject]@{ build = $build; state = $env:CDAL_TEST_PENDING } } }
         function Get-Asset([string]$n) {
             $digest = (Get-FileHash -LiteralPath "$GameDir\$n" -Algorithm SHA256).Hash.ToLower()
             if ($env:CDAL_TEST_BADHASH) { $digest = '0' * 64 }
             [pscustomobject]@{ name = $n; url = $n; updated_at = '2026-01-01T00:00:00Z'; digest = "sha256:$digest" }
         }
-        function Get-Api {
+        function Get-Api([string]$path) {
+            if ($script:auth) { return $null }   # GitHub refuses an expired sign-in
+            if ($env:CDAL_TEST_PAGES -and $path -match 'page=1$') {
+                1..100 | ForEach-Object { [pscustomobject]@{ tag_name = "note-$_"; published_at = '2026-01-02'; body = ''; draft = $false; prerelease = $false; assets = @() } }
+                return
+            }
             [pscustomobject]@{ tag_name = 'data-1.0.0.1'; published_at = '2026-01-01'; body = ''; draft = $false; prerelease = $false
                                assets = @(Get-Asset 'CDAL-data-1.0.0.1.zip') }
             [pscustomobject]@{ tag_name = 'TAG'; published_at = '2026-01-01'; body = ''; draft = $false; prerelease = $false
@@ -103,6 +109,7 @@ try {
     Run $g @('-Yes', '-AddBsx')
     Assert ($code -eq 0 -and "$($result.changed)" -eq 'bsx' -and $result.installed -eq $tag -and $result.newest -eq $tag) '-Yes -AddBsx installs BSX'
     Assert ((Get-Content "$b\BSX\plugins\BSX.Overlay.dll.ini" -Raw) -match 'Enabled=0') 'the overlay must stay off'
+    Assert ((Test-Path "$b\BSX\approve-bsx-scripts-linux") -and -not (Test-Path "$b\BSX\later.py") -and $text -match 'Left out BSX/later\.py') 'a harmless file the updater does not know is left out, and said so'
     Assert (($events.step -join ',') -eq 'check,download,install,') "unexpected steps: $($events.step -join ',')"
     Run $g @('-Yes', '-AddBsx')
     Assert ($result.status -eq 'up-to-date' -and $text -notmatch 'Downloading') 'a second run must not download BSX again'
@@ -153,6 +160,13 @@ try {
     Run $g3 @('-Yes')
     Assert ($text -notmatch 'is newer' -and (Get-Content "$g3\bin64\BSX.asi" -Raw) -eq 'BSX without a version') 'a version must not count as newer than no version'
     Write-Host 'PASS: a BSX newer than the release stays, and a missing version is not 0.0.0'
+
+    # --- an expired GitHub sign-in on this PC, and more than 100 releases
+    $g = New-Game 'sign-in'
+    $env:CDAL_TEST_TOKEN = '1'; $env:CDAL_TEST_PAGES = '1'
+    try { Run $g } finally { $env:CDAL_TEST_TOKEN = $null; $env:CDAL_TEST_PAGES = $null }
+    Assert ($code -eq 0 -and "$($result.changed)" -eq 'data') 'a refused sign-in must be tried again without it, and the second page read'
+    Write-Host 'PASS: an expired sign-in and a second page of releases'
 
     # --- cdal.dll is gone (an antivirus took it), release.txt is not
     $g = New-Game 'missing dll'

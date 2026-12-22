@@ -65,8 +65,7 @@ bin64/
     bsx.old.log         previous session's bsx.log, saved on startup
     Approve BSX scripts.cmd  double-click on Windows to approve BSX Lua scripts that change the game
     bsx-approve.ps1     what Approve BSX scripts.cmd runs
-    Approve_BSX_scripts.sh   Linux/Proton launcher to approve BSX Lua scripts
-    bsx-approve.py      standalone Python 3 helper run by Approve_BSX_scripts.sh
+    approve-bsx-scripts-linux  the same for Linux/Proton, run with Python 3 (0.10.0: Approve_BSX_scripts.sh and bsx-approve.py)
     plugins/
       BSX.Lua.dll       BSX Lua (preview), in the BSX zip from 0.7.0 on
       BSX.Overlay.dll   optional F10 status overlay (preview), off by default
@@ -77,6 +76,17 @@ bin64/
 ```
 
 From 0.8.0 on, `CDAL-BSX-<version>.zip` holds `BSX.asi`, `BSX/bsx.ini`, `BSX/plugins/BSX.Lua.dll`, default-off `BSX/plugins/BSX.Overlay.dll` (+ `BSX.Overlay.dll.ini` and `BSX/licenses/`), and an empty `BSX/scripts/` folder; unzip it into `bin64` next to `cdal.dll`. Releases up to 0.6.0 had no `BSX.Lua.dll`: build it from source with `-DCDAL_BUILD_BSX_LUA=ON` ([the host guide](lua/README.md)).
+
+### Linux and Steam Deck
+
+CDAL and BSX run in the game under Proton, but `Update CDAL.cmd` and the other `.cmd` files need Windows.
+
+1. Ultimate ASI Loader starts only when Proton uses its DLL. In Steam, open the game's **Properties**, **General**, **Launch options**, and enter `WINEDLLOVERRIDES="winmm=n,b" %command%` (with another loader file name, use that name instead of `winmm`).
+2. Unzip `CDAL-<version>.zip` into `bin64`, and `CDAL-BSX-<version>.zip` of the same release when a mod needs BSX. Folder names are `CDAL` and `BSX`, in capitals.
+3. After a game patch, download `CDAL-data-<build>.zip` from the [releases](https://github.com/cdal-dev/CDAL/releases) page and unzip it into `bin64`, replacing the old files.
+4. To approve BSX Lua scripts that change the game, close the game, open a terminal in `bin64` and run `python3 BSX/approve-bsx-scripts-linux`. It lists each script and asks before it writes anything. In 0.10.0 the command is `bash BSX/Approve_BSX_scripts.sh`.
+
+`BSX/bsx.log` says what loaded, as on Windows.
 
 ## Recovering from a plugin problem
 

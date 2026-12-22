@@ -1,4 +1,4 @@
-<!-- translated from QUICKSTART.md#players @ 06abf84b -->
+<!-- translated from QUICKSTART.md#players @ 08a2ed3b -->
 # クイックスタート：プレイヤー
 
 > このページは自動翻訳です。[英語版](../QUICKSTART.md#players)が正となります。誤りは CDAL の Discord の #help でお知らせください。翻訳しているのはプレイヤー向けの部分だけで、プラグイン作者向けの部分は[英語](../QUICKSTART.md#plugin-authors)です。
@@ -19,6 +19,8 @@ Windows でワンクリックセットアップ（Ultimate ASI Loader と BSX �
 1. [リリース](https://github.com/cdal-dev/CDAL/releases)（または Nexus Mods）から `CDAL-<version>.zip` をダウンロードしてください。
 2. `CrimsonDesert.exe` があるフォルダーに展開してください。Steam なら `steamapps/common/Crimson Desert/bin64` です。実行ファイルの横に `cdal.dll` と `CDAL/` フォルダーができます。
 3. これで終わりです。CDAL を使う MOD は自分で見つけ、使わない MOD には影響しません。
+
+Linux や Steam Deck では、[Linux and Steam Deck](../../../bsx/README.md#linux-and-steam-deck)（英語）の手順に従ってください。
 
 CDAL は手作業で、すべての MOD のために一度だけインストールしてください。MOD の zip に入っている 2 つ目の `cdal.dll` は決してインストールしないでください。ゲームのフォルダーごとに 1 つだけです。
 
@@ -44,12 +46,12 @@ MOD のページが新しい CDAL データを求めたら、そのたびにも�
 `Update CDAL.cmd` は、あなたの `cdal.dll` のバージョンを最新のリリースと比べます（`cdal.dll` がまったくない場合は、最新のリリースのインストールを提案します）。最新なら `CDAL v<version> is installed, the newest release.` と表示します。BSX がそのリリースのものでなければ、更新を提案します。新しいリリースに `Y` と答えると、次のことをします：
 
 1. そのリリースの `CDAL-<version>.zip` を、BSX があれば `CDAL-BSX-<version>.zip` も（`cdal.dll` と `BSX.asi` は同じリリースのものである必要があります）ダウンロードし、両方を GitHub 上の SHA-256 と照合します。
-2. 古い `cdal.dll`、`BSX.asi`、`BSX.Lua.dll`、`BSX.Overlay.dll` を `bin64\CDAL\backup\<old version>` にコピーします。コピーし直せば元に戻せます。
+2. 置き換えるファイルをすべて `bin64\CDAL\backup\<old version>` にコピーします。コピーし直せば元に戻せます。
 3. 新しいファイルをインストールします。あなたの `BSX\bsx.ini`、`BSX\plugins\BSX.Overlay.dll.ini` と、このツールが入れた CDAL データ（少なくともリリースに含まれるものと同じくらい新しいもの）は残します。
 
 新しいリリースが必要なのは、MOD のページがそれを求めるとき（例：「Requires CDAL 0.7」）だけです。飛ばしても問題ありません。自動アップデートはリリースを決してインストールせず、出たことを通知するだけです。
 
-CDAL 0.7.0 以前に付いていた `Update CDAL.cmd` はリリースをインストールできず、出たことを伝えるだけです。0.7.0 から新しいリリースにするには、そのリリースを一度だけ手作業でインストールしてください（`CDAL-<version>.zip` と、BSX があれば `CDAL-BSX-<version>.zip` を `bin64` に展開し、古いファイルを置き換えます）。以後は `Update CDAL.cmd` がリリースについて尋ね、自分でインストールします。
+古い `Update CDAL.cmd` は、新しいリリースをインストールできないことがあります。CDAL 0.7.0 以前のものは、出たことを伝えるだけです。0.7.1 から 0.9.2 のものは、BSX があると `... holds a file this tool doesn't install` と表示して止まることがあります。そのリリースを一度だけ手作業でインストールしてください。`CDAL-<version>.zip` と、BSX があれば `CDAL-BSX-<version>.zip` を `bin64` に展開し、古いファイルを置き換えます（自分で変更した `BSX\bsx.ini` は残してください）。以後は `Update CDAL.cmd` がリリースについて尋ね、自分でインストールします。
 
 ### ゲームバージョンのデータがまだないとき
 

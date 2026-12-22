@@ -4,6 +4,14 @@ Library and tool versions follow the `vX.Y.Z` release tags. Database updates for
 
 ## Unreleased
 
+- **`Update CDAL.cmd`** from CDAL 0.8.0 to 0.9.2 accepts the BSX zip again. It refused the 0.10.0 release when BSX was installed, because of two new Linux files ([PF-198](docs/pitfalls/README.md#pf-198-players-updaters-refused-a-release-with-a-new-file-type)). To get to 0.10.0 itself, [install it by hand once](docs/guides/QUICKSTART.md#installing-a-newer-cdal-release). The updater also:
+  - leaves out a harmless file it doesn't know instead of stopping;
+  - tries again without your GitHub sign-in when GitHub refuses it;
+  - backs up every file it replaces, so a failed install is undone completely;
+  - reads all CDAL releases, not only the newest 100.
+- **BSX on Linux and Steam Deck** has [its own steps](bsx/README.md#linux-and-steam-deck). The script approval helper is now one file, `BSX/approve-bsx-scripts-linux`, run with Python 3.
+- **SDK**: every link between its guides works in the zip.
+
 - **BSX Lua** adds [`game.world.tracked_destination()`](bsx/lua/GAME_READS.md#tracked-quest-or-bounty): the quest or bounty the player tracks and the position the map guides to, read only. It uses seven new IDs (6672-6678), so it needs a database that has them. Checked in game on 1.0.0.4090 on 2026-12-21 with quests, bounties, missions without a position, untracking, a map pin and a save load; a quest step change has not been tested.
 
 - **BSX Lua** `game.quests.active()` and `game.quests.status()` read the quest list again on game builds 1.0.0.3999 and later, where the list came back empty ([PF-197](docs/pitfalls/README.md#pf-197-active-quests-came-back-empty-after-the-quest-map-moved)). They now return an error when the game's layout is not recognised. The list holds every entry the game has started, including shops, schedules and hidden spawns, not only journal quests.

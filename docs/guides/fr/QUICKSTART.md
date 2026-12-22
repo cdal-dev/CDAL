@@ -1,4 +1,4 @@
-<!-- translated from QUICKSTART.md#players @ 06abf84b -->
+<!-- translated from QUICKSTART.md#players @ 08a2ed3b -->
 # Démarrage rapide : joueurs
 
 > Cette page a été traduite automatiquement. La [version anglaise](../QUICKSTART.md#players) fait foi ; signalez une erreur dans #help sur le Discord de CDAL. Elle ne traduit que la partie des joueurs ; la partie des auteurs de plugins est [en anglais](../QUICKSTART.md#plugin-authors).
@@ -19,6 +19,8 @@ Pour une installation en un clic sous Windows (Ultimate ASI Loader et BSX compri
 1. Téléchargez `CDAL-<version>.zip` depuis les [versions](https://github.com/cdal-dev/CDAL/releases) (ou depuis Nexus Mods).
 2. Décompressez-le dans le dossier qui contient `CrimsonDesert.exe`. Sur Steam, c’est `steamapps/common/Crimson Desert/bin64`. Vous obtenez `cdal.dll` et un dossier `CDAL/` à côté de l’exécutable.
 3. C’est tout. Les mods qui utilisent CDAL le trouvent seuls, et les autres mods ne sont pas touchés.
+
+Sous Linux ou sur Steam Deck, suivez [Linux and Steam Deck](../../../bsx/README.md#linux-and-steam-deck) (en anglais).
 
 Installez CDAL à la main, une fois pour tous vos mods. N’installez jamais un second `cdal.dll` venant du zip d’un mod ; il en faut un seul par dossier du jeu.
 
@@ -44,12 +46,12 @@ Relancez-le chaque fois que la page d’un mod demande des données CDAL plus r�
 `Update CDAL.cmd` compare la version de votre `cdal.dll` avec la version la plus récente (sans `cdal.dll` du tout, il propose d’installer la plus récente). Quand la vôtre est la plus récente, il affiche `CDAL v<version> is installed, the newest release.` Si votre BSX ne vient pas de cette version, il propose de le mettre à jour. Quand vous répondez `Y` pour une version plus récente, il :
 
 1. télécharge le `CDAL-<version>.zip` de cette version, et aussi `CDAL-BSX-<version>.zip` si vous avez BSX (`cdal.dll` et `BSX.asi` doivent venir de la même version), et vérifie les deux avec leur SHA-256 sur GitHub ;
-2. copie vos anciens `cdal.dll`, `BSX.asi`, `BSX.Lua.dll` et `BSX.Overlay.dll` dans `bin64\CDAL\backup\<old version>`, pour que vous puissiez revenir en arrière en les recopiant ;
+2. copie chaque fichier qu’il remplace dans `bin64\CDAL\backup\<old version>`, pour que vous puissiez revenir en arrière en les recopiant ;
 3. installe les nouveaux fichiers. Il garde votre `BSX\bsx.ini`, `BSX\plugins\BSX.Overlay.dll.ini`, et les données CDAL que cet outil a installées, qui sont au moins aussi récentes que celles de la version.
 
 Vous n’avez besoin d’une version plus récente que quand la page d’un mod en demande une, par exemple « Requires CDAL 0.7 ». La sauter ne pose pas de problème. Les mises à jour automatiques n’installent jamais une version : elles affichent seulement une notification quand il y en a une.
 
-Le `Update CDAL.cmd` fourni avec CDAL 0.7.0 ou plus ancien ne peut pas installer de version : il dit seulement qu’il y en a une. Pour passer de 0.7.0 à une version plus récente, installez cette version à la main une fois (décompressez son `CDAL-<version>.zip`, et `CDAL-BSX-<version>.zip` si vous avez BSX, dans `bin64`, en remplaçant les anciens fichiers). Ensuite, `Update CDAL.cmd` demande et installe les versions lui-même.
+Un ancien `Update CDAL.cmd` ne peut pas toujours installer une version plus récente. Celui de CDAL 0.7.0 ou plus ancien dit seulement qu’il y en a une. Ceux de 0.7.1 à 0.9.2 peuvent s’arrêter avec `... holds a file this tool doesn't install` si vous avez BSX. Installez cette version à la main une fois : décompressez son `CDAL-<version>.zip`, et `CDAL-BSX-<version>.zip` si vous avez BSX, dans `bin64`, en remplaçant les anciens fichiers (gardez votre propre `BSX\bsx.ini` si vous l’avez modifié). Ensuite, `Update CDAL.cmd` demande et installe les versions lui-même.
 
 ### Quand il n’y a pas encore de données pour votre version du jeu
 

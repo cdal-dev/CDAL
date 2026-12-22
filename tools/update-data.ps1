@@ -284,6 +284,19 @@ function Get-Api([string]$path) {
     return $text | ConvertFrom-Json
 }
 
+# Every release, newest first; $null when GitHub gives none. GitHub lists 100 at a time, and data releases add up.
+function Get-Releases {
+    $all = @()
+    for ($page = 1; $page -le 20; $page++) {
+        $part = Get-Api "repos/$Repo/releases?per_page=100&page=$page"
+        if ($null -eq $part) { break }
+        $all += @($part)
+        if (@($part).Count -lt 100) { break }
+    }
+    if ($all.Count) { return $all }
+    return $null
+}
+
 function Save-Asset([string]$url, [string]$out) {
     # A release asset through the API (which also works for private repositories): GitHub answers
     # with a redirect to the file's storage, which must be fetched without the token.
@@ -347,8 +360,8 @@ function Get-InstalledFiles([bool]$userFiles, [bool]$bsxOnly) {
                    'Update CDAL.cmd', 'Keep CDAL updated.cmd', 'Collect report.cmd', '*.cmd.new', 'update-data.ps1', 'cdal-diagnostics.ps1',
                    'data-release.json', 'bsx-release.json', 'auto-update.json', 'auto-update.log', 'hooks.log', 'hooks.old.log',
                    'session.json', 'session-prev.json', 'crash-*.txt', 'hang-*.txt', 'exit-*.txt')
-    $bsxFiles = @('Approve BSX scripts.cmd', 'Approve BSX scripts.cmd.new', 'Approve_BSX_scripts.sh',
-                  'bsx-approve.ps1', 'bsx-approve.py', 'LICENSE', 'THIRD_PARTY_NOTICES.md',
+    $bsxFiles = @('Approve BSX scripts.cmd', 'Approve BSX scripts.cmd.new', 'approve-bsx-scripts-linux',
+                  'bsx-approve.ps1', 'Approve_BSX_scripts.sh', 'bsx-approve.py', 'LICENSE', 'THIRD_PARTY_NOTICES.md',
                   'bsx.log', 'bsx.old.log', 'cdal-report.json', 'loading-plugin.txt')
     $pluginFiles = @('BSX.Lua.dll', 'BSX.Overlay.dll')
     $whole = @('CDAL\runs', 'CDAL\cache')
@@ -584,9 +597,14 @@ if (-not (Test-Path -LiteralPath (Join-Path $bin "cdal.dll"))) {
 }
 
 $script:auth = Get-Token
-$releases = Get-Api "repos/$Repo/releases?per_page=100"
+$releases = Get-Releases
+if ($null -eq $releases -and $script:auth) {
+    # An expired or limited sign-in on this PC (gh, GH_TOKEN) is refused even for public downloads.
+    $script:auth = $null
+    $releases = Get-Releases
+    if ($null -eq $releases) { Stop-Tool "GitHub refused access to $Repo, with your GitHub sign-in and without it. Check your sign-in or token, or try again later." }
+}
 if ($null -eq $releases) {
-    if ($script:auth) { Stop-Tool "GitHub refused access to $Repo. Check your GitHub sign-in or token, or try again later." }
     Stop-Tool ("GitHub didn't return the CDAL releases (it may have rate-limited this IP, or $Repo is unreachable). " +
                "Try again later, or install the GitHub CLI (https://cli.github.com) and run 'gh auth login' once.")
 }
@@ -716,8 +734,11 @@ if ($script:pending) {
     } finally { Remove-Item -Recurse -Force -LiteralPath $tmp -ErrorAction SilentlyContinue }
 }
 
-# A release zip from GitHub, checked against its SHA-256 there; every entry must pass $ok (a script block
-# that gets the entry's path with forward slashes). Stops the tool when anything doesn't match.
+# A release zip from GitHub, checked against its SHA-256 there. An entry that doesn't pass $ok (a script block
+# that gets the entry's path with forward slashes) is left out and listed in $script:leftOut, so a release can
+# add a helper file without stopping older copies of this tool. An unknown program, or a path that leaves the
+# folder, stops the tool.
+$script:leftOut = @()
 function Get-CheckedZip($asset, [string]$dir, [scriptblock]$ok) {
     if (-not ("$($asset.digest)" -match '^sha256:([0-9a-f]{64})$')) { Stop-Tool "GitHub lists no SHA-256 for $($asset.name), so it can't be checked. Nothing was installed." }
     $sha = $Matches[1]
@@ -732,9 +753,13 @@ function Get-CheckedZip($asset, [string]$dir, [scriptblock]$ok) {
     try {
         foreach ($e in @($z.Entries | Where-Object { $_.Name })) {
             $n = $e.FullName.Replace("\", "/")
-            if ($n.Contains("..") -or $n.StartsWith("/") -or $n.Contains(":") -or -not (& $ok $n)) {
+            $unsafe = $n.Contains("..") -or $n.StartsWith("/") -or $n.Contains(":")
+            if (-not $unsafe -and (& $ok $n)) { continue }
+            if ($unsafe -or [IO.Path]::GetExtension($n).ToLower() -in @(".dll", ".asi", ".exe")) {
                 Stop-Tool "$($asset.name) holds a file this tool doesn't install ($n). Nothing was installed."
             }
+            $script:leftOut += $n
+            Say "Left out $n from $($asset.name): this version of the tool doesn't know it. You don't need it to play." Yellow
         }
     } finally { $z.Dispose() }
     return $zip
@@ -824,7 +849,6 @@ function Install-Release($lib, [string]$have, [switch]$BsxOnly) {
                 param($n)
                 $n -eq "BSX.asi" -or $n -eq "BSX/plugins/BSX.Lua.dll" -or $n -eq "BSX/plugins/BSX.Overlay.dll" -or
                 $n -eq "BSX/plugins/BSX.Overlay.dll.ini" -or
-                $n -eq "BSX/Approve_BSX_scripts.sh" -or $n -eq "BSX/bsx-approve.py" -or
                 ($n -match '^BSX/(scripts/|licenses/)?[^/]+$' -and [IO.Path]::GetExtension($n).ToLower() -in @(".ini", ".md", ".txt", ".cmd", ".ps1", ""))
             }
         }
@@ -837,6 +861,7 @@ function Install-Release($lib, [string]$have, [switch]$BsxOnly) {
             try {
                 foreach ($e in @($z.Entries | Where-Object { $_.Name })) {
                     $n = $e.FullName.Replace("\", "/")
+                    if ($script:leftOut -contains $n) { continue }
                     $ext = [IO.Path]::GetExtension($n).ToLower()
                     $rel = $n.Replace("/", "\")
                     $dest = Join-Path $bin $rel
@@ -880,7 +905,7 @@ function Install-Release($lib, [string]$have, [switch]$BsxOnly) {
             foreach ($item in $plan) {
                 New-Item -ItemType Directory -Force (Split-Path -Parent $item.Dest) | Out-Null
                 $hadDest = Test-Path -LiteralPath $item.Dest
-                if ($hadDest -and $item.Ext -in @(".dll", ".asi", ".cmd", ".ps1", ".sh", ".py", ".ini")) {
+                if ($hadDest) {
                     $bkDest = Join-Path $backup $item.Rel
                     New-Item -ItemType Directory -Force (Split-Path -Parent $bkDest) | Out-Null
                     Copy-Item -LiteralPath $item.Dest -Destination $bkDest -Force

@@ -46,12 +46,14 @@ def test_same_ini_and_tiers_as_python():
 
 
 def test_the_bsx_zip_ships_it():
-    release = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
-    assert 'Copy-Item "tools/Approve BSX scripts.cmd", tools/bsx-approve.ps1, tools/Approve_BSX_scripts.sh, tools/bsx-approve.py pkg/bsx/BSX/' in release
+    workflow = ROOT / ".github" / "workflows" / "release.yml"
+    if workflow.is_file():  # left out of the clean repository (cdal_tools.publish.EXCLUDE)
+        release = workflow.read_text(encoding="utf-8")
+        assert 'Copy-Item "tools/Approve BSX scripts.cmd", tools/bsx-approve.ps1 pkg/bsx/BSX/' in release
+        # No extension: updaters of earlier releases refuse a zip with a .py file (test_release_check.py).
+        assert "Copy-Item tools/bsx-approve.py pkg/bsx/BSX/approve-bsx-scripts-linux" in release
     cmd = (ROOT / "tools" / "Approve BSX scripts.cmd").read_bytes()
     assert b"\r\n" in cmd and b'"%~dp0bsx-approve.ps1"' in cmd
-    sh = (ROOT / "tools" / "Approve_BSX_scripts.sh").read_bytes()
-    assert sh.startswith(b"#!/usr/bin/env bash\n") and b"\r\n" not in sh and b'"${HERE}/bsx-approve.py"' in sh
     py_bytes = (ROOT / "tools" / "bsx-approve.py").read_bytes()
     assert py_bytes.startswith(b"#!/usr/bin/env python3\n") and b"\r\n" not in py_bytes
 

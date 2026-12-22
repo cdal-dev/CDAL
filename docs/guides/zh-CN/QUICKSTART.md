@@ -1,4 +1,4 @@
-<!-- translated from QUICKSTART.md#players @ 06abf84b -->
+<!-- translated from QUICKSTART.md#players @ 08a2ed3b -->
 # 快速入门：玩家
 
 > 本页为自动翻译，以[英文版](../QUICKSTART.md#players)为准；发现错误请在 CDAL Discord 的 #help 中反馈。这里只翻译了玩家部分；插件作者部分为[英文](../QUICKSTART.md#plugin-authors)。
@@ -19,6 +19,8 @@ CDAL 是 Crimson Desert 模组的共享地址库。模组需要用到的 `Crimso
 1. 从[发布页](https://github.com/cdal-dev/CDAL/releases)（或 Nexus Mods）下载 `CDAL-<version>.zip`。
 2. 把它解压到包含 `CrimsonDesert.exe` 的文件夹。在 Steam 上是 `steamapps/common/Crimson Desert/bin64`。你会在可执行文件旁边得到 `cdal.dll` 和一个 `CDAL/` 文件夹。
 3. 就这样。使用 CDAL 的模组会自己找到它，不使用它的模组不受影响。
+
+在 Linux 或 Steam Deck 上，请按照 [Linux and Steam Deck](../../../bsx/README.md#linux-and-steam-deck)（英文）操作。
 
 手动安装 CDAL，所有模组只需装一次。绝不要安装模组压缩包里附带的第二个 `cdal.dll`；每个游戏文件夹只能有一个。
 
@@ -44,12 +46,12 @@ CDAL 是 Crimson Desert 模组的共享地址库。模组需要用到的 `Crimso
 `Update CDAL.cmd` 会把你的 `cdal.dll` 版本与最新版本比较（完全没有 `cdal.dll` 时，它会提议安装最新版本）。如果你的已是最新，它会显示 `CDAL v<version> is installed, the newest release.`。如果你的 BSX 不是该版本附带的，它会提议更新。当你对更新的版本回答 `Y` 时，它会：
 
 1. 下载该版本的 `CDAL-<version>.zip`，如果你装了 BSX 还会下载 `CDAL-BSX-<version>.zip`（`cdal.dll` 和 `BSX.asi` 必须来自同一版本），并对照 GitHub 上的 SHA-256 检查两者；
-2. 把旧的 `cdal.dll`、`BSX.asi`、`BSX.Lua.dll` 和 `BSX.Overlay.dll` 复制到 `bin64\CDAL\backup\<old version>`，这样你可以把它们复制回来以恢复；
+2. 把它要替换的每个文件复制到 `bin64\CDAL\backup\<old version>`，这样你可以把它们复制回来以恢复；
 3. 安装新文件。它会保留你的 `BSX\bsx.ini`、`BSX\plugins\BSX.Overlay.dll.ini`，以及这个工具安装的 CDAL 数据（至少和该版本自带的一样新）。
 
 只有当某个模组页面要求时，才需要更新的版本，例如“Requires CDAL 0.7”。跳过也没关系。自动更新从不安装新版本：只会弹出通知告诉你有新版本。
 
-CDAL 0.7.0 或更早版本附带的 `Update CDAL.cmd` 无法安装新版本：它只会告诉你有新版本。要从 0.7.0 升级，请手动安装一次该版本（把它的 `CDAL-<version>.zip`，以及装了 BSX 时的 `CDAL-BSX-<version>.zip`，解压到 `bin64`，替换旧文件）。之后 `Update CDAL.cmd` 会自行询问并安装新版本。
+旧的 `Update CDAL.cmd` 不一定能安装更新的版本。CDAL 0.7.0 或更早版本附带的只会告诉你有新版本。如果你装了 BSX，0.7.1 到 0.9.2 附带的可能会显示 `... holds a file this tool doesn't install` 并停止。请手动安装一次该版本：把它的 `CDAL-<version>.zip`，以及装了 BSX 时的 `CDAL-BSX-<version>.zip`，解压到 `bin64`，替换旧文件（如果你改过自己的 `BSX\bsx.ini`，请保留它）。之后 `Update CDAL.cmd` 会自行询问并安装新版本。
 
 ### 还没有你的游戏版本的数据时
 

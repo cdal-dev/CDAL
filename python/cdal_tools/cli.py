@@ -931,6 +931,20 @@ def cmd_inspect(args) -> int:
     return 0
 
 
+def cmd_release_check(args) -> int:
+    from . import release_check
+
+    if not (args.game or args.bsx or args.sdk):
+        print("error: give --game, --bsx or --sdk", file=sys.stderr)
+        return 2
+    found = release_check.problems(args.game, args.bsx, args.sdk)
+    for line in found:
+        print(f"error: {line}", file=sys.stderr)
+    if not found:
+        print("release packages: ok")
+    return 1 if found else 0
+
+
 def cmd_docs_check(args) -> int:
     body = args.body if args.body is not None else os.environ.get("PR_BODY", "")
     author = args.author if args.author is not None else os.environ.get("PR_AUTHOR", "")
@@ -1944,6 +1958,13 @@ def main(argv: list[str] | None = None) -> int:
                                                                   "today's English")
     p.add_argument("--guide", metavar="FILE", help="update the hash in a translated guide's first line")
     p.set_defaults(fn=cmd_translations)
+
+    p = sub.add_parser("release-check", help="check assembled release packages: that the updaters of earlier releases "
+                                             "accept the zips, and that the SDK's own links work")
+    p.add_argument("--game", help="CDAL-<version>.zip")
+    p.add_argument("--bsx", help="CDAL-BSX-<version>.zip")
+    p.add_argument("--sdk", help="the assembled SDK folder")
+    p.set_defaults(fn=cmd_release_check)
 
     p = sub.add_parser("docs-check", help="fail when a pull request changes code without CHANGELOG.md and the "
                                           "guides that describe it (CONTRIBUTING.md)")

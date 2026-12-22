@@ -518,7 +518,7 @@ Every example script, its default hotkey and what it shows is listed in [Example
    exact `[Native]`/`[Native.SHA256]` or `[Changes]`/`[Changes.SHA256]` lines.
    Review the static files before copying these lines. Approval INI edits take
    effect only after restarting, because BSX keeps a startup INI snapshot.
-   Players double-click `BSX/Approve BSX scripts.cmd` on Windows (without Python) or run `BSX/Approve_BSX_scripts.sh` on Linux/Proton (standalone Python 3 helper `bsx-approve.py`). Or run `python -m cdal_tools bsx-approve "<bin64>" <folder>` (or `--all`): it
+   Players double-click `BSX/Approve BSX scripts.cmd` on Windows (without Python) or run `python3 BSX/approve-bsx-scripts-linux` on [Linux/Proton](../README.md#linux-and-steam-deck). Or run `python -m cdal_tools bsx-approve "<bin64>" <folder>` (or `--all`): it
    shows each script's name, author, tier, files and SHA-256, asks before each
    one, and writes the lines into `BSX/plugins/BSX.Lua.dll.ini`, keeping the
    file's other lines. `--yes` skips the question, for automated test runs.

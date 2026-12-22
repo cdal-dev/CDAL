@@ -929,6 +929,7 @@ Everything in the Python toolkit runs via `python -m cdal_tools` (Python 3.10+, 
 | `enroll --name N --author A --source <mod source> [--pack <pack folder>] [--pinned-addresses]` | Adds a mod to the enrolled mods (`db/mods/`) shown in `docs/reference/mods.md`; `--source` also detects active version/PE-timestamp pins (`pinned_addresses`) ([ENROLL.md](../guides/ENROLL.md)) |
 | `enroll --code`, `enroll --from-code <code>`, `enroll --from-issue <file>` | The one-line enrollment code for the Discord form, and reading a code or an Enroll a mod issue back into `db/mods/` ([ENROLLMENT.md](../reference/ENROLLMENT.md#the-enrollment-code)) |
 | `enroll --source <BSX script folder>` | Enrolls a BSX Lua script from its `script.json` and scans `.lua` runtime API calls ([ENROLLMENT.md](../reference/ENROLLMENT.md#enroll-a-bsx-lua-script)) |
+| `release-check [--game ZIP] [--bsx ZIP] [--sdk FOLDER]` | Fails when a release zip holds a file that the updater of an earlier release refuses, or when a link inside the assembled SDK is dead. `release.yml` runs it on the packages. When `Install-Release` in `tools/update-data.ps1` accepts other files, add the released list to `UPDATERS` in `release_check.py`; never change an entry |
 | `enrolled-pitfalls [--include-fixed] [--json]` | Lists pitfalls register entries (`docs/pitfalls/README.md`) tied to enrolled mods by name or shared CDAL IDs, matching the list surfaced by `cdal patch-day` |
 
 ### Public scripts in `tools/`
@@ -937,7 +938,7 @@ Everything in the Python toolkit runs via `python -m cdal_tools` (Python 3.10+, 
 
 - **Game patches:** `patch-day.ps1`, `patch-progress.pyw`, `patch-python.ps1`, `game-slot.ps1`
 - **Author & mod-pack tools:** `request-ids.ps1` (with `CDAL.Collector.asi`), `pack.ps1`, `package-showcase.ps1`, `sdk-tools-README.txt` (the SDK's `tools\README.txt`: what each tool is, and where CDAL Studio is)
-- **Player updaters & approvals:** `Update CDAL.cmd`, `Keep CDAL updated.cmd`, `update-data.ps1`, `Approve BSX scripts.cmd`, `bsx-approve.ps1`, `Approve_BSX_scripts.sh`, `bsx-approve.py` ([the updater's progress lines](#progress-lines-of-the-updater))
+- **Player updaters & approvals:** `Update CDAL.cmd`, `Keep CDAL updated.cmd`, `update-data.ps1`, `Approve BSX scripts.cmd`, `bsx-approve.ps1`, `bsx-approve.py` (in the BSX zip as `approve-bsx-scripts-linux`) ([the updater's progress lines](#progress-lines-of-the-updater))
 - **Diagnostics & bug reports:** `Collect report.cmd`, `cdal-diagnostics.ps1`
 - **Other verification & helper tools:** `import-report.ps1` (imports reports from `CDAL.Resolver.asi` with `cdal-dump.exe` / `cdal-resolve`), `id-check.ps1` (unattended in-game ID checks with `CDAL.Probe.asi`), alongside test `.asi` tools `CDAL.ClashLab.asi` and `CDAL.CrashTest.asi` (automated lab runners `bsx-lab.ps1`, `lab-world.ps1`, and `lab-play.ps1` stay in the work repository only)
 
