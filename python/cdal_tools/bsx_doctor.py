@@ -15,7 +15,7 @@ LANGUAGES = (
     "ENG", "GER", "FRE", "SPA-ES", "SPA-MX", "ITA", "POL", "POR-BR",
     "RUS", "TUR", "JPN", "KOR", "ZHO-CN", "ZHO-TW", "ARA",
 )
-CORE = {"Delay": (0, 3600), "SafeMode": (0, 1), "Keys": (0, 1), "Gamepad": (0, 1),
+CORE = {"Delay": (0, 3600), "SafeMode": (0, 1), "Keys": (0, 1), "Gamepad": (0, 1), "ModEvents": (0, 1),
         "EarlySaveLoad": (0, 1), "EarlySaveLoaded": (0, 1), "CompletionTrace": (0, 1),
         "StatChange": (0, 1), "StatChangePlayerOnly": (0, 1), "CombatEvents": (0, 1),
         "WorldReady": (0, 1), "SplitActorWorldReady": (0, 1),

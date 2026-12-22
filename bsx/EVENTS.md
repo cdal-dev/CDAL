@@ -2,6 +2,35 @@
 
 What each BSX game event proves, when it arrives and the IDs it needs. The [BSX guide](README.md#game-events) has the event table and how to subscribe.
 
+## Events for standalone `.asi` mods
+
+A mod that ships as its own `.asi` can get game events from BSX without becoming a BSX plugin. BSX stays optional: when it is missing, the lookup finds nothing and the mod does what it did before. Use a [BSX plugin](README.md#writing-a-plugin) instead if the mod needs BSX anyway, because a plugin also gets load order, an ID check before it loads and every event.
+
+Include [`bsx/events.h`](include/bsx/events.h) and look up `BSX.Events/1`:
+
+1. From a worker thread, find `BSX.asi`, resolve `bsx_get_service` and ask for `BSX_EVENTS_SERVICE_V1`. It is `NULL` until BSX has started, so ask again for a while. Check `struct_size` and `api_version`.
+2. Call `connect` with your mod's name, version and module. Keep the handle for the session.
+3. Call `subscribe` for each event, and check every result. The reason for a refusal is in `err`. Run your fallback for an event you didn't get.
+
+[Frame Client](examples/frame_client/frame_client.cpp) is a complete mod that does this.
+
+| Event | Note |
+|---|---|
+| `FRAME` | Once per game update, on the game thread. |
+| `SAVE_LOAD`, `SAVE_LOADED`, `WORLD_READY` | Connecting late can miss one. See [save loads](#a-save-load-no-plugin-misses-api-2) and [world readiness](#world-readiness-api-3). |
+| `TITLE_SCREEN`, `LOAD_REQUEST` | Same as for plugins. |
+| `KEY` | Needs `[BSX] Keys=1`. For a shortcut, pass the handle as `self` to [`BSX.Hotkeys/1`](#key-events-and-hotkeys-api-3). |
+
+Other events are for BSX plugins only; `supports` tells you. `defer` runs a function once on the game thread at the next FRAME. The handle is also a valid owner for [`BSX.Camera/1`](README.md#camera-control-and-bsxcamera1) and [`BSX.Control/1`](README.md#one-owner-at-a-time-bsxcontrol1).
+
+**When a callback crashes.** BSX stops the crash from reaching the game, with the same guard and limits as for a plugin. It logs the fault under the mod's name, then:
+
+- stops all of the mod's events and deferred calls until the game restarts, and refuses a new `connect`;
+- releases what the mod held through its handle: its camera and game-speed leases, hotkeys and overlay panels;
+- leaves the `.asi` loaded, with the hooks it placed itself. BSX doesn't guard those, or the mod's own threads. Check `is_connected` in a hook that depends on the events.
+
+The same release happens on `disconnect`. BSX keeps the `.asi` in memory until the game exits, because a game thread can be inside a callback at any time. Players can refuse all of this with `[BSX] ModEvents=0`.
+
 ## A save load no plugin misses (API 2)
 
 Normal plugins load `Delay` seconds after the game starts (20 by default). A startup mod such as Crimson FastLoad can load the save before that, so a plugin that subscribes to `BSX_EVENT_SAVE_LOAD` in `bsx_plugin_load` used to miss the first load. BSX handles this in two steps:

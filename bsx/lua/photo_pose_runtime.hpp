@@ -126,6 +126,10 @@ bool clear_ik(int32_t chain, std::string& error);
 bool set_cloth(const PhotoClothUpdate& upd, std::string& error);
 bool reset_cloth(std::string& error);
 bool set_world_speed(bool active, float speed, bool frozen, std::string& error);
+// What set_world_speed has in force: 0 stops the world, 1 is off.
+float world_speed_override() noexcept;
+// Asked on every frame before a speed is applied; false leaves the game's timer alone for that frame.
+void set_world_speed_gate(bool (*gate)(float speed) noexcept) noexcept;
 bool set_light(int32_t slot, const photo_pose_core::StudioLightState& state, std::string& error);
 bool set_lantern_suppressed(bool suppressed, std::string& error);
 

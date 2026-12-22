@@ -95,7 +95,7 @@ inline bool valid_language(const std::string& value) {
 struct Rule { std::string section, key; int32_t low = 0, high = 1, fallback = 0; std::string kind; };
 inline std::vector<Rule> schema(const std::string& file) {
     if (lower(file) == "bsx.ini") return {
-        {"BSX", "Delay", 0, 3600, 20, ""}, {"BSX", "SafeMode", 0, 1, 0, ""}, {"BSX", "Keys", 0, 1, 1, ""}, {"BSX", "Gamepad", 0, 1, 0, ""},
+        {"BSX", "Delay", 0, 3600, 20, ""}, {"BSX", "SafeMode", 0, 1, 0, ""}, {"BSX", "Keys", 0, 1, 1, ""}, {"BSX", "Gamepad", 0, 1, 0, ""}, {"BSX", "ModEvents", 0, 1, 1, ""},
         {"BSX", "EarlySaveLoad", 0, 1, 1, ""}, {"BSX", "EarlySaveLoaded", 0, 1, 1, ""},
         {"BSX", "CompletionTrace", 0, 1, 0, ""}, {"BSX", "StatChange", 0, 1, 1, ""}, {"BSX", "StatChangePlayerOnly", 0, 1, 0, ""},
         {"BSX", "CombatEvents", 0, 1, 1, ""}, {"BSX", "WorldReady", 0, 1, 1, ""}, {"BSX", "SplitActorWorldReady", 0, 1, 0, ""},

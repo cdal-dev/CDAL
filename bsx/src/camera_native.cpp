@@ -2,6 +2,7 @@
 #include "camera_native.hpp"
 #include "camera.hpp"
 #include "camera_witness.hpp"
+#include "control.hpp"
 #include "loader.hpp"
 
 #if defined(_WIN32) && defined(CDAL_HAS_HOOKS)
@@ -122,9 +123,11 @@ using RefreshBlockFlagsFn = void(__cdecl*)(void*);
 
 struct NativeCameraState {
     std::atomic<CameraManager*> mgr{nullptr};
+    std::atomic<const ControlManager*> control{nullptr};
     std::mutex init_mutex;
     bool observer_attempted = false;
     bool mutators_attempted = false;
+    bool input_attempted = false;
     std::atomic<bool> player_offsets_loaded{false};
     std::string observer_error;
 
@@ -636,13 +639,19 @@ void __fastcall tps_slot2_detour(std::uintptr_t tps_mode, float dt) {
     if (orig) orig(tps_mode, dt);
 }
 
+// A camera lease or BSX.Control/1 has taken the player's input.
+bool player_input_blocked() noexcept {
+    const auto* camera = g_cam.mgr.load(std::memory_order_acquire);
+    const auto* control = g_cam.control.load(std::memory_order_acquire);
+    return (camera && camera->should_suppress_input()) || (control && control->input_blocked());
+}
+
 void __cdecl refresh_block_flags_detour(void* comp) {
     auto* orig = (g_cam.input_refresh_hook && g_cam.input_refresh_hook->original())
         ? g_cam.input_refresh_hook->original()
         : nullptr;
     if (orig) orig(comp);
-    auto* mgr = g_cam.mgr.load(std::memory_order_acquire);
-    if (!mgr || !comp || !g_cam.off_input_block_flags || !mgr->should_suppress_input()) return;
+    if (!comp || !g_cam.off_input_block_flags || !player_input_blocked()) return;
     const auto comp_addr = reinterpret_cast<std::uintptr_t>(comp);
     if (resolve_player_input_owner(comp_addr)) {
         (void)seh_write_block_flags(comp_addr, g_cam.off_input_block_flags, 0x0101u);
@@ -716,8 +725,7 @@ std::string install_input_hooks() {
         return "ClientInputActorComponent::RefreshBlockFlags: " + (why.empty() ? std::string("hook failed") : why);
     if (!install_mid(g_cam.input_gate_hook, cdal::ids::ClientInputActorComponent::ControlGateBranch,
             [](cdal_context& ctx) {
-                auto* mgr = g_cam.mgr.load(std::memory_order_acquire);
-                if (!mgr || !mgr->should_suppress_input()) return;
+                if (!player_input_blocked()) return;
                 if (resolve_player_input_owner(ctx.rdi)) {
                     (void)seh_zero_move_vec(ctx.rdi);
                     ctx.rflags &= ~std::uint64_t{0x40u};
@@ -733,6 +741,15 @@ void log_part(const char* part, const std::string& why, const char* effect) {
     try {
         g_cam.log(BSX_LOG_WARN, std::string("BSX.Camera: ") + part + " is off: " + why + "; " + effect);
     } catch (...) {}
+}
+
+std::string install_input_hooks_once_locked() {
+    if (!g_cam.input_attempted) {
+        g_cam.input_attempted = true;
+        g_cam.input_error = install_input_hooks();
+        log_part("input suppression", g_cam.input_error, "BSX_CAMERA_FLAG_SUPPRESS_INPUT is refused");
+    }
+    return g_cam.input_error;
 }
 
 std::string install_native_hooks(bool full_mutators) {
@@ -833,16 +850,23 @@ std::string install_native_hooks(bool full_mutators) {
     g_cam.rotation_error = why.empty() ? why : "PlayerCameraTPSMode::Slot2: " + why;
     log_part("rotation suppression", g_cam.rotation_error, "BSX_CAMERA_FLAG_SUPPRESS_ROTATION is refused");
 
-    g_cam.input_error = install_input_hooks();
-    log_part("input suppression", g_cam.input_error, "BSX_CAMERA_FLAG_SUPPRESS_INPUT is refused");
+    (void)install_input_hooks_once_locked();
     return {};
 }
 
 }  // namespace
 
+std::string install_player_input_hooks() {
+    std::lock_guard<std::mutex> lock(g_cam.init_mutex);
+    if (!cdal_build_matched()) return "this needs an exact checked game build";
+    load_player_offsets_locked();
+    return install_input_hooks_once_locked();
+}
+
 void attach_native_camera(Loader& loader, bool require_world_ready,
                           std::function<std::string()> build_gate) {
     g_cam.mgr.store(loader.camera(), std::memory_order_release);
+    g_cam.control.store(loader.control(), std::memory_order_release);
     CameraBackend backend;
     backend.require_world_ready = require_world_ready;
     backend.build_gate = std::move(build_gate);

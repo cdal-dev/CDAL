@@ -2,6 +2,7 @@
 #include "loader.hpp"
 #include "focus_ready.hpp"
 #include "camera.hpp"
+#include "control.hpp"
 #include "locale.hpp"
 #include "settings_store.hpp"
 #if defined(_WIN32)
@@ -134,6 +135,8 @@ struct CrashContextScope {
     CrashContextScope& operator=(const CrashContextScope&) = delete;
 };
 thread_local CrashContextScope* CrashContextScope::current = nullptr;
+constexpr const char* client_feature = "BSX events"; // a standalone mod's row in CDAL's feature table
+constexpr std::size_t max_clients = 256;
 bool known_event(std::uint32_t event) {
     return event >= BSX_EVENT_PLUGINS_LOADED && event <= BSX_EVENT_REVIVE;
 }
@@ -179,6 +182,16 @@ struct ReaderScope {
 };
 static_assert(std::atomic<unsigned>::is_always_lock_free && std::atomic<void*>::is_always_lock_free);
 
+// UTF-8 in C++17 and C++20, where u8string() returns std::u8string.
+std::string utf8(const std::filesystem::path& p) {
+#if defined(__cpp_char8_t)
+    const auto s = p.u8string();
+    return std::string(s.begin(), s.end());
+#else
+    return p.u8string();
+#endif
+}
+
 #if defined(_WIN32)
 constexpr const char* kPluginExtension = ".dll";
 
@@ -205,6 +218,16 @@ void* module_from_address(const void* address) {
     return ::GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
                                 static_cast<LPCWSTR>(address), &m) ? m : nullptr;
 }
+// The module's file name, after making sure it stays loaded; "" if address is in no module.
+std::string pin_module(const void* address) {
+    HMODULE m = nullptr;
+    if (!::GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN,
+                              static_cast<LPCWSTR>(address), &m) || !m) return {};
+    std::wstring path(32768, L'\0'); // on the heap: a mod may call from a small stack
+    path.resize(::GetModuleFileNameW(m, path.data(), static_cast<DWORD>(path.size())));
+    const auto name = utf8(std::filesystem::path(path).filename());
+    return name.empty() ? "?" : name;
+}
 #else
 constexpr const char* kPluginExtension = ".so";
 
@@ -221,17 +244,14 @@ void* module_from_address(const void* address) {
     if (m) ::dlclose(m); // the plugin's own handle keeps it loaded
     return m;
 }
-#endif
-
-// UTF-8 in C++17 and C++20, where u8string() returns std::u8string.
-std::string utf8(const std::filesystem::path& p) {
-#if defined(__cpp_char8_t)
-    const auto s = p.u8string();
-    return std::string(s.begin(), s.end());
-#else
-    return p.u8string();
-#endif
+std::string pin_module(const void* address) {
+    Dl_info info{};
+    if (!::dladdr(address, &info) || !info.dli_fname) return {};
+    (void)::dlopen(info.dli_fname, RTLD_NOW | RTLD_NOLOAD | RTLD_NODELETE); // never closed: that is the pin
+    const auto name = utf8(std::filesystem::path(info.dli_fname).filename());
+    return name.empty() ? "?" : name;
 }
+#endif
 
 std::string lower(std::string s) {
     for (auto& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
@@ -253,6 +273,8 @@ bool claim(std::atomic<std::uint64_t>& seen, std::uint64_t n) {
     } while (!seen.compare_exchange_weak(previous, n));
     return true;
 }
+
+const char* crash_prefix(const bsx_plugin& p) { return p.client ? "BSX client: " : "BSX plugin: "; }
 
 bool accepting_work(const bsx_plugin& p) { // caller holds Loader::mutex_
     return !p.callbacks_off && (!p.decided || p.state == BSX_PLUGIN_LOADED);
@@ -418,6 +440,67 @@ bsx_external_menu_host_service_v1 external_menu_host_service{
         return g_loader ? g_loader->unregister_external_menu(self) : BSX_E_ARGS;
     }};
 
+// A callback in the client's own module needs nothing: connect() pinned it.
+bool callback_loaded(const bsx_plugin& client, const void* fn) {
+    return fn && (module_from_address(fn) == client.module || !pin_module(fn).empty());
+}
+void copy_error(const std::string& text, char* out, std::size_t capacity) {
+    if (!out || !capacity) return;
+    const auto n = (std::min)(text.size(), capacity - 1);
+    std::memcpy(out, text.data(), n);
+    out[n] = '\0';
+}
+// The events a standalone .asi can use. Each one only observes, and none of them needs the plugin's
+// load phase. Adding one here makes it public: keep it to events whose callbacks can fail safely.
+bool client_event(std::uint32_t event) {
+    switch (event) {
+        case BSX_EVENT_FRAME: case BSX_EVENT_SAVE_LOAD: case BSX_EVENT_SAVE_LOADED: case BSX_EVENT_WORLD_READY:
+        case BSX_EVENT_TITLE_SCREEN: case BSX_EVENT_LOAD_REQUEST: case BSX_EVENT_KEY: return true;
+        default: return false;
+    }
+}
+// A failure must never leave the C ABI as an exception (bad_alloc from a string or a list).
+template <class Fn>
+bsx_result client_call(char* err_out, std::size_t err_cap, Fn&& fn) {
+    if (err_out && err_cap) err_out[0] = '\0';
+    if (!g_loader) return BSX_E_UNAVAILABLE;
+    try {
+        std::string err;
+        const auto result = fn(err);
+        if (result != BSX_OK) copy_error(err, err_out, err_cap);
+        return result;
+    } catch (...) {
+        copy_error("BSX ran out of memory", err_out, err_cap);
+        return BSX_E_UNAVAILABLE;
+    }
+}
+bsx_events_service_v1 events_service{
+    sizeof(bsx_events_service_v1), BSX_EVENTS_VERSION, nullptr,
+    [](void*, uint32_t event) -> uint8_t { return client_event(event) ? 1u : 0u; },
+    [](void*, const bsx_events_client_v1* info, bsx_plugin** out, char* err_out, size_t err_cap) {
+        if (out) *out = nullptr;
+        return client_call(err_out, err_cap, [&](std::string& err) { return g_loader->client_connect(info, out, err); });
+    },
+    [](void*, bsx_plugin* client) {
+        return client_call(nullptr, 0, [&](std::string&) { return g_loader->client_disconnect(client); });
+    },
+    [](void*, bsx_plugin* client, uint32_t event, bsx_event_fn fn, void* user, char* err_out, size_t err_cap) {
+        return client_call(err_out, err_cap, [&](std::string& err) {
+            return g_loader->client_subscribe(client, event, fn, user, err);
+        });
+    },
+    [](void*, bsx_plugin* client, uint32_t event, bsx_event_fn fn) {
+        return client_call(nullptr, 0, [&](std::string&) { return g_loader->client_unsubscribe(client, event, fn); });
+    },
+    [](void*, bsx_plugin* client, void (*fn)(void*), void* user, char* err_out, size_t err_cap) {
+        return client_call(err_out, err_cap, [&](std::string& err) { return g_loader->client_defer(client, fn, user, err); });
+    },
+    [](void*, bsx_plugin* client, char* err_out, size_t err_cap) -> uint8_t {
+        return client_call(err_out, err_cap, [&](std::string& err) {
+            return g_loader->client_connected(client, err) ? BSX_OK : BSX_E_NOT_FOUND;
+        }) == BSX_OK ? 1u : 0u;
+    }};
+
 thread_local ExternalMenuState* t_in_external_menu_callback = nullptr;
 
 }  // namespace
@@ -553,6 +636,17 @@ Loader::Loader(Config config) : config_(std::move(config)), plugin_dir_(utf8(con
         };
         camera_ = std::make_unique<CameraManager>(std::move(cam_backend));
     }
+    {
+        ControlBackend backend;
+        backend.enable_event = [this](std::uint32_t event) {
+            return enable_event(nullptr, event) == BSX_OK ? std::string{} : event_error(event);
+        };
+        backend.log = [this](bsx_log_level level, const std::string& text) { log(nullptr, level, text); };
+        backend.known_plugin = [this](bsx_plugin* plugin) { return known_handle(plugin); };
+        backend.allow_plugin = [](bsx_plugin* plugin) { return !plugin->callbacks_off.load(); };
+        backend.plugin_name = [](bsx_plugin* plugin) { return plugin->name; }; // fixed before a mod has the handle
+        control_ = std::make_unique<ControlManager>(std::move(backend));
+    }
     g_loader = this;
 #if defined(_WIN32)
     if (config_.observe_window) window_input_ = std::make_unique<WindowInput>(*this, keys_);
@@ -654,6 +748,7 @@ void Loader::prepare() {
 
 void Loader::load_early() {
     prepare();
+    inventory_ready_.store(true); // BSX.Events/1 clients are compared with the plugins from here on
     if (early_done_) return;
     early_done_ = true;
     // Only a plugin built for API 2 or later can get a replayed save load.
@@ -1370,6 +1465,7 @@ void Loader::log_dropped(bsx_plugin& plugin, std::size_t count) {
 
 void Loader::plugin_stopped(bsx_plugin& plugin, const char* why) {
     if (camera_) camera_->on_plugin_stopped(&plugin, why);
+    if (control_) control_->on_plugin_stopped(&plugin, why);
     StopWatcher watcher;
     {
         std::lock_guard<std::mutex> lock(mutex_);
@@ -1383,6 +1479,8 @@ void Loader::plugin_stopped(bsx_plugin& plugin, const char* why) {
 bsx_plugin* Loader::plugin_from_address(const void* address) {
     if (void* module = address ? module_from_address(address) : nullptr) {
         for (const auto& p : plugins_) if (p->module == module) return p.get(); // fixed after discover()
+        std::lock_guard<std::mutex> lock(mutex_);
+        for (const auto& c : clients_) if (c->module == module && !c->callbacks_off.load()) return c.get();
     }
     return CallbackScope::current ? &CallbackScope::current->plugin : nullptr;
 }
@@ -1400,6 +1498,8 @@ void Loader::callback_failed(bsx_plugin& plugin, const std::string& reason) {
     {
         std::lock_guard<std::mutex> lock(mutex_);
         if (plugin.callbacks_off.exchange(true)) return;
+        plugin.stopped = reason;
+        plugin.faulted = true;
         dropped = stop_callbacks_locked(plugin, &need_drain_external_menu);
     }
     if (need_drain_external_menu) drain_external_menu();
@@ -1407,7 +1507,170 @@ void Loader::callback_failed(bsx_plugin& plugin, const std::string& reason) {
     log_dropped(plugin, dropped);
     // Host fault diagnostics bypass plugin rate limiting and flush all preceding lines.
     if (log_) log_->write(plugin.name, BSX_LOG_ERROR, reason, true);
-    report_cdal_feature(plugin.name.c_str(), "plugin", false, reason.c_str(), plugin.cdal_ids);
+    report_cdal_feature(plugin.name.c_str(), plugin.client ? client_feature : "plugin", false, reason.c_str(),
+                        plugin.cdal_ids);
+}
+
+bool Loader::known_handle(bsx_plugin* plugin) {
+    for (const auto& p : plugins_) if (p.get() == plugin) return true; // fixed after discover()
+    std::lock_guard<std::mutex> lock(mutex_);
+    return client_locked(plugin) != nullptr;
+}
+
+bsx_plugin* Loader::client_locked(bsx_plugin* client) const {
+    // Never dereference a caller's pointer before it is known: a mod may pass a stale one.
+    for (const auto& c : clients_) if (c.get() == client) return c.get();
+    return nullptr;
+}
+
+std::string Loader::event_error(std::uint32_t event) {
+    if (event == BSX_EVENT_KEY && !config_.keys) return event_label(event) + " is off: [BSX] Keys=0";
+    if (!event_enabled(event)) return event_label(event) + " was switched off after a failed sanity check; see bsx.log";
+    std::lock_guard<std::mutex> lock(events_mutex_);
+    auto it = events_.find(event);
+    // KEY needs FRAME, whose own reason is the useful one.
+    if ((it == events_.end() || it->second.empty()) && event == BSX_EVENT_KEY) it = events_.find(BSX_EVENT_FRAME);
+    return event_label(event) + " is unavailable" + (it == events_.end() || it->second.empty() ? "" : ": " + it->second);
+}
+
+bsx_result Loader::client_connect(const bsx_events_client_v1* info, bsx_plugin** out, std::string& err) {
+    if (!out || !info || info->struct_size < sizeof(bsx_events_client_v1) || !info->api_version || !info->module) {
+        err = "connect needs struct_size, api_version, name, module and an output handle";
+        return BSX_E_ARGS;
+    }
+    std::string name;
+    bool bad_name = !info->name || !*info->name;
+    for (const char* c = info->name; !bad_name && *c; ++c) {
+        name += *c;
+        bad_name = static_cast<unsigned char>(*c) < 0x20 || name.size() >= BSX_EVENTS_MAX_NAME;
+    }
+    const auto lowered = lower(name);
+    if (bad_name || lowered == "bsx" || lowered.compare(0, 4, "bsx.") == 0) {
+        err = "name must be 1 to 63 bytes without control characters, and not BSX or BSX.*";
+        return BSX_E_ARGS;
+    }
+    if (!config_.mod_events) {
+        err = "[BSX] ModEvents=0 in bsx.ini keeps events from standalone mods";
+        return BSX_E_UNAVAILABLE;
+    }
+    if (!inventory_ready_.load()) {
+        err = "BSX is still starting; try again later";
+        return BSX_E_UNAVAILABLE;
+    }
+    void* module = module_from_address(info->module);
+    if (!module) {
+        err = "module is not an address in a loaded module";
+        return BSX_E_ARGS;
+    }
+    for (const auto& p : plugins_) if (p->module == module) {
+        err = p->file + " is in BSX/plugins: a BSX plugin uses bsx->subscribe";
+        return BSX_E_ARGS;
+    }
+    auto client = std::make_unique<bsx_plugin>();
+    client->client = true;
+    client->file = pin_module(info->module);
+    client->name = name;
+    client->version = info->version ? info->version : "";
+    client->api_version = client->min_api_version = info->api_version;
+    client->module = module;
+    client->state = BSX_PLUGIN_LOADED;
+    client->decided = true;
+    client->ready.store(true);
+    auto* handle = client.get();
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        for (const auto& c : clients_) {
+            if (c->module == module && c->faulted) {
+                err = "BSX stopped " + c->name + " for this session after " + c->stopped;
+                return BSX_E_UNAVAILABLE;
+            }
+            if (c->name == name && !c->callbacks_off.load()) {
+                err = "the name \"" + name + "\" is in use by " + c->file;
+                return BSX_E_BUSY;
+            }
+        }
+        for (const auto& p : plugins_) if (p->name == name && accepting_work(*p)) {
+            err = "the name \"" + name + "\" is in use by the BSX plugin " + p->file;
+            return BSX_E_BUSY;
+        }
+        // Dead handles stay allocated, so a late call with one is refused instead of crashing.
+        if (clients_.size() >= max_clients) {
+            err = "too many connections in this session; connect once and keep the handle";
+            return BSX_E_UNAVAILABLE;
+        }
+        clients_.push_back(std::move(client));
+    }
+    *out = handle;
+    // The mod holds a live handle now, so a failed log line must not look like a failed connect.
+    try {
+        log(nullptr, BSX_LOG_INFO, "standalone mod connected: " + name +
+            (handle->version.empty() ? "" : " " + handle->version) + " (" + handle->file + ")");
+        report_cdal_feature(name.c_str(), client_feature, true, "", {});
+    } catch (...) {}
+    return BSX_OK;
+}
+
+bsx_result Loader::client_disconnect(bsx_plugin* client) {
+    std::size_t dropped = 0;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        client = client_locked(client);
+        if (!client) return BSX_E_ARGS;
+        if (client->callbacks_off.load()) return BSX_E_NOT_FOUND;
+        client->stopped = "the mod disconnected";
+        dropped = stop_callbacks_locked(*client);
+    }
+    CallbackScope::drain(client);
+    plugin_stopped(*client, "mod disconnected");
+    log(nullptr, BSX_LOG_INFO, "standalone mod disconnected: " + client->name +
+        (dropped ? "; " + std::to_string(dropped) + " deferred call(s) dropped" : ""));
+    report_cdal_feature(client->name.c_str(), client_feature, false, "the mod disconnected", {});
+    return BSX_OK;
+}
+
+bool Loader::client_connected(bsx_plugin* client, std::string& err) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    client = client_locked(client);
+    if (client && !client->callbacks_off.load()) return true;
+    err = client ? "not connected: " + client->stopped : "not a handle from connect()";
+    return false;
+}
+
+bsx_result Loader::client_subscribe(bsx_plugin* client, std::uint32_t event, bsx_event_fn fn, void* user,
+                                    std::string& err) {
+    if (!client_connected(client, err)) return BSX_E_ARGS;
+    if (!client_event(event)) {
+        err = event_label(event) + (known_event(event) ? " is only for BSX plugins" : " does not exist in this BSX");
+        return BSX_E_UNKNOWN_EVENT;
+    }
+    if (!callback_loaded(*client, reinterpret_cast<const void*>(fn))) {
+        err = "the callback is not in a loaded module";
+        return BSX_E_ARGS;
+    }
+    const auto result = subscribe(client, event, fn, user);
+    if (result == BSX_E_UNAVAILABLE) err = event_error(event);
+    else if (result != BSX_OK) (void)client_connected(client, err);
+    return result;
+}
+
+bsx_result Loader::client_unsubscribe(bsx_plugin* client, std::uint32_t event, bsx_event_fn fn) {
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (!client_locked(client)) return BSX_E_ARGS;
+    }
+    return client_event(event) ? unsubscribe(client, event, fn) : BSX_E_UNKNOWN_EVENT;
+}
+
+bsx_result Loader::client_defer(bsx_plugin* client, void (*fn)(void*), void* user, std::string& err) {
+    if (!client_connected(client, err)) return BSX_E_ARGS;
+    if (!callback_loaded(*client, reinterpret_cast<const void*>(fn))) {
+        err = "the callback is not in a loaded module";
+        return BSX_E_ARGS;
+    }
+    const auto result = defer(client, fn, user);
+    if (result == BSX_E_UNAVAILABLE) err = event_error(BSX_EVENT_FRAME);
+    else if (result != BSX_OK) (void)client_connected(client, err);
+    return result;
 }
 
 void Loader::drain_deferred() {
@@ -1442,7 +1705,7 @@ void Loader::drain_deferred() {
                 replay_save(*work->replay);
             } else if (!work->plugin->callbacks_off.load()) {
                 try {
-                    CrashContextScope crash_ctx(config_.crash_context_sink, "BSX plugin: ", work->plugin->name.c_str(),
+                    CrashContextScope crash_ctx(config_.crash_context_sink, crash_prefix(*work->plugin), work->plugin->name.c_str(),
                                                 "deferred");
                     const auto fault = call_deferred(work->fn, work->user);
                     if (fault.code) callback_failed(*work->plugin, "a deferred call: " + fault_message(fault));
@@ -1470,6 +1733,7 @@ void Loader::send(std::uint32_t event, const void* data) {
     if (auto* combat = combat_.load()) combat->on_event(event, data);
 #endif
     if (camera_) camera_->on_event(event, data);
+    if (control_) control_->on_event(event, data);
     if (event == BSX_EVENT_FRAME) {
         drain_keys();
         if (locale_) locale_->poll_if_due();
@@ -1503,7 +1767,7 @@ void Loader::send(std::uint32_t event, const void* data) {
 
 void Loader::call_subscription(Subscription& s, std::uint32_t event, const void* data, const char* what) {
     try {
-        CrashContextScope crash_ctx(config_.crash_context_sink, "BSX plugin: ", s.plugin->name.c_str(),
+        CrashContextScope crash_ctx(config_.crash_context_sink, crash_prefix(*s.plugin), s.plugin->name.c_str(),
                                     event_short_name(event));
         const auto fault = call_event(s.fn, event, data, s.user);
         if (fault.code) callback_failed(*s.plugin, what + std::to_string(event) + ": " + fault_message(fault));
@@ -1569,6 +1833,8 @@ bsx_result Loader::register_service(bsx_plugin* plugin, const char* name, void* 
         std::strcmp(name, BSX_LOCALE_SERVICE_V1) == 0 ||
         std::strcmp(name, BSX_LOCALE_CONTROL_SERVICE_V1) == 0 ||
         std::strcmp(name, BSX_CAMERA_SERVICE_V1) == 0 ||
+        std::strcmp(name, BSX_EVENTS_SERVICE_V1) == 0 ||
+        std::strcmp(name, BSX_CONTROL_SERVICE_V1) == 0 ||
         std::strcmp(name, BSX_CAMERA_HOST_SERVICE_V1) == 0 ||
         std::strcmp(name, BSX_OVERLAY_HOST_SERVICE_V1) == 0 ||
         std::strcmp(name, BSX_COSAVE_SERVICE) == 0 || std::strcmp(name, window_input_service) == 0) return BSX_E_ARGS;
@@ -1637,6 +1903,8 @@ void* Loader::get_service(const char* name) {
     if (std::strcmp(name, BSX_OVERLAY_HOST_SERVICE_V1) == 0) return &overlay_host_service;
     if (std::strcmp(name, BSX_SETTINGS_SERVICE) == 0) return &settings_service;
     if (std::strcmp(name, BSX_EXTERNAL_MENU_HOST_SERVICE) == 0) return &external_menu_host_service;
+    if (std::strcmp(name, BSX_EVENTS_SERVICE_V1) == 0) return &events_service;
+    if (std::strcmp(name, BSX_CONTROL_SERVICE_V1) == 0) return control_ ? control_->service() : nullptr;
     if (std::strcmp(name, BSX_LOCALE_SERVICE_V1) == 0) return locale_ ? locale_->service() : nullptr;
     if (std::strcmp(name, BSX_LOCALE_CONTROL_SERVICE_V1) == 0) return locale_ ? locale_->control_service() : nullptr;
     if (std::strcmp(name, BSX_CAMERA_SERVICE_V1) == 0) {

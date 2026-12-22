@@ -9,7 +9,7 @@ target_include_directories(bsx_headers INTERFACE
 
 # The part of BSX.asi that doesn't need the game, shared by BSX.asi and the tests.
 find_package(Threads REQUIRED)
-add_library(bsx_loader STATIC src/loader.cpp src/camera.cpp src/locale.cpp src/thunk.cpp src/callback_guard.cpp src/buffered_log.cpp src/event_sanity.cpp
+add_library(bsx_loader STATIC src/loader.cpp src/camera.cpp src/control.cpp src/locale.cpp src/thunk.cpp src/callback_guard.cpp src/buffered_log.cpp src/event_sanity.cpp
     src/game_events.cpp src/after_events.cpp src/combat_events.cpp src/key_observer.cpp src/gamepad.cpp src/settings_store.cpp)
 if(WIN32)
     target_sources(bsx_loader PRIVATE src/window_input.cpp)
@@ -25,7 +25,7 @@ if(WIN32)
 endif()
 
 if(WIN32 AND CDAL_BUILD_TOOLS)
-    add_library(bsx_asi SHARED src/bsx_asi.cpp src/camera_native.cpp src/completion.cpp src/cosave_native.cpp)
+    add_library(bsx_asi SHARED src/bsx_asi.cpp src/camera_native.cpp src/control_native.cpp src/completion.cpp src/cosave_native.cpp)
     target_link_libraries(bsx_asi PRIVATE bsx_loader)
     if(MSVC)
         target_link_libraries(bsx_asi PRIVATE delayimp)
@@ -54,6 +54,12 @@ if(WIN32 AND CDAL_BUILD_TOOLS)
     target_compile_features(world_hud PRIVATE cxx_std_17)
     target_compile_options(world_hud PRIVATE ${CDAL_WARNINGS})
     set_target_properties(world_hud PROPERTIES PREFIX "")
+    # A standalone .asi that uses BSX.Events/1; not a BSX plugin.
+    add_library(frame_client SHARED examples/frame_client/frame_client.cpp)
+    target_link_libraries(frame_client PRIVATE bsx_headers)
+    target_compile_features(frame_client PRIVATE cxx_std_17)
+    target_compile_options(frame_client PRIVATE ${CDAL_WARNINGS})
+    set_target_properties(frame_client PROPERTIES OUTPUT_NAME FrameClient PREFIX "" SUFFIX ".asi")
     add_subdirectory(examples/combat_report)
     add_subdirectory(examples/world_hud_live)
     # Same diagnostic in both phases; distinct names and logs allow side-by-side tracing.
@@ -250,6 +256,29 @@ if(CDAL_BUILD_TESTS)
         set_tests_properties(bsx_safety PROPERTIES ENVIRONMENT_MODIFICATION
             "PATH=path_list_prepend:$<TARGET_FILE_DIR:cdal_runtime>")
     endif()
+
+    # Standalone mods for BSX.Events/1: plain modules the test loads itself, as an ASI loader would.
+    set(BSX_CLIENT_MOD_DIR ${CMAKE_CURRENT_BINARY_DIR}/client-mods)
+    foreach(name mod_a mod_b)
+        add_library(bsx_cm_${name} MODULE tests/plugins/test_client_mod.cpp)
+        target_link_libraries(bsx_cm_${name} PRIVATE bsx_headers)
+        target_compile_options(bsx_cm_${name} PRIVATE ${CDAL_WARNINGS})
+        set_target_properties(bsx_cm_${name} PROPERTIES OUTPUT_NAME ${name} PREFIX "" SUFFIX ".asi"
+            LIBRARY_OUTPUT_DIRECTORY ${BSX_CLIENT_MOD_DIR}$<0:> CXX_VISIBILITY_PRESET hidden)
+    endforeach()
+    foreach(test client_events control)
+        add_executable(bsx_${test}_tests tests/test_${test}.cpp)
+        target_link_libraries(bsx_${test}_tests PRIVATE bsx_loader)
+        target_compile_options(bsx_${test}_tests PRIVATE ${CDAL_WARNINGS})
+        add_dependencies(bsx_${test}_tests bsx_cm_mod_a bsx_cm_mod_b ${bsx_safety_targets})
+        add_test(NAME bsx_${test} COMMAND bsx_${test}_tests ${BSX_CLIENT_MOD_DIR}
+            ${BSX_SAFETY_PLUGIN_DIR} ${CMAKE_CURRENT_BINARY_DIR}/${test}-scratch)
+        set_tests_properties(bsx_${test} PROPERTIES TIMEOUT 60)
+        if(WIN32)
+            set_tests_properties(bsx_${test} PROPERTIES ENVIRONMENT_MODIFICATION
+                "PATH=path_list_prepend:$<TARGET_FILE_DIR:cdal_runtime>")
+        endif()
+    endforeach()
 
     # File names sort against the load order, so a wrong order shows.
     set(BSX_VERSION_PLUGIN_DIR ${CMAKE_CURRENT_BINARY_DIR}/version-plugins)

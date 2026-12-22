@@ -7,6 +7,8 @@
 
 #include <bsx/bsx.h>
 #include <bsx/camera.h>
+#include <bsx/control.h>
+#include <bsx/events.h>
 #include <bsx/external_menu.h>
 #include <bsx/locale.h>
 #include <bsx/status.h>
@@ -46,6 +48,7 @@ struct bsx_plugin {
     std::vector<std::string> requires_plugins, load_after;
     std::vector<bsx::VersionRule> version_rules, conflicts;
     bool early = false;  // BSX_PLUGIN_EARLY
+    bool client = false; // a standalone .asi connected through BSX.Events/1, not a DLL BSX loaded
 
     bsx_plugin_state state = BSX_PLUGIN_DISABLED;
     std::string reason;
@@ -58,6 +61,8 @@ struct bsx_plugin {
     bsx_interface iface{};
     std::map<std::pair<std::string, std::string>, std::string> settings; // immutable after load starts
     std::string status; // copied, under Loader::mutex_
+    std::string stopped; // why its callbacks were switched off, under Loader::mutex_
+    bool faulted = false; // switched off by a callback fault, under Loader::mutex_
     std::string notes;  // unmet version rules and conflicts, shown after status; under Loader::mutex_
     std::set<bsx::settings::Key> warned_settings; // under Loader::mutex_
 };
@@ -66,6 +71,7 @@ namespace bsx {
 class BufferedLog;
 class CameraManager;
 struct CameraBackend;
+class ControlManager;
 class CoSave;
 class CombatEvents;
 class LocaleManager;
@@ -85,6 +91,7 @@ struct Config {
     // later. BSX_EVENT_SAVE_LOAD here lets a plugin that loads later still get the last save load.
     std::vector<std::uint32_t> early_events;
     bool keys = true; // [BSX] Keys; observer starts only after a subscription
+    bool mod_events = true; // [BSX] ModEvents; 0 refuses standalone mods on BSX.Events/1
     bool gamepad = false; // [BSX] Gamepad; XInput buttons as KEY events, polled only while keys are requested
     bool observe_window = false; // Windows ASI only; fake hosts inject scalar messages
     std::shared_ptr<const settings::Document> settings;
@@ -131,6 +138,13 @@ public:
     bsx_result watch_stopped(bsx_plugin* self, bsx_overlay_plugin_stopped_fn fn, void* user);
     bsx_result register_external_menu(bsx_plugin* plugin, const bsx_external_menu_registration* registration);
     bsx_result unregister_external_menu(bsx_plugin* plugin);
+    // BSX.Events/1 (bsx/events.h): standalone .asi mods as event subscribers.
+    bsx_result client_connect(const bsx_events_client_v1* info, bsx_plugin** out, std::string& err);
+    bsx_result client_disconnect(bsx_plugin* client);
+    bsx_result client_subscribe(bsx_plugin* client, std::uint32_t event, bsx_event_fn fn, void* user, std::string& err);
+    bsx_result client_unsubscribe(bsx_plugin* client, std::uint32_t event, bsx_event_fn fn);
+    bsx_result client_defer(bsx_plugin* client, void (*fn)(void*), void* user, std::string& err);
+    bool client_connected(bsx_plugin* client, std::string& err);
     void external_menu_fault(bsx_plugin& plugin, const std::string& reason);
     void send(std::uint32_t event, const void* data);
     void disable_event(std::uint32_t event, const std::string& reason);
@@ -142,6 +156,7 @@ public:
     SettingsStore& plugin_settings() { return *settings_; }
     CameraManager* camera() const noexcept { return camera_.get(); }
     void set_camera_backend(CameraBackend backend);
+    ControlManager* control() const noexcept { return control_.get(); }
     // Offline tests replace XInput and the focus check; focused may be null (always focused).
     void set_gamepad_source_for_tests(PadSource source, void* user, bool (*focused)(void*) = nullptr) {
         gamepad_.set_source(source, user); gamepad_focus_ = focused; gamepad_user_ = user; gamepad_tried_ = true;
@@ -215,6 +230,9 @@ private:
     bsx_result enable_event(bsx_plugin* plugin, std::uint32_t event);
     std::size_t stop_callbacks_locked(bsx_plugin& plugin, bool* out_drain_external_menu = nullptr);
     void drain_external_menu();
+    bool known_handle(bsx_plugin* plugin); // never dereferences it
+    bsx_plugin* client_locked(bsx_plugin* client) const; // null unless connect() returned it
+    std::string event_error(std::uint32_t event);
     void callback_failed(bsx_plugin& plugin, const std::string& reason);
     void log_dropped(bsx_plugin& plugin, std::size_t count);
     void plugin_stopped(bsx_plugin& plugin, const char* why); // outside mutex_
@@ -231,6 +249,8 @@ private:
     Config config_;
     std::string plugin_dir_;  // UTF-8, for bsx_interface
     std::vector<std::unique_ptr<bsx_plugin>> plugins_;  // file order
+    std::atomic<bool> inventory_ready_{false};          // plugins_ and their names are final
+    std::vector<std::unique_ptr<bsx_plugin>> clients_;  // under mutex_; kept for the session, like plugins
     std::vector<bsx_plugin*> published_;                // what plugin_at shows, once decided
     std::vector<std::shared_ptr<Subscription>> subscriptions_;
     Snapshot initial_snapshot_;
@@ -266,6 +286,7 @@ private:
     std::unique_ptr<LocaleManager> locale_;
     std::unique_ptr<SettingsStore> settings_; // described plugin settings
     std::unique_ptr<CameraManager> camera_;
+    std::unique_ptr<ControlManager> control_;
 #if defined(_WIN32)
     std::unique_ptr<CoSave> cosave_;
     std::atomic<CoSave*> cosave_visible_{nullptr};

@@ -27,6 +27,8 @@ Lua API 3 can [browse cached item and stat definitions](lua/GAME_READS.md#defini
 | `include/bsx/external_menu.h` | Built-in `"BSX.ExternalMenu.Host/1"` C ABI for drainable `"BSX.ExternalMenu.State/1"` registration. |
 | `include/bsx/locale.h` | Built-in `"BSX.Locale/1"` (public read-only) and `"BSX.Locale.Control/1"` (BSX-plugin-only) C ABI for game language detection and override. |
 | `include/bsx/camera.h` | Built-in `"BSX.Camera/1"` public C ABI for camera pose, controlled-player pose, exclusive camera leases, direct pose/FOV/roll control, and Lua Free Cam conflict arbitration (zero `BSX.Lua.dll` dependency). |
+| `include/bsx/events.h` | Built-in `"BSX.Events/1"` public C ABI: [game events for standalone `.asi` mods](EVENTS.md#events-for-standalone-asi-mods). |
+| `include/bsx/control.h` | Built-in `"BSX.Control/1"` public C ABI: [one owner at a time for the game's speed, pause, player input and HUD](#one-owner-at-a-time-bsxcontrol1). |
 | `include/bsx/settings.h` | `BSX_PLUGIN_SETTINGS` and the built-in `"BSX.Settings/1"` C ABI: [settings a plugin describes once](#settings-for-c-and-c-plugins). |
 | `src/loader.cpp` | Finds, orders, checks and loads plugins. It doesn't depend on the game, so the tests run it with plugins built as `.so` files. |
 | `src/thunk.cpp` | Generates the small piece of code that lets one CDAL function hook observe a game function of any prototype. |
@@ -37,6 +39,7 @@ Lua API 3 can [browse cached item and stat definitions](lua/GAME_READS.md#defini
 | [Combat Report](examples/combat_report/README.md) | Change panel controls and combat event subscriptions while keeping live history. |
 | [World HUD Live](examples/world_hud_live/README.md) | Add named settings, read the player and change a resident callback's decision. Healing requires a fresh click after switching characters. |
 | `examples/world_hud` | Native C++ HUD plugin consuming `"BSX.Overlay.UI/1"`, `"BSX.World/1"`, and `"BSX.Locale/1"` (all 15 languages with live rebuild). Unavailable HP clears the progress bar. The result of the last heal request has its own line. |
+| `examples/frame_client` | A standalone `.asi`, not a plugin, that counts frames and notes save loads through `"BSX.Events/1"`, and does without when BSX is missing. |
 | `tests/` | The loader test and one test plugin source built 16 ways. |
 
 ## Installing
@@ -57,6 +60,7 @@ bin64/
                         StatChangePlayerOnly=1 filters it to the controlled target (default 0)
                         Keys=0 disables passive keys/hotkeys and the overlay toggle (default 1)
                         Gamepad=1 adds controller buttons as KEY events (default 0)
+                        ModEvents=0 refuses game events to standalone .asi mods (default 1)
                         CombatEvents=0 keeps hit/death/revive off (default 1: on when a plugin asks)
                         WorldReady=0 keeps WORLD_READY off (default 1: on when a plugin asks)
                         SplitActorWorldReady=1 allows verified split control after switches (default 0)
@@ -430,7 +434,7 @@ refusals. No raw writes or arbitrary native calls are introduced.
 Native folder/hash approvals never grant console access; there is no native
 console opt-in. Use separately approved native scripts for FFI, writes or patches.
 
-The [overlay guide](overlay/README.md) also documents `get_service("BSX.Overlay.UI/1")` ([`include/bsx/ui.h`](include/bsx/ui.h)), allowing native C/C++ plugins to register retained overlay panels whose UI events defer onto `FRAME`. Likewise, `BSX.Lua.dll` publishes `get_service("BSX.World/1")` ([`include/bsx/world.h`](include/bsx/world.h)) so native C/C++ plugins can read `SnapshotProvider` actor/stat snapshots and enqueue guarded `[Lua] ServerCommands=1` actions onto the server simulation queue cleanly. Standalone `.asi` mods outside `BSX/plugins` can discover public BSX services safely from any thread via `BSX.asi`'s read-only `bsx_get_service(const char* name)` export (`bsx_get_service_fn` in [`include/bsx/bsx.h`](include/bsx/bsx.h)); publishing `"BSX.ExternalMenu.State/1"` requires a BSX plugin calling `"BSX.ExternalMenu.Host/1"` (or raw `register_service`; see [INTEROP.md](../docs/guides/INTEROP.md#building-an-external-menu-bridge)).
+The [overlay guide](overlay/README.md) also documents `get_service("BSX.Overlay.UI/1")` ([`include/bsx/ui.h`](include/bsx/ui.h)), allowing native C/C++ plugins to register retained overlay panels whose UI events defer onto `FRAME`. Likewise, `BSX.Lua.dll` publishes `get_service("BSX.World/1")` ([`include/bsx/world.h`](include/bsx/world.h)) so native C/C++ plugins can read `SnapshotProvider` actor/stat snapshots and enqueue guarded `[Lua] ServerCommands=1` actions onto the server simulation queue cleanly. Standalone `.asi` mods outside `BSX/plugins` can discover public BSX services safely from any thread via `BSX.asi`'s read-only `bsx_get_service(const char* name)` export (`bsx_get_service_fn` in [`include/bsx/bsx.h`](include/bsx/bsx.h)). Through it they can also [get game events](EVENTS.md#events-for-standalone-asi-mods). Publishing `"BSX.ExternalMenu.State/1"` requires a BSX plugin calling `"BSX.ExternalMenu.Host/1"` (or raw `register_service`; see [INTEROP.md](../docs/guides/INTEROP.md#building-an-external-menu-bridge)).
 
 ## Game language and `BSX.Locale/1`
 
@@ -453,6 +457,38 @@ The [overlay guide](overlay/README.md) also documents `get_service("BSX.Overlay.
 - **Thread safety and lazy hooks:** Every function in `"BSX.Camera/1"` is safe to call from UI, render, or worker threads. Game hooks install lazily on the `FRAME` thread under CDAL owner `"BSX.Camera"`: a lookup places only the two that read the camera, and `is_available`, `acquire` or an override places the ones that change it. `bsx.log` names each hook that couldn't be placed and what stops working. All are subject to exact-build and `bsx_checked` / `[BSX] UncheckedBuild=1` gates. Sessions that never query or use the camera install zero camera hooks.
 - **Automatic restoration:** Active leases release automatically and restore the game camera on live `SAVE_LOAD` (replayed `SAVE_LOAD` events are ignored), `LOAD_REQUEST`, `TITLE_SCREEN`, plugin unload or loader shutdown, and recoverable faults inside BSX plugin callbacks.
 - **Coexistence with BSX Lua:** When `BSX.Lua.dll` is installed, Lua `game.camera.*` and Free Cam (including Crimson Frame) route onto the same core via the internal BSX-plugin-only `"BSX.Camera.Host/1"` service (hidden from `bsx_get_service`), sharing one hook chain and one ownership lock without duplicate camera hooks.
+
+## One owner at a time: `BSX.Control/1`
+
+Two mods that both slow the game down don't clash as hooks: CDAL chains them, and the player gets both effects at once. `"BSX.Control/1"` ([`include/bsx/control.h`](include/bsx/control.h)) gives such a thing one owner at a time. It works like the camera lease, for BSX plugins and for standalone `.asi` mods connected through [`BSX.Events/1`](EVENTS.md#events-for-standalone-asi-mods). Each control has its own lease:
+
+| Control | What the owner decides | Value |
+|---|---|---|
+| `BSX_CONTROL_TIME_SCALE` | How fast the game world runs | 0.05 to 5. `0.5` is half speed. BSX multiplies the speed the game picked for that frame, so the game's own slow motion still shows. |
+| `BSX_CONTROL_PAUSE` | Whether the game world stands still | 1 stops it, 0 lets it run while you keep the lease |
+| `BSX_CONTROL_INPUT` | Whether the player's character ignores input, for a menu or editor that reads the keys itself | 1 or 0, as above |
+| `BSX_CONTROL_HUD` | Whether the game's whole HUD is hidden | 1 or 0. Only with `BSX_CONTROL_FLAG_SELF_APPLIED`, because BSX can't hide the HUD itself |
+
+1. Look the service up, and check `struct_size`, `api_version` and `supports(control)`.
+2. Call `acquire` with your plugin or connection handle, an optional label, the control and the value.
+3. If it returns `BSX_E_BUSY`, `err` names the owner. Tell the player, and leave that part of the game alone.
+4. The first call can return `BSX_E_UNAVAILABLE` because BSX places its hook on the next frame. Try again then.
+5. Use `set_value` while you hold the lease, and `release` when you are done.
+
+**A lease ends by itself** when a save loads, at any other loading screen, at the title screen, and when its owner is switched off, crashes in a BSX callback or disconnects. The game is back to normal then. Ask `is_active`, which is cheap, and acquire again after `WORLD_READY` if you still want it.
+
+**A mod with its own way to do it** passes `BSX_CONTROL_FLAG_SELF_APPLIED`. BSX then changes nothing and only records who has the control, so the lease also works on a game build where BSX can't do it. Undo your own change when the lease ends.
+
+**BSX Lua** takes the same leases, and all scripts share them. While a native mod has a control, the call fails with that mod's name, and a script's earlier value waits until the lease is free.
+
+| Control | Lua calls |
+|---|---|
+| Speed | `game.world.set_time_scale`, `game.world.set_game_speed`, `game.combat.hitstop`, `game.photo.set_world_speed` |
+| Pause | `game.photo.set_world_speed` when it freezes the world or sets speed 0 |
+| Input | `game.input.set_capture` |
+| HUD | `game.ui.set_hud_element` on `HudView`, the whole HUD. Other elements need no lease. |
+
+`bsx.log` says who takes a control and who was refused, once per pair. A mod that doesn't ask for the lease can still change the game, so this only helps between mods that use it. Menu time (`game.gameplay.set_menu_time_scale`) is separate. A camera lease with `BSX_CAMERA_FLAG_SUPPRESS_INPUT` also stops the player's input and doesn't need the input lease; input is back when both have ended.
 
 ## Native request research
 

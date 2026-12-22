@@ -497,7 +497,7 @@ API 3 adds the opt-in [STAT_CHANGE preview](../../bsx/EVENTS.md#stat-observation
 BSX catches access violations and similar faults in a plugin's callbacks on Windows MSVC builds and switches that plugin's events off; a plugin's own hooks and threads are not covered. Callbacks on different threads may run at the same time, so synchronize shared state, and never wait inside a callback for a thread that is unsubscribing the same plugin. See [recovery](../../bsx/README.md#recovering-from-a-plugin-problem) and [dispatch](../../bsx/README.md#dispatch-and-logging).
 For Lua scripts, `python -m cdal_tools enroll --source <script folder>` reads `script.json` and tracks all `needs_ids` as one core feature. It records required plugins and packs without checking them; see [ENROLLMENT.md](../reference/ENROLLMENT.md#enroll-a-bsx-lua-script). The offline BSX table in resolve reports checks event ID availability only; keep checking runtime subscription results.
 
-Only if the author wants a BSX plugin. BSX is a preview and its ABI can still change.
+Only if the author wants to use BSX. BSX is a preview and its ABI can still change. A mod that stays a standalone `.asi` can still get `FRAME`, save, world and key events when BSX is installed: use [`BSX.Events/1`](../../bsx/EVENTS.md#events-for-standalone-asi-mods) and keep the mod's own hook as the fallback, placed only when `connect` or `subscribe` fails. A mod that changes the game's speed, stops the world, takes the player's input or hides the HUD takes the [`BSX.Control/1`](../../bsx/README.md#one-owner-at-a-time-bsxcontrol1) lease first, with `BSX_CONTROL_FLAG_SELF_APPLIED` if it keeps its own hook. The rest of this recipe is for a BSX plugin.
 
 | Old hook on | BSX event |
 |---|---|

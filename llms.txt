@@ -31,6 +31,8 @@ AI-assisted inspection and development follow LICENSE. AI or other automated too
 - [bsx/include/bsx/settings.h](bsx/include/bsx/settings.h): `BSX_PLUGIN_SETTINGS` and `BSX.Settings/1`, [settings a C or C++ plugin describes once](bsx/README.md#settings-for-c-and-c-plugins)
 - [bsx/include/bsx/locale.h](bsx/include/bsx/locale.h): built-in `BSX.Locale/1` (public) and `BSX.Locale.Control/1` (plugin-only) C ABI for all 15 Crimson Desert languages
 - [bsx/include/bsx/camera.h](bsx/include/bsx/camera.h): built-in `BSX.Camera/1` public C ABI for camera pose, controlled-player pose, exclusive camera leases, direct pose/FOV/roll control, and Lua Free Cam conflict detection (zero `BSX.Lua.dll` dependency)
+- [bsx/include/bsx/control.h](bsx/include/bsx/control.h): built-in `BSX.Control/1` public C ABI, one owner at a time for the game's speed, pause, player input and HUD across plugins, standalone mods and BSX Lua ([rules](bsx/README.md#one-owner-at-a-time-bsxcontrol1))
+- [bsx/include/bsx/events.h](bsx/include/bsx/events.h): built-in `BSX.Events/1` public C ABI that gives standalone `.asi` mods `FRAME`, save, world and key events ([rules](bsx/EVENTS.md#events-for-standalone-asi-mods), [example](bsx/examples/frame_client/frame_client.cpp))
 - [bsx/include/bsx/lua_service.h](bsx/include/bsx/lua_service.h): BSX Lua and overlay-state C service ABI
 
 ## Guides for mod authors
@@ -46,7 +48,7 @@ AI-assisted inspection and development follow LICENSE. AI or other automated too
 - [docs/guides/GAME_UPDATES.md](docs/guides/GAME_UPDATES.md): what happens after a game update and on Patch Day (staged releases, quarantined `none` IDs, players run `Update CDAL.cmd`; authors do nothing unless using a site pack or retired ID)
 - [docs/guides/ENROLL.md](docs/guides/ENROLL.md): enrolling a mod in CDAL Companion (or with one `cdal-studio enroll` command) so its status after each game patch is tracked (docs/reference/mods.md, Discord board)
 - [docs/guides/MOD_CHECK.md](docs/guides/MOD_CHECK.md): an opt-in GitHub check for a mod's own repository (`cdal-dev/CDAL/.github/actions/mod-check@main`, or `cdal_tools mod-check <source>` on a PC): port scan, `cdal-studio check`, exact game-build comparisons, site packs and enrollment
-- [docs/guides/INTEROP.md](docs/guides/INTEROP.md): interoperability between Lua mods (`bsx.export`, `BSX/lua_overrides.ini`), version ranges, optional mods and known conflicts for scripts and plugins, BSX services (`BSX.Locale/1`, `BSX.Camera/1`, `BSX.Lua.Bus/1`, `BSX.Lua.Conflicts/1`, `BSX.Overlay.State/1`, `BSX.ExternalMenu.State/1`), and `.asi` shared hooks (`CDAL/hooks.log`)
+- [docs/guides/INTEROP.md](docs/guides/INTEROP.md): interoperability between Lua mods (`bsx.export`, `BSX/lua_overrides.ini`), version ranges, optional mods and known conflicts for scripts and plugins, BSX services (`BSX.Locale/1`, `BSX.Camera/1`, `BSX.Control/1`, `BSX.Events/1`, `BSX.Lua.Bus/1`, `BSX.Lua.Conflicts/1`, `BSX.Overlay.State/1`, `BSX.ExternalMenu.State/1`), and `.asi` shared hooks (`CDAL/hooks.log`)
 - [Movement on foot and horseback](docs/guides/HORSE_MOVEMENT.md) covers steering, layered action readers and gait requests without simulated Shift.
 - The [native capsule sweep guide](docs/guides/CAPSULE_SWEEPS.md) covers local clearance, contact depth, layer selection and ownership checks.
 - [docs/guides/BSX_INTEGRATION.md](docs/guides/BSX_INTEGRATION.md): choosing a mod layer (tweak pack, BSX Lua, C++ BSX plugin, `.asi`), migrating from `DllMain`, consuming/exposing BSX C ABI services, Lua interop boundaries, and shipping

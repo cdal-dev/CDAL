@@ -96,6 +96,14 @@ LAYOUT_IDS = ("UIGamePlayControl::Phase", "UIObject::Script", "UIObjectData::Par
 
 
 FEATURE_IDS = {
+    'Shared controls': (
+        'FrameTimer::PrimaryScaleStore',
+        'FrameTimer::Update_AfterOptionalScale',
+        'FrameTimer::Scale',
+        'ClientInputActorComponent::BlockFlags',
+        'ClientInputActorComponent::ControlGateBranch',
+        'ClientInputActorComponent::RefreshBlockFlags',
+    ),
     'Co-save': (
         'SaveCatalogue::WriteSlot',
         'SaveDataFileHandler::DeleteSlot',

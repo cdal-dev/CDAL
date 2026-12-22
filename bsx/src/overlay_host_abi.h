@@ -23,8 +23,8 @@ typedef struct bsx_overlay_host_service_v1 {
     uint32_t api_version; /* BSX_OVERLAY_HOST_VERSION */
     void* context;
 
-    /* The plugin whose DLL holds address; else the plugin whose callback is running on this
-     * thread; else NULL (a standalone .asi, or no plugin at all). The handle stays valid for the
+    /* The plugin or connected standalone mod (BSX.Events/1) whose DLL holds address; else the one
+     * whose callback is running on this thread; else NULL (a standalone .asi that isn't connected). The handle stays valid for the
      * session and can be passed as self to defer(). */
     bsx_plugin* (*plugin_from_address)(void* context, const void* address);
     /* One watcher per process; a second call replaces the first. */

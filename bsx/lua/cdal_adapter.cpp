@@ -8,6 +8,7 @@
 #include "policy_detours.hpp"
 #include "rules.hpp"
 #include "clock_rate.hpp"
+#include "control_lease.hpp"
 #include "transform_math.hpp"
 #include "vfx_runtime.hpp"
 #include "camera_input_runtime.hpp"
@@ -2537,6 +2538,7 @@ struct InputState {
     std::atomic<bool> capture_mouse{false};
     std::atomic<bool> capture_cam{false};
     std::atomic<bool> freecam_block{false};
+    ControlLease lease{BSX_CONTROL_INPUT}; // held while a script captures the player's input
     std::atomic<std::uintptr_t> controlled_actor{0};
     std::atomic<std::uintptr_t> player_input_comp{0};
     std::atomic<uint8_t> last_mode{0};
@@ -2554,6 +2556,16 @@ struct InputState {
     bool input_ready = false;
     std::string input_err;
 } g_input;
+
+// Whether the player's character ignores input now: for the free camera, or because a script captures
+// it and no other mod has it.
+bool player_input_blocked() noexcept {
+    if (g_input.freecam_block.load(std::memory_order_acquire)) return true;
+    const bool captured = g_input.capture_kb.load(std::memory_order_acquire) ||
+                          g_input.capture_mouse.load(std::memory_order_acquire) ||
+                          g_input.capture_cam.load(std::memory_order_acquire);
+    return captured && g_input.lease.keep();
+}
 
 bool seh_write_block_flags(std::uintptr_t comp, std::uintptr_t off, uint16_t val) noexcept {
     __try {
@@ -2592,12 +2604,7 @@ void __cdecl refresh_block_flags_detour(void* comp) {
         g_input.refresh_block_hook->original()(comp);
     }
     if (!comp || !g_input.off_block_flags) return;
-    if (!g_input.freecam_block.load(std::memory_order_acquire) &&
-        !g_input.capture_kb.load(std::memory_order_acquire) &&
-        !g_input.capture_mouse.load(std::memory_order_acquire) &&
-        !g_input.capture_cam.load(std::memory_order_acquire)) {
-        return;
-    }
+    if (!player_input_blocked()) return;
     const auto comp_addr = reinterpret_cast<std::uintptr_t>(comp);
     std::uintptr_t ctrl = 0;
     if (!resolve_player_input_owner(comp_addr, ctrl)) return;
@@ -2642,10 +2649,7 @@ bool ensure_input_hook(std::string& error) {
                 g_input.player_input_comp.store(ctx.rdi, std::memory_order_release);
                 g_input.last_mode.store(static_cast<uint8_t>(ctx.rbx & 0xFFu), std::memory_order_relaxed);
                 g_input.mode_valid.store(true, std::memory_order_release);
-                if (g_input.freecam_block.load(std::memory_order_acquire) ||
-                    g_input.capture_kb.load(std::memory_order_acquire) ||
-                    g_input.capture_mouse.load(std::memory_order_acquire) ||
-                    g_input.capture_cam.load(std::memory_order_acquire)) {
+                if (player_input_blocked()) {
                     // Zero the cached movement vector and skip the input read at ControlGateBranch.
                     (void)seh_zero_move_vec(ctx.rdi);
                     ctx.rflags &= ~uint64_t{0x40u};
@@ -2714,10 +2718,12 @@ bool read_input_block_flags(void*, InputBlockFlags& out, std::string& error) {
 }
 
 bool set_input_capture(void*, bool keyboard, bool mouse, bool camera, std::string& error) {
-    if ((keyboard || mouse || camera) && !ensure_input_hook(error)) return false;
+    const bool any = keyboard || mouse || camera;
+    if (any && (!ensure_input_hook(error) || !g_input.lease.hold(1.0f, error))) return false;
     g_input.capture_kb.store(keyboard, std::memory_order_release);
     g_input.capture_mouse.store(mouse, std::memory_order_release);
     g_input.capture_cam.store(camera, std::memory_order_release);
+    if (!any) g_input.lease.release();
     return true;
 }
 
@@ -2863,6 +2869,10 @@ struct State {
     WeatherComposeHook* weather_compose_hook = nullptr;
     WeatherWindPackHook* weather_wind_pack_hook = nullptr;
     cdal::hooks::MidHook* scale_hook = nullptr;
+    ControlLease scale_lease{BSX_CONTROL_TIME_SCALE}; // held while a script changes the game's speed
+    ControlLease pause_lease{BSX_CONTROL_PAUSE};      // held while a script stops the world (game.photo)
+    ControlLease hud_lease{BSX_CONTROL_HUD};          // held while a script hides kWholeHud
+    std::atomic<bool> hud_hidden{false};
     std::atomic<bool> time_scale_active{false};
     std::atomic<float> time_scale_value{1.0f};
     std::atomic<bool> game_speed_active{false};
@@ -3406,6 +3416,65 @@ struct State {
 };
 
 State state;
+
+// Gives the game's speed back once no script changes it.
+// game.photo.set_world_speed: 0 stops the world, 1 is off.
+bool stops_world(float speed) noexcept { return speed < 0.005f; }
+bool slows_world(float speed) noexcept { return !stops_world(speed) && std::fabs(speed - 1.0f) >= 0.005f; }
+
+void release_scale_if_unused() noexcept {
+    if (!state.time_scale_active.load(std::memory_order_acquire) && !state.game_speed_active.load(std::memory_order_acquire) &&
+        !state.hitstop_deadline_qpc.load(std::memory_order_acquire) &&
+        !slows_world(photo_pose_runtime::world_speed_override())) state.scale_lease.release();
+}
+
+// After anything that can end game.photo's world speed.
+void release_photo_speed() noexcept {
+    if (!stops_world(photo_pose_runtime::world_speed_override())) state.pause_lease.release();
+    release_scale_if_unused();
+}
+
+bool set_photo_world_speed(bool active, float speed, bool frozen, std::string& error) {
+    const float wanted = !active ? 1.0f : frozen ? 0.0f : speed;
+    if (stops_world(wanted) && !state.pause_lease.hold(1.0f, error)) return false;
+    if (slows_world(wanted) && !state.scale_lease.hold(wanted, error)) return false;
+    photo_pose_runtime::set_world_speed_gate([](float now) noexcept {
+        return stops_world(now) ? state.pause_lease.keep() : state.scale_lease.keep();
+    });
+    const bool ok = photo_pose_runtime::set_world_speed(active, speed, frozen, error);
+    release_photo_speed();
+    return ok;
+}
+
+// The view that holds the game's whole HUD. Only this one needs the lease: two mods can each change
+// their own part of the HUD.
+constexpr std::string_view kWholeHud = "HudView";
+
+void hud_shown() noexcept {
+    state.hud_hidden.store(false, std::memory_order_release);
+    state.hud_lease.release();
+}
+
+bool set_hud_element(const char* name, bool visible, std::string& error) {
+    const bool whole = name && name == kWholeHud;
+    if (whole && !state.hud_lease.hold(visible ? 0.0f : 1.0f, error)) return false;
+    const bool ok = hud_runtime::set_hud_element(name, visible, error);
+    if (whole) {
+        if (ok && !visible) state.hud_hidden.store(true, std::memory_order_release);
+        else if (visible || !state.hud_hidden.load(std::memory_order_acquire)) hud_shown();
+    }
+    return ok;
+}
+
+// Every frame: a load ends the lease. Takes it back, or shows the HUD again if another mod has it now.
+void keep_hud_lease() noexcept {
+    if (!state.hud_hidden.load(std::memory_order_acquire) || state.hud_lease.keep()) return;
+    try {
+        std::string ignored;
+        (void)hud_runtime::clear_hud_element(kWholeHud.data(), ignored);
+    } catch (...) {}
+    hud_shown();
+}
 
 bool seh_copy(void* dst, const void* src, std::size_t size) noexcept {
     if (!dst || !src || !size) return false;
@@ -6346,6 +6415,10 @@ void seh_refresh_player_containers() noexcept {
 }
 
 void bind_bsx_api(const bsx_interface* api) noexcept {
+    const bool bound = api && api->get_service;
+    const auto* control = bound ? static_cast<const bsx_control_service_v1*>(api->get_service(BSX_CONTROL_SERVICE_V1)) : nullptr;
+    for (auto* lease : {&state.scale_lease, &state.pause_lease, &state.hud_lease, &input_dye_api::g_input.lease})
+        lease->bind(control, bound ? api->self : nullptr);
     SrwExclusiveGuard guard(state.cam_obs_lock);
     if (api && api->get_service) {
         state.core_api = *api;
@@ -9197,21 +9270,23 @@ bool install_server_queue(void*, std::string& error) {
                             QueryPerformanceCounter(&now_qpc);
                             if (now_qpc.QuadPart < deadline) {
                                 const float hs = state.hitstop_scale.load(std::memory_order_relaxed);
-                                if (std::isfinite(hs) && hs >= 0.01f && hs <= 1.0f) {
+                                if (state.scale_lease.keep() && std::isfinite(hs) && hs >= 0.01f && hs <= 1.0f) {
                                     ctx.xmm0.f32[0] = hs;
                                 }
                                 return;
                             }
                             state.hitstop_deadline_qpc.store(0, std::memory_order_release);
+                            release_scale_if_unused();
                         }
                         if (state.game_speed_active.load(std::memory_order_acquire)) {
+                            if (!state.scale_lease.keep()) return;
                             const float speed = state.game_speed_value.load(std::memory_order_relaxed);
                             if (std::isfinite(speed) && speed >= 0.05f && speed <= 5.0f) {
                                 ctx.xmm0.f32[0] = speed;
                             }
                             return;
                         }
-                        if (!state.time_scale_active.load(std::memory_order_acquire)) return;
+                        if (!state.time_scale_active.load(std::memory_order_acquire) || !state.scale_lease.keep()) return;
                         const float factor = state.time_scale_value.load(std::memory_order_relaxed);
                         const float orig_v = ctx.xmm0.f32[0];
                         if (std::isfinite(orig_v) && orig_v > 0.0001f && std::isfinite(factor)) {
@@ -11201,7 +11276,9 @@ bool set_time_scale(void*, float scale, std::string& error) {
     if (std::fabs(scale - 1.0f) < 1e-4f) {
         state.time_scale_active.store(false, std::memory_order_release);
         state.time_scale_value.store(1.0f, std::memory_order_relaxed);
+        release_scale_if_unused();
     } else {
+        if (!state.scale_lease.hold(scale, error)) return false;
         state.time_scale_value.store(scale, std::memory_order_relaxed);
         state.time_scale_active.store(true, std::memory_order_release);
     }
@@ -11584,12 +11661,14 @@ bool set_game_speed(void*, bool active, float scale, std::string& error) {
     if (!active) {
         state.game_speed_active.store(false, std::memory_order_release);
         state.game_speed_value.store(1.0f, std::memory_order_relaxed);
+        release_scale_if_unused();
         return true;
     }
     if (!std::isfinite(scale) || scale < 0.05f || scale > 5.0f) {
         error = "scale must be a finite number in 0.05..5.0";
         return false;
     }
+    if (!state.scale_lease.hold(scale, error)) return false;
     state.game_speed_value.store(scale, std::memory_order_relaxed);
     state.game_speed_active.store(true, std::memory_order_release);
     return true;
@@ -13322,6 +13401,7 @@ void reset_server_queue(void*) {
     vfx_runtime::reset();
     camera_input_runtime::reset();
     hud_runtime::reset();
+    hud_shown();
     state.dof_override_active.store(false, std::memory_order_release);
     state.dof_enabled.store(false, std::memory_order_relaxed);
     state.dof_focus_dist.store(5.0f, std::memory_order_relaxed);
@@ -13398,6 +13478,7 @@ void reset_server_queue(void*) {
     state.last_player_attack_ms.store(0, std::memory_order_release);
     state.hitstop_deadline_qpc.store(0, std::memory_order_release);
     state.hitstop_scale.store(0.05f, std::memory_order_relaxed);
+    state.scale_lease.release();
     state.knockback_scale.store(1.0f, std::memory_order_release);
     state.life_steal_ratio.store(0.0f, std::memory_order_release);
     state.pending_lifesteal_hp.store(0, std::memory_order_release);
@@ -15580,6 +15661,7 @@ bool trigger_hitstop(void*, uint32_t duration_ms, float time_scale, std::string&
     QueryPerformanceFrequency(&freq);
     if (freq.QuadPart <= 0) { error = "QPC frequency unavailable"; return false; }
     const int64_t add_ticks = (static_cast<int64_t>(duration_ms) * freq.QuadPart) / 1000LL;
+    if (!state.scale_lease.hold(time_scale, error)) return false;
     state.hitstop_scale.store(time_scale, std::memory_order_release);
     state.hitstop_deadline_qpc.store(now.QuadPart + add_ticks, std::memory_order_release);
     return true;
@@ -20506,11 +20588,13 @@ Requirements cdal_requirements(const bsx_interface* api) {
         vfx_runtime::reset();
         camera_input_runtime::reset();
         hud_runtime::reset();
+        server_queue::hud_shown();
         blood_physics_runtime::reset();
         ui_state_observer::reset();
         audio_api::reset();
         server_queue::reset_camera_pose_observer();
         photo_pose_runtime::reset_overrides(false);
+        server_queue::release_photo_speed();
     };
     out.set_camera_distance_scale = +[](void*, float scale, std::string& error) {
         return camera_input_runtime::set_distance_scale(scale, error);
@@ -20672,10 +20756,12 @@ Requirements cdal_requirements(const bsx_interface* api) {
         return cur_sc;
     };
     out.hud_set_element = +[](void*, const char* name, bool visible, std::string& error) {
-        return hud_runtime::set_hud_element(name, visible, error);
+        return server_queue::set_hud_element(name, visible, error);
     };
     out.hud_clear_element = +[](void*, const char* name, std::string& error) {
-        return hud_runtime::clear_hud_element(name, error);
+        const bool ok = hud_runtime::clear_hud_element(name, error);
+        if (ok && name == server_queue::kWholeHud) server_queue::hud_shown();
+        return ok;
     };
     out.hud_add_class = +[](void*, const char* name, const char* class_name, std::string& error) {
         return hud_runtime::add_class(name, class_name, error);
@@ -20687,7 +20773,9 @@ Requirements cdal_requirements(const bsx_interface* api) {
         return hud_runtime::set_float_property(name, prop_id, value, flag, error);
     };
     out.hud_clear_overrides = +[](void*, std::string& error) {
-        return hud_runtime::clear_hud_overrides(error);
+        const bool ok = hud_runtime::clear_hud_overrides(error);
+        if (ok) server_queue::hud_shown();
+        return ok;
     };
     out.hud_get_element = +[](void*, const char* name, HudElementState& out_st, std::string& error) {
         hud_runtime::HudElementInfo info{};
@@ -22161,7 +22249,7 @@ Requirements cdal_requirements(const bsx_interface* api) {
         return photo_pose_runtime::reset_cloth(error);
     };
     out.photo_set_world_speed = +[](void*, bool active, float speed, bool frozen, std::string& error) {
-        return photo_pose_runtime::set_world_speed(active, speed, frozen, error);
+        return server_queue::set_photo_world_speed(active, speed, frozen, error);
     };
     out.photo_set_light = +[](void*, int32_t slot, const PhotoLightConfig& st, std::string& error) {
         photo_pose_core::StudioLightState s{};
@@ -22187,13 +22275,16 @@ Requirements cdal_requirements(const bsx_interface* api) {
         return photo_pose_runtime::set_lantern_suppressed(suppressed, error);
     };
     out.photo_tick = +[](void*) {
+        server_queue::keep_hud_lease();
         photo_pose_runtime::tick_frame();
     };
     out.photo_reset_overrides = +[](void*, bool restore_live_actor) {
         photo_pose_runtime::reset_overrides(restore_live_actor);
+        server_queue::release_photo_speed();
     };
     out.photo_shutdown = +[](void*) {
         photo_pose_runtime::shutdown();
+        server_queue::release_photo_speed();
     };
 #endif
     out.report_feature = [](void*, const char* owner, const char* feature, bool on,

@@ -292,6 +292,7 @@ struct PhotoRuntime {
     std::atomic<float> world_speed{1.0f};
     std::atomic<bool> world_frozen{false};
     std::atomic<bool> world_speed_was_active{false};
+    std::atomic<bool (*)(float) noexcept> world_speed_gate{nullptr};
     std::atomic<uint8_t*> last_timer_data{nullptr};
     size_t off_timer_data = 0;
     size_t off_timer_mode = 0;
@@ -2420,8 +2421,9 @@ void detour_pbd_frame_params(void* scene_pbd, float game_dt, float unscaled_dt) 
 
 void on_world_speed_timer(cdal_context& ctx) {
     const bool frozen = g_rt.world_frozen.load(std::memory_order_relaxed);
-    const bool active = frozen || g_rt.world_speed_override.load(std::memory_order_relaxed);
+    bool active = frozen || g_rt.world_speed_override.load(std::memory_order_relaxed);
     const float scale = frozen ? 0.0f : core::clampf(g_rt.world_speed.load(std::memory_order_relaxed), 0.0f, 3.0f);
+    if (const auto gate = active ? g_rt.world_speed_gate.load(std::memory_order_acquire) : nullptr) active = gate(scale);
     apply_world_speed_seh(reinterpret_cast<const uint8_t*>(ctx.rdi), active, scale);
 }
 
@@ -3799,6 +3801,15 @@ bool set_world_speed(bool active, float speed, bool frozen, std::string& error) 
     return true;
 }
 
+float world_speed_override() noexcept {
+    if (g_rt.world_frozen.load(std::memory_order_acquire)) return 0.0f;
+    return g_rt.world_speed_override.load(std::memory_order_acquire) ? g_rt.world_speed.load(std::memory_order_acquire) : 1.0f;
+}
+
+void set_world_speed_gate(bool (*gate)(float speed) noexcept) noexcept {
+    g_rt.world_speed_gate.store(gate, std::memory_order_release);
+}
+
 bool set_light(int32_t slot, const core::StudioLightState& state, std::string& error) {
     if (slot < 0 || slot >= core::kStudioLightCount) {
         error = "light slot must be 0..2";
@@ -4064,6 +4075,8 @@ bool clear_ik(int32_t, std::string& error) { error = "CDAL hooks unavailable"; r
 bool set_cloth(const PhotoClothUpdate&, std::string& error) { error = "CDAL hooks unavailable"; return false; }
 bool reset_cloth(std::string& error) { error = "CDAL hooks unavailable"; return false; }
 bool set_world_speed(bool, float, bool, std::string& error) { error = "CDAL hooks unavailable"; return false; }
+float world_speed_override() noexcept { return 1.0f; }
+void set_world_speed_gate(bool (*)(float) noexcept) noexcept {}
 bool set_light(int32_t, const photo_pose_core::StudioLightState&, std::string& error) {
     error = "CDAL hooks unavailable";
     return false;

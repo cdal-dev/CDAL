@@ -20,6 +20,7 @@
 //   CombatEvents=1 ; queued API-3 hit/death/revive observations, installed only when a plugin
 //              ; subscribes; 0 keeps them off
 //   Keys=1 ; passive window key observer; starts when a plugin requests keys/hotkeys
+//   ModEvents=1 ; standalone .asi mods can get events through BSX.Events/1; 0 refuses them
 //   UncheckedBuild=0 ; 1 turns game events on for a game build BSX was not checked on in game
 //              ; (testing only; see bsx/README.md). Without it BSX keeps every game event off there.
 //
@@ -38,6 +39,7 @@
 
 #include "loader.hpp"
 #include "camera_native.hpp"
+#include "control_native.hpp"
 #include "cdal_preflight.hpp"
 #include "thunk.hpp"
 #include "completion.hpp"
@@ -260,6 +262,7 @@ bsx::Loader& loader() {
         g_build_gate = build_gate(config.cdal_ready, unchecked_allowed, warn_unchecked);
         config.enable_event = gated_enable_event;
         config.keys = ini.get("BSX", "Keys", 1) == 1;
+        config.mod_events = ini.get("BSX", "ModEvents", 1) == 1;
         config.gamepad = config.keys && ini.get("BSX", "Gamepad", 0) == 1;
         config.observe_window = true;
         g_stat_change.enabled = ini.get("BSX", "StatChange", 1) == 1;
@@ -282,7 +285,7 @@ bsx::Loader& loader() {
         {
             const bool cdal_ok = config.cdal_ready;
             const std::string cdal_err = config.cdal_error;
-            bsx::attach_native_camera(*g_loader.load(), world_ready, [cdal_ok, cdal_err]() -> std::string {
+            const auto may_change_game = [cdal_ok, cdal_err]() -> std::string {
                 if (!cdal_ok) return "CDAL is not ready (" + cdal_err + ")";
                 if (!g_build_gate.empty()) return g_build_gate;
                 if (cdal_build_matched()) {
@@ -290,7 +293,9 @@ bsx::Loader& loader() {
                     return build_gate(true, g_unchecked_allowed.load(std::memory_order_acquire), unused);
                 }
                 return "CDAL has no database for this game build yet (" + std::string(cdal_build_name()) + ")";
-            });
+            };
+            bsx::attach_native_camera(*g_loader.load(), world_ready, may_change_game);
+            bsx::attach_native_control(*g_loader.load(), may_change_game);
         }
         if (!g_build_gate.empty())
             g_loader.load()->log(nullptr, BSX_LOG_WARN, g_build_gate + ". Plugins still load.");

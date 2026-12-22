@@ -3047,6 +3047,7 @@ function game.world.reset_weather() end
 function game.world.teleport(x, y, z, yaw_deg, snap_to_ground) end
 
 ---Set BSX's world time scale multiplier via FrameTimer::PrimaryScaleStore (`[Lua] ServerCommands=1`). Changes approval, Lua API 3+.
+---Returns nil and the owner's name while a native mod holds the game's speed (BSX.Control/1).
 ---@param scale number # Finite 0.1..3.0 (1.0 restores normal speed).
 ---@return boolean? ok
 ---@return string? reason
@@ -3207,6 +3208,7 @@ function game.camera.set_fov(degrees) end
 function game.world.game_speed() end
 
 ---Override global game speed directly (0.05..5.0, or nil to restore native) (`[Lua] ServerCommands=1`). Changes approval, Lua API 4+.
+---Returns nil and the owner's name while a native mod holds the game's speed (BSX.Control/1).
 ---@param scale? number # Finite 0.05..5.0, or nil to disable override.
 ---@return boolean? ok
 ---@return string? reason
@@ -3747,6 +3749,7 @@ game.input = {}
 function game.input.block_flags() end
 
 ---Suppress game player movement/camera/mouse input (`nil` clears). Automatically releases on overlay open, pause, unload, reload, or error (`[Lua] ServerCommands=1`). Changes approval, Lua API 5+.
+---Returns nil and the owner's name while a native mod has the player's input (BSX.Control/1).
 ---@param opts? { keyboard?: boolean, mouse?: boolean, camera?: boolean }
 ---@return boolean? ok
 ---@return string? reason
@@ -4707,6 +4710,7 @@ function game.combat.action_speed_scale() end
 function game.combat.set_action_speed_scale(scale) end
 
 ---Trigger temporary QPC-bounded hitstop via `FrameTimer::PrimaryScaleStore` (`10..2000` ms, `time_scale` `0.01..1.0` default `0.05`) (`[Lua] ServerCommands=1`). Changes approval, Lua API 8+.
+---Returns nil and the owner's name while a native mod holds the game's speed (BSX.Control/1).
 ---@param duration_ms integer
 ---@param time_scale? number
 ---@return boolean? ok
@@ -5177,6 +5181,7 @@ function game.ui.hud_elements() end
 function game.ui.hud_element(name) end
 
 ---Show or hide a named native HUD panel element on the UI thread, reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---`HudView` is the whole HUD: returns nil and the owner's name while a native mod has it (BSX.Control/1).
 ---@param name string
 ---@param visible boolean
 ---@return boolean? ok
@@ -6098,6 +6103,7 @@ function game.photo.set_cloth(opts) end
 function game.photo.reset_cloth() end
 
 ---Set Photo Studio local world time-scale multiplier (`0.0..3.0`) and optional zero-dt freeze (`uses: ["photo"]`). Changes approval, Lua API 9+.
+---Returns nil and the owner's name while a native mod has the game's speed, or its pause for a freeze (BSX.Control/1).
 ---@overload fun(opts?: BsxPhotoWorldSpeedOpts): boolean?, string?
 ---@param speed? number
 ---@param frozen? boolean
