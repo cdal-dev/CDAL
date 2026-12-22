@@ -284,6 +284,23 @@ def test_a_missed_proof_blocks_on_its_declared_build_even_when_a_guarded_backup_
     assert "checked build" in run("checked")[0].why[0]
 
 
+def test_an_offset_read_back_from_its_own_bytes_blocks():
+    """PF-220: the open signature stopped matching, and the one that contains 0x328 found another field."""
+    db = _sig_db([sourcedb.Signature("48 8B 83 ?? ?? 00 00 48 85 C0 74 10 C3 90", ["read u32 3"]),
+                  sourcedb.Signature("48 8B 83 28 03 00 00 48 8D 0D ?? ?? ?? ?? 48 85 C0", ["read u32 3"])])
+    db.symbols[0].kind = "offset"
+    old = {"7": {"values": {"0": "0x328", "1": "0x328"}}}
+    new = {"7": {"values": {"1": "0x328"}}}
+
+    def run(old, new):
+        return audit.signature_findings(db, {7: 0x328}, object(), _B({7: 0x328}), object(), new, "future", old)
+
+    finding, = run(old, new)
+    assert finding.why == ["only signatures with this offset fixed in their own bytes still match"]
+    assert run(old, old) == []  # the open signature still agrees
+    assert run(new, new) == []  # it was gone on the previous build already
+
+
 def test_a_slot_signature_alone_in_a_grown_vtable_blocks(monkeypatch):
     rtti = sourcedb.Signature("rtti .?AVC@pa@@", ["ptr 0x7a8"])
     byte = sourcedb.Signature("48 89 5C 24 10 57", [])

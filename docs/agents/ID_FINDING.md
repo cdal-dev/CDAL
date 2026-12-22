@@ -145,7 +145,7 @@ ids.md shows the record as **Game code** on each row, ids.json has it as `game_c
 
 For a registration, follow its name to the constructor. Confirm the type through another member or a matching RTTI specialization on an earlier image. Two patterns can share the same wrong owner offset ([PF-141](../pitfalls/README.md#pf-141-neighboring-registrations-gave-the-wrong-class)).
 
-For an offset, identify the field independently of its position. For a base-only store, [decode the instruction](../reference/FORMAT.md#store-displacement) and leave its ModR/M byte open. Wildcard the bytes extracted by `read` in the pattern and in every `expect` or `find_in_func` covering them. Check adjacent fields too ([PF-133](../pitfalls/README.md#pf-133-two-inventory-flags-resolved-to-neighboring-fields)).
+For an offset, identify the field independently of its position. For a base-only store, [decode the instruction](../reference/FORMAT.md#store-displacement) and leave its ModR/M byte open. Wildcard the bytes extracted by `read` in the pattern and in every `expect` or `find_in_func` covering them. Check adjacent fields too ([PF-133](../pitfalls/README.md#pf-133-two-inventory-flags-resolved-to-neighboring-fields), [PF-220](../pitfalls/README.md#pf-220-a-trap-food-offset-read-back-its-old-value)).
 
 1. **The contract.** What the address is (function start, an instruction inside one, a global, a vtable, an offset), which registers hold what at that point, what it returns, which builds you read it on. Say what is not established (threads, lifetime, safe to call). This becomes the description.
 2. **The signature**, in order of preference:

@@ -247,6 +247,7 @@ It is for everyone who handles a report or a patch: the maintainer, AI agents wo
 | [PF-217](#pf-217-a-lua-loop-of-host-calls-froze-the-game) | A Lua loop of host calls froze the game | contract | fixed |
 | [PF-218](#pf-218-one-noisy-script-blocked-every-bus-message) | One noisy script blocked every bus message | contract | fixed |
 | [PF-219](#pf-219-a-file-name-with-brackets-switched-a-script-off) | A file name with brackets switched a script off | tool | fixed |
+| [PF-220](#pf-220-a-trap-food-offset-read-back-its-old-value) | A trap-food offset read back its old value | layout | fixed |
 
 Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the wrong address), **contract** (registers, arguments or meaning), **hook** (the hook manager), **tool** (CDAL's own tools), **process** (how we work), **other mod** (a clash with, or a bug in, another mod or loader).
 
@@ -3140,3 +3141,16 @@ Recompose active hooks after restoring persistent tweaks, propagate refused sett
 - **Fix or workaround:** In `data/` such a file only counts towards the quota. A folder that can't be approved says which file to rename or remove.
 - **Check that catches it now:** `bsx_lua_data_files` and `bsx_lua_approval_revoke`.
 - **Lessons:** Players' folders hold files nobody planned for. Skip what isn't needed, and name the file when it must be refused.
+
+### PF-220: A trap-food offset read back its old value
+
+- **Status:** fixed
+- **Kind:** layout
+- **Reported:** 2026-12-22, a comparison of CDAL's offsets with the field names in the game's own loaders.
+- **Builds:** 1.0.0.3999, 1.0.0.4014, 1.0.0.4084, 1.0.0.4090
+- **IDs:** 3896, 3833
+- **What broke:** `CharacterInfo::TrapFoodData` (3896) was stored as 0x328. That is another field from 1.0.0.3999 on. The trap-food pointer is at 0x330. No enrolled mod uses this ID.
+- **Root cause:** 1.0.0.3999 added a field earlier in the row. One signature had the offset open and stopped matching. The other had 0x328 in its own bytes, so it matched the code of the field that moved there and gave the old value back. Same cause as [PF-133](#pf-133-two-inventory-flags-resolved-to-neighboring-fields), but in a signature written by hand, which the PF-133 test didn't cover.
+- **Fix or workaround:** 0x330 is stored for the four builds. The loader that names `_trapFoodData` and the accessor (3833) both give 0x330 on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090, and 0x328 on 1.0.0.3576. There was no image of 1.0.0.4084 to read. Its value follows from the builds on both sides, and `CharacterInfo::StatusGroupInfo` (3158) moved by the same 8 bytes there. The new signatures leave the offset open.
+- **Check that catches it now:** The value audit blocks an offset when the signature that could follow the field stopped matching and only signatures with the offset fixed in their own bytes are left. `test_offset_proofs_leave_the_field_open` refuses new game-code proofs of that kind. Replayed on real images, 1.0.0.3576 to 1.0.0.3999 holds ten offsets: this one and nine that are right (4042, 3853, 3855, 3912, 3608, 3609, 3649, 3945, 3946). 1.0.0.3999 to 1.0.0.4014 and 1.0.0.4014 to 1.0.0.4090 hold none. Compare a held offset with the field name in the game's own loader before you approve it.
+- **Lessons:** A signature that contains the number it reads can't show that the number changed.

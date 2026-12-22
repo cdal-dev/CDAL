@@ -766,6 +766,13 @@ def _supplemental(g) -> bool:
         g.pattern.startswith("wstr ") and "find_ptr" in g.ops)
 
 
+def _free_reads(sym) -> set[int]:
+    """The signatures of an offset ID that would follow the field if it moved (PF-133, PF-220)."""
+    from . import repair
+
+    return {i for i, g in enumerate(sym.signatures) if not repair.pins_offset(g.pattern, g.ops)}
+
+
 def resolved_firmly(sym, value: int, match_meta: dict | None) -> bool:
     """Require two distinct patterns or a checked str/rtti anchor. Supplemental signatures
     do not establish the layout. All matches must agree with the stored value."""
@@ -914,6 +921,8 @@ def signature_findings(db: sourcedb.SourceDB, values: dict[int, int], img: pe.Im
        for a function or code ID, the code changed beyond the protector's noise: the others broke and nothing
        confirms the one left. Data and vtable IDs have no code to compare, so for them the count alone decides.
        Losing all but a supplemental route always needs review, including for offsets (PF-132).
+    3. An offset's only agreeing signatures already fix the offset in their own bytes, and one that leaves it open
+       agreed on the previous build: the field may have moved and the old value matched another one (PF-220).
     A game-code proof must also work on each build it explicitly names. When paired reports
     lose a named proof, matching anonymous locations alone cannot confirm the type (PF-141).
 
@@ -981,6 +990,15 @@ def signature_findings(db: sourcedb.SourceDB, values: dict[int, int], img: pe.Im
                     and index in _agreeing(sym, pm, pv.value)):
                 out.append(Finding(sid, sym.name, sym.kind, pv.value, v,
                                    why + ["lost the named game-code proof and only byte patterns agree"]))
+                continue
+        # 3. An offset read back from bytes that already fix it proves nothing once the signature that could move is gone.
+        if sym.kind == "offset" and agree:
+            free = _free_reads(sym)
+            pm, pv = (prev_meta or {}).get(str(sid)), prev.values.get(sid)
+            if (free and not free & set(agree) and pv is not None and pm is not None and _current_recipes(sym, pm)
+                    and free & set(_agreeing(sym, pm, pv.value))):
+                out.append(Finding(sid, sym.name, sym.kind, pv.value, v,
+                                   why + ["only signatures with this offset fixed in their own bytes still match"]))
                 continue
         backup_only = len(agree) == 1 and _supplemental(sym.signatures[agree[0]])
         if not agree or (sym.kind == "offset" and not backup_only):

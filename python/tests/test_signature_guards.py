@@ -252,6 +252,30 @@ def test_known_pinned_only_shrinks():
     assert not gone, f"these no longer pin the read bytes or no longer exist; take them off KNOWN_PINNED: {gone}"
 
 
+# Offset IDs whose game-code proof already contains the offset it reads (written before PF-220); shrink only.
+KNOWN_PINNED_PROOFS = {
+    12, 191, 193, 194, 195, 196, 199, 200, 208, 209, 269, 457, 593, 671, 672, 673, 674, 675, 760, 3522, 3547,
+    3575, 3596, 3600, 3608, 3609, 3649, 3700, 3701, 3702, 3703, 3704, 3705, 3706, 3729, 3731, 3843, 3844, 3853,
+    3854, 3855, 3912, 3945, 3946, 3950, 3951, 3981, 4040, 4042,
+}
+
+
+def test_offset_proofs_leave_the_field_open():
+    """PF-220: 3896's proof had 0x328 in its own pattern, so it matched another field that moved there."""
+    from cdal_tools import repair, sourcedb
+
+    pinned = set()
+    for sym in sourcedb.load(REPO / "db").symbols:
+        g = sourcedb.game_code_signature(sym) if sym.kind == "offset" and not sym.retired else None
+        if g is not None and repair.pins_offset(g.pattern, g.ops):
+            pinned.add(sym.id)
+    assert not pinned - KNOWN_PINNED_PROOFS, (
+        f"game-code proofs that contain the offset they read (PF-220): {sorted(pinned - KNOWN_PINNED_PROOFS)}; "
+        "write `??` for the bytes `read` extracts")
+    gone = sorted(KNOWN_PINNED_PROOFS - pinned)
+    assert not gone, f"these leave the offset open now; take them off KNOWN_PINNED_PROOFS: {gone}"
+
+
 # Intentional mid-instruction code IDs kept for legacy byte patches (PF-040).
 KNOWN_MID_INSTRUCTION = {
     2135, 2196, 2259, 2297, 2411, 2412, 2433, 2562, 2563, 2578,

@@ -5,7 +5,7 @@
       "name": "CharacterInfo::GetTrapFoodData",
       "kind": "function",
       "found_by": "cdal",
-      "description": "RCX=CharacterInfo definition. Returns its pointer at +0x328 in RAX when nonnull; otherwise returns a shared zero-initialized 0x20-byte fallback record. Includes guarded initialization of that fallback. No additional incoming argument is consumed. Not established: definition lifetime and safe calling phase; the returned fallback is shared, not caller-owned storage. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds.",
+      "description": "RCX=CharacterInfo definition. Returns its pointer at CharacterInfo::TrapFoodData (3896: +0x328 through 1.0.0.3850, +0x330 from 1.0.0.3999 on) in RAX when nonnull; otherwise returns a shared zero-initialized 0x20-byte fallback record. Includes guarded initialization of that fallback. No additional incoming argument is consumed. Not established: definition lifetime and safe calling phase; the returned fallback is shared, not caller-owned storage. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
@@ -543,9 +543,27 @@
       "name": "CharacterInfo::TrapFoodData",
       "kind": "offset",
       "found_by": "cdal",
-      "description": "Pointer-sized optional trap-food field in a CharacterInfo definition. Read the pointer at definition+0x328 once. The native accessor returns that pointee when present, otherwise a separate empty/default object. Not established: definition publication, synchronization, lifetime and permission to mutate shared definitions. The raw member may be null even though the accessor returns a non-null default. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.",
-      "seen_in": "1.0.0.3576, 1.0.0.3663",
+      "description": "Pointer-sized optional trap-food field (_trapFoodData) in a CharacterInfo definition. Read the pointer at definition + this offset once: 0x328 through 1.0.0.3850, 0x330 from 1.0.0.3999 on, when a field was added before it. The native accessor (3833) returns that pointee when present, otherwise a separate empty/default object. Not established: definition publication, synchronization, lifetime and permission to mutate shared definitions. The raw member may be null even though the accessor returns a non-null default. Read on 1.0.0.3576 and 1.0.0.3663 by two independent research runs. Read again on 1.0.0.3576, 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090 in two places, the loader that names the field and the accessor, which agree on every build.",
+      "seen_in": "1.0.0.3576, 1.0.0.3663, 1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
       "signatures": [
+        {
+          "pattern": "str CharacterInfo의 _trapFoodData를 읽어들이는데 실패했다.",
+          "ops": [
+            "add -0x1E",
+            "expect 48 8D ?? ?? ?? ?? ?? 48 8B ?? E8 ?? ?? ?? ?? 84 C0 75 ?? 33 D2",
+            "read u32 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3576, 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090 (PF-220). The loader's own error message names the field; the offset is wildcarded."
+        },
+        {
+          "pattern": "40 53 48 83 EC 20 48 8B D9 B9 9C 00 00 00 65 48 8B 04 25 58 00 00 00 48 8B 10 8B 04 11 39 05 ?? ?? ?? ?? 7E 4A",
+          "ops": [
+            "add 0x6F",
+            "expect 48 8B 83 ?? ?? ?? ?? 48 8D 0D",
+            "read u32 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3576, 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090 (PF-220). The accessor (3833) with the offset wildcarded."
+        },
         {
           "pattern": "48 8B C8 E8 ?? ?? ?? ?? 48 8B 08 8B 40 08 48 8D 14 41 48 3B CA 74 ?? 44 0F B7 C3",
           "ops": [
@@ -556,21 +574,16 @@
             "read u32 3"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
-        },
-        {
-          "pattern": "48 8B 83 28 03 00 00 48 8D 0D ?? ?? ?? ?? 48 85 C0 48 0F 44 C1 48 83 C4 20 5B C3",
-          "ops": [
-            "read u32 3"
-          ],
-          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
       "game_code": {
-        "signature": 1,
-        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): mov rax,[rbx+0x328]; test; cmove to fallback in the TrapFoodData accessor. Also the CharacterInfo reader stores _trapFoodData at [rsi+0x328] (its failure string follows).",
+        "signature": 0,
+        "how": "The CharacterInfo loader passes the address of _trapFoodData (lea reg, [definition + offset]) to the field's read call; when the read fails it reports the message that names CharacterInfo and _trapFoodData. The accessor 3833 reads a pointer at the same offset and falls back to an empty default. Both give 0x328 on 1.0.0.3576 and 0x330 on the later builds.",
         "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
+          "1.0.0.3576",
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
         ],
         "agreed_runs": 2
       }
@@ -734,7 +747,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 4 of GimmickEventHandlerData_SelectTrapTarget vtable: loads r9+0x68, [+0x30], calls virtual +0x438 with r8=rcx, returns rdx.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 4 of GimmickEventHandlerData_SelectTrapTarget vtable: loads r9+0x68, [+0x30], calls virtual +0x438 with r8=rcx, returns rdx.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3902,
