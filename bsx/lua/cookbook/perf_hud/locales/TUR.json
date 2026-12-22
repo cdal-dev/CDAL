@@ -12,7 +12,7 @@
   "panel.ram_fmt": "RAM: {ws} MB  |  Tepe: {peak} MB  |  Özel: {priv} MB",
   "btn.copy_snapshot": "Test Anlık Görüntüsünü Kopyala",
   "btn.trim_ram": "RAM Temizle",
-  "check.show_hud": "Köşe HUD Göster (Ctrl+F9)",
+  "check.show_hud": "Köşe HUD Göster (Ctrl+Alt+F3)",
   "combo.corner": "Köşe Konumu",
   "corner.tl": "Sol Üst",
   "corner.tr": "Sağ Üst",

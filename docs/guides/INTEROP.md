@@ -50,7 +50,7 @@ for entry in active_entries_sorted_by(effective_priority, script_id):
 - **Register once.** At `world_ready` the host restores persistent tweaks, then reapplies active hooks. Adding a second copy on each load would multiply the effect again.
 - **Resolving conflicts without editing mods**:
   - In-game via the BSX Overlay (**Tools -> Status -> Conflicts & Load Order**, or top-level **Status** when `ShowDevTabs=1`), press `-`/`+` to nudge a script's priority or `Mute`/`Unmute` to silence one mod on that channel.
-  - From CDAL Studio (`Inspector -> Hooks & Conflicts`), view shared channels and override priorities/mutes live over DevBridge.
+  - From CDAL Companion (`Inspector -> Hooks & Conflicts`), view shared channels and override priorities/mutes live over DevBridge.
   - Persistent overrides are saved to `bin64/BSX/lua_overrides.ini` under `[HookOverrides]`:
     ```ini
     [HookOverrides]
@@ -121,4 +121,4 @@ if (!g_hook.install(cdal::ids::..., &my_detour, {"My ASI Mod", 0}, &err)) { /* d
 ```
 
 - **Shared chains**: When two `.asi` mods hook the same ID through CDAL, CDAL chains both hooks cleanly in registration/priority order.
-- **Diagnosing overlaps**: CDAL writes every hook, chain change, foreign patch, and refusal to `bin64/CDAL/hooks.log`. Open **CDAL Studio -> Inspector -> Hooks & Conflicts** (`C++ / .asi Hook Overlaps`) or **Live log** to see multi-owner hook chains, foreign (non-CDAL) patches, and refused byte overlaps.
+- **Diagnosing overlaps**: CDAL writes every hook, chain change, foreign patch, and refusal to `bin64/CDAL/hooks.log`. Open **CDAL Companion -> Inspector -> Hooks & Conflicts** (`C++ / .asi Hook Overlaps`) or **Live log** to see multi-owner hook chains, foreign (non-CDAL) patches, and refused byte overlaps.

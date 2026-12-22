@@ -295,9 +295,9 @@ do
     f.viewport = { viewport_w = 1280, viewport_h = 720 }
     f.on.frame()
     assert(f.cx == 640 and f.cy == 360)
-    assert(f.keys.F9)
+    assert(f.keys["Ctrl+Alt+H"])
     f.menu.set("ToggleKey", "F8")
-    assert(not f.keys.F9 and f.keys.F8)
+    assert(not f.keys["Ctrl+Alt+H"] and f.keys.F8)
     f.keys.F8()
     assert(f.menu.get("Enabled") == false)
     f.menu.set("ToggleKey", "F10") -- busy, keep the previous binding and menu value

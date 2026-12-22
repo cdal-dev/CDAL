@@ -556,7 +556,7 @@ def reserved_hotkeys(guide: Path = GUIDE) -> dict[str, str]:
         letter = re.fullmatch(r"([A-Z])(?: \(configurable\))?", chords.strip())
         if letter:
             found.setdefault(_chord(letter[1]), example)
-        for chord in re.findall(r"(?:(?:Ctrl|Shift|Alt|Win)\+)+F\d{1,2}\b|\bF\d{1,2}\b", chords):
+        for chord in re.findall(r"(?:(?:Ctrl|Shift|Alt|Win)\+)+(?:F\d{1,2}|[A-Z0-9])\b|\bF\d{1,2}\b", chords):
             found.setdefault(_chord(chord), example)
     if not found:
         return dict(RESERVED_FALLBACK)

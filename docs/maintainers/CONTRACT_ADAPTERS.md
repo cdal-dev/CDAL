@@ -9,7 +9,7 @@ CDAL promises mod authors that when `CrimsonDesert.exe` updates, CDAL updates it
 
 It fails when a game update keeps the underlying operation intact but makes a mechanical change to the contract: adding an output pointer argument, shifting later registers right, renaming a register at a mid-hook instruction site, or shifting registers at a call site. Today CDAL labels the old ID `changed-meaning`, withholds its address, and adds a new ID with the new contract ([PF-120](../pitfalls/README.md#pf-120-queuerequest-took-a-result-pointer-and-frame-event-vtables-lost-their-rtti-names-on-1003999)). Every mod using the old ID switches its feature off and waits for its author to publish an update ([PF-121](../pitfalls/README.md#pf-121-an-enrolled-mod-that-needed-its-authors-update-looked-like-it-only-waited-for-cdal)).
 
-Real cases from game build `1.0.0.3999` (2026-12-10; see [the builds list](../reference/ids.md#builds)):
+Real cases from game build `1.0.0.3999` (2026-12-10; see [the builds list](../reference/builds.md)):
 
 | Old ID | What changed on `1.0.0.3999` | New ID | Affected consumers |
 |---|---|---|---|

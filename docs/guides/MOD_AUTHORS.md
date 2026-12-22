@@ -96,7 +96,7 @@ Some descriptions were corrected too. Check your detour's arguments, buffer size
 
 ## Enroll your mod
 
-Once your mod is on CDAL, enroll it in CDAL Studio, so the mod status board shows whether it keeps working after each game patch: [ENROLL.md](ENROLL.md).
+Once your mod is on CDAL, enroll it in CDAL Companion, so the mod status board shows whether it keeps working after each game patch: [ENROLL.md](ENROLL.md).
 
 ## Classes without an ID
 

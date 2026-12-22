@@ -27,7 +27,7 @@
   "cause.threshold": "threshold",
   "err.cooldown": "cooldown",
   "err.unavailable": "unavailable",
-  "btn.trim_now": "Trim RAM Now (Ctrl+F8)",
+  "btn.trim_now": "Trim RAM Now (Ctrl+F3)",
   "check.enabled": "Enable auto memory trimming",
   "check.world_ready": "Trim after load / fast travel (world_ready)",
   "check.title": "Trim once on title screen",

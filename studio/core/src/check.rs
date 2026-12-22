@@ -77,6 +77,8 @@ struct Res {
     bsx_load: Regex,
     pack: Regex,
     read_original: Regex,
+    plain_require: Regex,
+    bare_log: Regex,
     build_supports: Regex,
     pack_sub32: Regex,
     pack_func_ops: Regex,
@@ -108,6 +110,8 @@ fn res() -> &'static Res {
         bsx_load: Regex::new(r"\bbsx_plugin_load\b").unwrap(),
         pack: Regex::new(r"\bcdal::Pack\b|\bcdal_pack_open\b").unwrap(),
         read_original: Regex::new(r"\bread_original\s*\(|\bcdal_hook_read_original\b").unwrap(),
+        plain_require: Regex::new(r"\bcdal::require\s*\(").unwrap(),
+        bare_log: Regex::new(r#"\b(?:_?w?fopen(?:_s)?\s*\(\s*(?:&\w+\s*,\s*)?|ofstream(?:\s+\w+)?\s*[({]\s*)L?"([^"/\\:%]+\.(?:log|txt))""#).unwrap(),
         build_supports: Regex::new(r"\bcdal_build_supports\b|\bbuild_supports\s*\(").unwrap(),
         pack_sub32: Regex::new(r"\bread\s+sub32\b").unwrap(),
         pack_func_ops: Regex::new(r#""(?:func_start|find_in_func)\b"#).unwrap(),
@@ -151,6 +155,16 @@ fn is_build_file(p: &Path) -> bool {
     }
     let is_script = n.ends_with(".bat") || n.ends_with(".cmd") || n.ends_with(".ps1") || n.ends_with(".sh");
     is_script && (n.starts_with("build.") || n.starts_with("build_") || n.starts_with("build-"))
+}
+
+/// `file:line` of every source line `re` matches, `//` comments left out.
+fn lines_with(files: &[(String, String)], re: &Regex) -> Vec<String> {
+    files
+        .iter()
+        .flat_map(|(rel, text)| {
+            text.lines().enumerate().filter(|(_, l)| !l.trim_start().starts_with("//") && re.is_match(l)).map(move |(n, _)| format!("{rel}:{}", n + 1))
+        })
+        .collect()
 }
 
 fn hit_at(b: &scan::BinaryHit) -> String {
@@ -366,6 +380,26 @@ pub fn run(cat: &Catalog, root: &Path) -> Result<Report> {
             State::Ok,
             tr("{count} feature(s), every ID used is required.", &[("count", (feats.features.len()).to_string())]),
             feats.features.iter().filter_map(|f| f.at.clone()).collect(),
+        ));
+    }
+    let plain_requires = lines_with(&src_files, &r.plain_require);
+    if !plain_requires.is_empty() {
+        items.push(item(
+            "feature_state",
+            &tr("CDAL knows each feature's state", &[]),
+            State::Warn,
+            tr("cdal::require() alone doesn't report. Make each feature a cdal::Feature and call its require(), so hooks.log and crash notes say which features are on.", &[]),
+            plain_requires,
+        ));
+    }
+    let bare_logs = lines_with(&src_files, &r.bare_log);
+    if !bare_logs.is_empty() {
+        items.push(item(
+            "log_folder",
+            &tr("Files are written next to the mod", &[]),
+            State::Warn,
+            tr("A bare file name lands in whatever folder the game was started from. Build the path from the mod's own module (GetModuleFileNameW), as in QUICKSTART.md.", &[]),
+            bare_logs,
         ));
     }
     if !retired.is_empty() {
@@ -800,6 +834,36 @@ pub fn run(cat: &Catalog, root: &Path) -> Result<Report> {
 
 fn lua_uses_has(uses: &[String], cap: &str) -> bool {
     uses.iter().any(|u| u == cap)
+}
+
+/// The CDAL release whose BSX Lua first ran each `lua_api`. Add a row when a release raises the API
+/// (`every_lua_api_has_a_release` fails until then).
+const LUA_API_RELEASES: [(u32, &str); 3] = [(8, "0.8"), (9, "0.8.2"), (10, "0.10")];
+
+/// Lua functions added without raising `lua_api`, and the lowest CDAL version that has them. For a function no
+/// release has yet, write the version after the newest release.
+const LUA_FUNCTION_RELEASES: [(&str, &str); 10] = [
+    ("bsx.custom_ui.", "0.10.1"),
+    ("game.world.tracked_destination", "0.10.1"),
+    (":begin_disabled(", "0.10.1"),
+    (":begin_form(", "0.10.1"),
+    (":form_row(", "0.10.1"),
+    (":indent(", "0.10.1"),
+    (":separator_text(", "0.10.1"),
+    (":spacing(", "0.10.1"),
+    (":text_wrapped(", "0.10.1"),
+    (":unindent(", "0.10.1"),
+];
+
+/// The lowest CDAL version a Lua script runs on, and the function that asks for it when the API alone doesn't.
+fn lua_required_cdal(api: u32, code: &str) -> (&'static str, Option<&'static str>) {
+    let by_api = LUA_API_RELEASES.iter().find(|(top, _)| api <= *top).unwrap_or(&LUA_API_RELEASES[LUA_API_RELEASES.len() - 1]).1;
+    let parts = |v: &str| v.split('.').map(|n| n.parse::<u32>().unwrap_or(0)).collect::<Vec<_>>();
+    LUA_FUNCTION_RELEASES
+        .iter()
+        .filter(|(name, since)| code.contains(name) && parts(since) > parts(by_api))
+        .max_by_key(|(_, since)| parts(since))
+        .map_or((by_api, None), |(name, since)| (*since, Some(name.trim_matches([':', '(', '.']))))
 }
 
 fn find_lua_locs(sources: &[(String, String)], needles: &[&str]) -> Vec<String> {
@@ -1913,7 +1977,7 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, latest: &str) -> Re
         .filter(|i| i.state == State::Fail)
         .map(|i| Left { text: tr("Fix: {title}. {detail}", &[("title", i.title.clone()), ("detail", i.detail.clone())]), kind: "fix".into(), feature: String::new(), mod_page_note: String::new(), url: String::new(), at: i.at.clone() })
         .collect();
-    let req_cdal = if api >= 4 || uses_snap || uses_server_cmd || uses_ui { "0.8" } else if api >= 3 { "0.7" } else { "0.6" };
+    let (req_cdal, req_function) = lua_required_cdal(api, &lua_text);
     Report {
         flavor: "lua".into(),
         verdict: if left.is_empty() { "fully" } else { "partly" }.into(),
@@ -1921,10 +1985,16 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, latest: &str) -> Re
         notes: vec![],
         items,
         requires_cdal: req_cdal.into(),
-        requires_reason: tr(
-            "BSX Lua API {api} requires CDAL {req_cdal} or later.",
-            &[("api", api.to_string()), ("req_cdal", req_cdal.to_string())],
-        ),
+        requires_reason: match req_function {
+            Some(name) => tr(
+                "{name} is in BSX Lua from CDAL {req_cdal}.",
+                &[("name", name.to_string()), ("req_cdal", req_cdal.to_string())],
+            ),
+            None => tr(
+                "BSX Lua API {api} requires CDAL {req_cdal} or later.",
+                &[("api", api.to_string()), ("req_cdal", req_cdal.to_string())],
+            ),
+        },
         mod_page_line: format!(
             "Requires CDAL {req_cdal} or later and BSX with BSX Lua (Lua API {api}).",
         ),
@@ -1935,6 +2005,47 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, latest: &str) -> Re
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn warns_about_a_bare_log_name_and_a_feature_cdal_never_hears_of() {
+        let cat = Catalog::embedded().unwrap();
+        let dir = std::env::temp_dir().join(format!("studio-check-rules-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let write = |body: &str| std::fs::write(dir.join("main.cpp"), body).unwrap();
+        let states = |ids: &[&str]| -> Vec<bool> {
+            let r = run(&cat, &dir).unwrap();
+            ids.iter().map(|id| r.items.iter().any(|i| i.id == *id && i.state == State::Warn)).collect()
+        };
+        let both = ["feature_state", "log_folder"];
+        write("void f() { cdal::require({ids::WorldSystem::sInstance}, &m); }\nvoid log() { fopen(\"MyMod.log\", \"a\"); }\n");
+        assert_eq!(states(&both), [true, true]);
+        write("void log() { fopen_s(&f, \"MyMod.log\", \"a\"); }\n// cdal::require() is what Feature calls\n");
+        assert_eq!(states(&both), [false, true]);
+        write("void log() { std::ofstream out{\"MyMod.log\", std::ios::app}; }\n");
+        assert_eq!(states(&both), [false, true]);
+        write("cdal::Feature w{\"My Mod\", \"World\"};\nvoid f() { w.require({ids::WorldSystem::sInstance}, &m); }\n\
+               void log() { _wfopen(own_file(L\"MyMod.log\").c_str(), L\"a\"); }\n");
+        assert_eq!(states(&both), [false, false]);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn every_lua_api_has_a_release() {
+        let host = include_str!("../../../python/cdal_tools/bsx_doctor.py");
+        let top = host.split("lua_api: expected integer 1..").nth(1).unwrap();
+        let top: u32 = top.split('"').next().unwrap().parse().unwrap();
+        assert_eq!(LUA_API_RELEASES.last().unwrap().0, top, "add the release that first ran lua_api {top}");
+        assert!(LUA_API_RELEASES.windows(2).all(|w| w[0].0 < w[1].0));
+    }
+
+    #[test]
+    fn lua_scripts_ask_for_the_release_that_has_what_they_use() {
+        for (api, want) in [(1, "0.8"), (4, "0.8"), (8, "0.8"), (9, "0.8.2"), (10, "0.10")] {
+            assert_eq!(lua_required_cdal(api, "game.camera.pose()"), (want, None), "lua_api {api}");
+        }
+        assert_eq!(lua_required_cdal(4, "bsx.custom_ui.mount_file(id, 'ui.json')"), ("0.10.1", Some("bsx.custom_ui")));
+        assert_eq!(lua_required_cdal(10, "panel:text_wrapped(\"x\")"), ("0.10.1", Some("text_wrapped")));
+    }
 
     #[test]
     fn checks_a_good_and_a_bad_mod() {

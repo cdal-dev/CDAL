@@ -20,7 +20,7 @@
   "panel.ram_fmt": "RAM: {ws} MB  |  Peak: {peak} MB  |  Private: {priv} MB",
   "btn.copy_snapshot": "Copy Benchmark Snapshot",
   "btn.trim_ram": "Trim RAM Now",
-  "check.show_hud": "Show Corner HUD (Ctrl+F9)",
+  "check.show_hud": "Show Corner HUD (Ctrl+Alt+F3)",
   "combo.corner": "Corner Anchor",
   "corner.tl": "Top Left",
   "corner.tr": "Top Right",

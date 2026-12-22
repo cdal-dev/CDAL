@@ -1,4 +1,4 @@
-<!-- translated from ENROLL.md @ 23f3a30e -->
+<!-- translated from ENROLL.md @ 9288c9f0 -->
 # Inscrire un mod : son état après chaque mise à jour du jeu
 
 > Cette page a été traduite automatiquement. La [version anglaise](../ENROLL.md) fait foi ; signalez une erreur dans #porting-help sur le Discord de CDAL.
@@ -7,7 +7,7 @@ Inscrire un mod indique à CDAL de quels ID chaque fonction de votre mod a besoi
 
 ## Inscrire votre mod
 
-1. Ouvrez votre portage dans CDAL Studio et cliquez sur **Inscrire**. Studio lit chaque appel `require()` de votre source comme une fonction.
+1. Ouvrez votre portage dans CDAL Companion et cliquez sur **Inscrire**. Studio lit chaque appel `require()` de votre source comme une fonction.
 2. Vérifiez le nom du mod et votre nom tels que les joueurs les connaissent. Donnez à chaque fonction un nom que les joueurs connaissent (« Dégâts réduits de moitié », pas `InstallHalfDamage`), et cochez **Essentielle** pour une fonction sans laquelle le mod n’a aucun intérêt.
 3. Cliquez sur **Copier le code d’inscription et ouvrir Discord**. Dans #mod-status, cliquez sur **Enroll my mod**, collez le code et envoyez. Pas besoin de compte GitHub, de Python ni d’ID utilisateur : le bot ajoute votre ID Discord si vous voulez un message quand l’état de votre mod change.
 

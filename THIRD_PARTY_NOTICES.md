@@ -193,11 +193,11 @@ https://creativecommons.org/licenses/publicdomain
 
 ```
 
-## CDAL Studio
+## CDAL Companion
 
-`CDAL-Studio-*-setup.exe` and `cdal-studio.exe` are built with Tauri 2 (MIT / Apache-2.0), Svelte 5 (MIT), CodeMirror 6 (MIT), and the Rust crates listed in `Cargo.lock` (primarily MIT / Apache-2.0). The Studio installer also bundles `bsx-lua-run.exe`, which statically links LuaJIT (MIT, full notice in [LuaJIT](#luajit-bsx-lua-only) above).
+`CDAL-Companion-*-setup.exe` (`CDAL-Studio-*-setup.exe` through 0.9.2) and `cdal-studio.exe` are built with Tauri 2 (MIT / Apache-2.0), Svelte 5 (MIT), CodeMirror 6 (MIT), and the Rust crates listed in `Cargo.lock` (primarily MIT / Apache-2.0). The Studio installer also bundles `bsx-lua-run.exe`, which statically links LuaJIT (MIT, full notice in [LuaJIT](#luajit-bsx-lua-only) above).
 
-CDAL Studio bundles the following fonts via `@fontsource` under the SIL Open Font License, Version 1.1:
+CDAL Companion bundles the following fonts via `@fontsource` under the SIL Open Font License, Version 1.1:
 
 - **Hanken Grotesk** (`@fontsource/hanken-grotesk` 5.3.0): `Copyright 2021 The Hanken Grotesk Project Authors (https://github.com/marcologous/hanken-grotesk)`
 - **Martian Mono** (`@fontsource/martian-mono` 5.3.0): `Copyright 2020 The Martian Mono Project Authors (https://github.com/evilmartians/mono)`

@@ -38,6 +38,11 @@ pub struct WorkCopy {
 
 /// The first free `<name>-cdal[-N]` folder next to `src`.
 pub fn target_for(src: &Path) -> Result<PathBuf, String> {
+    // "." and "sub\\.." have no name of their own.
+    let mut src = std::path::absolute(src).map_err(|e| e.to_string())?;
+    if src.file_name().is_none() {
+        src = src.canonicalize().map_err(|e| e.to_string())?;
+    }
     let parent = src.parent().ok_or_else(|| tr("The mod folder has no parent folder to put the copy in.", &[]))?;
     let name = src
         .file_name()

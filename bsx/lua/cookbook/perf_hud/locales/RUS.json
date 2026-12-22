@@ -12,7 +12,7 @@
   "panel.ram_fmt": "RAM: {ws} MB  |  Пик: {peak} MB  |  Частная: {priv} MB",
   "btn.copy_snapshot": "Копировать снимок замера",
   "btn.trim_ram": "Очистить RAM сейчас",
-  "check.show_hud": "Показать угловой HUD (Ctrl+F9)",
+  "check.show_hud": "Показать угловой HUD (Ctrl+Alt+F3)",
   "combo.corner": "Угол экрана",
   "corner.tl": "Сверху слева",
   "corner.tr": "Сверху справа",

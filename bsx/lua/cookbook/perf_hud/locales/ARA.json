@@ -12,7 +12,7 @@
   "panel.ram_fmt": "RAM: {ws} MB  |  ذروة: {peak} MB  |  خاص: {priv} MB",
   "btn.copy_snapshot": "نسخ لقطة الأداء",
   "btn.trim_ram": "تقليص RAM الآن",
-  "check.show_hud": "عرض HUD الزاوية (Ctrl+F9)",
+  "check.show_hud": "عرض HUD الزاوية (Ctrl+Alt+F3)",
   "combo.corner": "زاوية التثبيت",
   "corner.tl": "أعلى اليسار",
   "corner.tr": "أعلى اليمين",

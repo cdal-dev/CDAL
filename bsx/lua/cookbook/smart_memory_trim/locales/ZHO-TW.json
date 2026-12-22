@@ -27,7 +27,7 @@
   "cause.threshold": "門檻",
   "err.cooldown": "冷卻中",
   "err.unavailable": "無法使用",
-  "btn.trim_now": "立即清理 RAM (Ctrl+F8)",
+  "btn.trim_now": "立即清理 RAM (Ctrl+F3)",
   "check.enabled": "啟用自動記憶體清理",
   "check.world_ready": "載入 / 快速傳送後清理 (world_ready)",
   "check.title": "在標題畫面清理一次",

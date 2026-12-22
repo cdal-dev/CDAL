@@ -45,7 +45,7 @@ If your mod resolves game addresses through CDAL IDs:
 | Case | What you do |
 |---|---|
 | Your mod uses a [site pack](PACKS.md) | Re-run the pack tool on the new build and ship updated pack files ([step 6](PACKS.md#6-after-every-game-update)); CDAL scans them in the meantime. |
-| The game removed a feature's code | Rare: CDAL retires that ID and names the replacement. Update that feature (CDAL Studio's Check step shows how). |
+| The game removed a feature's code | Rare: CDAL retires that ID and names the replacement. Update that feature (CDAL Companion's Check step shows how). |
 | Custom data files or unindexed struct offsets | Not covered by CDAL; verify manually as before. |
 | Adopting newer CDAL features | Bump "Requires CDAL" on your mod page ([What to ship](MOD_AUTHORS.md#what-to-ship)). |
 
@@ -53,8 +53,8 @@ If your mod resolves game addresses through CDAL IDs:
 
 Follow [Moving your .asi mod onto CDAL](PORTING_GUIDE.md):
 
-- **AI coding agent:** [Using an AI coding agent](MOD_AUTHORS.md#using-an-ai-coding-agent) or [CDAL Studio](STUDIO.md).
+- **AI coding agent:** [Using an AI coding agent](MOD_AUTHORS.md#using-an-ai-coding-agent) or [CDAL Companion](STUDIO.md).
 - **Maintainer port:** [We can port it for you](MOD_AUTHORS.md#we-can-port-it-for-you).
-- **Manual port:** [docs/agents/PORTING.md](../agents/PORTING.md) plus CDAL Studio setup.
+- **Manual port:** [docs/agents/PORTING.md](../agents/PORTING.md) plus CDAL Companion setup.
 
 Then [enroll it](ENROLL.md).

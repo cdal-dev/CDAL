@@ -1,11 +1,11 @@
-<!-- translated from PORTING_GUIDE.md @ d8e73b0f -->
+<!-- translated from PORTING_GUIDE.md @ b232fa99 -->
 # Passer votre mod .asi sur CDAL, étape par étape
 
 > Cette page a été traduite automatiquement. La [version anglaise](../PORTING_GUIDE.md) fait foi ; signalez une erreur dans #porting-help sur le Discord de CDAL. Les pages vers lesquelles elle renvoie sont en anglais, sauf celles marquées en français.
 
 Ce guide fait passer un mod `.asi` de Crimson Desert de « il garde ses propres motifs d’octets et casse à chaque mise à jour du jeu » à « il est sur CDAL, testé, inscrit, et survit aux mises à jour du jeu ». Vous choisissez comment faire le portage lui-même ; les étapes avant et après sont les mêmes pour toutes les façons. Les plugins BSX et les scripts BSX Lua ont leurs propres guides ([BSX](../../../bsx/README.md), [BSX Lua](../../../bsx/lua/README.md)).
 
-Les captures d’écran montrent CDAL Studio en mode simple, en anglais, pendant le portage d’un petit mod d’exemple appelé Lantern Tweaks. Les numéros orange d’une image renvoient à ceux du texte.
+Les captures d’écran montrent CDAL Companion en mode simple, en anglais, pendant le portage d’un petit mod d’exemple appelé Lantern Tweaks. Les numéros orange d’une image renvoient à ceux du texte.
 
 ## Ce qui change pour vous
 
@@ -22,7 +22,7 @@ Sur CDAL :
 
 | Façon | Ce que vous faites | Choisissez-la si |
 |---|---|---|
-| **A. CDAL Studio** | Studio analyse le mod, installe CDAL dans une copie, vous donne le code à coller pour chaque hook, vérifie, compile et l’installe. | Vous voulez voir chaque changement et n’utilisez pas d’agent IA. Les captures suivent cette façon. |
+| **A. CDAL Companion** | Studio analyse le mod, installe CDAL dans une copie, vous donne le code à coller pour chaque hook, vérifie, compile et l’installe. | Vous voulez voir chaque changement et n’utilisez pas d’agent IA. Les captures suivent cette façon. |
 | **B. Votre agent de code IA** | Claude Code, Codex, Cursor ou Copilot fait les changements de code, en suivant les règles de CDAL pour les agents. Vous répondez à ses questions et relisez. | Vous utilisez déjà un agent IA. |
 | **C. À la main** | Vous suivez vous-même la procédure de portage et ses recettes. | Vous préférez ne pas installer Studio, ou la compilation est inhabituelle. |
 | **D. Le mainteneur de CDAL** | Vous partagez la source ; le mainteneur porte, compile et teste. | Vous préférez ne pas le porter vous-même. |
@@ -36,7 +36,7 @@ Il vous faut :
 1. **Le jeu, avec Ultimate ASI Loader et CDAL installés** ([Installer CDAL](QUICKSTART.md)).
 2. **Le SDK CDAL** : `CDAL-SDK-<version>.zip` depuis les [versions](https://github.com/cdal-dev/CDAL/releases), décompressé dans son propre dossier hors du jeu, par exemple `C:\CDAL-SDK`, jamais dans `bin64`. Son dossier `tools` contient `cdal-studio.exe`, la ligne de commande de Studio ([STUDIO.md](../STUDIO.md#the-command-line)).
 3. **La source de votre mod**, et Visual Studio 2022 ou ses Build Tools avec « Desktop development with C++ ». Vous n’avez que le `.asi` compilé ? Voir [Only have the .asi?](../STUDIO.md#only-have-the-asi).
-4. **Pour la façon A (et B depuis Studio) : CDAL Studio**, `CDAL-Studio-<version>-setup.exe` depuis la même page des versions ([Install](../STUDIO.md#install)).
+4. **Pour la façon A (et B depuis Studio) : CDAL Companion** (appelé Studio plus bas), `CDAL-Companion-<version>-setup.exe` depuis la même page des versions ([Install](../STUDIO.md#install)).
 5. **Pour la façon B : votre agent IA**, installé et connecté.
 
 Sauvegardez votre source ou faites d’abord un commit. Studio travaille dans une copie, mais un agent ou vos propres modifications changent votre dossier.
@@ -45,9 +45,9 @@ Sauvegardez votre source ou faites d’abord un commit. Studio travaille dans un
 
 L’analyse lit votre source, ne change rien, et cherche dans CDAL chaque adresse du jeu que votre mod utilise.
 
-**Avec Studio :** lancez CDAL Studio et choisissez le dossier de votre mod sous **Le porter avec mon agent IA** ① (façon B) ou **Le porter moi-même, sans IA** ② (façon A), ou faites glisser le dossier sur la fenêtre. Si un encadré en haut dit qu’il faut corriger quelque chose sur ce PC, cliquez d’abord sur **Montrez-moi**.
+**Avec Studio :** lancez CDAL Companion et choisissez le dossier de votre mod sous **Le porter avec mon agent IA** ① (façon B) ou **Le porter moi-même, sans IA** ② (façon A), ou faites glisser le dossier sur la fenêtre. Si un encadré en haut dit qu’il faut corriger quelque chose sur ce PC, cliquez d’abord sur **Montrez-moi**.
 
-![L’accueil de CDAL Studio en mode simple, avec les trois façons de passer sur CDAL](../img/porting/studio-home.png)
+![L’accueil de CDAL Companion en mode simple, avec les trois façons de passer sur CDAL](../img/porting/studio-home.png)
 
 **Sans Studio :** lancez `tools\cdal-studio.exe scan <your mod's source> -o cdal-port-scan.md` depuis le SDK, ou `python -B -m cdal_tools port-scan <your mod's source> -o cdal-port-scan.md` depuis son dossier `python`.
 
@@ -81,7 +81,7 @@ Quelle que soit la façon choisie, le résultat suit les mêmes règles ([AGENTS
 - Chaque hook et patch sur le code du jeu passe par les hooks de CDAL, avec le nom de votre mod comme propriétaire.
 - La compilation définit `CDAL_SHARED`, lie `cdal.lib`, et ne fournit jamais `cdal.dll`.
 
-### Façon A : avec CDAL Studio
+### Façon A : avec CDAL Companion
 
 Sur la page Porter, ouvrez **Sans agent** sous **Ensuite : le porter** et cliquez sur **L’installer pour moi**. Studio fait une copie, `<your folder>-cdal`, y installe le démarrage et la compilation de CDAL, et ouvre **Vérifier**. **Reste à porter** ① liste alors chaque endroit de votre code avec le code à coller ② ; enregistrez le fichier et l’élément se coche seul ③. [Next: port it](../STUDIO.md#next-port-it) donne tous les détails.
 

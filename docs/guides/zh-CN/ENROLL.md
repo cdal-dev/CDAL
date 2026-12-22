@@ -1,4 +1,4 @@
-<!-- translated from ENROLL.md @ 23f3a30e -->
+<!-- translated from ENROLL.md @ 9288c9f0 -->
 # 登记模组：它在每次游戏更新后的状态
 
 > 本页为自动翻译，以[英文版](../ENROLL.md)为准；发现错误请在 CDAL Discord 的 #porting-help 中反馈。
@@ -7,7 +7,7 @@
 
 ## 登记你的模组
 
-1. 在 CDAL Studio 中打开你的移植版本，点击 **登记**。Studio 会把源码中的每个 `require()` 调用读作一个功能。
+1. 在 CDAL Companion 中打开你的移植版本，点击 **登记**。Studio 会把源码中的每个 `require()` 调用读作一个功能。
 2. 检查模组名称和你的名字，与玩家所知的一致。给每个功能起一个玩家认得的名字（“伤害减半”，而不是 `InstallHalfDamage`），并为没有它模组就没有意义的功能勾选 **核心**。
 3. 点击 **复制登记码并打开 Discord**。在 #mod-status 中点击 **Enroll my mod**，粘贴登记码并发送。不需要 GitHub 账号、Python 或用户 ID：如果你希望模组状态变化时收到消息，机器人会自动填入你的 Discord ID。
 

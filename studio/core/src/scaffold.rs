@@ -143,9 +143,32 @@ fn target_name(name: &str) -> String {
         .collect();
     if t.is_empty() {
         "MyMod".into()
+    } else if is_reserved_name(&t) {
+        format!("{t}Mod")
     } else {
         t
     }
+}
+
+/// The project's folder and key: a-z, 0-9 and - (_ for a Lua script). A name with none of those letters gets a
+/// stand-in, and Windows keeps names such as CON and NUL for itself, so those get "-mod" added.
+fn project_key(flavor: Flavor, name: &str) -> String {
+    let key = match slug(name) {
+        k if k.is_empty() => "my-mod".into(),
+        k if is_reserved_name(&k) => format!("{k}-mod"),
+        k => k,
+    };
+    match flavor {
+        Flavor::Lua => key.replace('-', "_"),
+        _ => key,
+    }
+}
+
+/// A file name Windows refuses, with any extension: CON, PRN, AUX, NUL, COM0-9 and LPT0-9.
+fn is_reserved_name(name: &str) -> bool {
+    let n = name.to_ascii_lowercase();
+    matches!(n.as_str(), "con" | "prn" | "aux" | "nul")
+        || (n.len() == 4 && (n.starts_with("com") || n.starts_with("lpt")) && n.as_bytes()[3].is_ascii_digit())
 }
 
 /// Text a string literal in C, JSON and CMake can hold: no quotes, backslashes or control characters.
@@ -1030,10 +1053,7 @@ pub fn preview(o: &Options) -> Result<Vec<(String, String)>> {
     if name.is_empty() {
         return Err(Error::new("give the mod a name"));
     }
-    let key = match o.flavor {
-        Flavor::Lua => slug(&name).replace('-', "_"),
-        _ => slug(&name),
-    };
+    let key = project_key(o.flavor, &name);
     let author = literal_safe(&o.author);
     let target = target_name(&name);
     let sdk = o
@@ -1066,11 +1086,7 @@ pub fn preview(o: &Options) -> Result<Vec<(String, String)>> {
 pub fn create(o: &Options) -> Result<Created> {
     let files = preview(o)?;
     let name = literal_safe(&o.name);
-    let key = match o.flavor {
-        Flavor::Lua => slug(&name).replace('-', "_"),
-        _ => slug(&name),
-    };
-    let key = if key.is_empty() { "my-mod".into() } else { key };
+    let key = project_key(o.flavor, &name);
     let folder = o.parent.join(&key);
     if folder.exists() && std::fs::read_dir(&folder).map(|mut d| d.next().is_some()).unwrap_or(true) {
         return Err(Error::new(format!(
@@ -1085,7 +1101,7 @@ pub fn create(o: &Options) -> Result<Created> {
         }
         std::fs::write(&p, text)?;
     }
-    let next_steps = match o.flavor {
+    let mut next_steps = match o.flavor {
         Flavor::Cpp | Flavor::Bsx => vec![
             tr(
                 "Open {folder} in Visual Studio 2022 (File, Open, Folder), or run the cmake lines in its README.",
@@ -1103,6 +1119,15 @@ pub fn create(o: &Options) -> Result<Created> {
             tr("Run Check or Offline Test in Lua Scripter, then launch the game and read BSX\\bsx.log.", &[]),
         ],
     };
+    if slug(&name).is_empty() {
+        next_steps.insert(
+            0,
+            tr(
+                "The folder is called {key}, because the name has no letter a-z or digit. The mod keeps its own name; rename the folder if you like.",
+                &[("key", key.clone())],
+            ),
+        );
+    }
     Ok(Created {
         folder: folder.display().to_string(),
         files: files.into_iter().map(|(p, _)| p).collect(),
@@ -1117,6 +1142,28 @@ pub fn exists(p: &Path) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn names_windows_refuses_or_without_latin_letters_get_a_folder() {
+        assert_eq!(project_key(Flavor::Cpp, "CON"), "con-mod");
+        assert_eq!(project_key(Flavor::Lua, "Com1"), "com1_mod");
+        assert_eq!(project_key(Flavor::Lua, "日本語"), "my_mod");
+        assert_eq!(project_key(Flavor::Cpp, "Console"), "console");
+        assert_eq!(target_name("NUL"), "NULMod");
+        let base = std::env::temp_dir().join(format!("studio-new-names-{}", std::process::id()));
+        let o = Options {
+            flavor: Flavor::Lua,
+            name: "日本語".into(),
+            author: "me".into(),
+            parent: base.clone(),
+            sdk: None,
+            template: None,
+            features: None,
+        };
+        let c = create(&o).unwrap();
+        assert!(c.next_steps[0].contains("my_mod"), "{:?}", c.next_steps);
+        std::fs::remove_dir_all(&base).unwrap();
+    }
 
     #[test]
     fn creates_each_flavor() {

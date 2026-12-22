@@ -61,6 +61,7 @@ static void bind_services() {
 
 | Service name | Provider &amp; INI gate | Header | What it gives your C / C++ plugin |
 |---|---|---|---|
+| `BSX.UiSkin/1` | `BSX.Overlay.dll` (`[Overlay] Enabled=1`) | [ui_skin.h](../../bsx/include/bsx/ui_skin.h) | Set, read, list and clear the look of a mod's panels at run time with a [`bsx.skin/1`](../../bsx/overlay/README.md#design-a-player-page) JSON, without editing the mod |
 | `BSX.Overlay.UI/1` | `BSX.Overlay.dll` (`[Overlay] Enabled=1`) | [ui.h](../../bsx/include/bsx/ui.h) | Retained ImGui panels, sliders, combos, and button callbacks on `FRAME` without hooking DX12 |
 | `BSX.Overlay.State/1` &amp; `BSX.ExternalMenu.State/1` | `BSX.Overlay.dll` (`[Overlay] Enabled=1`) / external menu bridge plugin (`BSX.ExternalMenu.Host/1` or raw `bsx->register_service`) | [external_menu.h](../../bsx/include/bsx/external_menu.h) / [lua_service.h](../../bsx/include/bsx/lua_service.h) | Report `is_open` so custom cameras, hotkeys, `game.input.set_capture`, and `bsx.ui.mouse().external_menu_open` yield while the F10 overlay or an external menu is open |
 | `BSX.Lua.UI/6` &amp; `BSX.Lua.UI/5` | `BSX.Lua.dll` | [lua_service.h](../../bsx/include/bsx/lua_service.h) | Thread-safe `snapshot()` of `bsx.ui.mcm` / `bsx.ui.panel` widgets (`UI/6` appends forms, wrapping, disabled blocks, hidden labels, full `set_theme`, and resizable HUDs) and `FRAME`-queued `submit_action()` |

@@ -306,11 +306,11 @@ bsx.on("title_screen", function()
     end
 end)
 
-local ok_hk, hk_err = pcall(bsx.hotkey, "ctrl+f8", function()
+local ok_hk, hk_err = pcall(bsx.hotkey, "ctrl+f3", function()
     do_trim("hotkey", true)
 end)
 if not ok_hk then
-    bsx.log("Smart Memory Trim hotkey Ctrl+F8 unavailable: " .. tostring(hk_err))
+    bsx.log("Smart Memory Trim hotkey Ctrl+F3 unavailable: " .. tostring(hk_err))
 end
 
 local function poll_loop()
@@ -344,4 +344,4 @@ end
 
 refresh_ui()
 bsx.every(2000, poll_loop)
-bsx.log("Smart Memory Trim loaded (Safe tier, async worker, Ctrl+F8 manual trim)")
+bsx.log("Smart Memory Trim loaded (Safe tier, async worker, Ctrl+F3 manual trim)")

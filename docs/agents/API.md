@@ -97,7 +97,7 @@ C++17 for `cdal.hpp` and `hooks.hpp`. All functions are thread-safe after `init(
 
 ## IDs and kinds
 
-The [build table](../reference/ids.md#builds) counts both stored values and contract adapters in coverage. An adapted ID has no direct address in the build file. Use CDAL's lookup API and check the result. A [discovery candidate](ID_FINDING.md#finding-new-ids-no-mod-uses-yet) has no API contract.
+The [build table](../reference/builds.md) counts both stored values and contract adapters in coverage. An adapted ID has no direct address in the build file. Use CDAL's lookup API and check the result. A [discovery candidate](ID_FINDING.md#finding-new-ids-no-mod-uses-yet) has no API contract.
 
 An offset found only by scanning can satisfy a feature lookup. It cannot satisfy a stored layout requirement in `cdal_build_supports`. See the [inventory flag example](../pitfalls/README.md#pf-133-two-inventory-flags-resolved-to-neighboring-fields).
 
@@ -544,7 +544,7 @@ On native setter refusal, `game.hooks.add`, `handle:set` and `handle:enable` ret
   - `"BSX.Lua.Toast/1"` (`bsx_lua_toast_service_v1`): thread-safe bounded corner toast notifications; `snapshot` prunes expired entries and copies up to `BSX_LUA_TOAST_MAX_ACTIVE` (8) active toasts.
   - `"BSX.Lua.Settings/1"` (`bsx_lua_settings_service_v1`): thread-safe inspection and editing of a loaded script's optional `settings.ini` (`list_entries` skips fields too large for the [64-entry editor](../guides/INTEROP.md)). Call `set_entry` only for edited entries. It updates or appends atomically while preserving comments.
   - `"BSX.CustomUI/1"` ([`bsx/custom_ui.h`](../../bsx/include/bsx/custom_ui.h), `bsx_custom_ui_service_v1`, `BSX_CUSTOM_UI_API_VERSION = 1u`, schema `"bsx.ui/1"`): registered by `BSX.Overlay` when `[Overlay] Enabled=1`. Thread-safe declarative GPU vector UI service (`mount_json`, `unmount`, `unmount_owner`, `set_state_json`, `set_surface_visible`, `get_surface_visible`, `poll_events_json`, `snapshot_docs_json`; caps `32` docs, `16` surfaces/doc, `512` nodes/doc, `256 KiB` JSON, `256` events, `64` WIC textures `<= 2048x2048`; fonts and textures strictly confined inside `asset_root_utf8`; event callbacks run on `BSX_EVENT_FRAME`).
-- **DevBridge v1 (`\\.\pipe\BSX.Lua.DevBridge.v1`, `[Lua] DevMode=1`)**: JSON ops `ping`, `eval`, `status`, `reload`, `inspect`, `item_search`, `table_search`, `event_spy`, `tweaks_preview`, `tweaks_revert`, `hooks_override`, `approve_script`, `custom_ui_push`, `custom_ui_state`, and `custom_ui_status` (384 KiB request limit, canonical `"op"` key with `"cmd"` alias) all marshal onto the `FRAME` thread; CDAL Studio's MCP server exposes read-only `inspect_game` and `search_items`.
+- **DevBridge v1 (`\\.\pipe\BSX.Lua.DevBridge.v1`, `[Lua] DevMode=1`)**: JSON ops `ping`, `eval`, `status`, `reload`, `inspect`, `item_search`, `table_search`, `event_spy`, `tweaks_preview`, `tweaks_revert`, `hooks_override`, `approve_script`, `custom_ui_push`, `custom_ui_state`, and `custom_ui_status` (384 KiB request limit, canonical `"op"` key with `"cmd"` alias) all marshal onto the `FRAME` thread; CDAL Companion's MCP server exposes read-only `inspect_game` and `search_items`.
 
 ## Native equipment contracts (IDs 280-285)
 

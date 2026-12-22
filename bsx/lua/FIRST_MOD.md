@@ -51,7 +51,7 @@ bin64/BSX/scripts/first_mod/
 }
 ```
 
-- `lua_api: 3` asks for the basic safe/changes script set (hosts up to `lua_api: 8` add `UI/5`, `Draw/4`, `Audio/Tween`, `Bus`, `Tweaks v5`, 9 definition tables, live world readers, native VFX v2, 3D raycast, combat/buffs/regen controls, and reactive + passive domain events).
+- `lua_api: 3` asks for the basic script set. Hosts go up to `lua_api: 10`; each level adds functions, and the [guide](README.md) says which level a function needs. Raise it only for a function you use, since players then need a newer BSX Lua (1 to 8 run from CDAL 0.8.0, 9 from 0.8.2, 10 from 0.10.0).
 - `needs_ids` lists every game address the script uses, by CDAL name. Each `game.*` helper in the reference says which names it needs, and `lua-check --fix-ids` (step 13) adds them for you. When a game patch moves something CDAL can't find yet, your script shows `off: needs <name>` in the log and doesn't run, instead of failing halfway. You never write an address yourself.
 - Leave `native` false. A safe script can only read the game, and can't crash it by writing to the wrong place.
 
@@ -67,7 +67,7 @@ Start the game and look in `bin64/BSX/bsx.log` for `[first_mod] hello from my fi
 
 If the script has a mistake, the log says which file and line, and the script switches off. The game keeps running.
 
-> **Prefer no Lua code?** In CDAL Studio's **Lua scripter**, you can also start a zero-code **Tweak Pack** (`tweaks.json` with `"data_only": true`, such as [zero_code_balance_pack](examples/zero_code_balance_pack/tweaks.json)) or build rules visually in the **Visual Flow Builder** (`flow.json` -> clean generated `main.lua`, such as [smart_town_sprint](examples/smart_town_sprint/flow.json)). Larger multi-file and API 6–8 starters include [multi_file_kit](examples/multi_file_kit/main.lua), [world_explorer_api6](examples/world_explorer_api6/main.lua), [api7_showcase](examples/api7_showcase/main.lua), and [combat_overhaul_kit](examples/combat_overhaul_kit/main.lua).
+> **Prefer no Lua code?** In CDAL Companion's **Lua scripter**, you can also start a zero-code **Tweak Pack** (`tweaks.json` with `"data_only": true`, such as [zero_code_balance_pack](examples/zero_code_balance_pack/tweaks.json)) or build rules visually in the **Visual Flow Builder** (`flow.json` -> clean generated `main.lua`, such as [smart_town_sprint](examples/smart_town_sprint/flow.json)). Larger multi-file and API 6–8 starters include [multi_file_kit](examples/multi_file_kit/main.lua), [world_explorer_api6](examples/world_explorer_api6/main.lua), [api7_showcase](examples/api7_showcase/main.lua), and [combat_overhaul_kit](examples/combat_overhaul_kit/main.lua).
 
 ## 5. React to the game: events
 
@@ -184,10 +184,10 @@ The check explains problems and how to fix them. It reads the manifest, looks fo
 To see the script start, get its events and log without the game, run it offline with the real BSX Lua host from the SDK's `bsx/bin` folder:
 
 ```text
-bsx-lua-run first_mod --seconds 3
+bsx-lua-run first_mod --mock-world --seconds 3
 ```
 
-It prints every log line, then each script's state, and works on a copy, so your folder and its `data/` stay as they are. There is no game, so every CDAL ID is unavailable: a script with `needs_ids` ends `off: needs <name> (offline run: no game)`, which is expected. Use it to catch errors in start-up, frame, timer and save code. Details are in [Run a script offline](README.md#run-a-script-offline).
+It prints every log line, then each script's state, and works on a copy, so your folder and its `data/` stay as they are. `--mock-world` stands in for the game with a simulated player and world. Without it every CDAL ID is unavailable, and a script with `needs_ids` ends `off: needs <name> (offline run: no game)`. Use the run to catch errors in start-up, frame, timer and save code. Details are in [Run a script offline](README.md#run-a-script-offline).
 
 If `luac` is on PATH, the command uses `luac -p`. Its Lua version may differ from the host's LuaJIT. Otherwise it checks tokens, matching brackets and unfinished blocks; that is not a complete Lua parser. Computed names and aliases may need a manual check. Passing the offline check does not confirm player approval or that the script works in the game.
 

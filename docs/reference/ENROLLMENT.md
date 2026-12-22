@@ -1,6 +1,6 @@
 # The enrollment file
 
-Reference for `db/mods/<key>.json`, the file that enrolls a mod. Most authors never open it: CDAL Studio writes it ([ENROLL.md](../guides/ENROLL.md)). This page is for writing it with Python, editing it by hand, enrolling a BSX Lua script, and what each status report shows.
+Reference for `db/mods/<key>.json`, the file that enrolls a mod. Most authors never open it: CDAL Companion writes it ([ENROLL.md](../guides/ENROLL.md)). This page is for writing it with Python, editing it by hand, enrolling a BSX Lua script, and what each status report shows.
 
 ## Where an enrolled mod shows up
 
@@ -38,7 +38,7 @@ You need the mod's source (or the list of IDs each feature uses), Python 3.10 or
    python -m cdal_tools enroll --name "My Mod" --author myname --nexus https://www.nexusmods.com/crimsondesert/mods/1234 --source C:\path\to\my-mod\src
    ```
 
-   Each distinct set of recognized CDAL IDs in a `require({...})` call, in a `cdal_port::require("Feature", {...})` call that CDAL Studio's "Set it up for me" adds (the string becomes the feature's name), or in a C array of `CDAL_ID_...` constants becomes one feature. It reads the mod's C and C++ files (`.c`, `.cpp`, `.h`, `.hpp`, `.inc`, `.inl`, `.ixx`, `.tpp` and similar). Files CDAL Studio writes next to a mod, whose names start with `cdal-port-` or `cdal-agent-`, as well as build, vendor, and `packaging/` folders, are skipped. Calls and arrays with the same ID set are merged, keeping the first feature's name. A `require()` called on a `cdal::Feature` (`g_travel.require({...})` after `cdal::Feature g_travel{"My Mod", "Fast travel"}`, declared in any file of the mod) takes the declaration's name. Otherwise a comment on the line just above the call becomes the feature's name (`// Fast travel`), or else the feature is named after its file and line.
+   Each distinct set of recognized CDAL IDs in a `require({...})` call, in a `cdal_port::require("Feature", {...})` call that CDAL Companion's "Set it up for me" adds (the string becomes the feature's name), or in a C array of `CDAL_ID_...` constants becomes one feature. It reads the mod's C and C++ files (`.c`, `.cpp`, `.h`, `.hpp`, `.inc`, `.inl`, `.ixx`, `.tpp` and similar). Files CDAL Companion writes next to a mod, whose names start with `cdal-port-` or `cdal-agent-`, as well as build, vendor, and `packaging/` folders, are skipped. Calls and arrays with the same ID set are merged, keeping the first feature's name. A `require()` called on a `cdal::Feature` (`g_travel.require({...})` after `cdal::Feature g_travel{"My Mod", "Fast travel"}`, declared in any file of the mod) takes the declaration's name. Otherwise a comment on the line just above the call becomes the feature's name (`// Fast travel`), or else the feature is named after its file and line.
 
    It writes `db/mods/my-mod.json`, updates [mods.md](mods.md), and prints the mod's status on each game build. Add `--print` to print the file instead of writing it.
 
@@ -61,7 +61,7 @@ The code is the file on one line, for the Discord **Enroll my mod** form: `CDAL-
 CDAL-ENROLL-1:{"key":"my-mod","name":"My Mod","author":"myname","features":[{"name":"Fast travel","core":true,"ids":[173,41]}]}
 ```
 
-- CDAL Studio's **Copy the enrollment code and open Discord** puts it on your clipboard. Without Studio: `tools\cdal-studio.exe enroll <source> --name "My Mod" --author myname --code`, or `python -m cdal_tools enroll ... --code`. Both print the same bytes.
+- CDAL Companion's **Copy the enrollment code and open Discord** puts it on your clipboard. Without Studio: `tools\cdal-studio.exe enroll <source> --name "My Mod" --author myname --code`, or `python -m cdal_tools enroll ... --code`. Both print the same bytes.
 - A mod whose code is longer than 4,000 characters gets an error instead; save the file and use the GitHub form.
 - `python -m cdal_tools enroll --from-code <code>` reads a code back and writes `db/mods/<key>.json`; `--from-issue <file>` reads an **Enroll a mod** issue body, with a code or the file as JSON, and takes the Nexus page and Discord user ID from the form's answers. Both check everything `validate` checks and say what is wrong in plain words, and `--report <file>` also writes the result as JSON. The maintainer's intake workflow uses `--from-issue` ([Handling an enrollment](../maintainers/MAINTAINING.md#handling-an-enrollment)).
 

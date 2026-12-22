@@ -12,7 +12,7 @@
   "panel.ram_fmt": "RAM: {ws} MB  |  Pico: {peak} MB  |  Privada: {priv} MB",
   "btn.copy_snapshot": "Copiar captura de benchmark",
   "btn.trim_ram": "Limpiar RAM ahora",
-  "check.show_hud": "Mostrar HUD de esquina (Ctrl+F9)",
+  "check.show_hud": "Mostrar HUD de esquina (Ctrl+Alt+F3)",
   "combo.corner": "Ancla de esquina",
   "corner.tl": "Arriba izquierda",
   "corner.tr": "Arriba derecha",

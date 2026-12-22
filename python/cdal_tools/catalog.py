@@ -121,6 +121,36 @@ def _cell(text: str) -> str:
     return " ".join(text.split()).replace("|", "\\|")
 
 
+def _build_table(db: SourceDB, live: list[Symbol]) -> list[str]:
+    """Every game build with its coverage: the Builds section of ids.md, and all of builds.md."""
+    out = ["**Coverage** counts active IDs with stored values or contract adapters. The total excludes held IDs "
+           "and those the game changed or removed. IDs under review or still missing count toward the total. "
+           "**Verified** counts stored values confirmed in game or used by a released mod. "
+           "**Lost** counts IDs that became unavailable since the previous build and gives the reasons.", "",
+           "| Executable | Game version | Coverage | Stored values | Adapted | Verified | Held | Changed or removed | Lost |",
+           "|---|---|---:|---:|---:|---:|---:|---:|---|"]
+    from .mods import id_counts
+
+    for b, ids in id_counts(db):
+        game = b.meta.get("game_version", "")
+        adapted = ids.get("adapted", 0)
+        stored = ids["found"] - adapted
+        verified = sum(v.status == "verified" for s in live if (v := b.values.get(s.id)))
+        why = ", ".join(f"{n} {_MISSING_LABELS[r.replace('_', '-')]}" for r, n in ids["lost_why"].items() if n)
+        lost = f"{ids['lost']} ({why})" if ids["lost"] else "0"
+        out.append(f"| `{b.build}` | {game} | {ids['found']} of {ids['total']} | {stored} | {adapted} | "
+                   f"{verified} | {ids['held']} | {ids['gone']} | {lost} |")
+    return out
+
+
+def builds_md(db: SourceDB) -> str:
+    """docs/reference/builds.md: the builds list on a page of its own, since ids.md is too big for GitHub to show."""
+    live = [s for s in db.symbols if not s.retired]
+    return "\n".join([f"<!-- {BANNER} -->", "# Game builds", "",
+                      "Every game build in CDAL's database and how many CDAL IDs have an address on it. The IDs "
+                      "themselves are in [ids.md](ids.md) and [ids.json](ids.json).", "", *_build_table(db, live), ""])
+
+
 def catalog_md(db: SourceDB) -> str:
     builds = _builds(db)
     by_id = db.by_id()
@@ -165,24 +195,7 @@ def catalog_md(db: SourceDB) -> str:
             "found the stored value. Check the build columns for availability on other builds. "
             "[Proving an ID from game code](../agents/ID_FINDING.md#proving-an-id-from-game-code) has the rules.",
             ""]
-    out += ["## Builds", "",
-            "**Coverage** counts active IDs with stored values or contract adapters. The total excludes held IDs "
-            "and those the game changed or removed. IDs under review or still missing count toward the total. "
-            "**Verified** counts stored values confirmed in game or used by a released mod. "
-            "**Lost** counts IDs that became unavailable since the previous build and gives the reasons.", "",
-            "| Executable | Game version | Coverage | Stored values | Adapted | Verified | Held | Changed or removed | Lost |",
-            "|---|---|---:|---:|---:|---:|---:|---:|---|"]
-    from .mods import id_counts
-
-    for b, ids in id_counts(db):
-        game = b.meta.get("game_version", "")
-        adapted = ids.get("adapted", 0)
-        stored = ids["found"] - adapted
-        verified = sum(v.status == "verified" for s in live if (v := b.values.get(s.id)))
-        why = ", ".join(f"{n} {_MISSING_LABELS[r.replace('_', '-')]}" for r, n in ids["lost_why"].items() if n)
-        lost = f"{ids['lost']} ({why})" if ids["lost"] else "0"
-        out.append(f"| `{b.build}` | {game} | {ids['found']} of {ids['total']} | {stored} | {adapted} | "
-                   f"{verified} | {ids['held']} | {ids['gone']} | {lost} |")
+    out += ["## Builds", "", *_build_table(db, live)]
     out += ["", f"{len(symbols)} IDs in total, {len(symbols) - len(live)} of them retired.", ""]
 
     areas: dict[str, list[Symbol]] = {}
@@ -235,8 +248,8 @@ def generated(db: SourceDB) -> dict[Path, str]:
         return {}
     from . import credits
 
-    return {d / "ids.md": catalog_md(db), d / "ids.json": catalog_json(db), **mods.generated(db, d),
-            **credits.generated(db, d)}
+    return {d / "ids.md": catalog_md(db), d / "ids.json": catalog_json(db), d / "builds.md": builds_md(db),
+            **mods.generated(db, d), **credits.generated(db, d)}
 
 
 def write(db: SourceDB) -> list[Path]:

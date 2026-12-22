@@ -12,7 +12,7 @@
   "panel.ram_fmt": "RAM: {ws} MB  |  Szczyt: {peak} MB  |  Prywatna: {priv} MB",
   "btn.copy_snapshot": "Kopiuj migawkę benchmarku",
   "btn.trim_ram": "Oczyść RAM teraz",
-  "check.show_hud": "Pokaż narożny HUD (Ctrl+F9)",
+  "check.show_hud": "Pokaż narożny HUD (Ctrl+Alt+F3)",
   "combo.corner": "Narożnik zakotwiczenia",
   "corner.tl": "Lewy górny",
   "corner.tr": "Prawy górny",

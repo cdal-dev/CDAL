@@ -1,4 +1,4 @@
-<!-- translated from GAME_UPDATES.md @ dfdcc7c9 -->
+<!-- translated from GAME_UPDATES.md @ f465c3f2 -->
 # ゲームがアップデートされると何が起きるか
 
 > このページは自動翻訳です。[英語版](../GAME_UPDATES.md)が正となります。誤りは CDAL の Discord の #help でお知らせください。
@@ -54,7 +54,7 @@ MOD がゲームのアドレスを CDAL ID から得ている場合：
 | 場合 | すること |
 |---|---|
 | MOD が独自の[アドレスパック](../PACKS.md)を持っている（CDAL に ID のないアドレス） | 新しいゲームバージョンでパックのツールを実行し、新しいパックのファイルを公開してください：[PACKS.md のステップ 6](../PACKS.md#6-after-every-game-update)。それまでは、ゲームの起動時に CDAL がパックのアドレスをスキャンするので、ほとんどの機能は動き続けます。 |
-| 機能が使うコードをゲームが削除した | まれです。CDAL はその ID を廃止し、状態ボードはその機能をオフと表示し、ID の説明に代わりのものが書かれます。その機能のコードを代わりのものに変えてください。CDAL Studio のチェックのステップで使うコードがわかります。 |
+| 機能が使うコードをゲームが削除した | まれです。CDAL はその ID を廃止し、状態ボードはその機能をオフと表示し、ID の説明に代わりのものが書かれます。その機能のコードを代わりのものに変えてください。CDAL Companion のチェックのステップで使うコードがわかります。 |
 | MOD がゲームのデータファイルを変更している、または CDAL にオフセット ID のない構造体のフィールドを読んでいる | CDAL の対象外です。これまでどおり、アップデート後にご自身で確認してください。 |
 | 新しい CDAL のリリースの機能を使いたい | MOD のページの「Requires CDAL」の行を上げてください（[What to ship](../MOD_AUTHORS.md#what-to-ship)）。 |
 
@@ -62,8 +62,8 @@ MOD がゲームのアドレスを CDAL ID から得ている場合：
 
 [.asi の MOD を CDAL に移す手順](PORTING_GUIDE.md)で順を追って説明しています。方法は 3 つです：
 
-- **AI エージェントで移植する：** [Using an AI coding agent](../MOD_AUTHORS.md#using-an-ai-coding-agent)、またはすべてを用意してエージェントを起動してくれる [CDAL Studio](../STUDIO.md)。
+- **AI エージェントで移植する：** [Using an AI coding agent](../MOD_AUTHORS.md#using-an-ai-coding-agent)、またはすべてを用意してエージェントを起動してくれる [CDAL Companion](../STUDIO.md)。
 - **メンテナーに移植を頼む：** [We can port it for you](../MOD_AUTHORS.md#we-can-port-it-for-you)。
-- **自分で移植する：** [docs/agents/PORTING.md](../../agents/PORTING.md) にすべての手順があり、CDAL Studio がセットアップをしてくれます。
+- **自分で移植する：** [docs/agents/PORTING.md](../../agents/PORTING.md) にすべての手順があり、CDAL Companion がセットアップをしてくれます。
 
 そのあと[登録](ENROLL.md)してください。

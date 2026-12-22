@@ -606,8 +606,8 @@ bsx.on("language_changed", function()
     end
 end)
 
-pcall(bsx.hotkey, "Ctrl+F6", function() save_now(true) end)
-pcall(bsx.hotkey, "Ctrl+F7", function() restore_now(false) end)
+pcall(bsx.hotkey, "Ctrl+Alt+F7", function() save_now(true) end)
+pcall(bsx.hotkey, "Ctrl+Alt+F9", function() restore_now(false) end)
 
 local function leave_world()
     world_up, nudge_target, last_saved, last_source = false, nil, nil, "none"

@@ -27,7 +27,7 @@
   "cause.threshold": "limite",
   "err.cooldown": "em espera",
   "err.unavailable": "indisponível",
-  "btn.trim_now": "Limpar RAM agora (Ctrl+F8)",
+  "btn.trim_now": "Limpar RAM agora (Ctrl+F3)",
   "check.enabled": "Ativar limpeza automática de memória",
   "check.world_ready": "Limpar após carga / viagem rápida (world_ready)",
   "check.title": "Limpar uma vez na tela inicial",

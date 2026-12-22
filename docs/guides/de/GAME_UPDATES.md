@@ -1,4 +1,4 @@
-<!-- translated from GAME_UPDATES.md @ dfdcc7c9 -->
+<!-- translated from GAME_UPDATES.md @ f465c3f2 -->
 # Was passiert, wenn das Spiel aktualisiert wird
 
 > Diese Seite wurde automatisch übersetzt. Maßgeblich ist die [englische Fassung](../GAME_UPDATES.md); melde Fehler in #help auf dem CDAL-Discord.
@@ -54,7 +54,7 @@ Die Anmeldung ändert nicht, wie dein Mod funktioniert. Sie fügt nur die Status
 | Fall | Was du tust |
 |---|---|
 | Dein Mod hat ein eigenes [Adresspaket](../PACKS.md) (Adressen, für die CDAL keine ID hat) | Führ das Paket-Tool auf der neuen Spielversion aus und veröffentliche die neuen Paketdateien: [PACKS.md, Schritt 6](../PACKS.md#6-after-every-game-update). Bis dahin scannt CDAL die Adressen deines Pakets beim Spielstart, also funktionieren die meisten deiner Funktionen weiter. |
-| Das Spiel hat den Code gelöscht, den eine Funktion nutzt | Das ist selten. CDAL löst diese ID ab, die Statusübersicht zeigt die Funktion als aus, und die Beschreibung der ID nennt den Ersatz. Stell den Code dieser Funktion auf den Ersatz um. Der Schritt Prüfen in CDAL Studio zeigt den Code dafür. |
+| Das Spiel hat den Code gelöscht, den eine Funktion nutzt | Das ist selten. CDAL löst diese ID ab, die Statusübersicht zeigt die Funktion als aus, und die Beschreibung der ID nennt den Ersatz. Stell den Code dieser Funktion auf den Ersatz um. Der Schritt Prüfen in CDAL Companion zeigt den Code dafür. |
 | Dein Mod ändert Spieldatendateien oder liest ein Strukturfeld, für das CDAL keine Offset-ID hat | Das deckt CDAL nicht ab. Prüf es nach einem Spielupdate selbst, wie bisher. |
 | Du willst etwas aus einem neueren CDAL-Release nutzen | Heb die Zeile „Requires CDAL“ auf deiner Mod-Seite an ([What to ship](../MOD_AUTHORS.md#what-to-ship)). |
 
@@ -62,8 +62,8 @@ Die Anmeldung ändert nicht, wie dein Mod funktioniert. Sie fügt nur die Status
 
 [Deinen .asi-Mod Schritt für Schritt auf CDAL bringen](PORTING_GUIDE.md) führt dich durch. Es gibt drei Wege dorthin:
 
-- **Mit deinem KI-Agenten portieren:** [Using an AI coding agent](../MOD_AUTHORS.md#using-an-ai-coding-agent) oder [CDAL Studio](../STUDIO.md), das alles vorbereitet und den Agenten für dich startet.
+- **Mit deinem KI-Agenten portieren:** [Using an AI coding agent](../MOD_AUTHORS.md#using-an-ai-coding-agent) oder [CDAL Companion](../STUDIO.md), das alles vorbereitet und den Agenten für dich startet.
 - **Den Maintainer bitten, ihn für dich zu portieren:** [We can port it for you](../MOD_AUTHORS.md#we-can-port-it-for-you).
-- **Selbst portieren:** [docs/agents/PORTING.md](../../agents/PORTING.md) hat jeden Schritt, und CDAL Studio erledigt die Einrichtung für dich.
+- **Selbst portieren:** [docs/agents/PORTING.md](../../agents/PORTING.md) hat jeden Schritt, und CDAL Companion erledigt die Einrichtung für dich.
 
 Dann [melde ihn an](ENROLL.md).

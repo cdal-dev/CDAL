@@ -1,11 +1,11 @@
-<!-- translated from PORTING_GUIDE.md @ d8e73b0f -->
+<!-- translated from PORTING_GUIDE.md @ b232fa99 -->
 # 把你的 .asi 模组迁移到 CDAL，分步指南
 
 > 本页为自动翻译，以[英文版](../PORTING_GUIDE.md)为准；发现错误请在 CDAL Discord 的 #porting-help 中反馈。所链接的页面为英文，标明中文的除外。
 
 本指南把一个 Crimson Desert 的 `.asi` 模组，从“自带字节特征码、每次游戏更新都会坏”变成“已基于 CDAL、经过测试、已登记、能撑过游戏更新”。移植本身用哪种方式由你选；之前和之后的步骤对每种方式都一样。BSX 插件和 BSX Lua 脚本有各自的指南（[BSX](../../../bsx/README.md)、[BSX Lua](../../../bsx/lua/README.md)）。
 
-截图展示的是基础模式下的 CDAL Studio（英文界面），正在移植一个名为 Lantern Tweaks 的小示例模组。图中的橙色数字与正文中的数字对应。
+截图展示的是基础模式下的 CDAL Companion（英文界面），正在移植一个名为 Lantern Tweaks 的小示例模组。图中的橙色数字与正文中的数字对应。
 
 ## 对你来说有什么变化
 
@@ -22,7 +22,7 @@
 
 | 方式 | 你要做的 | 适合你，如果 |
 |---|---|---|
-| **A. CDAL Studio** | Studio 扫描模组，在副本中设置好 CDAL，为每个 hook 给出要粘贴的代码，然后检查、构建并安装。 | 你想看到每一处改动，并且不使用 AI 智能体。截图按这种方式进行。 |
+| **A. CDAL Companion** | Studio 扫描模组，在副本中设置好 CDAL，为每个 hook 给出要粘贴的代码，然后检查、构建并安装。 | 你想看到每一处改动，并且不使用 AI 智能体。截图按这种方式进行。 |
 | **B. 你的 AI 编程智能体** | Claude Code、Codex、Cursor 或 Copilot 按 CDAL 为智能体制定的规则修改代码。你回答它的问题并审阅。 | 你已经在用 AI 智能体。 |
 | **C. 手动** | 你自己按照移植流程及其做法操作。 | 你不想安装 Studio，或者构建方式不寻常。 |
 | **D. CDAL 维护者** | 你分享源码；维护者负责移植、构建和测试。 | 你不想自己移植。 |
@@ -36,7 +36,7 @@
 1. **装好 Ultimate ASI Loader 和 CDAL 的游戏**（[安装 CDAL](QUICKSTART.md)）。
 2. **CDAL SDK**：[发布页](https://github.com/cdal-dev/CDAL/releases)上的 `CDAL-SDK-<version>.zip`，解压到游戏之外的单独文件夹，例如 `C:\CDAL-SDK`，不要解压到 `bin64`。它的 `tools` 文件夹中有 Studio 的命令行 `cdal-studio.exe`（[STUDIO.md](../STUDIO.md#the-command-line)）。
 3. **你的模组源码**，以及带“Desktop development with C++”的 Visual Studio 2022 或其 Build Tools。只有构建好的 `.asi`？见 [Only have the .asi?](../STUDIO.md#only-have-the-asi)。
-4. **方式 A（以及在 Studio 中的方式 B）需要：CDAL Studio**，同一发布页上的 `CDAL-Studio-<version>-setup.exe`（[Install](../STUDIO.md#install)）。
+4. **方式 A（以及在 Studio 中的方式 B）需要：CDAL Companion**（下文称 Studio），同一发布页上的 `CDAL-Companion-<version>-setup.exe`（[Install](../STUDIO.md#install)）。
 5. **方式 B 需要：你的 AI 智能体**，已安装并登录。
 
 先备份源码或提交一次。Studio 在副本中工作，但智能体或你自己的修改会改动你的文件夹。
@@ -45,9 +45,9 @@
 
 扫描会读取你的源码，不做任何改动，并在 CDAL 中查找模组用到的每个游戏地址。
 
-**用 Studio：** 启动 CDAL Studio，在 **用我的 AI 智能体移植** ①（方式 B）或 **自己移植，不用 AI** ②（方式 A）下选择你的模组文件夹，或把文件夹拖到窗口上。如果顶部有提示说这台电脑上有需要修复的地方，先点击 **告诉我**。
+**用 Studio：** 启动 CDAL Companion，在 **用我的 AI 智能体移植** ①（方式 B）或 **自己移植，不用 AI** ②（方式 A）下选择你的模组文件夹，或把文件夹拖到窗口上。如果顶部有提示说这台电脑上有需要修复的地方，先点击 **告诉我**。
 
-![基础模式下 CDAL Studio 的主页，有三种迁移到 CDAL 的方式](../img/porting/studio-home.png)
+![基础模式下 CDAL Companion 的主页，有三种迁移到 CDAL 的方式](../img/porting/studio-home.png)
 
 **不用 Studio：** 在 SDK 中运行 `tools\cdal-studio.exe scan <your mod's source> -o cdal-port-scan.md`，或在它的 `python` 文件夹中运行 `python -B -m cdal_tools port-scan <your mod's source> -o cdal-port-scan.md`。
 
@@ -81,7 +81,7 @@
 - 对游戏代码的每个 hook 和补丁都通过 CDAL 的 hook，以你的模组名称为所有者。
 - 构建定义 `CDAL_SHARED`，链接 `cdal.lib`，并且从不附带 `cdal.dll`。
 
-### 方式 A：用 CDAL Studio
+### 方式 A：用 CDAL Companion
 
 在移植页面，打开 **下一步：移植** 下的 **不使用智能体**，点击 **替我设置**。Studio 会创建副本 `<your folder>-cdal`，在其中设置好 CDAL 的启动和构建，并打开 **检查**。之后 **剩余待移植** ① 会列出你代码中的每个位置及要粘贴的代码 ②；保存文件后，该项会自动勾选 ③。详情见 [Next: port it](../STUDIO.md#next-port-it)。
 

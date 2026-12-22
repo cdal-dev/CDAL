@@ -12,7 +12,7 @@
   "panel.ram_fmt": "RAM : {ws} MB  |  Pic : {peak} MB  |  Privée : {priv} MB",
   "btn.copy_snapshot": "Copier l'instantané benchmark",
   "btn.trim_ram": "Purger la RAM",
-  "check.show_hud": "Afficher le HUD d'angle (Ctrl+F9)",
+  "check.show_hud": "Afficher le HUD d'angle (Ctrl+Alt+F3)",
   "combo.corner": "Ancrage d'angle",
   "corner.tl": "Haut gauche",
   "corner.tr": "Haut droit",

@@ -2,7 +2,7 @@
 
 This guide takes one Crimson Desert `.asi` mod from "it keeps its own byte patterns and breaks on every patch" to "it is on CDAL, tested, enrolled and survives game updates". You choose how to do the porting itself; the steps before and after it are the same for every way. BSX plugins and BSX Lua scripts have their own guides ([BSX](../../bsx/README.md), [BSX Lua](../../bsx/lua/README.md)).
 
-The screenshots show CDAL Studio in basic mode, porting a small example mod called Lantern Tweaks. Orange numbers in a picture match those in the text.
+The screenshots show CDAL Companion in basic mode, porting a small example mod called Lantern Tweaks. Orange numbers in a picture match those in the text.
 
 ## What changes for you
 
@@ -19,7 +19,7 @@ On CDAL:
 
 | Way | What you do | Pick it if |
 |---|---|---|
-| **A. CDAL Studio** | Studio scans the mod, sets up CDAL in a copy of it, gives you the code to paste for each hook, checks, builds and installs it. | You want to see every change and don't use an AI agent. The screenshots follow this way. |
+| **A. CDAL Companion** | Studio scans the mod, sets up CDAL in a copy of it, gives you the code to paste for each hook, checks, builds and installs it. | You want to see every change and don't use an AI agent. The screenshots follow this way. |
 | **B. Your AI coding agent** | Claude Code, Codex, Cursor or Copilot does the code changes, following CDAL's rules for agents. You answer its questions and review. | You already use an AI agent. |
 | **C. By hand** | You follow the porting procedure and its recipes yourself. | You'd rather not install Studio, or the build is unusual. |
 | **D. The CDAL maintainer** | You share the source; the maintainer ports, builds and tests it. | You'd rather not port it yourself. |
@@ -33,7 +33,7 @@ You need:
 1. **The game, with Ultimate ASI Loader and CDAL installed** ([Install CDAL](QUICKSTART.md#install-cdal)).
 2. **The CDAL SDK**: `CDAL-SDK-<version>.zip` from the [releases](https://github.com/cdal-dev/CDAL/releases), unzipped into its own folder outside the game, such as `C:\CDAL-SDK`, never into `bin64`. Its `tools` folder has `cdal-studio.exe`, Studio's command line ([STUDIO.md](STUDIO.md#the-command-line)).
 3. **Your mod's source**, and Visual Studio 2022 or its Build Tools with "Desktop development with C++". Only have the built `.asi`? See [Only have the .asi?](STUDIO.md#only-have-the-asi).
-4. **For way A (and B from Studio): CDAL Studio**, `CDAL-Studio-<version>-setup.exe` from the same releases page ([Install](STUDIO.md#install)).
+4. **For way A (and B from Studio): CDAL Companion** (called Studio below), `CDAL-Companion-<version>-setup.exe` from the same releases page ([Install](STUDIO.md#install)).
 5. **For way B: your AI agent**, installed and signed in.
 
 Back up your source or commit it first. Studio works in a copy, but an agent or your own edits change your folder.
@@ -42,9 +42,9 @@ Back up your source or commit it first. Studio works in a copy, but an agent or 
 
 The scan reads your source, changes nothing, and looks up every game address your mod uses in CDAL.
 
-**With Studio:** start CDAL Studio and choose your mod's folder under **Port it with my AI agent** ① (way B) or **Port it myself, without AI** ② (way A), or drag the folder onto the window. If a box at the top says something needs fixing on this PC, click **Show me** first.
+**With Studio:** start CDAL Companion and choose your mod's folder under **Port it with my AI agent** ① (way B) or **Port it myself, without AI** ② (way A), or drag the folder onto the window. If a box at the top says something needs fixing on this PC, click **Show me** first.
 
-![CDAL Studio's Home page in basic mode, with the three ways onto CDAL](img/porting/studio-home.png)
+![CDAL Companion's Home page in basic mode, with the three ways onto CDAL](img/porting/studio-home.png)
 
 **Without Studio:** run `tools\cdal-studio.exe scan <your mod's source> -o cdal-port-scan.md` from the SDK, or `python -B -m cdal_tools port-scan <your mod's source> -o cdal-port-scan.md` from its `python` folder.
 
@@ -78,7 +78,7 @@ Whichever way you choose, the result follows the same rules ([AGENTS.md](../../A
 - Every hook and patch on game code goes through CDAL's hooks, with your mod's name as owner.
 - The build defines `CDAL_SHARED`, links `cdal.lib`, and never ships `cdal.dll`.
 
-### Way A: with CDAL Studio
+### Way A: with CDAL Companion
 
 On the Port page, open **Without one** under **Next: port it** and click **Set it up for me**. Studio makes a copy, `<your folder>-cdal`, sets up CDAL's start-up and build in it, and opens **Check**. **Left to port** ① then lists each place in your code with the code to paste ②; save the file and the item ticks itself off ③. [Next: port it](STUDIO.md#next-port-it) has every detail.
 

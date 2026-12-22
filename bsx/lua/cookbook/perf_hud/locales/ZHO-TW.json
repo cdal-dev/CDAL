@@ -12,7 +12,7 @@
   "panel.ram_fmt": "RAM: {ws} MB  |  峰值: {peak} MB  |  專用: {priv} MB",
   "btn.copy_snapshot": "複製效能快照",
   "btn.trim_ram": "立即清理 RAM",
-  "check.show_hud": "顯示角落 HUD (Ctrl+F9)",
+  "check.show_hud": "顯示角落 HUD (Ctrl+Alt+F3)",
   "combo.corner": "角落定位",
   "corner.tl": "左上角",
   "corner.tr": "右上角",

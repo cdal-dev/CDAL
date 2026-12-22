@@ -1,4 +1,4 @@
-<!-- translated from ENROLL.md @ 23f3a30e -->
+<!-- translated from ENROLL.md @ 9288c9f0 -->
 # 모드 등록하기: 게임 업데이트마다의 상태
 
 > 이 페이지는 자동 번역이에요. [영어 원문](../ENROLL.md)이 기준이에요. 오류는 CDAL Discord의 #porting-help에 알려 주세요.
@@ -7,7 +7,7 @@
 
 ## 모드 등록하기
 
-1. CDAL Studio에서 포팅한 모드를 열고 **등록**을 클릭하세요. Studio는 소스의 각 `require()` 호출을 하나의 기능으로 읽어요.
+1. CDAL Companion에서 포팅한 모드를 열고 **등록**을 클릭하세요. Studio는 소스의 각 `require()` 호출을 하나의 기능으로 읽어요.
 2. 모드 이름과 당신의 이름이 플레이어가 아는 이름인지 확인하세요. 각 기능에는 플레이어가 알아볼 수 있는 이름을 붙이고(`InstallHalfDamage`가 아니라 "피해 절반"), 그 기능이 없으면 모드가 의미 없는 기능에는 **핵심**에 체크하세요.
 3. **등록 코드 복사하고 Discord 열기**를 클릭하세요. #mod-status에서 **Enroll my mod**를 클릭하고 코드를 붙여 넣은 뒤 보내세요. GitHub 계정도, Python도, 사용자 ID도 필요 없어요. 모드의 상태가 바뀔 때 메시지를 받고 싶다면 봇이 당신의 Discord ID를 넣어 줘요.
 

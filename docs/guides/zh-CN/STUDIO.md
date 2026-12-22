@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ 5db25ae6 -->
+<!-- translated from STUDIO.md @ 09882e0e -->
 # CDAL Companion（原 CDAL Studio）
 
 > 本页为自动翻译，以[英文版](../STUDIO.md)为准；发现错误请在 CDAL Discord 的 #porting-help 中反馈。所链接的页面为英文，标明中文的除外。
@@ -174,7 +174,7 @@ Studio 把这些发现分组为**功能**。它会把每个 hook 调用与提供
 
 其他什么都不改，所以副本仍然能像你的模组一样构建和运行。剩下的内容在 **检查** 的 **剩余待移植** 下：每个 hook 一项，带有文件和行号、它用的特征码、替代它的 CDAL ID，以及用来替换旧调用的代码。代码会写上你自己的 detour 和保存原函数的变量，即使旧调用在 `if` 里面，或者通过 `(void*)&MyDetour` 这样的类型转换传递它们也一样。像 `MH_Initialize` 这样的初始化调用是单独的一项：hook 都迁移完之后删除它。等待 CDAL ID 的项会与你要处理的项分开列出。最后一项是把旧的 hook 库从构建中去掉，当已经没有 hook 调用、而且“检查”在构建文件中找不到 MinHook、SafetyHook 或 Detours 时，它会自动勾选。
 
-每个 `cdal_port::require("Feature", {...})` 中的功能名称，就是“检查”计为一个功能的名称，也是 **登记** 向玩家显示的名称，所以请给每个功能起一个独立的名字（Studio 给出的代码以计划中的功能名称开头）。[把你的 .asi 模组迁移到 CDAL](PORTING_GUIDE.md#方式-a用-cdal-studio)（中文）配有截图，逐步讲解这一过程。
+每个 `cdal_port::require("Feature", {...})` 中的功能名称，就是“检查”计为一个功能的名称，也是 **登记** 向玩家显示的名称，所以请给每个功能起一个独立的名字（Studio 给出的代码以计划中的功能名称开头）。[把你的 .asi 模组迁移到 CDAL](PORTING_GUIDE.md#方式-a用-cdal-companion)（中文）配有截图，逐步讲解这一过程。
 
 ![已从游戏中消失：旧 hook、CDAL 的说明以及替代代码](../img/porting/studio-check-gone.png)
 
@@ -198,7 +198,7 @@ Studio 把这些发现分组为**功能**。它会把每个 hook 调用与提供
 
 “检查”顶部会显示 **已完全移植** 或 **部分移植**，列出剩余事项（附带 **申请** 的待定 ID、未移植程序、地址包工作、已禁用功能）以及来自 `cdal-port-handover.md` 的非阻塞代理说明。红色行优先于“已完全移植”的交接结论。
 
-红色的行必须在发布前修复。黄色的行值得看一看。每一行都写明它找到的文件和行号。这一步还会根据你用到的功能，算出模组页面上的 **"Requires CDAL x.y"**（例如 `func_start` / `find_in_func` 对应 `0.8`，`find_ptr` 对应 `0.9`，`read store32` 对应 `0.9.2`） 那一行，并与你游戏中的 `cdal.dll` 比较：如果你的较旧，它会在你测试之前告诉你。**复制为清单** 会以 Markdown 格式复制清单。
+红色的行必须在发布前修复。黄色的行值得看一看。每一行都写明它找到的文件和行号。这一步还会根据你用到的功能，算出模组页面上的 **"Requires CDAL x.y"**（例如 `func_start` / `find_in_func` 对应 `0.8`，`find_ptr` 对应 `0.9`，`read store32` 对应 `0.9.2`；BSX Lua 脚本中，Lua API 1 到 8 对应 `0.8`，9 对应 `0.8.2`，10 对应 `0.10`，用到后来新增的函数时会更高） 那一行，并与你游戏中的 `cdal.dll` 比较：如果你的较旧，它会在你测试之前告诉你。**复制为清单** 会以 Markdown 格式复制清单。
 
 Lua 脚本会检查 `script.json`、同步的 `uses`/`needs_ids` 组合包（含 `"photo"`）、`locales/*.json` 词库、`game.photo.*` 调用，以及缺失或已退役的 ID。对于使用 `game.focused_player()`、`game.world.tracked_destination()` 或 `character_changed` 的脚本，Studio 会提示需要设置 `[Lua] SnapshotProvider=1`。
 

@@ -27,7 +27,7 @@
   "cause.threshold": "eşik",
   "err.cooldown": "bekleme süresi",
   "err.unavailable": "kullanılamıyor",
-  "btn.trim_now": "RAM Temizle (Ctrl+F8)",
+  "btn.trim_now": "RAM Temizle (Ctrl+F3)",
   "check.enabled": "Otomatik bellek temizlemeyi etkinleştir",
   "check.world_ready": "Yükleme / hızlı seyahat sonrası temizle (world_ready)",
   "check.title": "Başlık ekranında bir kez temizle",

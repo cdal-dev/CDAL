@@ -12,7 +12,7 @@
   "panel.ram_fmt": "RAM: {ws} MB  |  최대: {peak} MB  |  전용: {priv} MB",
   "btn.copy_snapshot": "벤치마크 스냅샷 복사",
   "btn.trim_ram": "지금 RAM 정리",
-  "check.show_hud": "모서리 HUD 표시 (Ctrl+F9)",
+  "check.show_hud": "모서리 HUD 표시 (Ctrl+Alt+F3)",
   "combo.corner": "모서리 위치",
   "corner.tl": "좌측 상단",
   "corner.tr": "우측 상단",

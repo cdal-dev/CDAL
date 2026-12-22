@@ -27,7 +27,7 @@
   "cause.threshold": "soglia",
   "err.cooldown": "in attesa",
   "err.unavailable": "non disponibile",
-  "btn.trim_now": "Pulisci RAM ora (Ctrl+F8)",
+  "btn.trim_now": "Pulisci RAM ora (Ctrl+F3)",
   "check.enabled": "Attiva pulizia automatica della RAM",
   "check.world_ready": "Pulisci dopo caricamento / viaggio rapido (world_ready)",
   "check.title": "Pulisci una volta nella schermata titolo",

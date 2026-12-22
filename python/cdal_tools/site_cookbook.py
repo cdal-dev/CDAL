@@ -75,7 +75,7 @@ def build_recipes(root: Path) -> list[dict]:
             "tier": "safe",
             "lua_api": 7,
             "uses": [],
-            "description": "Zero-address Safe Lua mod that trims cold pages cleanly after loads (world_ready), on title screen, after Alt-Tab idle, or above a configurable RAM threshold out of combat, with a live F10 RAM meter and Ctrl+F8 manual trigger.",
+            "description": "Zero-address Safe Lua mod that trims cold pages cleanly after loads (world_ready), on title screen, after Alt-Tab idle, or above a configurable RAM threshold out of combat, with a live F10 RAM meter and Ctrl+F3 manual trigger.",
             "path": "bsx/lua/cookbook/smart_memory_trim",
             "files": smt_files,
         },
@@ -200,7 +200,7 @@ BSX_EXPORT int bsx_plugin_load(const bsx_interface* iface) {
             "path": "cookbook/hotkey_toast",
             "files": [
                 {"name": "main.lua", "lang": "lua", "code": """-- Hotkey + Corner Toast + Audio Chime (Safe tier, Lua API 4+)
-bsx.hotkey("Ctrl+F8", function()
+bsx.hotkey("Ctrl+F3", function()
     bsx.ui.toast("Quick check triggered!", { level = "ok", duration_ms = 2200 })
     local voice, err = bsx.audio.play("chime.wav", { volume = 0.85 })
     if not voice then
@@ -937,7 +937,7 @@ void install_no_wear() {
             "tier": "safe",
             "lua_api": 7,
             "uses": [],
-            "description": "Resolution-aware FPS, 1% low, frame time, and RAM corner HUD built with bsx.every, bsx.system.info, bsx.memory.info, bsx.draw, Ctrl+F9 toggle, and clipboard benchmark export.",
+            "description": "Resolution-aware FPS, 1% low, frame time, and RAM corner HUD built with bsx.every, bsx.system.info, bsx.memory.info, bsx.draw, Ctrl+Alt+F3 toggle, and clipboard benchmark export.",
             "path": "bsx/lua/cookbook/perf_hud",
             "files": ph_files,
         },

@@ -164,7 +164,8 @@ fn resolve_contained(root: &Path, rel: &str) -> Result<PathBuf> {
     let root_canon = fs::canonicalize(root)?;
     let normalized = rel.replace('\\', "/");
     let rel_path = Path::new(&normalized);
-    if rel_path.is_absolute() {
+    // A colon is a drive or a hidden stream on Windows, never part of a file name; elsewhere "C:/x" looks relative.
+    if rel_path.is_absolute() || normalized.contains(':') {
         return Err(Error::new("absolute paths are not allowed"));
     }
     let mut cleaned = PathBuf::new();

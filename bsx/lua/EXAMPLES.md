@@ -6,7 +6,7 @@ The example scripts in [examples](examples), with their hotkeys and what each on
 
 ### Example hotkeys
 
-Plain F10 opens the [BSX Overlay](../overlay/README.md) when it is enabled. Examples leave F10 and F12 (Steam's screenshot key) free. Spellcraft Recipes uses Alt with number keys. Arc Beacon uses O by default. The other default chords include Ctrl. Chords match modifiers exactly, so Ctrl+F6 and Ctrl+Shift+F6 are different keys. Pick a free chord from this table for your own scripts.
+Plain F10 opens the [BSX Overlay](../overlay/README.md) when it is enabled. Examples leave F10 and F12 (Steam's screenshot key) free. Spellcraft Recipes uses Alt with number keys. Arc Beacon uses O by default, and Crimson Frame and the God Mode sandbox use plain F6, F7 and F9. The other default chords include Ctrl. Chords match modifiers exactly, so Ctrl+F6 and Ctrl+Shift+F6 are different keys. Pick a free chord from this table for your own scripts.
 
 | Example | Default chord | What it does |
 |---|---|---|
@@ -60,6 +60,15 @@ Plain F10 opens the [BSX Overlay](../overlay/README.md) when it is enabled. Exam
 | clock_slow_preview | Ctrl+Alt+F2 | Switches the game's clocks to half speed (native clock rate) |
 | motion_direction_step | Ctrl+Alt+Numpad8 | Fixed horizontal step along the movement direction (native hook rule) |
 | spellcraft_recipes | Alt+1, Alt+2, Alt+3, Alt+4, Alt+5 | Cast Fireball Arc, Chain Lightning Tether, Frost Ricochet, Meteor Ground Zone or Holy Orbit Ward, respectively |
+| hud_overlay | Ctrl+Alt+H (`[Overlay] ToggleKey`) | Shows or hides the HUD |
+| gameplay_tweaks | Ctrl+Alt+F (`[GameplayTweaks] FreeFlyHotkey`) | Switches free flight |
+| custom_ui_showcase | Ctrl+Alt+U controls, Ctrl+Alt+R quick actions | Opens its Custom UI surfaces |
+| resume_anywhere (cookbook) | Ctrl+Alt+F7 save, Ctrl+Alt+F9 teleport | Saves a place and returns to it |
+| perf_hud (cookbook) | Ctrl+Alt+F3 | Shows or hides the performance HUD |
+| smart_memory_trim (cookbook) | Ctrl+F3 | Trims memory now |
+| fastload_qol (cookbook) | Ctrl+Shift+P | Freezes or resumes game time |
+| crimson_frame (cookbook) | F6 (`[CrimsonFrame] GizmoHotkey`), F9 (`[CrimsonFrame] FreeCamHotkey`) | Gizmo and free camera |
+| godmode_sandbox (cookbook) | F7 (`[GodModeSandbox] FlyHotkey`) | Switches flight |
 | horse_display_limit | Ctrl+Numpad9 | Older horse stamina display record edit (native hook rule) |
 | camera_gamepad_studio | none (overlay panel) | Live TPS camera rig, shoulder offset, sway, and gamepad right-stick tuning (`lua_api` 9) |
 | [custom_ui_showcase](examples/custom_ui_showcase/README.md) | Ctrl+Alt+U / Ctrl+Alt+R | Open the sample controls or quick actions wheel. All surfaces start hidden. |

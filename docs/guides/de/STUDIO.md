@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ 5db25ae6 -->
+<!-- translated from STUDIO.md @ 09882e0e -->
 # CDAL Companion (ehemals CDAL Studio)
 
 > Diese Seite wurde automatisch übersetzt. Maßgeblich ist die [englische Fassung](../STUDIO.md); melde Fehler in #porting-help auf dem CDAL-Discord. Die verlinkten Seiten sind auf Englisch, außer die als deutsch markierten.
@@ -174,7 +174,7 @@ Studios Teil endet, wenn der Agent gestartet ist. Der Port passiert im Fenster d
 
 Sonst ändert sich nichts, die Kopie baut und läuft also weiter wie dein Mod. Was übrig ist, steht in **Prüfen** unter **Noch zu portieren**: ein Eintrag pro Hook, mit Datei und Zeile, dem Muster, das er nutzt, der CDAL-ID, die es ersetzt, und dem Code, den du statt des alten Aufrufs einfügst. Der Code nennt deinen eigenen Detour und die Variable, die das Original hielt, auch wenn der alte Aufruf in einem `if` steht oder sie durch Casts wie `(void*)&MyDetour` weitergibt. Ein Einrichtungsaufruf wie `MH_Initialize` ist ein eigener Eintrag: Lösch ihn, sobald die Hooks umgezogen sind. Einträge, die auf eine CDAL-ID warten, stehen getrennt von deinen. Der letzte Eintrag, die alte Hook-Bibliothek aus dem Build zu nehmen, hakt sich selbst ab, sobald kein Hook-Aufruf mehr übrig ist und Prüfen kein MinHook, SafetyHook oder Detours in den Build-Dateien findet.
 
-Der Funktionsname in jedem `cdal_port::require("Feature", {...})` ist das, was Prüfen als eine Funktion zählt und was **Anmelden** den Spielern zeigt, also gib jeder einen eigenen Namen (der Code, den Studio gibt, beginnt mit dem Funktionsnamen aus dem Plan). [Deinen .asi-Mod auf CDAL bringen](PORTING_GUIDE.md#weg-a-mit-cdal-studio) (deutsch) zeigt das mit Screenshots.
+Der Funktionsname in jedem `cdal_port::require("Feature", {...})` ist das, was Prüfen als eine Funktion zählt und was **Anmelden** den Spielern zeigt, also gib jeder einen eigenen Namen (der Code, den Studio gibt, beginnt mit dem Funktionsnamen aus dem Plan). [Deinen .asi-Mod auf CDAL bringen](PORTING_GUIDE.md#weg-a-mit-cdal-companion) (deutsch) zeigt das mit Screenshots.
 
 ![Aus dem Spiel verschwunden: der alte Hook, CDALs Hinweis und der Code für seinen Ersatz](../img/porting/studio-check-gone.png)
 
@@ -198,7 +198,7 @@ Studio prüft die „Done means“-Liste aus AGENTS.md gegen deinen Quellcode, w
 
 Oben zeigt Prüfen **Vollständig portiert** oder **Teilweise portiert** mit dem, was noch fehlt (IDs, die auf einen Wert warten mit **Anfordern**, unportierte Programme, Adresspaket-Arbeit, deaktivierte Funktionen), sowie nicht blockierende Agenten-Hinweise aus `cdal-port-handover.md`. Rote Zeilen überstimmen eine „vollständig portiert“-Übergabe.
 
-Rote Zeilen müssen vor dem Veröffentlichen behoben sein. Gelbe sind einen Blick wert. Jede Zeile nennt die Datei und Zeile, die sie gefunden hat. Der Schritt ermittelt auch die Zeile **„Requires CDAL x.y“** (z. B. `0.8` für `func_start` / `find_in_func`, `0.9` für `find_ptr`, `0.9.2` für `read store32`) für deine Mod-Seite aus den Funktionen, die du nutzt, und vergleicht sie mit der `cdal.dll` in deinem Spiel: Wenn deine älter ist, sagt er es, bevor du testest. **Als Checkliste kopieren** gibt die Liste als Markdown aus.
+Rote Zeilen müssen vor dem Veröffentlichen behoben sein. Gelbe sind einen Blick wert. Jede Zeile nennt die Datei und Zeile, die sie gefunden hat. Der Schritt ermittelt auch die Zeile **„Requires CDAL x.y“** (z. B. `0.8` für `func_start` / `find_in_func`, `0.9` für `find_ptr`, `0.9.2` für `read store32`; bei einem BSX-Lua-Skript `0.8` für Lua API 1 bis 8, `0.8.2` für 9 und `0.10` für 10, oder höher, wenn es eine später hinzugefügte Funktion nutzt) für deine Mod-Seite aus den Funktionen, die du nutzt, und vergleicht sie mit der `cdal.dll` in deinem Spiel: Wenn deine älter ist, sagt er es, bevor du testest. **Als Checkliste kopieren** gibt die Liste als Markdown aus.
 
 Lua-Skripte prüfen `script.json`, synchronisierte `uses`/`needs_ids`-Bündel (einschließlich `"photo"`), `locales/*.json`-Kataloge, `game.photo.*`-Aufrufe und fehlende oder stillgelegte IDs. Für Skripte mit `game.focused_player()`, `game.world.tracked_destination()` oder `character_changed` zeigt Studio die Voraussetzung `[Lua] SnapshotProvider=1` an.
 

@@ -15,7 +15,11 @@ end
 
 local function mount_ui()
   if mounted then return end
-  if not (bsx.custom_ui and bsx.custom_ui.available()) then
+  if not bsx.custom_ui then
+    bsx.log("{{NAME}} needs a newer BSX: run Update CDAL.cmd")
+    return
+  end
+  if not bsx.custom_ui.available() then
     bsx.log("{{NAME}} needs BSX Overlay enabled")
     return
   end

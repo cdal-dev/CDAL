@@ -122,7 +122,7 @@ namespace ids = cdal::ids;
 bool in_game_process();
 // cdal::init() the first time it's called (never from DllMain), then whether CDAL is usable. Logs why not.
 bool ready();
-// One per feature, before it touches the game: ready() and cdal::require(ids). When false it has logged
+// One per feature, before it touches the game: ready() and cdal::Feature's require(ids). When false it has logged
 // "<feature> off on CDAL <build>: <missing IDs>"; switch that feature off and keep the others running.
 bool require(const char* feature, std::initializer_list<std::uint32_t> ids);
 // Hook options with this mod's name as the owner (shown in CDAL/hooks.log and in conflicts).
@@ -207,7 +207,8 @@ bool require(const char* feature, std::initializer_list<std::uint32_t> ids) {{
         return false;
     }}
     std::string missing;
-    if (!cdal::require(ids, &missing)) {{
+    cdal::Feature reported{{kMod, feature}};  // tells cdal.dll the feature's state, for hooks.log and crash notes
+    if (!reported.require(ids, &missing)) {{
         log("%s off on CDAL %s: %s", feature, cdal::build().c_str(), missing.c_str());
         return false;
     }}

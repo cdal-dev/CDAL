@@ -12,7 +12,7 @@
   "panel.ram_fmt": "RAM: {ws} MB  |  Spitze: {peak} MB  |  Privat: {priv} MB",
   "btn.copy_snapshot": "Benchmark-Snapshot kopieren",
   "btn.trim_ram": "RAM jetzt bereinigen",
-  "check.show_hud": "Eck-HUD anzeigen (Ctrl+F9)",
+  "check.show_hud": "Eck-HUD anzeigen (Ctrl+Alt+F3)",
   "combo.corner": "Ecken-Anker",
   "corner.tl": "Oben links",
   "corner.tr": "Oben rechts",

@@ -5,7 +5,7 @@ Safe-tier Lua API 4 showcase demonstrating:
 - `game.camera.world_to_screen(x, y, z)` 3D-to-2D projection
 - `bsx.draw.*` (`clear`, `line`, `rect`, `circle`, `text`, `world_label`) rendered via BSX Overlay's foreground draw list even while the `F10` overlay menu is closed
 
-The reticle follows the center of the overlay viewport. F9 toggles the HUD by default. Change the key in the panel to rebind it immediately, then save the INI to keep it. A busy key leaves the previous binding active.
+The reticle follows the center of the overlay viewport. Ctrl+Alt+H toggles the HUD by default. Change the key in the panel to rebind it immediately, then save the INI to keep it. A busy key leaves the previous binding active.
 
 ## Requirements
 - [BSX Overlay](../../../overlay/README.md) enabled (`[Overlay] Enabled=1`)

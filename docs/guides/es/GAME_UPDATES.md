@@ -1,4 +1,4 @@
-<!-- translated from GAME_UPDATES.md @ dfdcc7c9 -->
+<!-- translated from GAME_UPDATES.md @ f465c3f2 -->
 # Qué pasa cuando el juego se actualiza
 
 > Esta página se tradujo automáticamente. La [versión en inglés](../GAME_UPDATES.md) es la referencia; avisa de un error en #help en el Discord de CDAL.
@@ -54,7 +54,7 @@ Inscribirlo no cambia cómo funciona tu mod. Solo añade el tablero de estado, l
 | Caso | Lo que haces |
 |---|---|
 | Tu mod tiene su propio [paquete de direcciones](../PACKS.md) (direcciones para las que CDAL no tiene ID) | Ejecuta la herramienta de paquetes en la nueva versión del juego y publica los nuevos archivos del paquete: [PACKS.md, paso 6](../PACKS.md#6-after-every-game-update). Hasta entonces, CDAL analiza las direcciones de tu paquete al iniciar el juego, así que la mayoría de tus funciones siguen funcionando. |
-| El juego borró el código que usa una función | Es raro. CDAL retira ese ID, el tablero de estado muestra la función desactivada y la descripción del ID nombra lo que lo sustituye. Cambia el código de esa función para usar el sustituto. El paso Comprobar de CDAL Studio muestra el código que usar. |
+| El juego borró el código que usa una función | Es raro. CDAL retira ese ID, el tablero de estado muestra la función desactivada y la descripción del ID nombra lo que lo sustituye. Cambia el código de esa función para usar el sustituto. El paso Comprobar de CDAL Companion muestra el código que usar. |
 | Tu mod cambia archivos de datos del juego, o lee un campo de estructura para el que CDAL no tiene ID de desplazamiento | CDAL no cubre esto. Compruébalo tú tras una actualización, como antes. |
 | Quieres usar algo de una versión más nueva de CDAL | Sube la línea «Requires CDAL» de la página de tu mod ([What to ship](../MOD_AUTHORS.md#what-to-ship)). |
 
@@ -62,8 +62,8 @@ Inscribirlo no cambia cómo funciona tu mod. Solo añade el tablero de estado, l
 
 [Pasar tu mod .asi a CDAL, paso a paso](PORTING_GUIDE.md) te guía. Hay tres formas de llegar:
 
-- **Pórtalo con tu agente de IA:** [Using an AI coding agent](../MOD_AUTHORS.md#using-an-ai-coding-agent), o [CDAL Studio](../STUDIO.md), que lo prepara todo e inicia el agente por ti.
+- **Pórtalo con tu agente de IA:** [Using an AI coding agent](../MOD_AUTHORS.md#using-an-ai-coding-agent), o [CDAL Companion](../STUDIO.md), que lo prepara todo e inicia el agente por ti.
 - **Pide al mantenedor que lo porte por ti:** [We can port it for you](../MOD_AUTHORS.md#we-can-port-it-for-you).
-- **Pórtalo tú:** [docs/agents/PORTING.md](../../agents/PORTING.md) tiene cada paso, y CDAL Studio hace la configuración por ti.
+- **Pórtalo tú:** [docs/agents/PORTING.md](../../agents/PORTING.md) tiene cada paso, y CDAL Companion hace la configuración por ti.
 
 Luego [inscríbelo](ENROLL.md).

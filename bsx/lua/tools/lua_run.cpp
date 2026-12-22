@@ -3888,6 +3888,10 @@ int usage() {
 
 int main(int argc, char** argv) {
     if (argc < 2) return usage();
+    if (const std::string first = argv[1]; first == "--help" || first == "-h" || first == "/?") {
+        usage();
+        return 0;
+    }
     fs::path source = argv[1]; // the ANSI code page on Windows, as argv is
     double seconds = 3;
     bool save = true;

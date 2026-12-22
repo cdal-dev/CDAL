@@ -4,7 +4,7 @@ Enrolling tells CDAL which IDs each feature of your mod needs. After every game 
 
 ## Enroll your mod
 
-1. Open your port in CDAL Studio and click **Enroll**. Studio reads each `require()` call in your source as one feature.
+1. Open your port in CDAL Companion and click **Enroll**. Studio reads each `require()` call in your source as one feature.
 2. Check the mod name and your name as players know them. Give each feature a name players know ("Half damage", not `InstallHalfDamage`), and tick **Core** for a feature without which the mod is pointless.
 3. Click **Copy the enrollment code and open Discord**. In #mod-status, click **Enroll my mod**, paste the code, and send. No GitHub account, Python or user ID needed: the bot fills in your Discord ID if you want a message when your mod's status changes.
 

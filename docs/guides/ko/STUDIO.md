@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ 5db25ae6 -->
+<!-- translated from STUDIO.md @ 09882e0e -->
 # CDAL Companion (구 CDAL Studio)
 
 > 이 페이지는 자동 번역이에요. [영어 원문](../STUDIO.md)이 기준이에요. 오류는 CDAL Discord의 #porting-help에 알려 주세요. 링크된 페이지는 한국어라고 적힌 것 외에는 영어예요.
@@ -174,7 +174,7 @@ Studio가 할 일은 에이전트가 시작되면 끝나요. 포팅은 에이전
 
 다른 것은 바뀌지 않아서, 복사본은 여전히 내 모드처럼 빌드되고 실행돼요. 남은 일은 **검사**의 **포팅 남음** 아래에 있어요: hook마다 항목 하나씩, 파일과 줄, 쓰는 패턴, 그것을 대신할 CDAL ID, 옛 호출 자리에 붙여 넣을 코드가 나와요. 코드에는 내 detour 이름과 원본을 담던 변수 이름이 들어가요. 옛 호출이 `if` 안에 있거나 `(void*)&MyDetour` 같은 캐스트로 넘겨도 마찬가지예요. `MH_Initialize` 같은 설정 호출은 별도 항목이에요: hook을 다 옮긴 뒤 지우세요. CDAL ID를 기다리는 항목은 내 항목과 따로 나와요. 마지막 항목인 옛 hook 라이브러리를 빌드에서 빼기는 hook 호출이 하나도 남지 않고 검사가 빌드 파일에서 MinHook, SafetyHook, Detours를 찾지 못하면 알아서 체크돼요.
 
-각 `cdal_port::require("Feature", {...})`의 기능 이름은 검사가 기능 하나로 세는 단위이자 **등록**이 플레이어에게 보여 주는 이름이에요. 그러니 기능마다 고유한 이름을 붙이세요(Studio가 주는 코드는 계획의 기능 이름으로 시작해요). [.asi 모드를 CDAL로 옮기기](PORTING_GUIDE.md#방법-a-cdal-studio로)(한국어)에서 스크린샷과 함께 이 과정을 따라가요.
+각 `cdal_port::require("Feature", {...})`의 기능 이름은 검사가 기능 하나로 세는 단위이자 **등록**이 플레이어에게 보여 주는 이름이에요. 그러니 기능마다 고유한 이름을 붙이세요(Studio가 주는 코드는 계획의 기능 이름으로 시작해요). [.asi 모드를 CDAL로 옮기기](PORTING_GUIDE.md#방법-a-cdal-companion로)(한국어)에서 스크린샷과 함께 이 과정을 따라가요.
 
 ![게임에서 사라짐: 옛 hook, CDAL의 메모, 대체 코드](../img/porting/studio-check-gone.png)
 
@@ -198,7 +198,7 @@ Studio가 할 일은 에이전트가 시작되면 끝나요. 포팅은 에이전
 
 검사 맨 위에는 **포팅 완료** 또는 **일부 포팅됨**과 남은 항목(**요청하기**로 값을 기다리는 ID, 미포팅 프로그램, 주소 팩 작업, 비활성화된 기능), 그리고 차단하지 않는 `cdal-port-handover.md` 에이전트 메모가 표시돼요. 빨간 줄이 있으면 "포팅 완료" 인계보다 우선해요.
 
-빨간 줄은 공개하기 전에 고쳐야 해요. 노란 줄은 한번 볼 만해요. 각 줄은 찾은 파일과 줄을 알려 줘요. 이 단계는 내가 쓰는 기능으로 모드 페이지용 **"Requires CDAL x.y"** (예: `func_start` / `find_in_func`는 `0.8`, `find_ptr`는 `0.9`, `read store32`는 `0.9.2`) 줄도 계산하고, 게임의 `cdal.dll`과 비교해요: 내 것이 더 오래됐으면 테스트하기 전에 알려 줘요. **체크리스트로 복사**를 누르면 목록을 Markdown으로 복사할 수 있어요.
+빨간 줄은 공개하기 전에 고쳐야 해요. 노란 줄은 한번 볼 만해요. 각 줄은 찾은 파일과 줄을 알려 줘요. 이 단계는 내가 쓰는 기능으로 모드 페이지용 **"Requires CDAL x.y"** (예: `func_start` / `find_in_func`는 `0.8`, `find_ptr`는 `0.9`, `read store32`는 `0.9.2`. BSX Lua 스크립트는 Lua API 1~8이 `0.8`, 9는 `0.8.2`, 10은 `0.10`이고, 나중에 추가된 함수를 쓰면 더 높아요) 줄도 계산하고, 게임의 `cdal.dll`과 비교해요: 내 것이 더 오래됐으면 테스트하기 전에 알려 줘요. **체크리스트로 복사**를 누르면 목록을 Markdown으로 복사할 수 있어요.
 
 Lua 스크립트는 `script.json`, 동기화된 `uses`/`needs_ids` 번들(`"photo"` 포함), `locales/*.json` 카탈로그, `game.photo.*` 호출, 누락되었거나 은퇴한 ID를 검사해요. `game.focused_player()`, `game.world.tracked_destination()` 또는 `character_changed`를 사용하는 스크립트에는 Studio가 필수 설정으로 `[Lua] SnapshotProvider=1`을 표시합니다.
 

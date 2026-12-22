@@ -1,4 +1,4 @@
-<!-- translated from ENROLL.md @ 23f3a30e -->
+<!-- translated from ENROLL.md @ 9288c9f0 -->
 # Einen Mod anmelden: sein Status nach jedem Spielupdate
 
 > Diese Seite wurde automatisch übersetzt. Maßgeblich ist die [englische Fassung](../ENROLL.md); melde Fehler in #porting-help auf dem CDAL-Discord.
@@ -7,7 +7,7 @@ Mit der Anmeldung sagst du CDAL, welche IDs jede Funktion deines Mods braucht. N
 
 ## Deinen Mod anmelden
 
-1. Öffne deinen Port in CDAL Studio und klick auf **Anmelden**. Studio liest jeden `require()`-Aufruf in deinem Quellcode als eine Funktion.
+1. Öffne deinen Port in CDAL Companion und klick auf **Anmelden**. Studio liest jeden `require()`-Aufruf in deinem Quellcode als eine Funktion.
 2. Prüf den Mod-Namen und deinen Namen, so wie Spieler sie kennen. Gib jeder Funktion einen Namen, den Spieler kennen („Halber Schaden“, nicht `InstallHalfDamage`), und hak **Kern** bei einer Funktion an, ohne die der Mod sinnlos ist.
 3. Klick auf **Anmeldecode kopieren und Discord öffnen**. Klick in #mod-status auf **Enroll my mod**, füg den Code ein und schick ihn ab. Kein GitHub-Account, kein Python und keine Benutzer-ID nötig: Der Bot trägt deine Discord-ID ein, wenn du eine Nachricht möchtest, sobald sich der Status deines Mods ändert.
 

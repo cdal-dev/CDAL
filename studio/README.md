@@ -1,4 +1,4 @@
-# CDAL Studio
+# CDAL Companion
 
 The desktop app for players and mod authors, and the `cdal-studio` command line. How to use and build it: [docs/guides/STUDIO.md](../docs/guides/STUDIO.md).
 

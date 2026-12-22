@@ -435,7 +435,7 @@ def test_no_guide_names_a_game_build_as_the_current_one():
 
     found = docs_check.stale_claims()
     assert not found, ("These lines name a game build as the current one, which is wrong after the next game patch. "
-                       "Say what it was checked on and when, or link docs/reference/ids.md#builds:\n" + "\n".join(found))
+                       "Say what it was checked on and when, or link docs/reference/builds.md:\n" + "\n".join(found))
     claims = docs_check.CLAIMS
     for stale in ["The game is on build 1.0.0.3576.", "on the current game, 1.0.0.3576, and",
                   "the current game build is 1.0.0.3576", "up to the current 1.0.0.3663 (list)",

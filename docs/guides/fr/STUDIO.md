@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ 5db25ae6 -->
+<!-- translated from STUDIO.md @ 09882e0e -->
 # CDAL Companion (anciennement CDAL Studio)
 
 > Cette page a été traduite automatiquement. La [version anglaise](../STUDIO.md) fait foi ; signalez une erreur dans #porting-help sur le Discord de CDAL. Les pages vers lesquelles elle renvoie sont en anglais, sauf celles marquées en français.
@@ -174,7 +174,7 @@ Le rôle de Studio s’arrête quand l’agent a démarré. Le portage se fait d
 
 Rien d’autre ne change, donc la copie se compile et tourne encore comme votre mod. Ce qui reste est dans **Vérifier**, sous **Reste à porter** : un élément par hook, avec le fichier et la ligne, le motif qu’il utilise, l’ID CDAL qui le remplace et le code à coller à la place de l’ancien appel. Le code nomme votre propre détour et la variable qui contenait l’original, même quand l’ancien appel se trouve dans un `if` ou les passe à travers des conversions comme `(void*)&MyDetour`. Un appel de mise en place comme `MH_Initialize` est un élément à part : supprimez-le une fois les hooks déplacés. Les éléments qui attendent un ID CDAL sont listés à part des vôtres. Le dernier élément, retirer l’ancienne bibliothèque de hooks de la compilation, se coche tout seul une fois qu’il ne reste plus d’appel de hook et que **Vérifier** ne trouve plus MinHook, SafetyHook ni Detours dans les fichiers de compilation.
 
-Le nom de fonction dans chaque `cdal_port::require("Feature", {...})` est ce que **Vérifier** compte comme une fonction et ce que **Inscrire** montre aux joueurs, alors donnez à chacune son propre nom (le code que donne Studio commence par le nom de fonction du plan). [Passer votre mod .asi sur CDAL](PORTING_GUIDE.md#façon-a--avec-cdal-studio) (en français) montre tout cela avec des captures d’écran.
+Le nom de fonction dans chaque `cdal_port::require("Feature", {...})` est ce que **Vérifier** compte comme une fonction et ce que **Inscrire** montre aux joueurs, alors donnez à chacune son propre nom (le code que donne Studio commence par le nom de fonction du plan). [Passer votre mod .asi sur CDAL](PORTING_GUIDE.md#façon-a--avec-cdal-companion) (en français) montre tout cela avec des captures d’écran.
 
 ![Disparus du jeu : l’ancien hook, la note de CDAL et le code de son remplacement](../img/porting/studio-check-gone.png)
 
@@ -198,7 +198,7 @@ Studio vérifie la liste « Done means » d’AGENTS.md sur votre source quand v
 
 En haut, **Vérifier** affiche **Entièrement porté** ou **Partiellement porté** avec ce qu’il reste à faire (ID en attente d’une valeur avec **La demander**, programmes non portés, travail sur le pack d’adresses, fonctions désactivées) ainsi que les notes non bloquantes de l’agent issues de `cdal-port-handover.md`. Les lignes rouges l’emportent sur un rapport indiquant « entièrement porté ».
 
-Les lignes rouges doivent être corrigées avant de publier. Les jaunes méritent un coup d’œil. Chaque ligne nomme le fichier et la ligne où elle a trouvé le problème. L’étape calcule aussi, d’après les fonctions que vous utilisez, la ligne **« Requires CDAL x.y »** (p. ex. `0.8` pour `func_start` / `find_in_func`, `0.9` pour `find_ptr`, `0.9.2` pour `read store32`) pour la page de votre mod, et la compare avec le `cdal.dll` de votre jeu : si le vôtre est plus ancien, elle le dit avant que vous testiez. **Copier comme liste de contrôle** donne la liste en Markdown.
+Les lignes rouges doivent être corrigées avant de publier. Les jaunes méritent un coup d’œil. Chaque ligne nomme le fichier et la ligne où elle a trouvé le problème. L’étape calcule aussi, d’après les fonctions que vous utilisez, la ligne **« Requires CDAL x.y »** (p. ex. `0.8` pour `func_start` / `find_in_func`, `0.9` pour `find_ptr`, `0.9.2` pour `read store32` ; pour un script BSX Lua, `0.8` pour Lua API 1 à 8, `0.8.2` pour 9 et `0.10` pour 10, ou plus s’il utilise une fonction ajoutée ensuite) pour la page de votre mod, et la compare avec le `cdal.dll` de votre jeu : si le vôtre est plus ancien, elle le dit avant que vous testiez. **Copier comme liste de contrôle** donne la liste en Markdown.
 
 Les scripts Lua vérifient `script.json`, les ensembles synchronisés `uses`/`needs_ids` (y compris `"photo"`), les catalogues `locales/*.json`, les appels `game.photo.*` et les ID manquants ou retirés. Studio indique que les scripts utilisant `game.focused_player()`, `game.world.tracked_destination()` ou `character_changed` nécessitent `[Lua] SnapshotProvider=1`.
 

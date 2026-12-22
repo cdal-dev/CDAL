@@ -1,4 +1,4 @@
-<!-- translated from GAME_UPDATES.md @ dfdcc7c9 -->
+<!-- translated from GAME_UPDATES.md @ f465c3f2 -->
 # 游戏更新时会发生什么
 
 > 本页为自动翻译，以[英文版](../GAME_UPDATES.md)为准；发现错误请在 CDAL Discord 的 #help 中反馈。
@@ -54,7 +54,7 @@ Hub 分别显示下载状态和各项功能的兼容性。你可以在 **Enrolle
 | 情况 | 你要做的 |
 |---|---|
 | 你的模组有自己的[地址包](../PACKS.md)（CDAL 没有 ID 的地址） | 在新游戏版本上运行地址包工具，并发布新的地址包文件：[PACKS.md 第 6 步](../PACKS.md#6-after-every-game-update)。在此之前，CDAL 会在游戏启动时扫描你地址包中的地址，所以大部分功能仍能工作。 |
-| 游戏删除了某个功能用到的代码 | 这很少见。CDAL 会停用该 ID，状态面板显示该功能已关闭，该 ID 的说明会写明替代项。把该功能的代码改为使用替代项。CDAL Studio 的“检查”步骤会给出要用的代码。 |
+| 游戏删除了某个功能用到的代码 | 这很少见。CDAL 会停用该 ID，状态面板显示该功能已关闭，该 ID 的说明会写明替代项。把该功能的代码改为使用替代项。CDAL Companion 的“检查”步骤会给出要用的代码。 |
 | 你的模组修改游戏数据文件，或读取 CDAL 没有偏移 ID 的结构体字段 | CDAL 不涵盖这些。游戏更新后请像以前一样自行检查。 |
 | 你想使用更新的 CDAL 版本中的东西 | 提高模组页面上的“Requires CDAL”版本（[What to ship](../MOD_AUTHORS.md#what-to-ship)）。 |
 
@@ -62,8 +62,8 @@ Hub 分别显示下载状态和各项功能的兼容性。你可以在 **Enrolle
 
 [把你的 .asi 模组迁移到 CDAL，分步指南](PORTING_GUIDE.md)会带你完成。有三种方式：
 
-- **用你的 AI 智能体移植：**[Using an AI coding agent](../MOD_AUTHORS.md#using-an-ai-coding-agent)，或使用 [CDAL Studio](../STUDIO.md)，它会准备好一切并替你启动智能体。
+- **用你的 AI 智能体移植：**[Using an AI coding agent](../MOD_AUTHORS.md#using-an-ai-coding-agent)，或使用 [CDAL Companion](../STUDIO.md)，它会准备好一切并替你启动智能体。
 - **请维护者替你移植：**[We can port it for you](../MOD_AUTHORS.md#we-can-port-it-for-you)。
-- **自己移植：**[docs/agents/PORTING.md](../../agents/PORTING.md) 有每一步，CDAL Studio 会替你完成设置。
+- **自己移植：**[docs/agents/PORTING.md](../../agents/PORTING.md) 有每一步，CDAL Companion 会替你完成设置。
 
 然后[登记它](ENROLL.md)。

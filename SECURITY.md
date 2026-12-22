@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Security fixes apply to the current CDAL / CDAL Studio / BSX release series (`0.8.0` and later) and the latest shipped `data-*` database releases.
+Security fixes apply to the current CDAL / CDAL Companion / BSX release series (`0.8.0` and later) and the latest shipped `data-*` database releases.
 
 ## Reporting a vulnerability
 
@@ -18,7 +18,7 @@ Include the affected component (`cdal.dll`, `BSX.asi`, `BSX.Lua.dll`, `BSX.Overl
 ### What is in scope
 
 - Sandbox escapes in `BSX.Lua.dll` (file access outside the script's folder, unauthorized native execution, or privilege bypasses in the safe or changes tiers)
-- Command injection, path traversal, or archive extraction flaws in `tools/update-data.ps1`, `tools/cdal-diagnostics.ps1`, `tools/bsx-approve.ps1`, or CDAL Studio (`cdal-studio`)
+- Command injection, path traversal, or archive extraction flaws in `tools/update-data.ps1`, `tools/cdal-diagnostics.ps1`, `tools/bsx-approve.ps1`, or CDAL Companion (`cdal-studio`)
 - Privilege or local IPC security issues in `[Lua] DevMode=1` (`\\.\pipe\BSX.Lua.DevBridge.v1`)
 - Tampered or mismatched official release archives
 
@@ -26,4 +26,4 @@ For ordinary game crashes, hook conflicts, or missing CDAL IDs, use `Collect rep
 
 ## Verifying official downloads
 
-Every `v*` release includes `SHA256SUMS.txt` covering all release archives, `cdal.dll`, `BSX.asi`, `BSX.Lua.dll`, `BSX.Overlay.dll`, and the CDAL Studio installer. Check any downloaded or installed file in PowerShell with `Get-FileHash <file>` and compare it against `SHA256SUMS.txt` on the [releases page](https://github.com/cdal-dev/CDAL/releases) ([antivirus verification steps](docs/guides/QUICKSTART.md#if-your-antivirus-flags-cdal)).
+Every `v*` release includes `SHA256SUMS.txt` covering all release archives, `cdal.dll`, `BSX.asi`, `BSX.Lua.dll`, `BSX.Overlay.dll`, and the CDAL Companion installer. Check any downloaded or installed file in PowerShell with `Get-FileHash <file>` and compare it against `SHA256SUMS.txt` on the [releases page](https://github.com/cdal-dev/CDAL/releases) ([antivirus verification steps](docs/guides/QUICKSTART.md#if-your-antivirus-flags-cdal)).

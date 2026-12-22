@@ -222,16 +222,16 @@ bsx.on("language_changed", function()
     update_all()
 end)
 
-local ok_hk, hk_err = pcall(bsx.hotkey, "ctrl+f9", function()
+local ok_hk, hk_err = pcall(bsx.hotkey, "ctrl+alt+f3", function()
     visible = not visible
     persist("Visible", visible)
     render_hud(last_sys, last_mem)
     toast(visible and T("toast.hud_shown") or T("toast.hud_hidden"), "info")
 end)
 if not ok_hk then
-    bsx.log("Performance HUD hotkey Ctrl+F9 unavailable: " .. tostring(hk_err))
+    bsx.log("Performance HUD hotkey Ctrl+Alt+F3 unavailable: " .. tostring(hk_err))
 end
 
 bsx.every(500, update_all)
 update_all()
-bsx.log("Performance HUD loaded (Safe tier, Ctrl+F9 toggle)")
+bsx.log("Performance HUD loaded (Safe tier, Ctrl+Alt+F3 toggle)")

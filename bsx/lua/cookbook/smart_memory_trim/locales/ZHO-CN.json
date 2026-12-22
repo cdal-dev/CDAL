@@ -27,7 +27,7 @@
   "cause.threshold": "阈值",
   "err.cooldown": "冷却中",
   "err.unavailable": "不可用",
-  "btn.trim_now": "立即清理 RAM (Ctrl+F8)",
+  "btn.trim_now": "立即清理 RAM (Ctrl+F3)",
   "check.enabled": "启用自动内存清理",
   "check.world_ready": "加载 / 快速传送后清理 (world_ready)",
   "check.title": "在标题画面清理一次",

@@ -1,11 +1,11 @@
-<!-- translated from PORTING_GUIDE.md @ d8e73b0f -->
+<!-- translated from PORTING_GUIDE.md @ b232fa99 -->
 # .asi MOD を CDAL に移行する、ステップごとのガイド
 
 > このページは自動翻訳です。[英語版](../PORTING_GUIDE.md)が正となります。誤りは CDAL の Discord の #porting-help でお知らせください。リンク先のページは、日本語と書かれたもの以外は英語です。
 
 このガイドでは、Crimson Desert の `.asi` MOD を「独自のバイトパターンを持ち、ゲームのアップデートのたびに壊れる」状態から、「CDAL の上で動き、テスト済みで、登録され、ゲームのアップデートを乗り越える」状態にします。移植そのものの方法は選べます。その前後の手順はどの方法でも同じです。BSX プラグインと BSX Lua スクリプトには専用のガイドがあります（[BSX](../../../bsx/README.md)、[BSX Lua](../../../bsx/lua/README.md)）。
 
-スクリーンショットは、ベーシックモードの CDAL Studio（英語表示）で Lantern Tweaks という小さなサンプル MOD を移植している様子です。画像の中のオレンジ色の番号は、本文の番号に対応しています。
+スクリーンショットは、ベーシックモードの CDAL Companion（英語表示）で Lantern Tweaks という小さなサンプル MOD を移植している様子です。画像の中のオレンジ色の番号は、本文の番号に対応しています。
 
 ## 何が変わるか
 
@@ -22,7 +22,7 @@ CDAL を使うと：
 
 | 方法 | あなたがすること | 向いている人 |
 |---|---|---|
-| **A. CDAL Studio** | Studio が MOD をスキャンし、コピーに CDAL をセットアップし、hook ごとに貼り付けるコードを示し、チェック、ビルド、インストールをします。 | すべての変更を自分の目で見たい人、AI エージェントを使わない人。スクリーンショットはこの方法です。 |
+| **A. CDAL Companion** | Studio が MOD をスキャンし、コピーに CDAL をセットアップし、hook ごとに貼り付けるコードを示し、チェック、ビルド、インストールをします。 | すべての変更を自分の目で見たい人、AI エージェントを使わない人。スクリーンショットはこの方法です。 |
 | **B. AI コーディングエージェント** | Claude Code、Codex、Cursor、Copilot が、CDAL のエージェント向けルールに従ってコードを変更します。あなたは質問に答え、レビューします。 | すでに AI エージェントを使っている人。 |
 | **C. 手作業** | 移植の手順とレシピに自分で従います。 | Studio をインストールしたくない人、ビルド方法が特殊な人。 |
 | **D. CDAL のメンテナー** | ソースを共有すると、メンテナーが移植、ビルド、テストをします。 | 自分で移植したくない人。 |
@@ -36,7 +36,7 @@ CDAL を使うと：
 1. **Ultimate ASI Loader と CDAL を入れたゲーム**（[CDAL のインストール](QUICKSTART.md)）。
 2. **CDAL SDK**：[リリース](https://github.com/cdal-dev/CDAL/releases)のページの `CDAL-SDK-<version>.zip` を、ゲームの外にある専用のフォルダー（例：`C:\CDAL-SDK`）に展開してください。`bin64` には展開しないでください。その `tools` フォルダーに Studio のコマンドライン `cdal-studio.exe` があります（[STUDIO.md](../STUDIO.md#the-command-line)）。
 3. **MOD のソース**と、「Desktop development with C++」を入れた Visual Studio 2022 またはその Build Tools。ビルド済みの `.asi` しかない場合は [Only have the .asi?](../STUDIO.md#only-have-the-asi) を参照してください。
-4. **方法 A（と Studio から使う方法 B）の場合：CDAL Studio**。同じリリースのページの `CDAL-Studio-<version>-setup.exe` です（[Install](../STUDIO.md#install)）。
+4. **方法 A（と Studio から使う方法 B）の場合：CDAL Companion**（以下 Studio）。同じリリースのページの `CDAL-Companion-<version>-setup.exe` です（[Install](../STUDIO.md#install)）。
 5. **方法 B の場合：AI エージェント**。インストールしてサインインしておいてください。
 
 先にソースのバックアップを取るか、コミットしておいてください。Studio はコピーで作業しますが、エージェントや自分での変更はあなたのフォルダーを書き換えます。
@@ -45,9 +45,9 @@ CDAL を使うと：
 
 スキャンはソースを読むだけで何も変えず、MOD が使うゲームのアドレスをすべて CDAL で調べます。
 
-**Studio の場合：** CDAL Studio を起動し、**自分の AI エージェントで移植する** ①（方法 B）か **AI を使わず自分で移植する** ②（方法 A）の下で MOD のフォルダーを選ぶか、フォルダーをウィンドウにドラッグしてください。この PC で直すべきことがあると上部に表示されたら、先に **見せて** をクリックしてください。
+**Studio の場合：** CDAL Companion を起動し、**自分の AI エージェントで移植する** ①（方法 B）か **AI を使わず自分で移植する** ②（方法 A）の下で MOD のフォルダーを選ぶか、フォルダーをウィンドウにドラッグしてください。この PC で直すべきことがあると上部に表示されたら、先に **見せて** をクリックしてください。
 
-![ベーシックモードの CDAL Studio のホーム。CDAL に移行する 3 つの方法がある](../img/porting/studio-home.png)
+![ベーシックモードの CDAL Companion のホーム。CDAL に移行する 3 つの方法がある](../img/porting/studio-home.png)
 
 **Studio を使わない場合：** SDK で `tools\cdal-studio.exe scan <your mod's source> -o cdal-port-scan.md` を実行するか、その `python` フォルダーで `python -B -m cdal_tools port-scan <your mod's source> -o cdal-port-scan.md` を実行してください。
 
@@ -81,7 +81,7 @@ ID を待つ間は、ほかをすべて移植してください。それが必�
 - ゲームのコードへの hook とパッチはすべて CDAL の hook を通し、MOD の名前を所有者にします。
 - ビルドは `CDAL_SHARED` を定義して `cdal.lib` をリンクし、`cdal.dll` は決して同梱しません。
 
-### 方法 A：CDAL Studio を使う
+### 方法 A：CDAL Companion を使う
 
 移植ページで **次：移植する** の下の **エージェントを使わない** を開き、**代わりにセットアップする** をクリックしてください。Studio はコピー `<your folder>-cdal` を作り、そこに CDAL の起動とビルドをセットアップして **チェック** を開きます。そのあと **移植の残り** ① に、コードの中の場所ごとに貼り付けるコード ② が並びます。ファイルを保存すると、その項目に自動でチェックが付きます ③。詳しくは [Next: port it](../STUDIO.md#next-port-it) を参照してください。
 

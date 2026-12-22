@@ -1,11 +1,11 @@
-<!-- translated from PORTING_GUIDE.md @ d8e73b0f -->
+<!-- translated from PORTING_GUIDE.md @ b232fa99 -->
 # .asi 모드를 CDAL로 옮기기, 단계별 가이드
 
 > 이 페이지는 자동 번역이에요. [영어 원문](../PORTING_GUIDE.md)이 기준이에요. 오류는 CDAL Discord의 #porting-help에 알려 주세요. 링크된 페이지는 한국어라고 적힌 것 외에는 영어예요.
 
 이 가이드는 Crimson Desert `.asi` 모드를 "자체 바이트 패턴을 가지고 게임 업데이트마다 고장 나는" 상태에서 "CDAL 위에서 동작하고, 테스트되고, 등록되어, 게임 업데이트를 견디는" 상태로 바꿔요. 포팅 자체의 방법은 고를 수 있어요. 그 전후의 단계는 어떤 방법이든 같아요. BSX 플러그인과 BSX Lua 스크립트에는 별도 가이드가 있어요([BSX](../../../bsx/README.md), [BSX Lua](../../../bsx/lua/README.md)).
 
-스크린샷은 기본 모드의 CDAL Studio(영어 화면)에서 Lantern Tweaks라는 작은 예제 모드를 포팅하는 모습이에요. 그림 속 주황색 번호는 본문의 번호와 같아요.
+스크린샷은 기본 모드의 CDAL Companion(영어 화면)에서 Lantern Tweaks라는 작은 예제 모드를 포팅하는 모습이에요. 그림 속 주황색 번호는 본문의 번호와 같아요.
 
 ## 무엇이 바뀌나요
 
@@ -22,7 +22,7 @@ CDAL을 쓰면:
 
 | 방법 | 할 일 | 이런 분께 맞아요 |
 |---|---|---|
-| **A. CDAL Studio** | Studio가 모드를 스캔하고, 사본에 CDAL을 설정하고, hook마다 붙여 넣을 코드를 보여 주고, 검사·빌드·설치를 해요. | 모든 변경을 직접 보고 싶고 AI 에이전트를 쓰지 않는 분. 스크린샷은 이 방법이에요. |
+| **A. CDAL Companion** | Studio가 모드를 스캔하고, 사본에 CDAL을 설정하고, hook마다 붙여 넣을 코드를 보여 주고, 검사·빌드·설치를 해요. | 모든 변경을 직접 보고 싶고 AI 에이전트를 쓰지 않는 분. 스크린샷은 이 방법이에요. |
 | **B. AI 코딩 에이전트** | Claude Code, Codex, Cursor, Copilot이 CDAL의 에이전트용 규칙에 따라 코드를 바꿔요. 당신은 질문에 답하고 검토해요. | 이미 AI 에이전트를 쓰는 분. |
 | **C. 직접** | 포팅 절차와 레시피를 직접 따라요. | Studio를 설치하고 싶지 않거나 빌드 방식이 특이한 분. |
 | **D. CDAL 관리자** | 소스를 공유하면 관리자가 포팅, 빌드, 테스트를 해요. | 직접 포팅하고 싶지 않은 분. |
@@ -36,7 +36,7 @@ CDAL을 쓰면:
 1. **Ultimate ASI Loader와 CDAL을 설치한 게임**([CDAL 설치하기](QUICKSTART.md)).
 2. **CDAL SDK**: [릴리스](https://github.com/cdal-dev/CDAL/releases) 페이지의 `CDAL-SDK-<version>.zip`을 게임 밖의 별도 폴더(예: `C:\CDAL-SDK`)에 압축 해제하세요. `bin64`에는 풀지 마세요. 그 `tools` 폴더에 Studio의 명령줄 `cdal-studio.exe`가 있어요([STUDIO.md](../STUDIO.md#the-command-line)).
 3. **모드 소스**와, "Desktop development with C++"를 포함한 Visual Studio 2022 또는 그 Build Tools. 빌드된 `.asi`만 있다면 [Only have the .asi?](../STUDIO.md#only-have-the-asi)를 보세요.
-4. **방법 A(그리고 Studio로 하는 방법 B)라면: CDAL Studio**. 같은 릴리스 페이지의 `CDAL-Studio-<version>-setup.exe`예요([Install](../STUDIO.md#install)).
+4. **방법 A(그리고 Studio로 하는 방법 B)라면: CDAL Companion**(아래에서는 Studio). 같은 릴리스 페이지의 `CDAL-Companion-<version>-setup.exe`예요([Install](../STUDIO.md#install)).
 5. **방법 B라면: AI 에이전트**. 설치하고 로그인해 두세요.
 
 먼저 소스를 백업하거나 커밋해 두세요. Studio는 사본에서 작업하지만, 에이전트나 직접 하는 변경은 당신의 폴더를 바꿔요.
@@ -45,9 +45,9 @@ CDAL을 쓰면:
 
 스캔은 소스를 읽기만 하고 아무것도 바꾸지 않으며, 모드가 쓰는 모든 게임 주소를 CDAL에서 찾아요.
 
-**Studio로:** CDAL Studio를 시작하고 **내 AI 에이전트로 포팅** ①(방법 B) 또는 **AI 없이 직접 포팅** ②(방법 A) 아래에서 모드 폴더를 고르거나, 폴더를 창으로 끌어 놓으세요. 이 PC에서 고칠 것이 있다는 안내가 위쪽에 나오면 먼저 **보여 주세요**를 클릭하세요.
+**Studio로:** CDAL Companion를 시작하고 **내 AI 에이전트로 포팅** ①(방법 B) 또는 **AI 없이 직접 포팅** ②(방법 A) 아래에서 모드 폴더를 고르거나, 폴더를 창으로 끌어 놓으세요. 이 PC에서 고칠 것이 있다는 안내가 위쪽에 나오면 먼저 **보여 주세요**를 클릭하세요.
 
-![기본 모드의 CDAL Studio 홈. CDAL로 옮기는 세 가지 방법이 있다](../img/porting/studio-home.png)
+![기본 모드의 CDAL Companion 홈. CDAL로 옮기는 세 가지 방법이 있다](../img/porting/studio-home.png)
 
 **Studio 없이:** SDK에서 `tools\cdal-studio.exe scan <your mod's source> -o cdal-port-scan.md`를 실행하거나, 그 `python` 폴더에서 `python -B -m cdal_tools port-scan <your mod's source> -o cdal-port-scan.md`를 실행하세요.
 
@@ -81,7 +81,7 @@ ID를 기다리는 동안 나머지를 모두 포팅하세요. 그것이 필요�
 - 게임 코드에 대한 모든 hook과 패치는 CDAL hook을 거치며, 모드 이름을 소유자로 써요.
 - 빌드는 `CDAL_SHARED`를 정의하고 `cdal.lib`를 링크하며, `cdal.dll`은 절대 함께 배포하지 않아요.
 
-### 방법 A: CDAL Studio로
+### 방법 A: CDAL Companion로
 
 포팅 페이지에서 **다음: 포팅하기** 아래의 **에이전트 없이**를 열고 **대신 설정해 주세요**를 클릭하세요. Studio가 사본 `<your folder>-cdal`을 만들고, 거기에 CDAL 시작과 빌드를 설정한 뒤 **검사**를 열어요. 그러면 **포팅 남음** ①에 코드의 위치마다 붙여 넣을 코드 ②가 나열돼요. 파일을 저장하면 그 항목이 자동으로 체크돼요 ③. 자세한 내용은 [Next: port it](../STUDIO.md#next-port-it)을 보세요.
 

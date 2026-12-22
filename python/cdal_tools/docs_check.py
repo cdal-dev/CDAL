@@ -8,7 +8,7 @@ Four rules. The first two are checked on the files a pull request changes:
 
 3. No guide says that a game build is the "current", "latest" or "newest" one, or that "the game is on"
    a build. That sentence is true on the day it is written and wrong after the next game patch, with
-   nothing to remind anyone. Link `docs/reference/ids.md#builds` (which `gen` keeps up to date), and
+   nothing to remind anyone. Link `docs/reference/builds.md` (which `gen` keeps up to date), and
    keep dated testing notes in `CDAL-dev`'s `bsx/STATUS.md`, `CHANGELOG.md`, or `docs/pitfalls/README.md`.
    This rule reads every tracked guide, not only the changed ones (`stale_claims`).
 
@@ -35,7 +35,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 
 GENERATED = ["include/cdal/ids.hpp", "include/cdal/ids.h", "docs/reference/ids.md", "docs/reference/ids.json",
-             "docs/reference/mods.md", "docs/reference/mods.json", "docs/reference/credits.md", "bsx/lua/ids.lua",
+             "docs/reference/mods.md", "docs/reference/mods.json", "docs/reference/credits.md", "docs/reference/builds.md", "bsx/lua/ids.lua",
              "studio/app/src/lib/bsx_api_catalog.ts"]
 GUIDES = ["README.md", "CONTRIBUTING.md", "AGENTS.md", "CLAUDE.md", "llms.txt", "THIRD_PARTY_NOTICES.md",
           "LICENSE", "SECURITY.md", "ROADMAP.md", "docs/*.md", "docs/*/*.md", "docs/research/witnesses/*.tsv", "bsx/*.md",
@@ -281,7 +281,7 @@ def run(base: str, head: str, body: str, author: str = "") -> int:
     claims = stale_claims()
     for c in claims:
         r.errors.append(f"{c} names a game build as the current one, which goes stale at the next game patch. "
-                        "Link docs/reference/ids.md#builds, and keep dated test notes in CHANGELOG.md, "
+                        "Link docs/reference/builds.md, and keep dated test notes in CHANGELOG.md, "
                         "docs/pitfalls/README.md, or CDAL-dev's bsx/STATUS.md.")
     if not claims:
         r.notes.append("No guide names a game build as the current one.")

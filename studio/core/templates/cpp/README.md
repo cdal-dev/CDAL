@@ -17,5 +17,5 @@ A Crimson Desert mod built on [CDAL](https://github.com/cdal-dev/CDAL).
 
 ## Test
 
-Start the game and load a save. `{{TARGET}}.log` (next to `CrimsonDesert.exe`) says which features are on, and
-`bin64\CDAL\hooks.log` lists every hook the mod placed through CDAL. CDAL Studio's **Live log** shows both while you play.
+Start the game and load a save. `{{TARGET}}.log` (next to `{{TARGET}}.asi`) says which features are on, and
+`bin64\CDAL\hooks.log` lists every hook the mod placed through CDAL. CDAL Companion's **Live log** shows both while you play.

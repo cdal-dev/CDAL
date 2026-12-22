@@ -27,7 +27,7 @@
   "cause.threshold": "الحد",
   "err.cooldown": "فترة انتظار",
   "err.unavailable": "غير متاح",
-  "btn.trim_now": "تقليص RAM الآن (Ctrl+F8)",
+  "btn.trim_now": "تقليص RAM الآن (Ctrl+F3)",
   "check.enabled": "تفعيل تقليص الذاكرة التلقائي",
   "check.world_ready": "تقليص بعد التحميل / السفر السريع (world_ready)",
   "check.title": "تقليص مرة واحدة بشاشة العنوان",

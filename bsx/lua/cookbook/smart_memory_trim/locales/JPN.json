@@ -27,7 +27,7 @@
   "cause.threshold": "しきい値",
   "err.cooldown": "クールダウン中",
   "err.unavailable": "利用不可",
-  "btn.trim_now": "今すぐRAMを整理 (Ctrl+F8)",
+  "btn.trim_now": "今すぐRAMを整理 (Ctrl+F3)",
   "check.enabled": "自動メモリ整理を有効にする",
   "check.world_ready": "ロード・高速移動後に整理 (world_ready)",
   "check.title": "タイトル画面で1回整理",

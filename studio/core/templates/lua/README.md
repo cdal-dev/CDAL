@@ -10,4 +10,4 @@ Copy this folder to the game's `bin64\BSX\scripts\{{KEY}}`. Start the game; `bin
 script's lines, prefixed `[{{KEY}}]`, or why it didn't start.
 
 Add every CDAL ID the script reads to `needs_ids` in `script.json` (names as in the SDK's `docs/reference/ids.md`, or
-copy them from CDAL Studio's ID browser).
+copy them from CDAL Companion's ID browser).

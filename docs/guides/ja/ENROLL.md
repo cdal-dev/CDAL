@@ -1,4 +1,4 @@
-<!-- translated from ENROLL.md @ 23f3a30e -->
+<!-- translated from ENROLL.md @ 9288c9f0 -->
 # MOD を登録する：ゲームのアップデートごとの状態
 
 > このページは自動翻訳です。[英語版](../ENROLL.md)が正となります。誤りは CDAL の Discord の #porting-help でお知らせください。
@@ -7,7 +7,7 @@
 
 ## MOD を登録する
 
-1. CDAL Studio で移植した MOD を開き、**登録** をクリックしてください。Studio はソースの各 `require()` の呼び出しを 1 つの機能として読みます。
+1. CDAL Companion で移植した MOD を開き、**登録** をクリックしてください。Studio はソースの各 `require()` の呼び出しを 1 つの機能として読みます。
 2. MOD 名とあなたの名前が、プレイヤーの知っているものになっているか確認してください。各機能にはプレイヤーがわかる名前を付け（`InstallHalfDamage` ではなく「ダメージ半減」）、それがないと MOD に意味がない機能には **中心機能** にチェックを入れてください。
 3. **登録コードをコピーして Discord を開く** をクリックしてください。#mod-status で **Enroll my mod** をクリックし、コードを貼り付けて送信します。GitHub のアカウントも Python もユーザー ID も不要です。MOD の状態が変わったときにメッセージを受け取りたい場合は、ボットがあなたの Discord ID を入れます。
 

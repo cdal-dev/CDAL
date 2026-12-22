@@ -27,7 +27,7 @@
   "cause.threshold": "próg",
   "err.cooldown": "odnowienie",
   "err.unavailable": "niedostępne",
-  "btn.trim_now": "Oczyść RAM teraz (Ctrl+F8)",
+  "btn.trim_now": "Oczyść RAM teraz (Ctrl+F3)",
   "check.enabled": "Włącz automatyczne czyszczenie pamięci",
   "check.world_ready": "Oczyść po wczytaniu / szybkiej podróży (world_ready)",
   "check.title": "Oczyść raz na ekranie tytułowym",

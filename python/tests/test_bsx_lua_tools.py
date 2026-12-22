@@ -1,5 +1,6 @@
 """Offline script scaffolding and checking; these tests never run Lua."""
 import json
+import re
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -311,6 +312,25 @@ def test_missing_files_and_invalid_folder_name(tmp_path, monkeypatch):
     assert "source" in codes(check_repo(folder))
     with pytest.raises(ValueError):
         tools.create(tmp_path / "CON", "hello", None)
+
+
+def test_shipped_scripts_do_not_share_a_hotkey():
+    """A player can install every example and cookbook script together, so each default chord belongs to one script and
+    is in the guide's table."""
+    lua = Path(__file__).resolve().parents[2] / "bsx" / "lua"
+    chord = re.compile(r"""["']((?:(?:ctrl|alt|shift)\+)+[a-z0-9]+|f(?:[1-9]|1[0-2]))["']""", re.I)
+    owners: dict[str, set[str]] = {}
+    for folder in ("examples", "cookbook"):
+        for f in sorted((lua / folder).rglob("*.lua")):
+            for m in chord.finditer(f.read_text(encoding="utf-8")):
+                owners.setdefault(tools._chord(m[1]), set()).add(f.relative_to(lua / folder).parts[0])
+    assert len(owners) > 40
+    shared = {k: sorted(v) for k, v in owners.items() if len(v) > 1}
+    assert not shared, f"give each script its own default hotkey: {shared}"
+    table = (lua / "EXAMPLES.md").read_text(encoding="utf-8").split("### Example hotkeys")[1].split("\n#")[0]
+    listed = {tools._chord(c) for c in re.findall(r"(?:(?:Ctrl|Shift|Alt)\+)+\w+|\bF\d{1,2}\b", table)}
+    missing = {k: sorted(v) for k, v in owners.items() if k not in listed}
+    assert not missing, f"add these to the hotkey table in bsx/lua/EXAMPLES.md: {missing}"
 
 
 def test_reserved_hotkeys_come_from_the_guide_table(tmp_path):

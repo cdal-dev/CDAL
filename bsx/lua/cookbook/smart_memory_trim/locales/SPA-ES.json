@@ -27,7 +27,7 @@
   "cause.threshold": "umbral",
   "err.cooldown": "en espera",
   "err.unavailable": "no disponible",
-  "btn.trim_now": "Limpiar RAM ahora (Ctrl+F8)",
+  "btn.trim_now": "Limpiar RAM ahora (Ctrl+F3)",
   "check.enabled": "Activar limpieza automática de RAM",
   "check.world_ready": "Limpiar tras carga / viaje rápido (world_ready)",
   "check.title": "Limpiar una vez en pantalla de título",

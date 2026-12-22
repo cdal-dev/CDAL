@@ -38,7 +38,7 @@ local function build_menu()
         return { title = T("ui.title"), section = "Overlay" }, {
             { type = "section", label = T("sec.master"), open = true },
             { type = "checkbox", key = "Enabled", label = T("opt.enabled"), default = true },
-            { type = "hotkey", key = "ToggleKey", label = T("opt.toggle_key"), default = "F9", on_change = bind_toggle },
+            { type = "hotkey", key = "ToggleKey", label = T("opt.toggle_key"), default = "Ctrl+Alt+H", on_change = bind_toggle },
             { type = "section", label = T("sec.layers"), open = true },
             { type = "checkbox", key = "ShowReticle", label = T("opt.reticle"), default = true },
             { type = "checkbox", key = "ShowMarkers", label = T("opt.markers"), default = true },
@@ -140,7 +140,7 @@ bsx.on("language_changed", function()
     pcall(render_overlay)
 end)
 
-bind_toggle(mcm.get("ToggleKey") or "F9")
+bind_toggle(mcm.get("ToggleKey") or "Ctrl+Alt+H")
 
 bsx.on("world_ready", function()
     world_ready = true

@@ -27,7 +27,7 @@
   "cause.threshold": "seuil",
   "err.cooldown": "délai",
   "err.unavailable": "indisponible",
-  "btn.trim_now": "Purger la RAM (Ctrl+F8)",
+  "btn.trim_now": "Purger la RAM (Ctrl+F3)",
   "check.enabled": "Activer la purge RAM automatique",
   "check.world_ready": "Purger après chargement / voyage rapide (world_ready)",
   "check.title": "Purger une fois à l'écran titre",

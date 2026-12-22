@@ -27,7 +27,7 @@
   "cause.threshold": "порог",
   "err.cooldown": "перезарядка",
   "err.unavailable": "недоступно",
-  "btn.trim_now": "Очистить RAM сейчас (Ctrl+F8)",
+  "btn.trim_now": "Очистить RAM сейчас (Ctrl+F3)",
   "check.enabled": "Включить автоочистку памяти",
   "check.world_ready": "Очищать после загрузки / телепорта (world_ready)",
   "check.title": "Очистить один раз на титульном экране",

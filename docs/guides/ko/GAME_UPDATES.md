@@ -1,4 +1,4 @@
-<!-- translated from GAME_UPDATES.md @ dfdcc7c9 -->
+<!-- translated from GAME_UPDATES.md @ f465c3f2 -->
 # 게임이 업데이트되면 무슨 일이 일어나나요
 
 > 이 페이지는 자동 번역이에요. [영어 원문](../GAME_UPDATES.md)이 기준이에요. 오류는 CDAL Discord의 #help에 알려 주세요.
@@ -54,7 +54,7 @@ Hub에서는 다운로드 상태와 각 기능의 호환성을 따로 표시해�
 | 경우 | 할 일 |
 |---|---|
 | 모드에 자체 [주소 팩](../PACKS.md)이 있다(CDAL에 ID가 없는 주소) | 새 게임 버전에서 팩 도구를 실행하고 새 팩 파일을 게시하세요: [PACKS.md 6단계](../PACKS.md#6-after-every-game-update). 그때까지는 게임 시작 시 CDAL이 팩의 주소를 스캔하므로 대부분의 기능이 계속 동작해요. |
-| 기능이 쓰는 코드를 게임이 삭제했다 | 드문 일이에요. CDAL은 그 ID를 폐기하고, 상태 보드는 그 기능을 꺼짐으로 표시하며, ID 설명에 대체할 것이 적혀요. 그 기능의 코드를 대체할 것으로 바꾸세요. CDAL Studio의 검사 단계에서 쓸 코드를 알려 줘요. |
+| 기능이 쓰는 코드를 게임이 삭제했다 | 드문 일이에요. CDAL은 그 ID를 폐기하고, 상태 보드는 그 기능을 꺼짐으로 표시하며, ID 설명에 대체할 것이 적혀요. 그 기능의 코드를 대체할 것으로 바꾸세요. CDAL Companion의 검사 단계에서 쓸 코드를 알려 줘요. |
 | 모드가 게임 데이터 파일을 수정하거나, CDAL에 오프셋 ID가 없는 구조체 필드를 읽는다 | CDAL의 대상이 아니에요. 지금까지처럼 업데이트 후 직접 확인하세요. |
 | 새 CDAL 릴리스의 기능을 쓰고 싶다 | 모드 페이지의 "Requires CDAL" 줄을 올리세요([What to ship](../MOD_AUTHORS.md#what-to-ship)). |
 
@@ -62,8 +62,8 @@ Hub에서는 다운로드 상태와 각 기능의 호환성을 따로 표시해�
 
 [.asi 모드를 CDAL로 옮기는 단계별 가이드](PORTING_GUIDE.md)가 순서대로 안내해요. 방법은 세 가지예요:
 
-- **AI 에이전트로 포팅:** [Using an AI coding agent](../MOD_AUTHORS.md#using-an-ai-coding-agent), 또는 모든 것을 준비하고 에이전트를 실행해 주는 [CDAL Studio](../STUDIO.md).
+- **AI 에이전트로 포팅:** [Using an AI coding agent](../MOD_AUTHORS.md#using-an-ai-coding-agent), 또는 모든 것을 준비하고 에이전트를 실행해 주는 [CDAL Companion](../STUDIO.md).
 - **관리자에게 포팅 요청:** [We can port it for you](../MOD_AUTHORS.md#we-can-port-it-for-you).
-- **직접 포팅:** [docs/agents/PORTING.md](../../agents/PORTING.md)에 모든 단계가 있고, CDAL Studio가 설정을 대신해 줘요.
+- **직접 포팅:** [docs/agents/PORTING.md](../../agents/PORTING.md)에 모든 단계가 있고, CDAL Companion가 설정을 대신해 줘요.
 
 그다음 [등록](ENROLL.md)하세요.

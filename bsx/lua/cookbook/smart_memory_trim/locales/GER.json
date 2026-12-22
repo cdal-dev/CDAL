@@ -27,7 +27,7 @@
   "cause.threshold": "Schwelle",
   "err.cooldown": "Abklingzeit",
   "err.unavailable": "nicht verfügbar",
-  "btn.trim_now": "RAM jetzt bereinigen (Ctrl+F8)",
+  "btn.trim_now": "RAM jetzt bereinigen (Ctrl+F3)",
   "check.enabled": "Automatische RAM-Bereinigung aktivieren",
   "check.world_ready": "Nach Laden / Schnellreise bereinigen (world_ready)",
   "check.title": "Einmalig im Titelbildschirm bereinigen",

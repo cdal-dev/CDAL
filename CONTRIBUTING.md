@@ -36,7 +36,7 @@ Patch Day cannot guarantee that every ID resolves immediately. When a game updat
 
 ## Enroll your mod
 
-Enroll it in CDAL Studio, which opens the **Enroll a mod** issue form filled in ([docs/guides/ENROLL.md](docs/guides/ENROLL.md)). You can also opt in (`public_ids: true`) so visitors on the Hub's **Game Builds & IDs** page who enable public mod tags see your mod listed next to its declared IDs.
+Enroll it in CDAL Companion, which opens the **Enroll a mod** issue form filled in ([docs/guides/ENROLL.md](docs/guides/ENROLL.md)). You can also opt in (`public_ids: true`) so visitors on the Hub's **Game Builds & IDs** page who enable public mod tags see your mod listed next to its declared IDs.
 
 ## Have your mod ported for you
 
@@ -44,7 +44,7 @@ If you'd rather not port your mod yourself, open the **Port my mod** issue form 
 
 ## Send a change with a pull request
 
-Use this for a fix, a new ID, an enrollment, a BSX Lua example or cookbook recipe, a CDAL Studio fix, or a change to a guide. You work on your own copy of the repository (a **fork**) and ask for your change to be taken in (a **pull request**).
+Use this for a fix, a new ID, an enrollment, a BSX Lua example or cookbook recipe, a CDAL Companion fix, or a change to a guide. You work on your own copy of the repository (a **fork**) and ask for your change to be taken in (a **pull request**).
 
 ### In the browser only (small changes, such as a guide or one JSON file)
 
@@ -88,7 +88,7 @@ You need [Git](https://git-scm.com/downloads) and the [GitHub CLI](https://cli.g
 
 ### Rules for every change
 
-- Guides change in the same pull request as the code: a change to a tool, a command, a file format or a behaviour also updates `CHANGELOG.md` (under Unreleased) and every guide it affects, in plain step-by-step wording. Keep `README.md` true, but keep it an overview: change it when a component, command, tool script, guide or roadmap item changes, and never add release notes or per-feature status paragraphs to it (`test_readme_is_an_overview` checks this). The **Docs** check on the pull request fails when code changes without a `CHANGELOG.md` line, or when a path it maps to a guide (`AREAS` in `python/cdal_tools/docs_check.py`) changes without that guide; its message names the guides. Before you push, search the repository (and the other project repositories, for a tool or text they share) for every name your change touches, and update every doc that mentions it in the same pull request; reviewers check this too. The check also fails on any guide that names a game build as the "current" or "latest" one, because that is wrong after the next game patch: say what it was checked on and when, or link [the builds list](docs/reference/ids.md#builds). If your change really needs neither (a refactor, a typo, a test), add a line `No guide change needed: <reason>` or `No changelog needed: <reason>` to the pull request's description; the check runs again when you save it. Run it yourself before you push with `python -m cdal_tools docs-check` (with `PYTHONPATH=python`).
+- Guides change in the same pull request as the code: a change to a tool, a command, a file format or a behaviour also updates `CHANGELOG.md` (under Unreleased) and every guide it affects, in plain step-by-step wording. Keep `README.md` true, but keep it an overview: change it when a component, command, tool script, guide or roadmap item changes, and never add release notes or per-feature status paragraphs to it (`test_readme_is_an_overview` checks this). The **Docs** check on the pull request fails when code changes without a `CHANGELOG.md` line, or when a path it maps to a guide (`AREAS` in `python/cdal_tools/docs_check.py`) changes without that guide; its message names the guides. Before you push, search the repository (and the other project repositories, for a tool or text they share) for every name your change touches, and update every doc that mentions it in the same pull request; reviewers check this too. The check also fails on any guide that names a game build as the "current" or "latest" one, because that is wrong after the next game patch: say what it was checked on and when, or link [the builds list](docs/reference/builds.md). If your change really needs neither (a refactor, a typo, a test), add a line `No guide change needed: <reason>` or `No changelog needed: <reason>` to the pull request's description; the check runs again when you save it. Run it yourself before you push with `python -m cdal_tools docs-check` (with `PYTHONPATH=python`).
 - Only finished work: no `TODO`, `FIXME`, `TBD` or `WIP` markers, no drafts or notes. CI checks this, that every link in a Markdown file points to a file and heading that exist, and that every guide is linked from another. If you rename a heading, fix the links to it; if a guide is obsolete, delete it rather than leaving it unlinked.
 - Never edit the generated files (`include/cdal/ids.hpp`, `include/cdal/ids.h`, `bsx/lua/ids.lua`, `docs/reference/ids.*`, `docs/reference/mods.*`) by hand; `cdal_tools gen` writes them.
 - No game files, memory dumps or other people's mod binaries in the repository.

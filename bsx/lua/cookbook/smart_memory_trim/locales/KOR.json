@@ -27,7 +27,7 @@
   "cause.threshold": "임계치",
   "err.cooldown": "재사용 대기 중",
   "err.unavailable": "사용 불가",
-  "btn.trim_now": "지금 RAM 정리 (Ctrl+F8)",
+  "btn.trim_now": "지금 RAM 정리 (Ctrl+F3)",
   "check.enabled": "자동 메모리 정리 활성화",
   "check.world_ready": "로딩 / 빠른 이동 후 정리 (world_ready)",
   "check.title": "타이틀 화면에서 한 번 정리",

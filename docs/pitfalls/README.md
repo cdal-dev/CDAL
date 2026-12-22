@@ -1965,7 +1965,7 @@ Recompose active hooks after restoring persistent tweaks, propagate refused sett
 - **IDs:** 5573, 5574
 - **What broke:** The build table called 5,161 IDs on 1.0.0.4014 stored values. It omitted a hold from the breakdown. The catalog and Hub attributed the hold to BSX. The release notes also used the 5,120 values from 1.0.0.3999 for 1.0.0.4014. The v0.9.1 tag has 5,151 on 1.0.0.4014, including 31 additions that were recorded only on that build. Python 3.11 also failed to import the ID tools.
 - **Root cause:** Coverage includes ten adapters. The compiler folded two functions together and 5573 was held to avoid sharing 5574's address. The labels assumed every hold came from BSX. The roadmap counted 135 mod-requested IDs but omitted 13 successors from the total of 148 new IDs. Two nested format strings used syntax that older supported Python versions could not parse.
-- **Fix or workaround:** The [build table](../reference/ids.md#builds) splits coverage into stored values and adapters and counts holds explicitly. Only an explicit BSX hold gets the specific label. Simplified the catalog and table renderer to work on older Python versions.
+- **Fix or workaround:** The [build table](../reference/builds.md) splits coverage into stored values and adapters and counts holds explicitly. Only an explicit BSX hold gets the specific label. Simplified the catalog and table renderer to work on older Python versions.
 - **Check that catches it now:** `python/tests/test_catalog_coverage.py`, `test_found_of_total_says_what_is_gone_or_held_and_how_many_are_cataloged` and running `python -m cdal_tools validate --check-generated` with Python 3.11.
 - **Lessons:** A covered ID may have no stored address. A deliberate hold can have several causes.
 

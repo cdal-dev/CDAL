@@ -34,7 +34,7 @@ Leave Dash and Brake alone. Classic controls may take a different branch.
 ## 1. Follow the vector through the copy
 
 Use the named constants under `cdal::ids`. The table gives the numbers for
-[looking them up](../reference/ids.md#builds). Require all IDs for each feature
+[looking them up](../reference/builds.md). Require all IDs for each feature
 and check each shared hook installation. Several IDs describe addresses only.
 Verify the observed layouts and calling conventions again after a patch.
 
