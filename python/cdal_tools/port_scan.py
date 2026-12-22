@@ -500,13 +500,13 @@ def _is_pack(folder: Path) -> bool:
 
 def _pack_data(root: Path, p: Path) -> bool:
     """A site pack's own data: pack.json, the older ones `cdal pack rebase` keeps (pack-<build>.json) and what the
-    pack tool writes in db/. Addresses and patterns belong there (docs/guides/PACKS.md), so they aren't leftovers in
+    pack tool writes in db/ and reviews/. Addresses and patterns belong there (docs/guides/PACKS.md), so they aren't leftovers in
     the mod's code. Same as is_pack_data in Studio's scan.rs."""
     if p.suffix.lower() != ".json":
         return False
     if (p.name == "pack.json" or p.name.startswith("pack-")) and _is_pack(p.parent):
         return True
-    return any(d.name == "db" and d != root and _is_pack(d.parent) for d in p.parents if d.is_relative_to(root))
+    return any(d.name in ("db", "reviews") and d != root and _is_pack(d.parent) for d in p.parents if d.is_relative_to(root))
 
 
 def _files(root: Path, vendor: bool):

@@ -28,7 +28,7 @@ Start with the folder for what you want to do. Every guide is linked from this p
 3. [Using CDAL in a plugin](guides/MOD_AUTHORS.md): the rules every mod follows, hooking, what to ship, your Nexus page.
 4. [CDAL Companion](guides/STUDIO.md): the desktop app that ports or starts a mod for you.
 5. [Request IDs](guides/REQUEST_IDS.md): ask for addresses CDAL doesn't have yet.
-6. [Site packs](guides/PACKS.md): keep addresses only your mod uses working after game updates.
+6. [Site packs](guides/PACKS.md): keep addresses only your mod uses working after game updates. When a function changed and your mod is still fine with it, [record a review](guides/PACK_REVIEWS.md).
 7. [Enroll your mod](guides/ENROLL.md): show its status after every game patch.
 8. [Check your mod on GitHub](guides/MOD_CHECK.md): one small file runs the port scan, the checklist and the pack and enrollment checks on every push.
 9. [After a game update](guides/GAME_UPDATES.md#for-mod-authors): usually nothing to do.

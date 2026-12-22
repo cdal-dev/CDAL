@@ -54,6 +54,12 @@ Library and tool versions follow the `vX.Y.Z` release tags. Database updates for
   - reads all CDAL releases, not only the newest 100.
 - **BSX on Linux and Steam Deck** has [its own steps](bsx/README.md#linux-and-steam-deck). The script approval helper is now one file, `BSX/approve-bsx-scripts-linux`, run with Python 3.
 - **SDK**: every link between its guides works in the zip.
+- **Site packs: [reviews](docs/guides/PACK_REVIEWS.md).** A site whose function changed no longer has to stay off when your mod is fine with the new code.
+  - `cdal pack review` records that you checked a site on a game version. The site is `Verified` there, and on every other version where the function has the same code.
+  - `pack.ps1 -FromImage <old exe>` (`cdal pack update --from-image`) compares two game versions. It finds sites the patterns lost, carries your reviews over where the code is unchanged, and shows changed functions side by side in the report.
+  - `cdal pack diff` shows one site's function on both versions.
+  - Updating a pack with many sites is much faster: one with 1,971 sites takes about 20 seconds to look up instead of several minutes.
+  - A site in a split-off part of a function is no longer called `Verified` when the pack was signed by a tool from before 0.6.0, which didn't read that part. Sign such a pack again ([PF-236](docs/pitfalls/README.md#pf-236-a-site-pack-called-code-verified-that-nothing-had-read)).
 - **Enrolled mods with their own site pack** now show how the pack did on each game build. `cdal enroll --pack` records how many of its addresses were found, and the Hub shows a red **Site pack failed** when none were ([ENROLLMENT.md](docs/reference/ENROLLMENT.md#how-the-status-is-worked-out), [PF-173](docs/pitfalls/README.md#pf-173-enrolled-site-pack-mods-showed-requirements-met-when-their-pack-failed-completely)). A build without a result stays **pack unchecked**.
 
 - **SDK**: `bsx-plugin-run` [tests a C or C++ BSX plugin without the game](bsx/PLUGIN_TESTS.md). It loads the DLL in BSX's own loader, and a plain text test file sends events, presses keys, changes settings, loads saves and checks the log. The sample [Fight Tally](bsx/FIRST_PLUGIN.md#5-test-it-without-the-game) has test files to start from.

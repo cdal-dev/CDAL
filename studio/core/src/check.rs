@@ -2285,7 +2285,7 @@ mod tests {
     #[test]
     fn script_json_version_rules_are_checked() {
         let cat = Catalog::embedded().unwrap();
-        let root = std::env::temp_dir().join(format!("studio-check-rules-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("studio-check-game-rules-{}", std::process::id()));
         std::fs::create_dir_all(&root).unwrap();
         std::fs::write(root.join("main.lua"), "bsx.log('hi')\n").unwrap();
         let check = |fields: &str| {

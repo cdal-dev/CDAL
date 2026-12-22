@@ -828,7 +828,7 @@ Before taking a pull request from a public fork into the private work repository
 
 Issues: the forms label their own issues. The request tool files with `gh` and asks for the `id request` label, which GitHub drops for non-collaborators; `issue-labels.yml` adds it to every new issue whose title starts with `ID request:`.
 
-`patch-day.ps1` and `import-report.ps1` push branches to `origin` (`cdal-dev/CDAL-dev`) and need your Write access. The `-Register` option in `pack.ps1` also records the pack in `%LOCALAPPDATA%\CDAL\packs.txt`; it does not push or need GitHub access.
+`patch-day.ps1` and `import-report.ps1` push branches to `origin` (`cdal-dev/CDAL-dev`) and need your Write access. The `-Register` option in `pack.ps1` also records the pack in `%LOCALAPPDATA%\CDAL\packs.txt`; it does not push or need GitHub access. Patch day updates each registered pack and, when `dumps\` has the previous build's exe, passes it as `--from-image`, so sites and [reviews](../guides/PACK_REVIEWS.md) carry over and the pack's report shows changed code side by side.
 
 ## CI on your own PC
 

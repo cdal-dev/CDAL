@@ -51,6 +51,7 @@ BOT_AUTHORS = {"dependabot[bot]"}
 # Area -> the guides that describe it. Any one of them, or the README, satisfies rule 2.
 AREAS: list[tuple[list[str], list[str]]] = [
     (["python/cdal_tools/pack.py", "tools/pack.ps1"], ["docs/guides/PACKS.md", "docs/reference/FORMAT.md"]),
+    (["python/cdal_tools/pack_review.py"], ["docs/guides/PACK_REVIEWS.md", "docs/reference/FORMAT.md"]),
     (["python/cdal_tools/mods.py"], ["docs/guides/ENROLL.md", "docs/reference/ENROLLMENT.md", "docs/maintainers/MAINTAINING.md"]),
     (["python/cdal_tools/request.py", "tools/request-ids.ps1", "tools/collector/*"], ["docs/guides/REQUEST_IDS.md"]),
     (["python/cdal_tools/nexus.py", "python/cdal_tools/nexus_cli.py", "python/cdal_tools/mod_review.py",

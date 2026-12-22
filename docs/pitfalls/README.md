@@ -263,6 +263,7 @@ It is for everyone who handles a report or a patch: the maintainer, AI agents wo
 | [PF-233](#pf-233-a-crash-in-hot-reloaded-code-ended-the-session) | A crash in hot-reloaded code ended the session | contract | fixed |
 | [PF-234](#pf-234-two-events-stayed-off-for-four-builds-and-nothing-said-so) | Two events stayed off for four builds and nothing said so | process | fixed |
 | [PF-235](#pf-235-the-patch-day-gate-didnt-know-all-ids-bsx-uses) | The patch-day gate didn't know all IDs BSX uses | process | fixed |
+| [PF-236](#pf-236-a-site-pack-called-code-verified-that-nothing-had-read) | A site pack called code verified that nothing had read | tool | fixed |
 
 Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the wrong address), **contract** (registers, arguments or meaning), **hook** (the hook manager), **tool** (CDAL's own tools), **process** (how we work), **other mod** (a clash with, or a bug in, another mod or loader).
 
@@ -3192,7 +3193,7 @@ Recompose active hooks after restoring persistent tweaks, propagate refused sett
 - **IDs:** none
 - **What broke:** `port-scan`, `cdal-studio scan` and `cdal-studio check` listed every address and pattern in a mod's `pack.json` and in the pack's `db` folder as a leftover. [PACKS.md](../guides/PACKS.md) tells authors to commit both, so a finished mod with a site pack failed "No game address, RVA or byte pattern left" and could never be **Fully ported**.
 - **Root cause:** The scan reads `.json` files, because some mods keep their patterns in one, and it didn't know a site pack's own files.
-- **Fix or workaround:** Both scans leave out `pack.json`, `pack-<build>.json` and the pack's `db` folder when `pack.json` is a real site pack. Every other file in the pack's folder is still read.
+- **Fix or workaround:** Both scans leave out `pack.json`, `pack-<build>.json` and the pack's `db` and `reviews` folders when `pack.json` is a real site pack. Every other file in the pack's folder is still read.
 - **Check that catches it now:** `test_a_site_packs_own_data_is_not_a_leftover` in `python/tests/test_studio_parity.py`, and `python/tests/test_mod_check.py`.
 - **Lessons:** Try a check on a mod that did everything right, not only on one with mistakes.
 
@@ -3364,3 +3365,16 @@ Recompose active hooks after restoring persistent tweaks, propagate refused sett
 - **Fix or workaround:** The lists have the IDs, and an ID without an earlier value stops the automatic sign-off.
 - **Check that catches it now:** `test_build_gates.py` reads `bsx/src` and fails when it names an ID that is neither listed nor marked optional with a reason.
 - **Lessons:** A list that mirrors code needs a test that reads the code.
+
+### PF-236: A site pack called code verified that nothing had read
+
+- **Status:** fixed
+- **Kind:** tool
+- **Reported:** 2026-12-22, found while checking carried reviews against real game builds.
+- **Builds:** all
+- **IDs:** none
+- **What broke:** In a site pack signed by a tool from before CDAL 0.6.0, a site in a split-off part of a function counted as `Verified` on a new build although its code was never compared. In one pack of 1,971 sites this was true for 98 of the 337 verified sites on 1.0.0.3576. Seven of those had moved inside their function, so the pack gave a wrong address and called it safe to patch. The mod's releases didn't use them.
+- **Root cause:** Such a fingerprint holds only the function's first range. CDAL 0.6.0 started to hash every range, but an entry without `parts` was still trusted for a site outside the range it covers.
+- **Fix or workaround:** Those sites are `Resolved` now, and the report names them. Sign the pack again on its reference build to get the full check, and compare the failed sites with the last run: newer tools refuse a site that points into the middle of an instruction.
+- **Check that catches it now:** `test_pack_review.py`.
+- **Lessons:** When a check starts to cover more, look at what the old records claim too. A record must not vouch for something it never read.

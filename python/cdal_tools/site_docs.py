@@ -50,6 +50,8 @@ DOC_SPECS: tuple[tuple[str, str, str, str, str], ...] = (
      "Lua exports, hook overrides, BSX services, and chains."),
     ("packs", "Mod Authors", "Site Packs", "docs/guides/PACKS.md",
      "Keep mod-specific addresses working across game updates."),
+    ("pack-reviews", "Mod Authors", "Site Pack Reviews", "docs/guides/PACK_REVIEWS.md",
+     "Keep a site on after its function changed, and compare two game versions."),
     ("request-ids", "Mod Authors", "Requesting IDs", "docs/guides/REQUEST_IDS.md",
      "Find missing addresses and request shared CDAL IDs."),
     ("enroll", "Mod Authors", "Enrolling a Mod", "docs/guides/ENROLL.md",

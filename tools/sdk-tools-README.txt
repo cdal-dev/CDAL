@@ -14,7 +14,9 @@ What is here:
                         "cdal-studio help" lists every command. Double-clicking it
                         opens CDAL Companion if it is installed, or explains this.
   request-ids.ps1       Ask for new CDAL IDs (docs/guides/REQUEST_IDS.md).
-  pack.ps1              Make and check your mod's site pack (docs/guides/PACKS.md).
+  pack.ps1              Make and check your mod's site pack (docs/guides/PACKS.md),
+                        and compare it with an older game version
+                        (docs/guides/PACK_REVIEWS.md).
   CDAL.Collector.asi    Used by request-ids.ps1. Only copy it into bin64 when
                         REQUEST_IDS.md tells you to, and delete it afterwards.
   cdal-dump.exe,        Maintainer tools for new game builds. Mod authors

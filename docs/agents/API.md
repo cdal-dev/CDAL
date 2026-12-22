@@ -174,7 +174,7 @@ A pack is a mod's own list of addresses, compiled by `tools/pack.ps1` into `bin6
 |---|---|---|
 | `bool Pack::open(std::string_view name, cdal::Options = {})` | true when `CDAL/packs/<name>/` has a database; `ready()` says the same later | false; `last_error()` says why |
 | `std::uintptr_t Pack::address(std::uint32_t id)` / `address(std::string_view name)` | absolute address | 0 |
-| `cdal::Status Pack::status(std::uint32_t id)` | `Verified` (safe to patch: on the reference build every signed site; on later builds only `"verify": "body"` sites whose function's code is unchanged, and sites read from a vtable or table slot whose function is unchanged; the rest come back `Resolved`), `Resolved`, `Scanned` (found by a runtime scan rather than a stored value: call and hook only), `Missing` | |
+| `cdal::Status Pack::status(std::uint32_t id)` | `Verified` (safe to patch: on the reference build every signed site; on later builds only `"verify": "body"` sites whose function's code is unchanged or was [reviewed by the author](../guides/PACK_REVIEWS.md), and sites read from a vtable or table slot whose function is unchanged; the rest come back `Resolved`), `Resolved`, `Scanned` (found by a runtime scan rather than a stored value: call and hook only), `Missing` | |
 | `bool Pack::require({ids...}, std::string* missing)` | same as `cdal::require`, for the pack's IDs | |
 | `std::string Pack::build()`, `bool exact_match()`, `std::string last_error()`, `bool write_report(path)` | | |
 

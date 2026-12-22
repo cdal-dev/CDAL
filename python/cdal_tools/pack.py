@@ -7,6 +7,7 @@ A pack is a folder in the mod's own repository:
     db/builds/<build>.json    the values for each game build: the reference build, then each resolved one
     db/ids.lock.json          pack-local ids; a site keeps its id for as long as its name stays the same
     db/fingerprints.json      masked-body fingerprints for sites with "verify": "body"
+    reviews/<build>.json      what the author checked by hand on a build, or `update` carried (pack_review.py)
 
 `cdal pack compile` turns that into `<name>-signatures.cdal` and `<name>-<build>.cdal`, the same file
 format as CDAL's own data, for the mod to load from `CDAL/packs/<name>/` with its own cdal::Library.
@@ -36,6 +37,7 @@ PACK_FORMAT = 1
 PACK_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,31}$")
 SITE_KINDS = ("function", "code", "data", "vtable")
 VERIFY = ("none", "body")
+INDEX_FROM = 64  # sites: from here on, indexing the code costs less than scanning it for every pattern
 
 
 class PackError(ValueError):
@@ -886,11 +888,34 @@ class ResolveResult:
     # Read from a table of pointers (a vtable slot) with no "verify": "body", and the function there isn't
     # the reference one: changed code, or another function in that slot. Published, but the author checks.
     unverified: dict[int, int] = field(default_factory=dict)
+    # Accepted because the author reviewed this code, on this build or another (pack_review.py).
+    reviewed: dict[int, int] = field(default_factory=dict)
+    reviews: dict[int, object] = field(default_factory=dict)  # id -> the pack_review.Review behind it
+    notes: list[str] = field(default_factory=list)            # what the author should check, for the report
 
 
 def resolve(db_dir: Path, img: pe.Image) -> ResolveResult:
-    """Finds every site of a signed pack in another build. One scan per distinct pattern."""
+    """Finds every site of a signed pack in another build. One scan per distinct pattern. A function that isn't
+    the reference build's any more still counts when the author reviewed the code it has now, on any build."""
+    from . import byteindex, scan
+
     db = sourcedb.load(db_dir)
+    # A big pack: index the code once instead of reading all of it for every pattern (the same results, sooner).
+    fresh = byteindex.active_for(img.data) is None
+    index = byteindex.use(img) if len(db.symbols) >= INDEX_FROM and byteindex.np is not None else None
+    if index is not None:
+        scan.prefetch_anchors(index, [(s.id, [(g.pattern, g.ops, g.index) for g in s.signatures]) for s in db.symbols])
+    try:
+        return _resolve(db, db_dir, img)
+    finally:
+        if index is not None and fresh:
+            byteindex.release(index)
+
+
+def _resolve(db, db_dir: Path, img: pe.Image) -> ResolveResult:
+    from . import pack_review
+
+    accepted = pack_review.accepted(pack_review.load(db_dir.parent))
     fps = {}
     fp_path = db_dir / "fingerprints.json"
     if fp_path.exists():
@@ -901,6 +926,7 @@ def resolve(db_dir: Path, img: pe.Image) -> ResolveResult:
     funcs = Functions(img) if fps else None
     hits = {}  # pattern -> its Resolution without ops
     out = ResolveResult()
+    uncovered: list[str] = []
     bodies: dict[int, tuple[int, str] | None] = {}  # function start -> (size, masked hash) on this image
     for s in sorted(db.symbols, key=lambda s: s.id):
         if s.retired or not s.signatures:
@@ -963,7 +989,15 @@ def resolve(db_dir: Path, img: pe.Image) -> ResolveResult:
             return "part" not in fp or (fp["part"] < len(body[2]) and body[2][fp["part"]][0] + fp["part_offset"] == site)
 
         if same_body(r.value):
-            out.verified[s.id] = r.value
+            if "parts" in fp or 0 <= fp["function_offset"] < fp["size"]:
+                out.verified[s.id] = r.value
+            else:  # written before parts were counted, and the site is in a part it didn't hash (PF-236)
+                out.found[s.id] = r.value
+                uncovered.append(s.name)
+            continue
+        ok = _reviewed(md, img, funcs, accepted.get(s.name, ()), r.value - fp["function_offset"])
+        if ok:
+            out.reviewed[s.id], out.reviews[s.id] = ok
         elif fp.get("check") != "slot":
             out.changed[s.id] = r.value
         else:
@@ -974,7 +1008,25 @@ def resolve(db_dir: Path, img: pe.Image) -> ResolveResult:
                                     "so the signature reads another one")
             else:
                 out.unverified[s.id] = r.value
+    if uncovered:
+        out.notes.append(f"{len(uncovered)} sites are in a split-off part of their function, which the fingerprint an "
+                         "older version of this tool wrote doesn't cover, so nothing checked their code: sign the pack "
+                         "again on its reference build. " + _some(uncovered))
+    pack_review.apply(db_dir.parent, img, out)
     return out
+
+
+def _reviewed(md, img: pe.Image, funcs: Functions, reviews, start: int) -> tuple[int, object] | None:
+    """(where the site is, the review) when the function at `start` has the code one of the reviews was recorded for."""
+    from . import pack_review
+
+    entry = body_entry(md, img, funcs, start, start) if reviews else None
+    for r in reviews:
+        if entry is not None and pack_review.same_code(entry, r.code):
+            at = pack_review.place(r.code, _parts(funcs, img, start))
+            if at is not None:
+                return at, r
+    return None
 
 
 def _slot_moved(img: pe.Image, g, ops, hits: dict, value: int, same_body) -> int:
@@ -1035,13 +1087,14 @@ def rebase(root: Path, img: pe.Image, build: str, res: ResolveResult, accept_cha
     can fix the few that weren't found and sign on that build, instead of finding every address again.
     A site that wasn't found (or whose code changed, unless accept_changed) keeps its old address and
     gets a "todo" saying so; `sign` skips it until the author fixes the address and removes the todo.
-    The old pack.json is kept as pack-<old build>.json. Returns (that path, number of todos)."""
+    The old pack.json is kept as pack-<old build>.json. Reviews were about the old reference build's code, so
+    they are set aside the same way, as reviews-<old build>. Returns (that path, number of todos)."""
     spec_path = root / "pack.json"
     doc = json.loads(spec_path.read_text(encoding="utf-8"))
     spec = load_spec(spec_path)
     db = sourcedb.load(root / "db")
     by_name = {s.name: s for s in db.symbols}
-    found = {**res.verified, **res.found, **res.unverified, **(res.changed if accept_changed else {})}
+    found = {**res.verified, **res.reviewed, **res.found, **res.unverified, **(res.changed if accept_changed else {})}
     todos = 0
     for site, raw in zip(spec.sites, [r for r in doc["sites"] if not r.get("literal")]):
         sym = by_name.get(site.name)
@@ -1068,6 +1121,9 @@ def rebase(root: Path, img: pe.Image, build: str, res: ResolveResult, accept_cha
     doc["reference"] = {"build": build, "pe_timestamp": f"0x{img.timestamp:08X}",
                         "size_of_image": f"0x{img.size_of_image:X}"}
     _write_json(spec_path, doc)
+    reviews, kept = root / "reviews", root / f"reviews-{spec.build}"
+    if reviews.is_dir() and not kept.exists():
+        reviews.rename(kept)
     return backup, todos
 
 
@@ -1101,21 +1157,32 @@ def build_name(db_dir: Path, img: pe.Image, wanted: str | None) -> str:
 def write_resolved(db_dir: Path, build: str, img: pe.Image, res: ResolveResult) -> Path:
     values = {sid: (v, "verified") for sid, v in res.verified.items()}
     values.update({sid: (v, "resolved") for sid, v in {**res.found, **res.unverified}.items()})
+    # A reviewed site: the author vouches for this code, which is what "verified" promises the mod.
+    values.update({sid: (v, res.reviews[sid].status) for sid, v in res.reviewed.items()})
     return _write_build(db_dir, build, img.timestamp, img.size_of_image, values, {"source": "cdal pack resolve"})
 
 
 def report(db_dir: Path, build: str, res: ResolveResult) -> str:
     """Markdown summary: what the mod can use on this build, and what its author has to look at."""
     names = {s.id: s.name for s in sourcedb.load(db_dir).symbols}
-    total = len(res.verified) + len(res.found) + len(res.unverified) + len(res.changed) + len(res.failed)
+    found = len(res.verified) + len(res.reviewed) + len(res.found) + len(res.unverified)
+    total = found + len(res.changed) + len(res.failed)
     out = [f"## Site pack on game build {build}", "",
-           f"- {len(res.verified) + len(res.found) + len(res.unverified)}/{total} found"
-           f" ({len(res.verified)} with an unchanged function body)"]
+           f"- {found}/{total} found ({len(res.verified)} with an unchanged function body)"]
+    if res.reviewed:
+        out.append(f"- {len(res.reviewed)} of them accepted by a review of yours: code you checked on this build or "
+                   "another one")
     if res.unverified:
         out.append(f"- {len(res.unverified)} of them read from a table of pointers (a vtable slot), where the "
                    "function differs from the reference build: check each one")
     out += [f"- {len(res.changed)} found, but the function's code changed: the mod should keep these off",
             f"- {len(res.failed)} not found", ""]
+    if res.reviewed:
+        out += ["### Reviewed", ""]
+        out += [f"- `{names[i]}` at `0x{v:X}`: " + _review_line(res.reviews[i])
+                for i, v in sorted(res.reviewed.items())] + [""]
+    if res.notes:
+        out += ["### To check", ""] + [f"- {line}" for line in res.notes] + [""]
     if res.unverified:
         out += ["### Read from a table, function changed", "", "These come from a slot of a vtable or another "
                 "table of pointers. The function in that slot is not the same as on the reference build: either "
@@ -1129,6 +1196,16 @@ def report(db_dir: Path, build: str, res: ResolveResult) -> str:
     if res.failed:
         out += ["### Not found", ""] + [f"- `{names[i]}`: {why}" for i, why in sorted(res.failed.items())] + [""]
     return "\n".join(out)
+
+
+def _some(names: list[str], most: int = 20) -> str:
+    """A list of site names, cut short: a big pack can have hundreds."""
+    return ", ".join(f"`{n}`" for n in names[:most]) + (f" and {len(names) - most} more" if len(names) > most else "")
+
+
+def _review_line(r) -> str:
+    return (f"reviewed on {r.reviewed_on}" + (f", carried from {r.carried_from}" if r.carried_from else "")
+            + (f": {r.note}" if r.note else ""))
 
 
 # --- compile ------------------------------------------------------------------------------------------

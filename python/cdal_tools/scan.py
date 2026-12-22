@@ -138,7 +138,7 @@ def _mmss(s: float) -> str:
     return f"{s // 60}:{s % 60:02d}"
 
 
-def _prefetch_anchors(index: byteindex.ByteIndex, jobs: list[Job]) -> None:
+def prefetch_anchors(index: byteindex.ByteIndex, jobs: list[Job]) -> None:
     """Looks up, in one pass over the code the index leaves out, every anchor run the jobs' byte patterns use."""
     if not index.unindexed:
         return
@@ -174,7 +174,7 @@ def resolve_symbols(img: pe.Image, path: str | Path | None, jobs: list[Job], wor
                 if index is not None:
                     phase(f"indexed {index.indexed_bytes >> 20} MB; looking up the patterns' anchors in the "
                           f"{sum(b - a for a, b in index.unindexed) >> 20} MB left out")
-                    _prefetch_anchors(index, jobs)
+                    prefetch_anchors(index, jobs)
                 if not fresh:
                     index = None  # the caller's index: the caller clears it
                 if not had_rtti:

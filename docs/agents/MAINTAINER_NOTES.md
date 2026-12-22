@@ -111,6 +111,14 @@ The patch-day orchestrator (`python/cdal_tools/patch_day.py`; `tools/patch-day.p
 
 The two scanners (`cdal.hpp` with `cdal-resolve`, and `python/cdal_tools/pattern.py` with `scan.py`, `byteindex.py` and `pattern.RttiIndex`) must give the same result for every signature: which sections are scanned (`scan_mask`, `Image.scan_ranges`), where RTTI and strings are looked for (`for_each_data_section`, `Image.data_ranges`, one section per string), every error text and match count. Change both in the same pull request. `tests/cpp/test_resolve.cpp` compares `cdal resolve` with `cdal-resolve` and with `--python-only` on the synthetic image; before merging a scanner change, run the same comparison on two real builds' exes (`--no-hooked --match-meta`, MAINTAINING.md's [native resolver](../maintainers/MAINTAINING.md#the-native-resolver-cdal-resolve) section). Every batch pass (`MultiScan`, `resolve_rtti_batch`, `find_string_leas_batch`, the byte index and its unindexed-window lookups) must give exactly the one-by-one results, in order. Don't call `VirtualQuery` (`detail::readable`) per candidate on a big image: it took about a millisecond each on a mapped exe and turned a 5-second RTTI batch into 4 minutes; `readable_near` skips it for bytes on a page just read.
 
+### Site pack reviews
+
+`python/cdal_tools/pack_review.py` turns a changed site back on, so it must never guess ([the guide](../guides/PACK_REVIEWS.md), [file format](../reference/FORMAT.md#site-pack-reviews)). Keep these rules when you change it:
+
+- A carried site needs the same masked code, no differing call target, constant or read-only value, and a location that more than one clue or one strong clue supports. Unique code alone counts only from `CODE_IS_ENOUGH` bytes or with a call to a known function: on 1.0.0.3999 a 38-byte handler that calls slot 87 was the only copy of the code another handler had on 1.0.0.3576.
+- Clues that disagree mean "not for certain", never a vote.
+- After a change, test it on two real builds with CDAL's own values as the answer. On 2026-12-22, 789 addresses carried from 1.0.0.3576 to 1.0.0.3999 and 3,941 from 1.0.0.3999 to 1.0.0.4014, all to the stored value. A pack with 530 reviewed sites kept 286 of them on 1.0.0.3527, a neighbouring build, and 78 on 1.0.0.3999, after a big update.
+
 ## The check for mod authors
 
 Other people's workflows name `cdal-dev/CDAL/.github/actions/mod-check@main` ([MOD_CHECK.md](../guides/MOD_CHECK.md)), so treat it as a public interface:

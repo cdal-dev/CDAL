@@ -27,6 +27,8 @@
     .\pack.ps1 -Pack C:\src\MyMod\pack -Register       # also update it on every patch-day run
 .EXAMPLE
     .\pack.ps1 -Pack C:\src\MyMod\pack -Rebase         # move pack.json to the installed game version
+.EXAMPLE
+    .\pack.ps1 -Pack C:\src\MyMod\pack -FromImage D:\old\CrimsonDesert.exe    # compare with an older game version
 #>
 param(
     [Parameter(Mandatory = $true)][string]$Pack,  # the folder with your pack.json
@@ -36,7 +38,8 @@ param(
     [switch]$Install,            # copy the compiled files into bin64\CDAL\packs\<name>
     [switch]$Register,           # add the pack to the list that tools\patch-day.ps1 updates
     [switch]$Rebase,             # make this game version the pack's reference: pack.json gets the addresses found in it
-    [switch]$AcceptChanged       # with -Rebase: also take the new address of sites whose function's code changed
+    [switch]$AcceptChanged,      # with -Rebase: also take the new address of sites whose function's code changed
+    [string]$FromImage           # an older CrimsonDesert.exe your pack has addresses for: carries your reviews over
 )
 $ErrorActionPreference = "Stop"
 $appId = 3321460
@@ -151,6 +154,10 @@ $updateArgs = @("pack", "update", $Pack, "--image", $Image)
 if ($Build) { $updateArgs += @("--build", $Build) }
 if ($Rebase) { $updateArgs += "--rebase" }
 if ($AcceptChanged) { $updateArgs += "--accept-changed" }
+if ($FromImage) {
+    if (-not (Test-Path $FromImage)) { Stop-With "$FromImage does not exist." }
+    $updateArgs += @("--from-image", $FromImage)
+}
 $code = Cdal @updateArgs
 if ($code -eq 2) { Stop-With "the pack could not be updated (the error is above)." }
 if ($code -eq 1) {
@@ -178,4 +185,4 @@ if ($Register) {
 Write-Host ""
 Write-Host "Done." -ForegroundColor Green
 Say "Ship the files in $dist with your mod, in CDAL\packs\$($spec.name)\ inside the game's bin64 folder."
-Say "Commit pack.json and the db folder next to it, so the next update starts from them."
+Say "Commit pack.json, and the db and reviews folders next to it, so the next update starts from them."

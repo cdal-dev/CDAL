@@ -136,7 +136,7 @@ def test_a_site_packs_own_data_is_not_a_leftover(tmp_path):
     pattern = '{"p": "48 8B 05 ?? ?? ?? ?? 48 85 C0 74 0A"}'
     write_pack(tmp_path / "pack", {})
     (tmp_path / "pack" / "pack-1.0.0.90.json").write_text(pattern, encoding="utf-8")
-    for d in ("pack/port", "db", "other/db"):  # not the pack tool's folders
+    for d in ("pack/reviews", "pack/port", "db", "reviews", "other/db"):  # only the first is the pack tool's folder
         (tmp_path / d).mkdir(parents=True)
         (tmp_path / d / "notes.json").write_text(pattern + " " * len(d), encoding="utf-8")
     (tmp_path / "other" / "pack.json").write_text('{"pack": 34}', encoding="utf-8")
@@ -145,7 +145,8 @@ def test_a_site_packs_own_data_is_not_a_leftover(tmp_path):
                          check=True, capture_output=True, text=True, encoding="utf-8").stdout
     assert _norm()(json.loads(out)) == py
     found = json.loads(out)["patterns"]
-    assert sorted(p["file"] for p in found) == ["db/notes.json", "other/db/notes.json", "pack/port/notes.json"]
+    assert sorted(p["file"] for p in found) == ["db/notes.json", "other/db/notes.json", "pack/port/notes.json",
+                                                "reviews/notes.json"]
 
 
 def test_pinned_addresses_code_and_scan_parity(tmp_path, capsys):

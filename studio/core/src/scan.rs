@@ -669,7 +669,7 @@ fn is_pack(folder: &Path) -> bool {
 }
 
 /// A site pack's own data: pack.json, the older ones `cdal pack rebase` keeps (pack-<build>.json) and what the pack
-/// tool writes in db/. Addresses and patterns belong there (docs/guides/PACKS.md), so they aren't leftovers in the
+/// tool writes in db/ and reviews/. Addresses and patterns belong there (docs/guides/PACKS.md), so they aren't leftovers in the
 /// mod's code. Same as `_pack_data` in port_scan.py.
 fn is_pack_data(root: &Path, p: &Path) -> bool {
     if text::ext_lower(p) != ".json" {
@@ -682,7 +682,7 @@ fn is_pack_data(root: &Path, p: &Path) -> bool {
     p.ancestors()
         .skip(1)
         .take_while(|d| *d != root)
-        .any(|d| d.file_name().is_some_and(|n| n == "db") && d.parent().is_some_and(is_pack))
+        .any(|d| d.file_name().is_some_and(|n| n == "db" || n == "reviews") && d.parent().is_some_and(is_pack))
 }
 
 pub fn source_files(root: &Path, vendor: bool) -> Result<Vec<std::path::PathBuf>> {

@@ -1194,7 +1194,9 @@ class Run:
                 out.append(image)
         return out
 
-    def update_packs(self, image: Path) -> None:
+    def update_packs(self, image: Path, previous: Path | None = None) -> None:
+        """The site packs registered on this PC. With the previous build's image, sites their signatures lost are
+        looked for by comparing the two, and their authors' reviews carry over (pack_review.py)."""
         lst = self.state / "packs.txt"
         if not lst.exists():
             return
@@ -1204,6 +1206,7 @@ class Run:
                 continue
             self.say(f"Updating site pack {p}...")
             a = ["pack", "update", p, "--image", image] + (["--build", self.build] if self.build else [])
+            a += ["--from-image", previous] if previous else []
             if self.cdal(*a, log="packs"):
                 self.say(f"  Site pack {p} had problems (above). Its report is in {p}\\reports; CDAL's own "
                          "update goes on.")
@@ -1717,7 +1720,7 @@ class Run:
                     "Every BSX Lua example's byte strings still match (or wait only on IDs without a value).")
         self.say(lua_note)
         if not o.rehearse:
-            self.update_packs(image)
+            self.update_packs(image, prev_image)
 
         # --- The report ---
         from . import pitfalls

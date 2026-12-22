@@ -21,6 +21,7 @@ LIMITS = {
     "REQUEST_IDS.md": 1750,
     "QUICKSTART.md": 2960,  # raised from 2900 (+60) for the updaters that can't install a newer release, and Linux
     "PACKS.md": 4000,
+    "PACK_REVIEWS.md": 950,
     "STUDIO.md": 6380,  # raised from 6080 (+300) for the player view, uninstall --bsx-only, script version notes and Mod settings
     "MOD_AUTHORS.md": 5525,  # raised from 5500 (+25) to replace build checks with contract numbers
 }
@@ -46,7 +47,7 @@ def test_author_guide_stays_within_its_word_limit(name):
 def test_every_author_guide_has_a_limit():
     # A new guide on the author path gets a limit when it is added.
     author_path = {"ENROLL.md", "MOD_CHECK.md", "PORTING_GUIDE.md", "GAME_UPDATES.md", "REQUEST_IDS.md", "QUICKSTART.md",
-                   "PACKS.md", "STUDIO.md", "MOD_AUTHORS.md"}
+                   "PACKS.md", "PACK_REVIEWS.md", "STUDIO.md", "MOD_AUTHORS.md"}
     assert author_path <= set(LIMITS)
     assert all((GUIDES / name).exists() for name in LIMITS)
 

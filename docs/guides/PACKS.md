@@ -105,7 +105,7 @@ Patterns leave rebuild-moved bytes open (`??`) but keep struct offsets ([details
 
 Before any of these, the tool checks that the address can be what its `kind` says: a `function` or `code` site must be in a code section and start an instruction of the function it is in, and any site must be in a section of the exe. A number that fails this is usually a constant from your mod's source, not an address.
 
-Items 3 to 5 only use instructions the game's code really has: the tool decodes the code around each one from the start of its function, and doesn't use bytes that are in no function it knows. Four bytes inside a longer instruction can read like an instruction that uses the address, and a pattern on those bytes would match on this build but give a wrong address, or none, after an update.
+Items 3 to 5 only use instructions the game's code really has: the tool decodes the code around each one from the start of its function. Bytes inside a longer instruction can look like one that uses the address, and a pattern on them would break after an update.
 
 A `FAIL` means none of the five matched exactly once. The message says which case it is:
 
@@ -160,7 +160,7 @@ bool start() {
 
 | Status | Meaning | Safe for |
 |---|---|---|
-| `Verified` | Found, and the function's code is the same as on the reference build. Sites with `"verify": "body"`, and sites read from a vtable or another table of pointers, get this check. | Everything, including patching bytes. |
+| `Verified` | Found, and the function's code is the same as on the reference build, or [code you reviewed](PACK_REVIEWS.md). Sites with `"verify": "body"`, and sites read from a vtable or another table of pointers, get this check. | Everything, including patching bytes. |
 | `Resolved` | Found by the tool, with no code check asked for. | Calling and hooking. |
 | `Scanned` | Found when your mod started, on a game version your pack has no file for yet. Nothing checked the code. | Calling and hooking. Not patching bytes. |
 | `Missing` | Not available. `address()` returns 0. | Nothing: switch that feature off. |
@@ -189,10 +189,10 @@ Put the files from `dist\my-mod\` into your mod's download at `bin64\CDAL\packs\
 
    The same report is saved in `reports\<version>.md` in your pack folder.
 
-   The check of a function's code covers every part of it: the compiler sometimes splits rarely used code off into a separate range far away, and a site there is checked too, including that the part is still at the same distance from the function's start.
+   The check of a function's code covers every part of it, including rarely used code the compiler split off far away.
 
-   A site read from a vtable or another table of pointers (its signature has a `ptr` step) is checked even without `"verify": "body"`: the function in that slot must be the one from the reference build. When the game adds a virtual function, the slots after it move, and the same signature would read the neighbour. If the reference function is up to 4 slots away now, the site is **not found** ("the table moved its slots") instead of given the wrong function. If the function in the slot is just different (its code changed, or it's another function and the old one is gone), the site is still found, and the report lists it under **Read from a table, function changed** for you to check.
-3. Look at what's under **Read from a table, function changed**, **Code changed** and **Not found**. Check each table site in your disassembler: if the function in that slot isn't the one your mod expects, fix its slot (step 4) before players use it. You can leave them: your mod gets `Missing` for them on this version and switches those features off. To fix them, go on with step 4. Otherwise skip to step 5.
+   A site read from a vtable or another table of pointers (its signature has a `ptr` step) is checked even without `"verify": "body"`. When the game adds a virtual function, the slots after it move, and the same signature would read the neighbour. If the reference function is up to 4 slots away now, the site is **not found** ("the table moved its slots"). If the function in the slot is just different, the site is still found, and the report lists it under **Read from a table, function changed**.
+3. Look at what's under **Read from a table, function changed**, **Code changed** and **Not found**. Check each table site in your disassembler: if the function in that slot isn't the one your mod expects, fix its slot (step 4) before players use it. You can leave the others: your mod gets `Missing` for them on this version and switches those features off. If the changed code still suits your mod, [record a review](PACK_REVIEWS.md): the site works again, and stays on for later versions with the same code. To fix addresses, go on with step 4. Otherwise skip to step 5.
 4. **Fixing addresses.** Run the command once more with `-Rebase` added:
 
    ```powershell
@@ -205,8 +205,8 @@ Put the files from `dist\my-mod\` into your mod's download at `bin64\CDAL\packs\
    3. Delete the `"todo"` line.
    4. Run the command from step 3 again (without `-Rebase`). It signs the fixed sites on the new version.
 
-   If you've checked every **Code changed** site already and they're all fine where they are, add `-AcceptChanged` next to `-Rebase`: they take their new address and no `todo`. IDs never change in all this, so your mod's code stays the same.
-5. Ship the new files from `dist\my-mod\`. They hold every game version you've run the tool on, so older versions keep working too.
+   If every **Code changed** site is fine where it is, add `-AcceptChanged` next to `-Rebase`: they take their new address and no `todo`. IDs never change in all this, so your mod's code stays the same.
+5. Ship the new files from `dist\my-mod\`. They hold every game version you've run the tool on, so players on an older version keep working too.
 6. If your mod is enrolled, [enroll it again with `--pack`](../reference/ENROLLMENT.md#fields), so its status shows the result.
 
 Players who update the game before you publish keep most of your mod working anyway: CDAL scans your addresses when the mod starts, and they come back as `Scanned`. `cdal.dll` remembers the results in `CDAL\packs\<pack>\cache` for that game exe and pack file, so only the first start scans; your new pack file starts a new cache. Only the features that need `Verified` wait for your update.
@@ -231,6 +231,7 @@ Add these to the command in step 3.
 | `-Register` | Update this pack on every patch-day run (see above). |
 | `-Rebase` | Make the installed game version the pack's reference build (step 6.4). |
 | `-AcceptChanged` | With `-Rebase`: also take the new address of sites whose function's code changed. |
+| `-FromImage <file>` | Compare with an older `CrimsonDesert.exe` you kept: finds sites the patterns lost and shows changed code side by side ([PACK_REVIEWS.md](PACK_REVIEWS.md)). |
 | `-Build <name>` | The name for a new game version in the files and reports, for a dump whose file has no version. Default: the exe's file version, such as `1.0.0.3600`. |
 | `-GameDir <folder>` | The game folder, if the tool can't find it through Steam. |
 | `-Image <file>` | Use this `CrimsonDesert.exe` or `cdal-dump` file instead of the installed game. |
@@ -240,7 +241,7 @@ Add these to the command in step 3.
 - **"the pack has no signatures yet: run this once on its reference build first."** The game you pointed the tool at isn't the pack's reference build, and the pack was never signed. See the next point.
 - **My game has already updated, and the pack was never signed.** Signing needs the exe of the reference build, once. Either point `-Image` at a copy you kept, or download the old version through Steam: press Win+R, run `steam://open/console`, and type `download_depot 3321460 <depot> <manifest>` (SteamDB lists the depot and manifest of each version). Or write `pack.json` with the current version's addresses and `reference` (step 2 says how to get it) and sign on that.
 - **A site in a function shows "verify needs the site to be inside a function in the exception table".** That address isn't inside any function the game lists, so its code can't be checked. Remove `"verify": "body"` from that line.
-- **Many sites are "not found" after an update.** The game's code changed a lot around them. Use `-Rebase` (step 6.4): it keeps every address it did find, so you only look up the rest.
+- **Many sites are "not found" after an update.** The game's code changed a lot around them. Compare with the exe of the last version (`-FromImage`), then use `-Rebase` (step 6.4): it keeps every address found, so you only look up the rest.
 - **"this was the pack's reference build before a rebase".** That game version's addresses came from you, so the tool keeps them as they are. Nothing to do.
 - **"Python 3.10 or newer is needed."** Install Python as above, close PowerShell, open a new window and run the tool again.
 
@@ -253,4 +254,4 @@ python -m pip install capstone numpy                             # once
 python -m cdal_tools pack update C:\src\MyMod\pack --image "<game>\bin64\CrimsonDesert.exe" --build 1.0.0.3600
 ```
 
-`pack update` signs on the reference build and finds the addresses again on any other, then compiles. `--build` names the new build; a name the pack already uses for another exe (such as the reference build's) is refused, so pick another. The single steps are `pack sign`, `pack resolve` and `pack compile`; `python -m cdal_tools pack --help` lists them. The file format is in [FORMAT.md](../reference/FORMAT.md#site-packs).
+`pack update` signs on the reference build and finds the addresses again on any other, then compiles. `--build` names the new build; a name the pack already uses for another exe (such as the reference build's) is refused, so pick another. The single steps are `pack sign`, `pack resolve` and `pack compile`, and `pack review` and `pack diff` for reviews; `python -m cdal_tools pack --help` lists them. The file format is in [FORMAT.md](../reference/FORMAT.md#site-packs).

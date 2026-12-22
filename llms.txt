@@ -45,6 +45,7 @@ AI-assisted inspection and development follow LICENSE. AI or other automated too
 - [docs/guides/PORTING_GUIDE.md](docs/guides/PORTING_GUIDE.md): the step-by-step guide for an .asi mod author, with CDAL Companion screenshots: choose a way (CDAL Companion, an AI agent, by hand, or the maintainer), port, sort missing addresses (request an ID or site pack), test in game, publish and enroll; after a game update it links GAME_UPDATES.md
 - [docs/guides/MOD_AUTHORS.md](docs/guides/MOD_AUTHORS.md): rules with reasons, getting a new ID, using an AI agent, having the maintainer port a mod
 - [docs/guides/PACKS.md](docs/guides/PACKS.md): site packs, a mod's own addresses kept working across game updates (CDAL 0.4)
+- [docs/guides/PACK_REVIEWS.md](docs/guides/PACK_REVIEWS.md): reviews of site pack functions that changed (`cdal pack review`, `pack diff`, `pack update --from-image`): record one, have it reused wherever the same code turns up, and compare two game versions side by side
 - [docs/guides/REQUEST_IDS.md](docs/guides/REQUEST_IDS.md): requesting new CDAL IDs with request-ids.ps1
 - [docs/guides/GAME_UPDATES.md](docs/guides/GAME_UPDATES.md): what happens after a game update and on Patch Day (staged releases, quarantined `none` IDs, players run `Update CDAL.cmd`; authors do nothing unless using a site pack or retired ID)
 - [docs/guides/ENROLL.md](docs/guides/ENROLL.md): enrolling a mod in CDAL Companion (or with one `cdal-studio enroll` command) so its status after each game patch is tracked (docs/reference/mods.md, Discord board)

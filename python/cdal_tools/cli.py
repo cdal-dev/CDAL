@@ -1697,8 +1697,20 @@ def cmd_pack_update(args) -> int:
                                      f"{spec.build} first")
             build = pack.build_name(db_dir, img, args.build)
             res = pack.resolve(db_dir, img)
+            compared = ""
+            if args.from_image:
+                from . import pack_review
+
+                try:
+                    old = pe.load_image(args.from_image)
+                    print("Comparing with the older game version (about a minute, more for a big pack)...", flush=True)
+                    carried, cmp = pack_review.carry(root, old, img, build, res, _cdal_db(args.db), log=_progress)
+                    pack_review.apply(root, img, res)
+                    compared = "\n" + pack_review.carry_report(root.name, carried, cmp)
+                except (pack.PackError, OSError) as e:  # what the signatures found still counts
+                    compared = f"\n## Not compared with an older game version\n\n{e}\n"
             pack.write_resolved(db_dir, build, img, res)
-            text = pack.report(db_dir, build, res)
+            text = pack.report(db_dir, build, res) + compared
             print(text)
             reports = root / "reports"
             reports.mkdir(exist_ok=True)
@@ -1723,6 +1735,66 @@ def cmd_pack_update(args) -> int:
         print(f"error: {e}", file=sys.stderr)
         return 2
     return code
+
+
+def _progress(line: str) -> None:
+    print("  " + line, flush=True)
+
+
+def _cdal_db(path: str):
+    """CDAL's own IDs as extra evidence when two builds are compared, or None when there is no database there."""
+    return sourcedb.load(path) if (Path(path) / "symbols").is_dir() else None
+
+
+def _pack_sites(args, img) -> dict[str, int | None]:
+    sites: dict[str, int | None] = {}
+    for text in args.site:
+        name, eq, rva = text.partition("=")
+        try:
+            sites[name.strip()] = int(rva, 16) if eq else None
+        except ValueError:
+            raise pack.PackError(f"--site {text}: write the address in hex, --site {name}=0x...") from None
+    return sites
+
+
+def cmd_pack_review(args) -> int:
+    """The author's word that a site is fine on this build, kept for the next ones."""
+    from . import pack_review
+
+    root = Path(args.pack)
+    try:
+        if not args.note.strip():
+            raise pack.PackError("--note is empty: say what you checked, for the next time you read it")
+        img = pe.load_image(args.image)
+        build = pack.build_name(root / "db", img, args.build)
+        res = pack.resolve(root / "db", img)
+        f, reviews = pack_review.record(root, img, build, _pack_sites(args, img), args.note.strip(), res)
+        for r in reviews:
+            print(f"reviewed {r.site} at 0x{r.rva:X} on {f.build}")
+        print(f"wrote {f.path}\nRun `pack update` with the same exe to use it.")
+    except (pack.PackError, OSError) as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def cmd_pack_diff(args) -> int:
+    """One site's function on two builds, side by side."""
+    from . import pack_review
+
+    root = Path(args.pack)
+    try:
+        old, new = pe.load_image(args.from_image), pe.load_image(args.image)
+        text = pack_review.diff(root, old, new, _pack_sites(args, new), _cdal_db(args.db), all_lines=args.all,
+                                log=_progress)
+    except (pack.PackError, OSError) as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
+    print(text)
+    if args.out:
+        Path(args.out).write_text(text + "\n", encoding="utf-8", newline="\n")
+        print(f"wrote {args.out}")
+    return 0
 
 
 def cmd_pack_compile(args) -> int:
@@ -2134,7 +2206,28 @@ def main(argv: list[str] | None = None) -> int:
                         "the ones not found get a \"todo\" to fix")
     q.add_argument("--accept-changed", action="store_true",
                    help="with --rebase: also take the address of sites whose function's code changed")
+    q.add_argument("--from-image", help="the exe (or cdal-dump) of an older game version the pack has addresses for: "
+                                        "sites the signatures no longer find, or whose code changed, are looked for by "
+                                        "comparing the two, and your reviews are carried over where the code is the same")
     q.set_defaults(fn=cmd_pack_update)
+    q = psub.add_parser("review", help="record that you checked a site on a game build and it is fine for your mod "
+                                       "(docs/guides/PACK_REVIEWS.md)")
+    q.add_argument("pack", help="the pack's folder")
+    q.add_argument("--image", required=True, help="the CrimsonDesert.exe (or cdal-dump) you checked it on")
+    q.add_argument("--build", help="name for the build, e.g. 1.0.0.2990 (default: the one the pack uses for it)")
+    q.add_argument("--site", action="append", required=True, metavar="NAME[=0xRVA]",
+                   help="the site, with its address on this build when the signature doesn't find it; repeatable")
+    q.add_argument("--note", required=True, help="what you checked and why it is fine")
+    q.set_defaults(fn=cmd_pack_review)
+    q = psub.add_parser("diff", help="show a site's function on two game builds side by side")
+    q.add_argument("pack", help="the pack's folder")
+    q.add_argument("--from-image", required=True, help="the older exe, of a build the pack has addresses for")
+    q.add_argument("--image", required=True, help="the newer exe")
+    q.add_argument("--site", action="append", required=True, metavar="NAME[=0xRVA]",
+                   help="the site, with its address on the newer build when the tool can't find it; repeatable")
+    q.add_argument("--all", action="store_true", help="every instruction, not only the ones that differ")
+    q.add_argument("-o", "--out", help="also write the result to this file")
+    q.set_defaults(fn=cmd_pack_diff)
     q = psub.add_parser("compile", help="build the pack's .cdal files for the mod to ship")
     q.add_argument("pack", help="the pack's folder")
     q.add_argument("-o", "--out", help="output folder (default: <pack>/dist/<name>)")
