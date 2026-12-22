@@ -2,6 +2,7 @@
 #include "cdal_adapter.hpp"
 #include "focus_view.hpp"
 #include "adapter_decode.hpp"
+#include "terrain_ray.hpp"
 #include "audio_banks.hpp"
 #include "server_commands.hpp"
 #include "request_observer.hpp"
@@ -11460,6 +11461,8 @@ bool query_raycast(void*, float max_dist, RaycastHit& out, std::string& error) {
     fy /= flen;
     fz /= flen;
 
+    // The collision query can miss the terrain, so its hit can lie behind the ground. The nearer one counts.
+    float reach = max_dist;
     if (vfx_runtime::frame_thread_id() == static_cast<uint32_t>(::GetCurrentThreadId())) {
         RaycastSegmentResult seg{};
         std::string seg_err;
@@ -11471,56 +11474,21 @@ bool query_raycast(void*, float max_dist, RaycastHit& out, std::string& error) {
             out.y = seg.y;
             out.z = seg.z;
             out.distance = seg.distance;
-            return true;
+            reach = std::min(max_dist, seg.distance);
         }
     }
-    if (!state.ground_snap_ready) { error = "ground height IDs unavailable on this build"; return false; }
-
-    float prev_t = 0.5f;
-    bool prev_above = false;
-    {
-        float gy0 = 0.0f;
-        if (seh_query_ground_height(ox + fx * prev_t, oz + fz * prev_t, gy0)) {
-            prev_above = (oy + fy * prev_t) > gy0;
-        }
+    if (!state.ground_snap_ready) {
+        if (out.hit) return true;
+        error = "ground height IDs unavailable on this build";
+        return false;
     }
-    float t = 1.5f;
-    while (t <= max_dist) {
-        const float px = ox + fx * t;
-        const float py = oy + fy * t;
-        const float pz = oz + fz * t;
-        float gy = 0.0f;
-        if (seh_query_ground_height(px, pz, gy)) {
-            if (prev_above && py <= gy) {
-                float lo = prev_t;
-                float hi = t;
-                float hit_gy = gy;
-                for (int it = 0; it < 8; ++it) {
-                    const float mid = 0.5f * (lo + hi);
-                    float mgy = 0.0f;
-                    if (seh_query_ground_height(ox + fx * mid, oz + fz * mid, mgy)) {
-                        if ((oy + fy * mid) <= mgy) {
-                            hi = mid;
-                            hit_gy = mgy;
-                        } else {
-                            lo = mid;
-                        }
-                    } else {
-                        lo = mid;
-                    }
-                }
-                out.hit = true;
-                out.distance = hi;
-                out.x = ox + fx * hi;
-                out.z = oz + fz * hi;
-                out.y = hit_gy;
-                return true;
-            }
-            prev_above = (py > gy);
-            prev_t = t;
-        }
-        const float step = std::clamp(t * 0.015f, 0.5f, 3.0f);
-        t += step;
+    const TerrainRayHit ground = terrain_ray(ox, oy, oz, fx, fy, fz, reach, seh_query_ground_height);
+    if (ground.hit) {
+        out.hit = true;
+        out.x = ground.x;
+        out.y = ground.y;
+        out.z = ground.z;
+        out.distance = ground.distance;
     }
     return true;
 }
@@ -19090,7 +19058,9 @@ namespace raycast_3d {
 
 constexpr std::uintptr_t kOffWorldPhysicsManager = 0xD8u;
 constexpr std::uintptr_t kOffPhysicsManagerContext = 0x10u;
-constexpr uint32_t kDefaultRaycastLayer = 0x55u;
+// The game's layer Query_TerrainIgnoreSmallObject. It hits the ground and rocks. Query_Terrain (0x55) misses the
+// ground on 1.0.0.4090 and hits the invisible walls between the game's 160 m physics cells instead.
+constexpr uint32_t kDefaultRaycastLayer = 0x56u;
 constexpr uint32_t kMaxRaycastLayer = 0x200u;
 
 struct RaycastAddrsPod {

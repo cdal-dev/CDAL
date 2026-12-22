@@ -84,7 +84,7 @@ end
 local function clamp_ground_zone(fx_path, hx, hy, hz)
     local gx, gy, gz = hx, hy, hz
     if game.world and game.world.raycast_dir then
-        local ok, hit = pcall(game.world.raycast_dir, hx, hy + 1.5, hz, 0.0, -1.0, 0.0, 12.0, 0x01)
+        local ok, hit = pcall(game.world.raycast_dir, hx, hy + 1.5, hz, 0.0, -1.0, 0.0, 12.0)
         if ok and type(hit) == "table" and hit.hit then
             gx, gy, gz = hit.x, hit.y + 0.05, hit.z
             state.metrics.zones = state.metrics.zones + 1
@@ -338,7 +338,7 @@ local function step_projectiles(dt)
                 state.metrics.spiral_steps = state.metrics.spiral_steps + 1
             end
 
-            local ok_rs, hit = pcall(game.world.raycast_segment, sx1, sy1, sz1, sx2, sy2, sz2, 0x55)
+            local ok_rs, hit = pcall(game.world.raycast_segment, sx1, sy1, sz1, sx2, sy2, sz2)
             if not ok_rs then hit = nil end
             if hit and hit.hit and hit.actor_key ~= 0 and p.pierced and p.pierced[hit.actor_key] then
                 local ok_rs2, hit2 = pcall(game.world.raycast_segment, sx1, sy1, sz1, sx2, sy2, sz2, 0x01)

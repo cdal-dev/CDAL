@@ -527,7 +527,7 @@ function M.new(ctx)
             return x, y, z, false
         end
         local drop = clamp(tonumber(max_drop) or 12.0, 0.5, 50.0)
-        local ok, hit = pcall(game.world.raycast_dir, x, y + 1.5, z, 0.0, -1.0, 0.0, drop, 0x01)
+        local ok, hit = pcall(game.world.raycast_dir, x, y + 1.5, z, 0.0, -1.0, 0.0, drop)
         if ok and type(hit) == "table" and hit.hit and hit.y then
             return hit.x, hit.y + 0.05, hit.z, true
         end
@@ -964,8 +964,7 @@ function M.new(ctx)
                 local hit = nil
                 local seg_len = vec_len(sx2 - sx1, sy2 - sy1, sz2 - sz1)
                 if seg_len > 1e-4 and game and game.world and game.world.raycast_segment then
-                    local layer = 0x55
-                    local ok_r, rhit = pcall(game.world.raycast_segment, sx1, sy1, sz1, sx2, sy2, sz2, layer)
+                    local ok_r, rhit = pcall(game.world.raycast_segment, sx1, sy1, sz1, sx2, sy2, sz2)
                     if ok_r and type(rhit) == "table" and rhit.hit then
                         if rhit.actor_key and rhit.actor_key ~= 0 and pr.hit_actors[rhit.actor_key] then
                             -- Already pierced this actor: re-check against world-only layer 0x01

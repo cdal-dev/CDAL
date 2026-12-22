@@ -3467,13 +3467,13 @@ function game.camera.set_dof(options) end
 ---@return string? reason
 function game.world.ground_height(x, z) end
 
----Cast along the live camera crosshair up to `max_distance` meters (2.0..1000.0, default 250.0) using 3D physics raycast when available on FRAME, falling back to terrain ground height. Safe, Lua API 4+.
+---Cast along the live camera crosshair up to `max_distance` meters (2.0..1000.0, default 250.0) and return the nearer of the ground and, on FRAME, the first collision shape. Safe, Lua API 4+.
 ---@param max_distance? number
 ---@return BsxRaycastHit? hit
 ---@return string? reason
 function game.world.raycast(max_distance) end
 
----Cast a 3D physics segment raycast from `(x1, y1, z1)` to `(x2, y2, z2)` (segment > 1e-4m, clamped at 1000.0m; optional layer 0..511, 0 uses default 0x55). Safe, Lua API 7+ (SnapshotProvider=1).
+---Cast a 3D physics segment raycast from `(x1, y1, z1)` to `(x2, y2, z2)` (segment > 1e-4m, clamped at 1000.0m; optional layer 0..511, 0 uses default 0x56, which hits the ground and objects but not characters). Safe, Lua API 7+ (SnapshotProvider=1).
 ---@param x1 number
 ---@param y1 number
 ---@param z1 number
@@ -3485,7 +3485,7 @@ function game.world.raycast(max_distance) end
 ---@return string? reason
 function game.world.raycast_segment(x1, y1, z1, x2, y2, z2, layer) end
 
----Cast a directed 3D physics raycast from `(ox, oy, oz)` along `(dx, dy, dz)` up to `max_dist` meters (1e-4 < max_dist <= 1000.0; optional layer 0..511, 0 uses default 0x55). Safe, Lua API 7+ (SnapshotProvider=1).
+---Cast a directed 3D physics raycast from `(ox, oy, oz)` along `(dx, dy, dz)` up to `max_dist` meters (1e-4 < max_dist <= 1000.0; optional layer 0..511, 0 uses default 0x56, which hits the ground and objects but not characters). Safe, Lua API 7+ (SnapshotProvider=1).
 ---@param ox number
 ---@param oy number
 ---@param oz number

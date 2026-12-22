@@ -8,6 +8,7 @@
 #endif
 #include "focus_view.hpp"
 #include "adapter_decode.hpp"
+#include "terrain_ray.hpp"
 #include "action_reader.hpp"
 #include "tracked_destination.hpp"
 #include "audio_banks.hpp"
@@ -1778,6 +1779,28 @@ void request_events(const fs::path& root) {
 #include "recipe_text_override_tests.inc"
 #include "versions_tests.inc"
 #include "robustness_tests.inc"
+void terrain_ray_tests() {
+    const auto near_to = [](float a, float b, float slack) { return std::fabs(a - b) <= slack; };
+    const auto flat = [](float, float, float& y) { y = 100.0f; return true; };
+    // 45 degrees down from 10 m above flat ground.
+    const float s = std::sqrt(0.5f);
+    auto hit = terrain_ray(0.0f, 110.0f, 0.0f, s, -s, 0.0f, 250.0f, flat);
+    CHECK(hit.hit && near_to(hit.distance, 14.142f, 0.05f) && near_to(hit.x, 10.0f, 0.05f) && hit.y == 100.0f);
+    // Straight down, and a limit just before and just after the ground.
+    hit = terrain_ray(5.0f, 102.0f, 7.0f, 0.0f, -1.0f, 0.0f, 250.0f, flat);
+    CHECK(hit.hit && near_to(hit.distance, 2.0f, 0.05f) && hit.x == 5.0f && hit.z == 7.0f);
+    CHECK(!terrain_ray(0.0f, 110.0f, 0.0f, 0.0f, -1.0f, 0.0f, 9.9f, flat).hit);
+    CHECK(terrain_ray(0.0f, 110.0f, 0.0f, 0.0f, -1.0f, 0.0f, 10.1f, flat).hit);
+    // Up into the sky, from below the terrain (a cave), and where there is no terrain.
+    CHECK(!terrain_ray(0.0f, 110.0f, 0.0f, s, s, 0.0f, 1000.0f, flat).hit);
+    CHECK(!terrain_ray(0.0f, 90.0f, 0.0f, s, s, 0.0f, 1000.0f, flat).hit);
+    CHECK(!terrain_ray(0.0f, 110.0f, 0.0f, s, -s, 0.0f, 250.0f, [](float, float, float&) { return false; }).hit);
+    // A level ray meets a hillside that starts 200 m away.
+    const auto hill = [](float x, float, float& y) { y = x < 200.0f ? 0.0f : (x - 200.0f); return true; };
+    hit = terrain_ray(0.0f, 10.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1000.0f, hill);
+    CHECK(hit.hit && near_to(hit.x, 210.0f, 0.1f) && near_to(hit.y, 10.0f, 0.1f));
+}
+
 void adapter_decode_tests() {
     unsigned char sr_a0[12]{0x48,0x89,0x83,0xA0,0x01,0x00,0x00,0x48,0x8B,0x5C,0x24,0x20};
     unsigned char sr_a8[12]{0x48,0x89,0x83,0xA8,0x01,0x00,0x00,0x48,0x8B,0x5C,0x24,0x20};
@@ -2074,7 +2097,7 @@ int main(int argc, char** argv) {
             clock_fast_forward_example(root / "clock_fast"); clock_slow_preview_example(root / "clock_slow");
         }
         else if (which == "api8") api8_tests(root);
-        else if (which == "api9") { adapter_decode_tests(); api9_tests(root); }
+        else if (which == "api9") { adapter_decode_tests(); terrain_ray_tests(); api9_tests(root); }
         else if (which == "companions") companion_tests(root);
         else if (which == "api10") api10_tests(root);
         else if (which == "bus_service") bus_service_tests(root);
