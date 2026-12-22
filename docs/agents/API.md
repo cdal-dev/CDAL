@@ -483,6 +483,10 @@ API 2 appends events and structs without changing API 1. Older plugins still loa
 
 Completion observers use CDAL hooks owned by `BSX` at priority 1000. Each subscription reports `BSX_E_UNAVAILABLE` if its witnesses cannot be installed or its executable layout is unsupported; other events remain available. The database must match the running build exactly and store every required ID. See [completion events](../../bsx/EVENTS.md#completion-events-api-2) for readiness and suppression details.
 
+### Testing a plugin without the game
+
+`bsx-plugin-run <plugin.dll> <tests.test>` (SDK `bsx/bin`) loads the DLL in the real loader and exits 0 when every case passed. After you write or change a plugin, write a test file and run it: one case per feature, one per event it needs with `off <EVENT>`, and one per setting. The commands are in [PLUGIN_TESTS.md](../../bsx/PLUGIN_TESTS.md). It has no game memory and runs no CDAL hooks, so say what still needs a run in the game.
+
 ### BSX API 2 helpers
 
 EQUIP, UNEQUIP and WEAPON_SWAP check the receiver against the resolved equipment vtable. A call with another receiver is skipped (the native function still runs) and logged once; only 32 in a row switch that event off for the session, after which later subscriptions return `BSX_E_UNAVAILABLE`. SAVE_LOAD switches off on an unreadable key. Hook sites must be executable. These checks preserve the native call and leave other events enabled. See [checked addresses and runtime limits](../../bsx/EVENTS.md#request-event-sanity-checks).

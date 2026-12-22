@@ -4,7 +4,7 @@ This guide is for a mod author outside the CDAL project who wants to write a BSX
 
 A BSX plugin fits a mod that needs to know when something happens in the game (a save loads, an item is equipped, someone is hit) without hooking the game itself. A mod that changes the game's code still hooks through CDAL; it can be a BSX plugin as well, or an ASI mod ([quickstart](../docs/guides/QUICKSTART.md#plugin-authors)). A mod with no compiled code can be a [Lua script](lua/FIRST_MOD.md).
 
-BSX is a Public Alpha plugin host. Fight Tally demonstrates combat events, hotkeys and per-save co-save data; you can also test it offline with its test harness before running it in game.
+BSX is a Public Alpha plugin host. Fight Tally demonstrates combat events, hotkeys and per-save co-save data; you can test it without the game before running it in game (step 5).
 
 ## 1. Get the tools
 
@@ -65,7 +65,15 @@ The [BSX guide](README.md) describes every event, what it proves and what it doe
 
 ## 5. Test it without the game
 
-[test_fight_tally.c](examples/fight_tally/test_fight_tally.c) compiles the plugin's own source with a fake BSX and checks each case: everything on, each feature missing, a refused event, a changed hotkey, a co-save round trip with good and bad data, and a load that co-save did not see. Copy the idea for your plugin: most mistakes show up here, in seconds, instead of after a game start. On Windows:
+The SDK has a tool that loads your DLL in the real BSX loader and plays the game's part. In the `fight_tally` folder:
+
+```text
+C:\CDAL-SDK\bsx\bin\bsx-plugin-run.exe build\Release\fight_tally.dll fight_tally.test fight_tally_cosave.test
+```
+
+[fight_tally.test](examples/fight_tally/fight_tally.test) is plain text: it sends hits, presses the hotkey, changes a setting, switches events off, and checks the log. [fight_tally_cosave.test](examples/fight_tally/fight_tally_cosave.test) saves and loads. The last line should be `9 of 9 cases passed`. Write one for your plugin: most mistakes show up here, in seconds, instead of after a game start. [Test a plugin without the game](PLUGIN_TESTS.md) has every command. The tool is in SDKs after 0.10.0.
+
+You can also test functions of your own directly in C. [test_fight_tally.c](examples/fight_tally/test_fight_tally.c) compiles the plugin's own source with a fake BSX and checks each case: everything on, each feature missing, a refused event, a changed hotkey, a co-save round trip with good and bad data, and a load that co-save did not see. On Windows:
 
 ```text
 cl /W4 /I C:\CDAL-SDK\include /I C:\CDAL-SDK\bsx\include test_fight_tally.c
@@ -78,7 +86,7 @@ It prints `fight_tally: all checks passed`.
 
 To edit C or C++ while playing, start with [Reload Starter](examples/reload_starter/README.md). [Combat Report](examples/combat_report/README.md) switches overlay controls and event handlers in the same session. [World HUD Live](examples/world_hud_live/README.md) adds settings and a low-HP warning while playing.
 
-1. Copy the `fight_tally` folder, rename the `.c`, `.ini` and the target in `CMakeLists.txt`, and give the plugin its own `name` in `bsx_plugin_info`. The name must be unique among the player's plugins.
+1. Copy the `fight_tally` folder, rename the `.c`, `.ini`, `.test` files and the target in `CMakeLists.txt`, and give the plugin its own `name` in `bsx_plugin_info`. The name must be unique among the player's plugins.
 2. Pick the events you need from [Game events](README.md#game-events). Read what each one proves: request events see a call, they don't prove it succeeded.
 3. If you read or hook game code, list the CDAL IDs in `cdal_ids`, call `cdal_require` for each feature before it touches the game, and hook through CDAL's hook manager with your plugin's name as owner. The [mod author guide](../docs/guides/MOD_AUTHORS.md) has the rules; [hello_bsx.c](examples/hello_bsx.c) reads a CDAL address.
 4. Before each test run, `python -m cdal_tools bsx-doctor "<game>\bin64"` from the SDK's `python` folder checks the BSX install and its settings without changing anything ([checking a plugin](../docs/guides/MOD_AUTHORS.md#checking-a-bsx-plugin-or-lua-script)).

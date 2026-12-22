@@ -1063,7 +1063,7 @@ void Loader::load(bsx_plugin& p) {
         if (q->state != BSX_PLUGIN_LOADED) return decide(p, BSX_PLUGIN_DISABLED, "needs plugin " + n + ", which is not loaded");
     }
     if (auto wrong = check_versions(p); !wrong.empty()) return decide(p, BSX_PLUGIN_DISABLED, std::move(wrong));
-    if (!p.cdal_ids.empty()) {
+    if (!p.cdal_ids.empty() && !config_.assume_ids) {
         if (!config_.cdal_ready) return decide(p, BSX_PLUGIN_DISABLED, "needs CDAL, which is not ready: " + config_.cdal_error);
         char msg[1024] = {};
         if (cdal_require(p.cdal_ids.data(), static_cast<std::uint32_t>(p.cdal_ids.size()), msg, sizeof msg) != CDAL_OK)

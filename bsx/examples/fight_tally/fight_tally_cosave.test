@@ -1,0 +1,25 @@
+# The counts Fight Tally keeps with each save. Needs [BSX] CoSave, which runs on Windows only:
+#   bsx-plugin-run build\Release\fight_tally.dll fight_tally_cosave.test
+on CoSave
+
+case the counts come back with their save
+start
+expect log "per-save data on"
+load_game 100
+send HIT
+send HIT
+save_game 100
+send HIT
+load_game 100
+expect log "save loaded: 0 hits"
+expect log "save loaded: 2 hits, 0 deaths, 0 revives since this save was started (kept with the save)"
+
+case another save has its own counts
+load_game 100
+send DEATH actor_key=5
+save_game 100
+load_game 101
+expect log "save loaded: 0 hits, 0 deaths"
+expect log "save loaded: 0 hits, 0 deaths"
+load_game 100
+expect log "save loaded: 0 hits, 1 deaths"

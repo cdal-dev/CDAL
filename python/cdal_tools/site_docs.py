@@ -73,6 +73,8 @@ DOC_SPECS: tuple[tuple[str, str, str, str, str], ...] = (
      "BlackSpace Extender architecture, API helpers, and diagnostics."),
     ("bsx-first-plugin", "BSX & BSX Lua", "Your First BSX Plugin", "bsx/FIRST_PLUGIN.md",
      "Build and test a native C/C++ BSX plugin from the SDK."),
+    ("bsx-plugin-tests", "BSX & BSX Lua", "Test a BSX Plugin", "bsx/PLUGIN_TESTS.md",
+     "Run a native plugin without the game and check it with test files."),
     ("bsx-events", "BSX & BSX Lua", "BSX Events Reference", "bsx/EVENTS.md",
      "Lifecycle, save, equip, stat, key, and combat events."),
     ("bsx-cosave", "BSX & BSX Lua", "BSX CoSave", "bsx/COSAVE.md",
@@ -221,7 +223,7 @@ def _infer_lang(code: str, info: str) -> str:
     if len(lines) >= 2 and first.endswith("/") and lines[1].startswith(("  ", "\t", "├", "└", "│")):
         return "tree"
     cli_prefixes = (
-        "python ", "python3 ", "cdal ", "cdal-studio ", "bsx-lua-run ", "cmake ", "ctest ",
+        "python ", "python3 ", "cdal ", "cdal-studio ", "bsx-lua-run ", "bsx-plugin-run ", "cmake ", "ctest ",
         "cargo ", "npm ", "git ", "cd ", "cl ", "set ", "$env:", "powershell",
         "Get-FileHash ", "Update CDAL.cmd", "tools\\", "./",
     )

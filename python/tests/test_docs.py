@@ -377,9 +377,9 @@ def test_llms_txt_links_every_guide():
 
 # What release.yml copies from bsx/ into the SDK zip: (text that must appear in release.yml, paths it covers).
 SDK_BSX = [
-    ("bsx/include, bsx/examples, bsx/README.md, bsx/COSAVE.md, bsx/FIRST_PLUGIN.md, bsx/EVENTS.md pkg/sdk/bsx/",
+    ("bsx/include, bsx/examples, bsx/README.md, bsx/COSAVE.md, bsx/FIRST_PLUGIN.md, bsx/PLUGIN_TESTS.md, bsx/EVENTS.md pkg/sdk/bsx/",
      ["bsx/include", "bsx/include/*", "bsx/examples", "bsx/examples/*", "bsx/README.md", "bsx/COSAVE.md",
-      "bsx/FIRST_PLUGIN.md", "bsx/EVENTS.md"]),
+      "bsx/FIRST_PLUGIN.md", "bsx/PLUGIN_TESTS.md", "bsx/EVENTS.md"]),
     ("bsx/lua/README.md, bsx/lua/FIRST_MOD.md, bsx/lua/EXAMPLES.md, bsx/lua/GAME_READS.md, bsx/lua/HOOK_RULES.md, bsx/lua/POLICIES.md, bsx/lua/service.h, bsx/lua/ids.lua pkg/sdk/bsx/lua/",
      ["bsx/lua/README.md", "bsx/lua/FIRST_MOD.md", "bsx/lua/EXAMPLES.md", "bsx/lua/GAME_READS.md",
       "bsx/lua/HOOK_RULES.md", "bsx/lua/POLICIES.md", "bsx/lua/service.h", "bsx/lua/ids.lua"]),

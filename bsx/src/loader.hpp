@@ -84,6 +84,7 @@ struct Config {
     std::filesystem::path log_path;    // BSX/bsx.log, truncated by run()
     bool cdal_ready = false;           // cdal_init succeeded
     std::string cdal_error;            // why it didn't
+    bool assume_ids = false;           // bsx-plugin-run only: load plugins without looking up their CDAL IDs
     // Places the game hook behind a game event (BSX_EVENT_FRAME and up) and returns "", or why
     // it couldn't. Called once per event, the first time a plugin subscribes to it.
     std::function<std::string(std::uint32_t event)> enable_event;

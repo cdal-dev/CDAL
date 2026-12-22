@@ -1,0 +1,53 @@
+# What Fight Tally should do, checked without the game:
+#   bsx-plugin-run build\Release\fight_tally.dll fight_tally.test
+# Each case starts the plugin again in the real BSX loader. bsx/PLUGIN_TESTS.md has every command.
+
+case counts hits, deaths and revives
+send HIT
+send HIT target_key=7
+send DEATH actor_key=42
+send REVIVE actor_key=42
+press Ctrl+Alt+T
+expect log "tally: 2 hits, 1 deaths, 1 revives since the last save load"
+expect log "last death: actor key 42"
+expect status "2 hits, 1 deaths, 1 revives"
+
+case a save load starts the counts again
+send HIT
+load_game
+expect log "save loaded: 0 hits, 0 deaths, 0 revives"
+
+case the player picks another key
+change Report/Hotkey=F8
+press Ctrl+Alt+T
+expect no log "tally: "
+press F8
+expect log "tally: 0 hits"
+
+case a key set before the game starts, and no log line for a save load
+set Report/Hotkey=Ctrl+Shift+K
+set Report/OnLoad=0
+load_game
+expect no log "save loaded"
+press Ctrl+Shift+K
+expect log "tally: 0 hits"
+
+case no key at all
+set Report/Hotkey=
+start
+expect log "hotkey report off: no key chosen"
+
+case one missing combat event switches only the tally off
+off REVIVE
+start
+expect log "combat tally off"
+expect log "combat tally off, hotkey report on"
+send HIT
+press Ctrl+Alt+T
+expect log "tally: 0 hits"
+
+case no keys
+off KEY
+start
+expect log "hotkey report off: key 84 with modifiers 3 refused"
+expect log "combat tally on, hotkey report off"

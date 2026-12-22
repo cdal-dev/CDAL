@@ -331,7 +331,7 @@ A plugin that links `cdal.lib` won't load when `cdal.dll` is missing or lacks a 
 
 ## Checking a BSX plugin or Lua script
 
-Writing your first BSX plugin? Start with [Write your first BSX plugin](../../bsx/FIRST_PLUGIN.md).
+Guides: [write your first BSX plugin](../../bsx/FIRST_PLUGIN.md) and [test it without the game](../../bsx/PLUGIN_TESTS.md).
 
 1. Before you start the game, run `python -m cdal_tools bsx-doctor "<bin64>"` from the SDK's `python` folder. It checks the BSX install, its INI files, Lua manifests and approvals, and changes nothing ([startup diagnostics](../../bsx/README.md#startup-diagnostics-and-offline-doctor)).
 2. After a start, read the `Startup summary:` in `BSX/bsx.log`. It lists each plugin and script as loaded or off, with the reason.

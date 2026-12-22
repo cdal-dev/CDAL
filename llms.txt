@@ -71,7 +71,8 @@ AI-assisted inspection and development follow LICENSE. AI or other automated too
 - [bsx/README.md](bsx/README.md): BSX loader and events
 - [bsx/EVENTS.md](bsx/EVENTS.md): BSX game events reference: what each event proves, its IDs, timing and checks
 - [BSX Lua hook rules](bsx/lua/HOOK_RULES.md), [game reading helpers](bsx/lua/GAME_READS.md) and [example scripts](bsx/lua/EXAMPLES.md): the reference pages split out of the BSX Lua guide
-- [bsx/FIRST_PLUGIN.md](bsx/FIRST_PLUGIN.md): step-by-step first BSX plugin for authors outside CDAL: build the Fight Tally sample (bsx/examples/fight_tally: combat counts, hotkey, co-save, each feature switches off alone) from the SDK, install, read bsx.log, offline fake-BSX test, ship
+- [bsx/FIRST_PLUGIN.md](bsx/FIRST_PLUGIN.md): step-by-step first BSX plugin for authors outside CDAL: build the Fight Tally sample (bsx/examples/fight_tally: combat counts, hotkey, co-save, each feature switches off alone) from the SDK, install, read bsx.log, test without the game, ship
+- [bsx/PLUGIN_TESTS.md](bsx/PLUGIN_TESTS.md): `bsx-plugin-run` (SDK `bsx/bin`) loads a built C or C++ plugin in the real BSX loader without the game: test file commands (events, keys, settings, saves, missing events), checks, exit codes, and what it can't show
 - [BSX completion events](bsx/EVENTS.md#completion-events-api-2): BSX API 2 appends save-readiness and controlled-character equipment completion events; API-1 request events remain unchanged.
 - [BSX API helpers](bsx/README.md#api-helpers): API 2 callback draining, FIFO deferred calls, per-plugin settings, status, services and minimum API version. See [CoSave](bsx/COSAVE.md) for per-owner resets and late registrations after saving.
 - [BSX save-load replay](bsx/EVENTS.md#a-save-load-no-plugin-misses-api-2): API 2 hooks SaveGame::LoadSlot early and replays the latest save load, flagged, to plugins that subscribe later

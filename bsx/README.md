@@ -40,6 +40,7 @@ Lua API 3 can [browse cached item and stat definitions](lua/GAME_READS.md#defini
 | [World HUD Live](examples/world_hud_live/README.md) | Add named settings, read the player and change a resident callback's decision. Healing requires a fresh click after switching characters. |
 | `examples/world_hud` | Native C++ HUD plugin consuming `"BSX.Overlay.UI/1"`, `"BSX.World/1"`, and `"BSX.Locale/1"` (all 15 languages with live rebuild). Unavailable HP clears the progress bar. The result of the last heal request has its own line. |
 | `examples/frame_client` | A standalone `.asi`, not a plugin, that counts frames and notes save loads through `"BSX.Events/1"`, and does without when BSX is missing. |
+| `tools/plugin_run.cpp` | `bsx-plugin-run`: [runs and tests plugins without the game](PLUGIN_TESTS.md), in the loader above. |
 | `tests/` | The loader test and one test plugin source built 16 ways. |
 
 ## Installing
@@ -152,7 +153,7 @@ The file names what was loading, which is not proof that it caused the crash. If
 
 ## Writing a plugin
 
-New to BSX plugins? [Write your first BSX plugin](FIRST_PLUGIN.md) builds the sample plugin [Fight Tally](examples/fight_tally) from the SDK, step by step, and shows how to make it your own.
+New to BSX plugins? [Write your first BSX plugin](FIRST_PLUGIN.md) builds the sample plugin [Fight Tally](examples/fight_tally) from the SDK, step by step, and shows how to make it your own. [Test a plugin without the game](PLUGIN_TESTS.md) runs any plugin with test files.
 
 A plugin is a DLL with two exports. It can be written in any language that can export C functions.
 

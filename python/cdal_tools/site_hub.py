@@ -679,7 +679,7 @@ COMMON_JS = """\
   var TY_CPP = /^(?:void|bool|char|short|int|long|float|double|unsigned|signed|uint8_t|uint16_t|uint32_t|uint64_t|int8_t|int16_t|int32_t|int64_t|size_t|uintptr_t|std|cdal|bsx|HWND|HMODULE|DWORD|BOOL|HANDLE)$/;
   var TY_SIG = /^(?:string|integer|number|boolean|table|any|nil|lightuserdata|fun)$/;
   var KW_CMAKE = /^(?:add_library|target_link_libraries|target_compile_features|target_include_directories|set|find_package|cmake_minimum_required|project|if|endif|SHARED|PRIVATE|PUBLIC|INTERFACE|cxx_std_17|cxx_std_23)$/;
-  var CMD_CLI = /^(?:python|python3|cdal|cdal-studio|bsx-lua-run|cmake|ctest|cargo|npm|git|cd|cl|set|mkdir|copy|powershell|Get-FileHash|Update)$/;
+  var CMD_CLI = /^(?:python|python3|cdal|cdal-studio|bsx-lua-run|bsx-plugin-run|cmake|ctest|cargo|npm|git|cd|cl|set|mkdir|copy|powershell|Get-FileHash|Update)$/;
 
   var RULES = {
     lua: /(--\\[\\[[\\s\\S]*?\\]\\]|--[^\\n]*)|("(?:\\\\.|[^"\\\\])*"|'(?:\\\\.|[^'\\\\])*')|\\b(0x[0-9a-fA-F]+|\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?)\\b|([.:])([A-Za-z_][A-Za-z0-9_]*)(?=\\s*\\()|([.:])([A-Za-z_][A-Za-z0-9_]*)|\\b([A-Za-z_][A-Za-z0-9_]*)\\b(\\s*\\()?|==|~=|<=|>=|\\.\\.\\.?|[=+\\-*/%<>#]/g,

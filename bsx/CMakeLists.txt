@@ -112,6 +112,17 @@ if(WIN32 AND CDAL_BUILD_TOOLS)
     endif()
 endif()
 
+# bsx-plugin-run: runs plugins without the game, in the loader above. In the SDK.
+if(CDAL_BUILD_TOOLS)
+    add_executable(bsx_plugin_run tools/plugin_run.cpp)
+    target_link_libraries(bsx_plugin_run PRIVATE bsx_loader)
+    target_compile_options(bsx_plugin_run PRIVATE ${CDAL_WARNINGS})
+    set_target_properties(bsx_plugin_run PROPERTIES OUTPUT_NAME bsx-plugin-run)
+    if(MINGW)
+        target_link_options(bsx_plugin_run PRIVATE -municode)
+    endif()
+endif()
+
 if(CDAL_BUILD_TESTS)
     # Fight Tally's source with a fake BSX; needs only the headers, so it runs on every platform.
     add_executable(fight_tally_test examples/fight_tally/test_fight_tally.c)
@@ -329,6 +340,31 @@ if(CDAL_BUILD_TESTS)
     if(WIN32)
         set_tests_properties(bsx_plugin_settings PROPERTIES ENVIRONMENT_MODIFICATION
             "PATH=path_list_prepend:$<TARGET_FILE_DIR:cdal_runtime>")
+    endif()
+
+    if(TARGET bsx_plugin_run)
+        if(NOT TARGET fight_tally) # the sample itself is built on Windows only
+            add_library(fight_tally MODULE examples/fight_tally/fight_tally.c)
+            target_link_libraries(fight_tally PRIVATE bsx_headers cdal_runtime)
+            target_compile_options(fight_tally PRIVATE ${CDAL_WARNINGS})
+            set_target_properties(fight_tally PROPERTIES PREFIX "" C_VISIBILITY_PRESET hidden)
+        endif()
+        add_test(NAME bsx_plugin_run COMMAND ${CMAKE_COMMAND} -DRUN=$<TARGET_FILE:bsx_plugin_run>
+            -DDIR=${CMAKE_CURRENT_BINARY_DIR}/plugin-run-scratch -DLIVE=$<TARGET_FILE:bsx_stp_a_live>
+            -DFAULTY=$<TARGET_FILE:bsx_sp_a_faulty> -DEXITS=$<TARGET_FILE:bsx_sp_c_interrupted>
+            -DNEEDS_ID=$<TARGET_FILE:bsx_tp_a_core> -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/plugin_run.cmake)
+        add_test(NAME bsx_plugin_run_fight_tally COMMAND bsx_plugin_run $<TARGET_FILE:fight_tally>
+            ${CMAKE_CURRENT_SOURCE_DIR}/examples/fight_tally/fight_tally.test)
+        add_test(NAME bsx_plugin_run_live COMMAND bsx_plugin_run $<TARGET_FILE:fight_tally> --seconds 1)
+        set(bsx_plugin_run_tests bsx_plugin_run bsx_plugin_run_fight_tally bsx_plugin_run_live)
+        if(WIN32)
+            add_test(NAME bsx_plugin_run_cosave COMMAND bsx_plugin_run $<TARGET_FILE:fight_tally>
+                ${CMAKE_CURRENT_SOURCE_DIR}/examples/fight_tally/fight_tally_cosave.test)
+            list(APPEND bsx_plugin_run_tests bsx_plugin_run_cosave)
+            set_tests_properties(${bsx_plugin_run_tests} PROPERTIES ENVIRONMENT_MODIFICATION
+                "PATH=path_list_prepend:$<TARGET_FILE_DIR:cdal_runtime>")
+        endif()
+        set_tests_properties(${bsx_plugin_run_tests} PROPERTIES TIMEOUT 60)
     endif()
 
     foreach(test dispatch log sanity events replay stat_change world_ready keys settings locale camera)

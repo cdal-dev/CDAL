@@ -145,6 +145,8 @@ The self-test Request trace (`bsx/examples/bsx_selftest/TRACE.md`) is observatio
 
 Sleep observation follow-up: the Sleep trace (`bsx/examples/bsx_selftest/TRACE.md`) is opt-in through the self-test plugin INI `[Selftest] SleepTrace=1`, with no sleep hooks or requirements when off. Keep IDs 580-582 observation-only, the mid context unchanged, bounded scalar queues and native fault propagation. Caller/stack samples and lifecycle counters do not establish ordinary-sleep ownership. Run `bsx_selftest_sleep` and the Python checker tests; retain the unavailable policy.
 
+`bsx-plugin-run` (`bsx/tools/plugin_run.cpp`, in the SDK) is built on `bsx::Loader` itself; never replace that with a copy, or authors test against something players don't run. What it adds is what `bsx_asi.cpp` and the game do: sending events, the co-save steps in the order of `cosave_native.cpp`, and key messages. A new event or payload field needs a row in its table (`python/tests/test_bsx_plugin_run.py` fails without it), a new test command needs a row in [its guide](../../bsx/PLUGIN_TESTS.md), and a change to the order of `SAVE_LOAD`, the load call, `SAVE_LOADED` and `WORLD_READY` belongs in its `load_game` too. `Config::assume_ids` is for this tool only. The same Fight Tally test files run in CI on MSVC (`bsx_plugin_run*` in CTest), the per-save ones on Windows only.
+
 ## BSX Lua host
 
 Use a copy for [focused player reads](../../bsx/lua/GAME_READS.md#focused-character-observation-gamefocused_player-and-character_changed). Recheck the actor, user, key, character and transform before promotion. Preserve the primary capture for native callers. Test handoffs, stale snapshots and the two-frame event baseline with `bsx_lua_snapshot_provider`.
