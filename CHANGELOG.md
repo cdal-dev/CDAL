@@ -94,6 +94,8 @@ Library and tool versions follow the `vX.Y.Z` release tags. Database updates for
 
 - **BSX Lua** adds [`game.world.tracked_destination()`](bsx/lua/GAME_READS.md#tracked-quest-or-bounty): the quest or bounty the player tracks and the position the map guides to, read only. It uses seven new IDs (6672-6678), so it needs a database that has them. Checked in game on 1.0.0.4090 on 2026-12-21 with quests, bounties, missions without a position, untracking, a map pin and a save load; a quest step change has not been tested.
 
+- **BSX Lua** `game.world.ground_height()`, the terrain part of `game.world.raycast()` and `snap_to_ground` in `game.world.teleport()` work again on game builds 1.0.0.3999 and later, where the first two gave an error and the snap was skipped ([PF-238](docs/pitfalls/README.md#pf-238-ground-height-and-snap-to-ground-stayed-off-after-a-virtual-call-moved)). Not yet seen in game.
+
 - **BSX Lua** `game.quests.active()` and `game.quests.status()` read the quest list again on game builds 1.0.0.3999 and later, where the list came back empty ([PF-197](docs/pitfalls/README.md#pf-197-active-quests-came-back-empty-after-the-quest-map-moved)). They now return an error when the game's layout is not recognised. The list holds every entry the game has started, including shops, schedules and hidden spawns, not only journal quests.
 
 - **[Game files from several mods](docs/guides/BSX_RESOURCE_PROVIDER.md)** (experimental, not tested in game yet): early BSX plugins can replace and add game files in memory through `BSX.ResourceProvider/1`, next to each other.

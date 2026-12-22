@@ -2590,8 +2590,7 @@ struct State {
     bool destructible_catalog_loaded = false;
     uint32_t destructible_catalog_cursor = 0;
     std::vector<DestructiblePropEntry> destructible_catalog_cache;
-    std::uintptr_t addr_ground_root_global = 0;
-    std::uintptr_t addr_ground_height_fn = 0;
+    GroundHeightCall ground_height_call;
     std::atomic<bool> snap_cancel{false};
     std::atomic<bool> snap_hold_gravity{false};
     bool snap_active = false;
@@ -2847,11 +2846,12 @@ void seh_refresh_stat_selectors() noexcept {
 
 bool seh_query_ground_height(float wx, float wz, float& out_y) noexcept {
     out_y = 0.0f;
-    if (!state.ground_snap_ready || !state.addr_ground_root_global || !state.addr_ground_height_fn)
+    const GroundHeightCall& call = state.ground_height_call;
+    if (!state.ground_snap_ready || !call.root_global || !call.height_fn || !call.query_slot)
         return false;
     __try {
         std::uintptr_t root = 0;
-        if (!seh_copy(&root, reinterpret_cast<const void*>(state.addr_ground_root_global), sizeof root) || !root)
+        if (!seh_copy(&root, reinterpret_cast<const void*>(call.root_global), sizeof root) || !root)
             return false;
         std::uintptr_t mgr = 0;
         if (!seh_copy(&mgr, reinterpret_cast<const void*>(root + 0x30), sizeof mgr) || !mgr)
@@ -2860,7 +2860,7 @@ bool seh_query_ground_height(float wx, float wz, float& out_y) noexcept {
         if (!seh_copy(&vtable, reinterpret_cast<const void*>(mgr), sizeof vtable) || !vtable)
             return false;
         std::uintptr_t slot_fn = 0;
-        if (!seh_copy(&slot_fn, reinterpret_cast<const void*>(vtable + 0x220), sizeof slot_fn) || !slot_fn)
+        if (!seh_copy(&slot_fn, reinterpret_cast<const void*>(vtable + call.query_slot), sizeof slot_fn) || !slot_fn)
             return false;
         using get_query_obj_fn = void* (*)(void*);
         void* query_obj = reinterpret_cast<get_query_obj_fn>(slot_fn)(reinterpret_cast<void*>(mgr));
@@ -2868,7 +2868,7 @@ bool seh_query_ground_height(float wx, float wz, float& out_y) noexcept {
         const float pos[3] = { wx, 0.0f, wz };
         float ground_y = 0.0f;
         using query_height_fn = uint8_t (*)(void*, const float*, float*);
-        const uint8_t ok = reinterpret_cast<query_height_fn>(state.addr_ground_height_fn)(
+        const uint8_t ok = reinterpret_cast<query_height_fn>(call.height_fn)(
             query_obj, pos, &ground_y);
         if (!ok || !std::isfinite(ground_y) || ground_y <= -400.0f || std::fabs(ground_y) < 1e-4f)
             return false;
@@ -8438,30 +8438,17 @@ bool install_server_queue(void*, std::string& error) {
         opt_addr(cdal::ids::SceneObjectUid::Generate, state.addr_scene_uid_generate);
     ensure_gimmick_info_addrs();
 
-    state.addr_ground_root_global = 0;
-    state.addr_ground_height_fn = 0;
+    state.ground_height_call = {};
+    std::string ground_height_refusal;
     if (cdal_build_supports(cdal::ids::pa::ClientProjectile_Shot::Slot2_GroundHeightQuery, 0)) {
         const auto qaddr = cdal_address(cdal::ids::pa::ClientProjectile_Shot::Slot2_GroundHeightQuery);
         if (qaddr) {
             std::string why;
-            const auto orig = cdal::hooks::read_original(qaddr, 42, nullptr, &why);
-            if (orig.size() == 42 &&
-                orig[0] == 0x48 && orig[1] == 0x8B && orig[2] == 0x05 &&
-                orig[7] == 0x48 && orig[8] == 0x8B && orig[9] == 0x48 && orig[10] == 0x30 &&
-                orig[11] == 0x48 && orig[12] == 0x8B && orig[13] == 0x01 &&
-                orig[14] == 0xFF && orig[15] == 0x90 && orig[16] == 0x20 &&
-                orig[17] == 0x02 && orig[18] == 0x00 && orig[19] == 0x00 &&
-                orig[20] == 0x4C && orig[21] == 0x8D &&
-                orig[27] == 0x48 && orig[28] == 0x8D &&
-                orig[34] == 0x48 && orig[35] == 0x8B && orig[36] == 0xC8 && orig[37] == 0xE8) {
-                int32_t root_disp = 0, fn_disp = 0;
-                std::memcpy(&root_disp, orig.data() + 3, sizeof root_disp);
-                std::memcpy(&fn_disp, orig.data() + 38, sizeof fn_disp);
-                state.addr_ground_root_global = static_cast<std::uintptr_t>(
-                    static_cast<intptr_t>(qaddr + 7) + root_disp);
-                state.addr_ground_height_fn = static_cast<std::uintptr_t>(
-                    static_cast<intptr_t>(qaddr + 42) + fn_disp);
-            }
+            const auto orig = cdal::hooks::read_original(qaddr, ground_height_call_size, nullptr, &why);
+            if (!decode_ground_height_call(reinterpret_cast<const unsigned char*>(orig.data()), orig.size(), qaddr,
+                                           state.ground_height_call))
+                ground_height_refusal = orig.empty() ? "ground height query (5931) unreadable: " + why
+                                                     : std::string("ground height query (5931) has unknown code");
         }
     }
 
@@ -8959,6 +8946,7 @@ bool install_server_queue(void*, std::string& error) {
         if (!state.install_diag_summary.empty()) state.install_diag_summary += "; ";
         state.install_diag_summary += msg;
     };
+    if (!ground_height_refusal.empty()) note_diag(std::move(ground_height_refusal));
     if (!state.stat_rate_hook && cdal_build_supports(cdal::ids::StatEntry::EvaluatedRateCoefficient_Hook, 0)) {
         const auto addr = cdal_address(cdal::ids::StatEntry::EvaluatedRateCoefficient_Hook);
         if (addr) {
@@ -9923,8 +9911,7 @@ bool install_server_queue(void*, std::string& error) {
         state.vt_server_child != 0 && state.off_actor_key != 0;
     state.ground_snap_ready =
         state.time_hook != nullptr &&
-        state.addr_ground_root_global != 0 &&
-        state.addr_ground_height_fn != 0;
+        state.ground_height_call.query_slot != 0;
     state.time_ready = state.time_hook != nullptr && have_time_data;
     state.weather_ctrl_ready = state.time_hook != nullptr && have_weather_ov;
     state.weather_climate_ready = state.time_hook != nullptr && have_weather_climate;

@@ -1795,6 +1795,33 @@ void adapter_decode_tests() {
     CHECK(decode_visual_equip_vec_offset(vis_r14, sizeof vis_r14) == 0x208u);
     CHECK(decode_visual_equip_vec_offset(vis_bad, sizeof vis_bad) == 0u);
 
+    // 5931, the game's own bytes: the query slot is +0x220 on 1.0.0.3576 and +0x230 on 1.0.0.3999, 4014 and 4090.
+    const unsigned char ground_3576[42]{
+        0x48,0x8B,0x05,0x64,0x97,0x8C,0x06, 0x48,0x8B,0x48,0x30, 0x48,0x8B,0x01, 0xFF,0x90,0x20,0x02,0x00,0x00,
+        0x4C,0x8D,0x85,0x30,0x0C,0x00,0x00, 0x48,0x8D,0x97,0xE0,0x01,0x00,0x00, 0x48,0x8B,0xC8, 0xE8,0x29,0x3F,0xF0,0x02};
+    const unsigned char ground_4090[42]{
+        0x48,0x8B,0x05,0x42,0x03,0x73,0x06, 0x48,0x8B,0x48,0x30, 0x48,0x8B,0x01, 0xFF,0x90,0x30,0x02,0x00,0x00,
+        0x4C,0x8D,0x85,0x10,0x01,0x00,0x00, 0x48,0x8D,0x97,0xE0,0x01,0x00,0x00, 0x48,0x8B,0xC8, 0xE8,0xA7,0x06,0x08,0x03};
+    constexpr std::uintptr_t ground_base = 0x140000000ULL;
+    GroundHeightCall ground;
+    CHECK(decode_ground_height_call(ground_3576, sizeof ground_3576, ground_base + 0x8F69DDu, ground));
+    CHECK(ground.query_slot == 0x220u && ground.root_global == ground_base + 0x71C0148u &&
+          ground.height_fn == ground_base + 0x37FA930u);
+    CHECK(decode_ground_height_call(ground_4090, sizeof ground_4090, ground_base + 0x97A2AFu, ground));
+    CHECK(ground.query_slot == 0x230u && ground.root_global == ground_base + 0x70AA5F8u &&
+          ground.height_fn == ground_base + 0x39FA980u);
+    // A refusal leaves nothing behind that a caller could use.
+    CHECK(!decode_ground_height_call(ground_4090, sizeof ground_4090 - 1, ground_base, ground));
+    CHECK(ground.query_slot == 0u && ground.root_global == 0u && ground.height_fn == 0u);
+    CHECK(!decode_ground_height_call(nullptr, sizeof ground_4090, ground_base, ground));
+    CHECK(!decode_ground_height_call(ground_4090, sizeof ground_4090, 0, ground));
+    for (const std::size_t at : {0u, 10u, 13u, 15u, 16u, 17u, 18u, 19u, 21u, 28u, 36u, 37u}) {
+        unsigned char ground_bad[42];
+        std::memcpy(ground_bad, ground_4090, sizeof ground_bad);
+        ground_bad[at] ^= 0x08u;  // for the slot: 0x238, 0xA30, 0x80230 and 0x8000230
+        CHECK(!decode_ground_height_call(ground_bad, sizeof ground_bad, ground_base, ground));
+    }
+
     auto copy_fn = +[](void* dst, const void* src, std::size_t bytes) noexcept -> bool {
         if (!src || reinterpret_cast<std::uintptr_t>(src) < 0x10000ULL) return false;
         __try {

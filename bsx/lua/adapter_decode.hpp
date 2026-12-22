@@ -24,6 +24,39 @@ inline std::uintptr_t decode_visual_equip_vec_offset(const unsigned char* bytes,
     return (disp > 0 && disp < 0x1000) ? static_cast<std::uintptr_t>(disp) : 0;
 }
 
+struct GroundHeightCall {
+    std::uintptr_t root_global = 0;  // address of the global that points to the object with the query manager at +0x30
+    std::uintptr_t height_fn = 0;    // uint8_t (query, const float xyz[3], float* out_y); reads x and z only
+    std::uint32_t query_slot = 0;    // the manager's vtable offset that returns the query object
+};
+
+inline constexpr std::size_t ground_height_call_size = 42;
+
+// 5931: the game's own terrain query, `bytes` read at `address`: mov rax,[rip+root]; mov rcx,[rax+0x30]; mov rax,[rcx];
+// call [rax+slot]; lea r8,out; lea rdx,pos; mov rcx,rax; call height. The slot is +0x220 before 1.0.0.3999 and +0x230
+// from 1.0.0.3999 on. Any other slot is refused: calling the wrong virtual function runs unknown game code.
+inline bool decode_ground_height_call(const unsigned char* bytes, std::size_t size, std::uintptr_t address,
+                                      GroundHeightCall& out) noexcept {
+    out = {};
+    if (!bytes || size < ground_height_call_size || !address) return false;
+    if (bytes[0] != 0x48 || bytes[1] != 0x8B || bytes[2] != 0x05 ||
+        bytes[7] != 0x48 || bytes[8] != 0x8B || bytes[9] != 0x48 || bytes[10] != 0x30 ||
+        bytes[11] != 0x48 || bytes[12] != 0x8B || bytes[13] != 0x01 ||
+        bytes[14] != 0xFF || bytes[15] != 0x90 ||
+        bytes[20] != 0x4C || bytes[21] != 0x8D || bytes[27] != 0x48 || bytes[28] != 0x8D ||
+        bytes[34] != 0x48 || bytes[35] != 0x8B || bytes[36] != 0xC8 || bytes[37] != 0xE8) return false;
+    std::uint32_t slot = 0;
+    std::memcpy(&slot, bytes + 16, sizeof slot);
+    if (slot != 0x220u && slot != 0x230u) return false;
+    std::int32_t root_disp = 0, height_disp = 0;
+    std::memcpy(&root_disp, bytes + 3, sizeof root_disp);
+    std::memcpy(&height_disp, bytes + 38, sizeof height_disp);
+    out.root_global = address + 7 + static_cast<std::uintptr_t>(static_cast<std::intptr_t>(root_disp));
+    out.height_fn = address + 42 + static_cast<std::uintptr_t>(static_cast<std::intptr_t>(height_disp));
+    out.query_slot = slot;
+    return true;
+}
+
 using GimmickCopyFn = bool (*)(void* dst, const void* src, std::size_t bytes) noexcept;
 using GimmickCanonFn = bool (*)(std::uintptr_t p) noexcept;
 
