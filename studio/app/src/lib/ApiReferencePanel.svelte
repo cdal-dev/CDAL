@@ -4,7 +4,7 @@
     BSX_API_CATALOG,
     type BsxApiEntry,
     type BsxApiRequires,
-    type BsxVerifyStatus,
+    type BsxApiStatus,
   } from "./bsx_api_catalog";
   import {
     API_GROUPS,
@@ -45,7 +45,7 @@
   let apiView = $state<"full" | "recipes" | "guide">("full");
   let apiGroup = $state<ApiGroupId>("all");
   let apiTier = $state<"all" | "safe" | "changes" | "native">("all");
-  let apiStatus = $state<"all" | BsxVerifyStatus>("all");
+  let apiStatus = $state<"all" | BsxApiStatus>("all");
   let apiNamespace = $state<string>("all");
   let apiFilter = $state("");
   let visibleLimit = $state(60);
@@ -238,9 +238,8 @@
           {/each}
         </select>
       {/if}
-      <select class="status-select" bind:value={apiStatus} aria-label={t("Verification status")}>
+      <select class="status-select" bind:value={apiStatus} aria-label={t("Status")}>
         <option value="all">{t("All statuses")}</option>
-        <option value="verified">{t("In-game verified")}</option>
         <option value="preview">{t("Preview (offline)")}</option>
         <option value="known_issue">{t("Known issue")}</option>
       </select>
@@ -276,15 +275,14 @@
                 <button class="small" onclick={() => onInsert(code)} disabled={!activeTab}>{t("Insert")}</button>
               </div>
             </div>
-            <div class="row wrap-row">
-              <span
-                class="pill tiny {ev.status === 'verified' ? 'ok' : ev.status === 'known_issue' ? 'fail' : 'warn'}"
-                title={ev.statusNote || t("Verified in-game")}
-              >
-                {ev.status === "verified" ? t("In-game") : ev.status === "known_issue" ? t("Known issue") : t("Preview")}
-              </span>
-            </div>
-            {#if ev.status !== "verified" && ev.statusNote}
+            {#if ev.status}
+              <div class="row wrap-row">
+                <span class="pill tiny {ev.status === 'known_issue' ? 'fail' : 'warn'}" title={ev.statusNote}>
+                  {ev.status === "known_issue" ? t("Known issue") : t("Preview")}
+                </span>
+              </div>
+            {/if}
+            {#if ev.statusNote}
               <div class="status-note tiny" class:issue={ev.status === "known_issue"}>{ev.statusNote}</div>
             {/if}
             <div class="muted small">{ev.doc}</div>
@@ -336,12 +334,11 @@
 
           <div class="row wrap-row">
             <span class="pill tiny {fn.tier === 'native' ? 'fail' : fn.tier === 'changes' ? 'warn' : 'ok'}">{fn.tier}</span>
-            <span
-              class="pill tiny {fn.status === 'verified' ? 'ok' : fn.status === 'known_issue' ? 'fail' : 'warn'}"
-              title={fn.statusNote || t("Verified in-game")}
-            >
-              {fn.status === "verified" ? t("In-game") : fn.status === "known_issue" ? t("Known issue") : t("Preview")}
-            </span>
+            {#if fn.status}
+              <span class="pill tiny {fn.status === 'known_issue' ? 'fail' : 'warn'}" title={fn.statusNote}>
+                {fn.status === "known_issue" ? t("Known issue") : t("Preview")}
+              </span>
+            {/if}
             {#if req}
               <span class="pill tiny">API {req.minApi}+</span>
               {#each req.uses as u}
@@ -362,7 +359,7 @@
             {/if}
           </div>
 
-          {#if fn.status !== "verified" && fn.statusNote}
+          {#if fn.statusNote}
             <div class="status-note tiny" class:issue={fn.status === "known_issue"}>{fn.statusNote}</div>
           {/if}
 

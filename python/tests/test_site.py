@@ -2574,7 +2574,8 @@ def test_enrolled_mod_that_needs_a_mod_update_says_so(site_db, tmp_path):
 
 def test_enrolled_bsx_script_awaits_bsx_check_on_unchecked_build(site_db, tmp_path):
     """An enrolled BSX Lua script on a build without bsx_checked says Awaiting BSX check rather than Requirements met,
-    and Overview / Game Builds show whether BSX was checked in game on each build."""
+    and Overview / Game Builds show whether BSX is checked on each build, without
+    claiming an in-game test: a clean offline comparison sets bsx_checked too."""
     b1_path = site_db.root / "builds" / "1.0.json"
     b1 = json.loads(b1_path.read_text(encoding="utf-8"))
     b1["bsx_checked"] = "synthetic checked build"
@@ -2600,6 +2601,8 @@ def test_enrolled_bsx_script_awaits_bsx_check_on_unchecked_build(site_db, tmp_pa
     assert "Awaiting BSX check" in index_html and "Requirements met on 2.0" not in index_html
     assert "Awaiting BSX check" in mods_html and "Requirements met" in mods_html
     assert "Checked" in gb_html and "Awaiting check" in gb_html
+    for html in (index_html, mods_html, gb_html):
+        assert "checked in game" not in html and "in-game check" not in html
     assert "\u2014" not in gb_html
 
 

@@ -21,7 +21,7 @@ export interface BsxApiRequires {
   minApi: number;
 }
 
-export type BsxVerifyStatus = "verified" | "preview" | "known_issue";
+export type BsxApiStatus = "" | "preview" | "known_issue";
 
 export interface BsxApiEntry {
   name: string;
@@ -31,7 +31,7 @@ export interface BsxApiEntry {
   insert: string;
   tier: "safe" | "changes" | "native";
   luaApi: string;
-  status: BsxVerifyStatus;
+  status: BsxApiStatus;
   statusNote: string;
   requires: BsxApiRequires;
   params: BsxApiParam[];
@@ -42,7 +42,7 @@ export interface BsxEventEntry {
   name: string;
   payload: string;
   doc: string;
-  status: BsxVerifyStatus;
+  status: BsxApiStatus;
   statusNote: string;
 }
 
@@ -156,21 +156,21 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "name": "plugins_loaded",
       "payload": "BsxEmptyEvent",
       "doc": "Payload BsxEmptyEvent: plugins_loaded or title_screen: no copied fields.",
-      "status": "verified",
+      "status": "",
       "statusNote": ""
     },
     {
       "name": "frame",
       "payload": "BsxFrameEvent",
       "doc": "Payload BsxFrameEvent: { frame }",
-      "status": "verified",
+      "status": "",
       "statusNote": ""
     },
     {
       "name": "save_load",
       "payload": "BsxSaveLoadEvent",
       "doc": "Payload BsxSaveLoadEvent: { key, argument, replayed }",
-      "status": "verified",
+      "status": "",
       "statusNote": ""
     },
     {
@@ -191,7 +191,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "name": "save_loaded",
       "payload": "BsxSaveLoadedEvent",
       "doc": "Payload BsxSaveLoadedEvent: { key, generation, argument }",
-      "status": "verified",
+      "status": "",
       "statusNote": ""
     },
     {
@@ -212,7 +212,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "name": "world_ready",
       "payload": "BsxWorldReadyEvent",
       "doc": "Payload BsxWorldReadyEvent: { generation, requested_stage, follows_save }",
-      "status": "verified",
+      "status": "",
       "statusNote": ""
     },
     {
@@ -226,7 +226,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "name": "load_request",
       "payload": "BsxLoadRequestEvent",
       "doc": "Payload BsxLoadRequestEvent: { requested_stage, previous_stage }",
-      "status": "verified",
+      "status": "",
       "statusNote": ""
     },
     {
@@ -240,14 +240,14 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "name": "quick_slot_use",
       "payload": "BsxQuickSlotUseEvent",
       "doc": "Payload BsxQuickSlotUseEvent: { storage, index, use_parameter, amount }",
-      "status": "verified",
+      "status": "",
       "statusNote": ""
     },
     {
       "name": "quick_slot_use_after",
       "payload": "BsxQuickSlotUseAfterEvent",
       "doc": "Payload BsxQuickSlotUseAfterEvent: { storage, index, use_parameter, amount, result }",
-      "status": "verified",
+      "status": "",
       "statusNote": ""
     },
     {
@@ -261,28 +261,28 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "name": "save_load_after",
       "payload": "BsxSaveLoadAfterEvent",
       "doc": "Payload BsxSaveLoadAfterEvent: { key, argument, result }",
-      "status": "verified",
+      "status": "",
       "statusNote": ""
     },
     {
       "name": "equip_after",
       "payload": "BsxEquipmentAfterEvent",
       "doc": "Payload BsxEquipmentAfterEvent: { bucket, index, tag, result }",
-      "status": "verified",
+      "status": "",
       "statusNote": ""
     },
     {
       "name": "unequip_after",
       "payload": "BsxEquipmentAfterEvent",
       "doc": "Payload BsxEquipmentAfterEvent: { bucket, index, tag, result }",
-      "status": "verified",
+      "status": "",
       "statusNote": ""
     },
     {
       "name": "load_request_after",
       "payload": "BsxLoadRequestAfterEvent",
       "doc": "Payload BsxLoadRequestAfterEvent: { requested_stage, previous_stage, current_stage }",
-      "status": "verified",
+      "status": "",
       "statusNote": ""
     },
     {
@@ -296,7 +296,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "name": "movie_after",
       "payload": "BsxMovieAfterEvent",
       "doc": "Payload BsxMovieAfterEvent: { path, path_truncated, opened }",
-      "status": "verified",
+      "status": "",
       "statusNote": ""
     },
     {
@@ -310,21 +310,21 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "name": "movie",
       "payload": "BsxMovieEvent",
       "doc": "Payload BsxMovieEvent: { path, path_truncated }",
-      "status": "verified",
+      "status": "",
       "statusNote": ""
     },
     {
       "name": "battle_state",
       "payload": "BsxBattleStateEvent",
       "doc": "Payload BsxBattleStateEvent: { in_battle }",
-      "status": "verified",
+      "status": "",
       "statusNote": ""
     },
     {
       "name": "key",
       "payload": "BsxKeyEvent",
       "doc": "Payload BsxKeyEvent: { virtual_key, scan_code, modifiers, repeat_count, down, ['repeat'], extended, reset, ... }",
-      "status": "verified",
+      "status": "",
       "statusNote": ""
     },
     {
@@ -338,21 +338,21 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "name": "hit",
       "payload": "BsxHitEvent",
       "doc": "Payload BsxHitEvent: { target_key, attacker_key, skill_key, sequence, generation, producer_thread }",
-      "status": "verified",
+      "status": "",
       "statusNote": ""
     },
     {
       "name": "death",
       "payload": "BsxDeathEvent",
       "doc": "Payload BsxDeathEvent: { actor_key, source_key, sequence, generation, producer_thread }",
-      "status": "verified",
+      "status": "",
       "statusNote": ""
     },
     {
       "name": "revive",
       "payload": "BsxReviveEvent",
       "doc": "Payload BsxReviveEvent: { actor_key, sequence, generation, producer_thread }",
-      "status": "verified",
+      "status": "",
       "statusNote": ""
     },
     {
@@ -373,7 +373,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "name": "language_changed",
       "payload": "BsxLanguageChangedEvent",
       "doc": "Payload BsxLanguageChangedEvent: { language, previous, source, is_rtl, native_name }",
-      "status": "verified",
+      "status": "",
       "statusNote": ""
     },
     {
@@ -394,7 +394,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "name": "loot_pickup",
       "payload": "BsxLootPickupEvent",
       "doc": "Payload BsxLootPickupEvent: { kind, actor_key, interaction_key, target_key, result }",
-      "status": "verified",
+      "status": "",
       "statusNote": ""
     },
     {
@@ -485,14 +485,14 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "name": "groggy_changed",
       "payload": "BsxGroggyChangedEvent",
       "doc": "Payload BsxGroggyChangedEvent (Groggy stack counter update delivered on FRAME (Lua API 8+; Safe tier).): { actor_key, groggy, added, selector, amount, stack_count }",
-      "status": "verified",
+      "status": "",
       "statusNote": ""
     },
     {
       "name": "buff_applied",
       "payload": "BsxBuffEvent",
       "doc": "Payload BsxBuffEvent (Client buff apply/remove acknowledgement delivered on FRAME (Lua API 8+; Safe tier).): { actor_key, buff_key, skill_key, skill_level, buff_index, uid, caster_key, is_player }",
-      "status": "verified",
+      "status": "",
       "statusNote": ""
     },
     {
@@ -1015,7 +1015,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "pack:address(\"",
       "tier": "safe",
       "luaApi": "Lua API 1+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -1052,7 +1052,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "pack:status(\"",
       "tier": "safe",
       "luaApi": "Lua API 1+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -1089,7 +1089,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "config.int(",
       "tier": "safe",
       "luaApi": "Lua API 1+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -1131,7 +1131,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "config.float(",
       "tier": "safe",
       "luaApi": "Lua API 1+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -1173,7 +1173,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "config.bool(",
       "tier": "safe",
       "luaApi": "Lua API 1+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -1215,7 +1215,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "config.string(",
       "tier": "safe",
       "luaApi": "Lua API 1+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -1257,7 +1257,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "config.set(",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -1293,7 +1293,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "config.save()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -1324,7 +1324,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "mem.read_u8(",
       "tier": "safe",
       "luaApi": "Lua API 1+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -1361,7 +1361,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "mem.read_u32(",
       "tier": "safe",
       "luaApi": "Lua API 1+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -1398,7 +1398,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "mem.read_u64(",
       "tier": "safe",
       "luaApi": "Lua API 1+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -1435,7 +1435,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "mem.read_f32(",
       "tier": "safe",
       "luaApi": "Lua API 1+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -1472,7 +1472,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "mem.read_ptr(",
       "tier": "safe",
       "luaApi": "Lua API 1+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -1855,7 +1855,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.fs.read(\"",
       "tier": "safe",
       "luaApi": "Lua API 1+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -1887,7 +1887,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.fs.write(",
       "tier": "safe",
       "luaApi": "Lua API 1+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -1924,7 +1924,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.fs.exists(\"",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -1956,7 +1956,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.fs.list(\"",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -1988,7 +1988,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.fs.delete(\"",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -2020,7 +2020,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.fs.mkdir(\"",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -2052,7 +2052,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.json.encode(",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -2094,7 +2094,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.json.decode(\"",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -2213,7 +2213,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "handle:off()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -2239,7 +2239,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "handle:stop()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -2265,7 +2265,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "handle:cancel()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -2291,7 +2291,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "handle:active()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -2317,7 +2317,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.bus.on(",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -2356,7 +2356,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.bus.emit(",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -2400,7 +2400,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.bus.provide(",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -2444,7 +2444,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.bus.call(",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -2488,7 +2488,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.mods.list()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -2514,7 +2514,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.mods.get(\"",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -2546,7 +2546,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.mods.caller()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -2572,7 +2572,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.audio.play(",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -2614,7 +2614,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.audio.stop_all()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -2640,7 +2640,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.audio.master_volume()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -2666,7 +2666,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.audio.set_master_volume(",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -2698,7 +2698,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.tween.to(",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -2755,7 +2755,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.tween.cancel_all()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -2781,7 +2781,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.memory.info()",
       "tier": "safe",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -2812,7 +2812,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.memory.trim()",
       "tier": "safe",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -2843,7 +2843,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.system.info()",
       "tier": "safe",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -2869,7 +2869,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.system.copy_text(\"",
       "tier": "safe",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -2906,7 +2906,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.system.paste_text()",
       "tier": "safe",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -2937,7 +2937,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.i18n.language()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -2968,7 +2968,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.i18n.is_rtl()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -2994,7 +2994,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.i18n.languages()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -3020,7 +3020,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.i18n.load(",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -3057,7 +3057,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.i18n.t(",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -3099,7 +3099,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.i18n.on_change(",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -3131,7 +3131,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":text(\"text\")",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -3165,7 +3165,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":separator()",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -3193,7 +3193,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":button(\"text\", function()\n  \nend)",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -3232,7 +3232,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":checkbox(\"text\", initial, function()\n  \nend)",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -3276,7 +3276,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":slider(\"text\", min, max, initial, function()\n  \nend)",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -3330,7 +3330,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":set_text(widget_id, \"text\")",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -3369,7 +3369,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":set_value(widget_id, value)",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -3408,7 +3408,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":set_items(widget_id, items, selected_index)",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -3452,7 +3452,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":set_title(title)",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -3486,7 +3486,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":same_line()",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -3514,7 +3514,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":progress(fraction, \"text\")",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -3553,7 +3553,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":combo(\"text\", items, initial_index, function()\n  \nend)",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -3602,7 +3602,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":input_text(\"text\", \"text\", opts, function()\n  \nend)",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -3651,7 +3651,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":hotkey(\"text\", current_key, callback)",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -3695,7 +3695,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":section(\"text\", default_open)",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -3734,7 +3734,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":end_section()",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -3762,7 +3762,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":color(\"text\", default_color, callback)",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -3806,7 +3806,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":begin_tab_bar(\"text\")",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -3840,7 +3840,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":tab(\"text\")",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -3874,7 +3874,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":end_tab()",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -3902,7 +3902,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":end_tab_bar()",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -3930,7 +3930,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":begin_child(\"text\", height, border)",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -3974,7 +3974,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":end_child()",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -4002,7 +4002,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":begin_table(\"text\", columns, headers)",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -4046,7 +4046,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":table_row()",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -4074,7 +4074,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":table_cell(\"text\")",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -4108,7 +4108,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":end_table()",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -4136,7 +4136,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":tree(\"text\", default_open)",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -4175,7 +4175,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":end_tree()",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -4203,7 +4203,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":drag_float(\"text\", initial, speed_or_cb, min, max, callback)",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -4262,7 +4262,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":colored_text(\"text\", r_or_color, g, b, a)",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -4316,7 +4316,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":multiline(\"text\", \"text\", height_or_cb, callback)",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -4365,7 +4365,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":tooltip(\"text\")",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -4399,7 +4399,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":text_wrapped(\"text\", r_or_color, g, b, a)",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -4453,7 +4453,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":separator_text(\"text\")",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -4487,7 +4487,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":spacing()",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -4515,7 +4515,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":indent(px)",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -4549,7 +4549,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":unindent(px)",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -4583,7 +4583,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":begin_disabled(disabled)",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -4617,7 +4617,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":end_disabled()",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -4645,7 +4645,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":begin_form(\"text\")",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -4679,7 +4679,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":form_row(\"text\")",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -4713,7 +4713,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":end_form()",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -4741,7 +4741,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":listbox(\"text\", items, opts_or_cb, callback)",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -4790,7 +4790,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":set_next_width(width)",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -4824,7 +4824,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":push_color(target, color)",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -4863,7 +4863,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":pop_color(count)",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -4897,7 +4897,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":set_theme(theme)",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -4931,7 +4931,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":clear()",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -4959,7 +4959,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":set_hud(pinned, alpha_or_opts, x, y, opts)",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -5013,7 +5013,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":set_solo(solo)",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -5047,7 +5047,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":remove()",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -5075,7 +5075,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": ":active()",
       "tier": "safe",
       "luaApi": "",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -5103,7 +5103,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.ui.panel(\"",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -5137,7 +5137,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.ui.hud(",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -5176,7 +5176,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.ui.toast(",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -5209,7 +5209,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.ui.mouse()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -5237,7 +5237,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.ui.mcm(",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -5276,7 +5276,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.custom_ui.available()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -5302,7 +5302,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.custom_ui.mount(",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -5344,7 +5344,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.custom_ui.mount_file(",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -5386,7 +5386,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.custom_ui.unmount(\"",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -5418,7 +5418,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.custom_ui.set_state(",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -5460,7 +5460,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.custom_ui.show(",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -5497,7 +5497,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.custom_ui.hide(",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -5534,7 +5534,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.custom_ui.toggle(",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -5576,7 +5576,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.custom_ui.is_visible(",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -5613,7 +5613,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.custom_ui.on_event(",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -5650,7 +5650,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.draw.clear()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -5678,7 +5678,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.draw.line(",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -5731,7 +5731,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.draw.rect(",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -5795,7 +5795,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.draw.circle(",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -5854,7 +5854,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.draw.text(",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -5918,7 +5918,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.draw.world_label(",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -5987,7 +5987,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.draw.measure_text(",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -6025,7 +6025,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.draw.world_line(",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -6094,7 +6094,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.draw.world_circle(",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -6163,7 +6163,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.draw.world_sphere(",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -6227,7 +6227,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.draw.triangle(",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -6301,7 +6301,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.draw.image(",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -6365,7 +6365,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.on(\"world_ready\", function(e)\n  \nend)",
       "tier": "safe",
       "luaApi": "Lua API 1+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -6406,7 +6406,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.export(",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -6448,7 +6448,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.hotkey(\"ctrl+f6\", function()\n  \nend)",
       "tier": "safe",
       "luaApi": "Lua API 1+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -6487,7 +6487,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.after(1000, function()\n  \nend)",
       "tier": "safe",
       "luaApi": "Lua API 1+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -6524,7 +6524,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.every(1000, function()\n  \nend)",
       "tier": "safe",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -6561,7 +6561,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.off(",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -6593,7 +6593,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "bsx.log(\"",
       "tier": "safe",
       "luaApi": "Lua API 1+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -6625,7 +6625,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "cdal.address(\"",
       "tier": "safe",
       "luaApi": "Lua API 1+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -6662,7 +6662,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "cdal.status(\"",
       "tier": "safe",
       "luaApi": "Lua API 1+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -6699,7 +6699,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "cdal.value(\"",
       "tier": "safe",
       "luaApi": "Lua API 2+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -6736,7 +6736,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "cdal.pack(\"",
       "tier": "safe",
       "luaApi": "Lua API 1+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -7104,7 +7104,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.player()",
       "tier": "safe",
       "luaApi": "Lua API 2+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -7137,7 +7137,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.equipment.equip(",
       "tier": "changes",
       "luaApi": "Lua API 3+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -7189,7 +7189,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.equipment.unequip(",
       "tier": "changes",
       "luaApi": "Lua API 3+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -7231,7 +7231,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.actors(",
       "tier": "safe",
       "luaApi": "Lua API 3+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -7272,7 +7272,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.position(",
       "tier": "safe",
       "luaApi": "Lua API 3+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -7314,7 +7314,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.player_position()",
       "tier": "safe",
       "luaApi": "Lua API 3",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -7350,7 +7350,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.camera_position()",
       "tier": "safe",
       "luaApi": "Lua API 3",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -7383,7 +7383,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.player_state()",
       "tier": "safe",
       "luaApi": "Lua API 3+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -7419,7 +7419,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.focused_player()",
       "tier": "safe",
       "luaApi": "Lua API 3+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -7454,7 +7454,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.item_name(",
       "tier": "safe",
       "luaApi": "Lua API 3",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -7493,7 +7493,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.item_display_name(",
       "tier": "safe",
       "luaApi": "Lua API 3",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -7532,7 +7532,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.item_info(",
       "tier": "safe",
       "luaApi": "Lua API 3",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -7571,7 +7571,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.items.find(",
       "tier": "safe",
       "luaApi": "Lua API 3",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -7625,7 +7625,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.items.search(",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -7679,7 +7679,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.items.info(",
       "tier": "safe",
       "luaApi": "Lua API 6+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -7716,7 +7716,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.categories.find(",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -7765,7 +7765,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.categories.info(",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -7804,7 +7804,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.stat_name(",
       "tier": "safe",
       "luaApi": "Lua API 3",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -7843,7 +7843,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.character_name(",
       "tier": "safe",
       "luaApi": "Lua API 3",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -7882,7 +7882,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.character_display_name(",
       "tier": "safe",
       "luaApi": "Lua API 3+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -7919,7 +7919,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.time()",
       "tier": "safe",
       "luaApi": "Lua API 3",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -7952,7 +7952,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.in_cutscene()",
       "tier": "safe",
       "luaApi": "Lua API 3+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -7987,7 +7987,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.equipment_snapshot()",
       "tier": "safe",
       "luaApi": "Lua API 3",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -8020,7 +8020,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.inventory.count(",
       "tier": "safe",
       "luaApi": "Lua API 3",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -8059,7 +8059,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.inventory.list(",
       "tier": "safe",
       "luaApi": "Lua API 3",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -8098,7 +8098,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.inventory.add(",
       "tier": "changes",
       "luaApi": "Lua API 3+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -8145,7 +8145,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.inventory.remove(",
       "tier": "changes",
       "luaApi": "Lua API 3+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -8197,7 +8197,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.world.map_marker()",
       "tier": "safe",
       "luaApi": "Lua API 3+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -8233,7 +8233,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.world.tracked_destination()",
       "tier": "safe",
       "luaApi": "Lua API 3+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -8269,7 +8269,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.world.target()",
       "tier": "safe",
       "luaApi": "Lua API 3+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -8305,7 +8305,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.world.time_scale()",
       "tier": "safe",
       "luaApi": "Lua API 3+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -8333,7 +8333,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.world.set_time(",
       "tier": "changes",
       "luaApi": "Lua API 3+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -8390,7 +8390,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.world.set_weather(",
       "tier": "changes",
       "luaApi": "Lua API 3+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -8432,7 +8432,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.world.reset_weather()",
       "tier": "changes",
       "luaApi": "Lua API 3+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -8468,7 +8468,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.world.teleport(",
       "tier": "changes",
       "luaApi": "Lua API 3+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -8530,7 +8530,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.world.set_time_scale(",
       "tier": "changes",
       "luaApi": "Lua API 3+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -8572,7 +8572,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.interact_hold()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -8598,7 +8598,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.set_interact_hold(",
       "tier": "changes",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -8635,7 +8635,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.durability_wear()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -8661,7 +8661,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.set_durability_wear(",
       "tier": "changes",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -8698,7 +8698,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.gather_multiplier()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -8724,7 +8724,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.set_gather_multiplier(",
       "tier": "changes",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -8761,7 +8761,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.damage_dealt()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -8787,7 +8787,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.set_damage_dealt(",
       "tier": "changes",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -8824,7 +8824,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.damage_taken()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -8850,7 +8850,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.set_damage_taken(",
       "tier": "changes",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -8887,7 +8887,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.skill_xp_multiplier()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -8913,7 +8913,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.set_skill_xp_multiplier(",
       "tier": "changes",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -8950,7 +8950,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.ammo_saving()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -8976,7 +8976,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.set_ammo_saving(",
       "tier": "changes",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -9017,7 +9017,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.infinite_items()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -9043,7 +9043,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.set_infinite_items(",
       "tier": "changes",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -9084,7 +9084,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.stamina_cost_scale()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -9110,7 +9110,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.set_stamina_cost_scale(",
       "tier": "changes",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -9147,7 +9147,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.mp_cost_scale()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -9173,7 +9173,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.set_mp_cost_scale(",
       "tier": "changes",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -9210,7 +9210,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.flight_freedom()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -9236,7 +9236,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.set_flight_freedom(",
       "tier": "changes",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -9277,7 +9277,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.no_timewrap_cooldown()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -9303,7 +9303,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.set_no_timewrap_cooldown(",
       "tier": "changes",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -9344,7 +9344,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.parry_window_scale()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -9370,7 +9370,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.set_parry_window_scale(",
       "tier": "changes",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -9407,7 +9407,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.menu_time_scale()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -9433,7 +9433,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.set_menu_time_scale(",
       "tier": "changes",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -9474,7 +9474,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.camera.fov()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -9502,7 +9502,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.camera.set_fov(",
       "tier": "changes",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -9544,7 +9544,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.world.game_speed()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -9572,7 +9572,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.world.set_game_speed(",
       "tier": "changes",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -9614,7 +9614,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.stealth()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -9640,7 +9640,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.set_stealth(",
       "tier": "changes",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -9681,7 +9681,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.no_wanted()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -9707,7 +9707,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.set_no_wanted(",
       "tier": "changes",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -9748,7 +9748,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.shop_price_scale()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -9774,7 +9774,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.set_shop_price_scale(",
       "tier": "changes",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -9815,7 +9815,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.item_cooldown_scale()",
       "tier": "safe",
       "luaApi": "Lua API 6+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -9841,7 +9841,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.set_item_cooldown_scale(",
       "tier": "changes",
       "luaApi": "Lua API 6+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -9882,7 +9882,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.loot_drop_scale()",
       "tier": "safe",
       "luaApi": "Lua API 6+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -9908,7 +9908,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.set_loot_drop_scale(",
       "tier": "changes",
       "luaApi": "Lua API 6+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -9949,7 +9949,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.movement.free_fly()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -9975,7 +9975,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.movement.set_free_fly(",
       "tier": "changes",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -10016,7 +10016,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.movement.fly_speed()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -10042,7 +10042,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.movement.set_fly_speed(",
       "tier": "changes",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -10083,7 +10083,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.movement.speed()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -10109,7 +10109,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.movement.set_speed(",
       "tier": "changes",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -10150,7 +10150,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.movement.jump_scale()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -10176,7 +10176,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.movement.set_jump_scale(",
       "tier": "changes",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -10217,7 +10217,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.camera.pose()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -10250,7 +10250,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.camera.world_to_screen(",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -10299,7 +10299,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.camera.roll()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -10327,7 +10327,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.camera.set_roll(",
       "tier": "changes",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -10369,7 +10369,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.camera.free_cam()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -10397,7 +10397,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.camera.set_free_cam(",
       "tier": "changes",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -10439,7 +10439,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.camera.free_cam_speed()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -10467,7 +10467,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.camera.set_free_cam_speed(",
       "tier": "changes",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -10509,7 +10509,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.camera.set_free_cam_pos(",
       "tier": "changes",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -10576,7 +10576,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.camera.dof()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -10609,7 +10609,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.camera.set_dof(",
       "tier": "changes",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -10651,7 +10651,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.world.ground_height(",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -10695,7 +10695,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.world.raycast(",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -10734,7 +10734,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.world.raycast_segment(",
       "tier": "safe",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -10806,7 +10806,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.world.raycast_dir(",
       "tier": "safe",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -10883,7 +10883,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.world.map_zoom()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -10916,7 +10916,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.world.map_zoom_scale()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -10944,7 +10944,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.world.set_map_zoom_scale(",
       "tier": "changes",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -10986,7 +10986,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.craft_cost_scale()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -11012,7 +11012,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.set_craft_cost_scale(",
       "tier": "changes",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -11053,7 +11053,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.appearance.parts()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -11084,7 +11084,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.appearance.set_part_visibility(",
       "tier": "changes",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -11130,7 +11130,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.appearance.clear_part_overrides()",
       "tier": "changes",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -11165,7 +11165,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.appearance.customization()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -11196,7 +11196,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.ui.observed_panels()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -11227,7 +11227,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.ui.state()",
       "tier": "safe",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -11258,7 +11258,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.ui.open_panel(\"",
       "tier": "changes",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -11299,7 +11299,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.stats.read(",
       "tier": "safe",
       "luaApi": "Lua API 3+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -11345,7 +11345,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.stats.list(",
       "tier": "safe",
       "luaApi": "Lua API 3",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -11389,7 +11389,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.stats.add(",
       "tier": "changes",
       "luaApi": "Lua API 3+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -11435,7 +11435,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.stats.add_actor(",
       "tier": "changes",
       "luaApi": "Lua API 3+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -11486,7 +11486,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.weather.scale_precipitation(",
       "tier": "changes",
       "luaApi": "Lua API 3",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -11530,7 +11530,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.weather.dust_base_unclamped()",
       "tier": "safe",
       "luaApi": "Lua API 3",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -11563,7 +11563,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.weather.reset_precipitation()",
       "tier": "changes",
       "luaApi": "Lua API 3",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -11684,7 +11684,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.request.use_item(",
       "tier": "changes",
       "luaApi": "Lua API 3",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -11728,7 +11728,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game_hook:set(",
       "tier": "changes",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -11765,7 +11765,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game_hook:enable(",
       "tier": "changes",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -11802,7 +11802,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game_hook:remove()",
       "tier": "changes",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -11833,7 +11833,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game_hook:active()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -11859,7 +11859,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.hooks.add(",
       "tier": "changes",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -11905,7 +11905,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.hooks.list(\"",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -11937,7 +11937,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.tweaks.set_item(",
       "tier": "changes",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -11983,7 +11983,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.tweaks.revert_item(",
       "tier": "changes",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -12020,7 +12020,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.tweaks.revert_all()",
       "tier": "changes",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -12051,7 +12051,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.tweaks.list()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -12077,7 +12077,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.tweaks.set_gameplay(",
       "tier": "changes",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -12123,7 +12123,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.tweaks.revert_gameplay(\"",
       "tier": "changes",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -12160,7 +12160,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.tweaks.gameplay_list()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -12186,7 +12186,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.tweaks.set_store(",
       "tier": "changes",
       "luaApi": "Lua API 6+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -12232,7 +12232,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.tweaks.revert_store(",
       "tier": "changes",
       "luaApi": "Lua API 6+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -12269,7 +12269,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.tweaks.store_list()",
       "tier": "safe",
       "luaApi": "Lua API 6+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -12295,7 +12295,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.tweaks.set_buff(",
       "tier": "changes",
       "luaApi": "Lua API 6+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -12341,7 +12341,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.tweaks.revert_buff(",
       "tier": "changes",
       "luaApi": "Lua API 6+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -12378,7 +12378,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.tweaks.buff_list()",
       "tier": "safe",
       "luaApi": "Lua API 6+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -12404,7 +12404,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.tweaks.set_craft_tool(",
       "tier": "changes",
       "luaApi": "Lua API 6+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -12450,7 +12450,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.tweaks.revert_craft_tool(",
       "tier": "changes",
       "luaApi": "Lua API 6+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -12487,7 +12487,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.tweaks.craft_tool_list()",
       "tier": "safe",
       "luaApi": "Lua API 6+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -12513,7 +12513,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.input.block_flags()",
       "tier": "changes",
       "luaApi": "Lua API 5+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -12548,7 +12548,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.input.set_capture(",
       "tier": "changes",
       "luaApi": "Lua API 5+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -12589,7 +12589,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.actors.nearby(",
       "tier": "safe",
       "luaApi": "Lua API 5+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -12636,7 +12636,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.actors.screen_bounds(",
       "tier": "safe",
       "luaApi": "Lua API 5+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -12680,7 +12680,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.camera.unproject_ray(",
       "tier": "safe",
       "luaApi": "Lua API 5+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -12724,7 +12724,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.appearance.export_preset()",
       "tier": "safe",
       "luaApi": "Lua API 5+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -12755,7 +12755,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.appearance.apply_preset(",
       "tier": "changes",
       "luaApi": "Lua API 5+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -12796,7 +12796,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.item_is_dyeable(",
       "tier": "safe",
       "luaApi": "Lua API 5+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -12835,7 +12835,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.characters.find(",
       "tier": "safe",
       "luaApi": "Lua API 6+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -12884,7 +12884,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.characters.info(",
       "tier": "safe",
       "luaApi": "Lua API 6+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -12923,7 +12923,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.skills.find(",
       "tier": "safe",
       "luaApi": "Lua API 6+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -12972,7 +12972,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.skills.info(",
       "tier": "safe",
       "luaApi": "Lua API 6+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -13011,7 +13011,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.buffs.find(",
       "tier": "safe",
       "luaApi": "Lua API 6+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -13060,7 +13060,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.buffs.info(",
       "tier": "safe",
       "luaApi": "Lua API 6+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -13099,7 +13099,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.quests.find(",
       "tier": "safe",
       "luaApi": "Lua API 6+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -13148,7 +13148,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.quests.info(",
       "tier": "safe",
       "luaApi": "Lua API 6+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -13187,7 +13187,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.stores.find(",
       "tier": "safe",
       "luaApi": "Lua API 6+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -13236,7 +13236,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.stores.info(",
       "tier": "safe",
       "luaApi": "Lua API 6+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -13275,7 +13275,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.craft_tools.find(",
       "tier": "safe",
       "luaApi": "Lua API 6+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -13324,7 +13324,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.craft_tools.info(",
       "tier": "safe",
       "luaApi": "Lua API 6+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -13363,7 +13363,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.buffs.active(",
       "tier": "safe",
       "luaApi": "Lua API 6+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -13402,7 +13402,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.quests.status(",
       "tier": "safe",
       "luaApi": "Lua API 6+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -13441,7 +13441,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.quests.active(",
       "tier": "safe",
       "luaApi": "Lua API 6+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -13480,7 +13480,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.factions.agreement(",
       "tier": "safe",
       "luaApi": "Lua API 6+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -13522,7 +13522,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.skills.sublevel(",
       "tier": "safe",
       "luaApi": "Lua API 6+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -13561,7 +13561,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.skills.sublevels()",
       "tier": "safe",
       "luaApi": "Lua API 6+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -13594,7 +13594,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.appearance.equipped_dyes()",
       "tier": "safe",
       "luaApi": "Lua API 6+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -13625,7 +13625,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.appearance.visual_items()",
       "tier": "safe",
       "luaApi": "Lua API 6+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -13656,7 +13656,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.recipes.find(",
       "tier": "safe",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -13705,7 +13705,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.recipes.info(",
       "tier": "safe",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -13744,7 +13744,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.recipes.find_by_key(",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -13783,7 +13783,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.tweaks.set_recipe(",
       "tier": "changes",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -13829,7 +13829,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.tweaks.revert_recipe(",
       "tier": "changes",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -13866,7 +13866,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.tweaks.recipe_list()",
       "tier": "safe",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -13892,7 +13892,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.actors.has_aggro(",
       "tier": "safe",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -13938,7 +13938,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.skills.max_level(",
       "tier": "safe",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -13977,7 +13977,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.skills.set_max_level(",
       "tier": "changes",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -14118,7 +14118,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.world.wind_scale()",
       "tier": "safe",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -14151,7 +14151,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.world.set_wind_scale(",
       "tier": "changes",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -14193,7 +14193,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.world.trails_enabled()",
       "tier": "safe",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -14226,7 +14226,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.world.set_trails_enabled(",
       "tier": "changes",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -14268,7 +14268,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.parry_range_scale()",
       "tier": "safe",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -14299,7 +14299,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.set_parry_range_scale(",
       "tier": "changes",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -14340,7 +14340,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.conquest_gauge_scale()",
       "tier": "safe",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -14371,7 +14371,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.set_conquest_gauge_scale(",
       "tier": "changes",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -14412,7 +14412,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.ignore_wanted_surcharge()",
       "tier": "safe",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -14443,7 +14443,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.set_ignore_wanted_surcharge(",
       "tier": "changes",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -14484,7 +14484,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.appearance.character_scale(",
       "tier": "safe",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -14521,7 +14521,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.appearance.set_character_scale(",
       "tier": "changes",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -14567,7 +14567,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.appearance.dye_palettes(",
       "tier": "safe",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -14690,7 +14690,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.ui.close_panel(\"",
       "tier": "changes",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "Supports closing a named panel or omitting the argument on lua_api: 8 to close the active panel.",
       "requires": {
         "uses": [
@@ -14731,7 +14731,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.fishing.catch_multiplier()",
       "tier": "safe",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -14762,7 +14762,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.fishing.set_catch_multiplier(",
       "tier": "changes",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -14803,7 +14803,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.fishing.bug_catch_multiplier()",
       "tier": "safe",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -14834,7 +14834,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.fishing.set_bug_catch_multiplier(",
       "tier": "changes",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -14875,7 +14875,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.fishing.trap_chance_scale()",
       "tier": "safe",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -14906,7 +14906,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.fishing.set_trap_chance_scale(",
       "tier": "changes",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -14947,7 +14947,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.pets.observed()",
       "tier": "safe",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -14978,7 +14978,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.pets.loose_loot_blocked()",
       "tier": "safe",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -15009,7 +15009,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.pets.set_loose_loot_blocked(",
       "tier": "changes",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -15050,7 +15050,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.pets.body_loot_blocked()",
       "tier": "safe",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -15081,7 +15081,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.pets.set_body_loot_blocked(",
       "tier": "changes",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -15204,7 +15204,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.mounts.dragon_anywhere()",
       "tier": "safe",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -15235,7 +15235,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.mounts.set_dragon_anywhere(",
       "tier": "changes",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -15276,7 +15276,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.mounts.display_stamina_lock()",
       "tier": "safe",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -15307,7 +15307,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.mounts.set_display_stamina_lock(",
       "tier": "changes",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -15348,7 +15348,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.minigames.ban_bypass()",
       "tier": "safe",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -15379,7 +15379,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.minigames.set_ban_bypass(",
       "tier": "changes",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -15420,7 +15420,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.minigames.ban_duration_days()",
       "tier": "safe",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -15451,7 +15451,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.minigames.set_ban_duration_days(",
       "tier": "changes",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -15492,7 +15492,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.minigames.boss_rush_limit_scale()",
       "tier": "safe",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -15523,7 +15523,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.minigames.set_boss_rush_limit_scale(",
       "tier": "changes",
       "luaApi": "Lua API 7+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -16216,7 +16216,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.stats.find_by_name(\"",
       "tier": "safe",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -16805,7 +16805,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.combat.damage_dealt_scale()",
       "tier": "safe",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -16836,7 +16836,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.combat.set_damage_dealt_scale(",
       "tier": "changes",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -16877,7 +16877,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.combat.damage_taken_scale()",
       "tier": "safe",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -16908,7 +16908,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.combat.set_damage_taken_scale(",
       "tier": "changes",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -16949,7 +16949,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.combat.attack_speed_scale()",
       "tier": "safe",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -16980,7 +16980,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.combat.set_attack_speed_scale(",
       "tier": "changes",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -17021,7 +17021,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.combat.move_speed_scale()",
       "tier": "safe",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -17052,7 +17052,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.combat.set_move_speed_scale(",
       "tier": "changes",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -17093,7 +17093,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.combat.action_speed_scale()",
       "tier": "safe",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -17124,7 +17124,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.combat.set_action_speed_scale(",
       "tier": "changes",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -17165,7 +17165,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.combat.hitstop(",
       "tier": "changes",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -17211,7 +17211,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.combat.knockback_scale()",
       "tier": "safe",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -17242,7 +17242,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.combat.set_knockback_scale(",
       "tier": "changes",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -17283,7 +17283,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.combat.life_steal()",
       "tier": "safe",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -17314,7 +17314,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.combat.set_life_steal(",
       "tier": "changes",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -17355,7 +17355,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.combat.groggy_scale()",
       "tier": "safe",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -17386,7 +17386,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.combat.set_groggy_scale(",
       "tier": "changes",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -17427,7 +17427,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.combat.set_stat_bonus(",
       "tier": "changes",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -17473,7 +17473,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.combat.clear_stat_bonuses()",
       "tier": "changes",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -17508,7 +17508,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.combat.stat_bonuses()",
       "tier": "safe",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -17534,7 +17534,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.buffs.has(",
       "tier": "safe",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -17578,7 +17578,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.buffs.apply(",
       "tier": "changes",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -17635,7 +17635,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.buffs.remove(",
       "tier": "changes",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -17682,7 +17682,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.buffs.clear(",
       "tier": "changes",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -17724,7 +17724,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.actors.is_groggy(",
       "tier": "safe",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -17761,7 +17761,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.actors.add_groggy(",
       "tier": "changes",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -17812,7 +17812,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.actors.apply_impulse(",
       "tier": "changes",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -17878,7 +17878,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.actors.stat(",
       "tier": "safe",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -17924,7 +17924,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.hp_regen_scale()",
       "tier": "safe",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -17955,7 +17955,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.set_hp_regen_scale(",
       "tier": "changes",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -17996,7 +17996,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.stamina_regen_scale()",
       "tier": "safe",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -18027,7 +18027,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.set_stamina_regen_scale(",
       "tier": "changes",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -18068,7 +18068,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.mp_regen_scale()",
       "tier": "safe",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -18099,7 +18099,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.set_mp_regen_scale(",
       "tier": "changes",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -18140,7 +18140,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.no_fall_damage()",
       "tier": "safe",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -18171,7 +18171,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.gameplay.set_no_fall_damage(",
       "tier": "changes",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -18212,7 +18212,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.audio.available()",
       "tier": "safe",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -18238,7 +18238,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.audio.event_id(\"",
       "tier": "safe",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -18275,7 +18275,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.audio.observed_objects()",
       "tier": "safe",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -18301,7 +18301,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.audio.catalog(",
       "tier": "safe",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -18343,7 +18343,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.audio.observed_events()",
       "tier": "safe",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -18369,7 +18369,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.audio.post(",
       "tier": "changes",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -18461,7 +18461,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.audio.stop(",
       "tier": "changes",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -18502,7 +18502,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.audio.set_rtpc(",
       "tier": "changes",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -18553,7 +18553,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.audio.set_state(",
       "tier": "changes",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -18599,7 +18599,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.audio.set_switch(",
       "tier": "changes",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -18650,7 +18650,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.world.day_speed()",
       "tier": "safe",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -18683,7 +18683,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.world.set_day_speed(",
       "tier": "changes",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -18725,7 +18725,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.world.fast_travel_anywhere()",
       "tier": "safe",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -18758,7 +18758,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.world.set_fast_travel_anywhere(",
       "tier": "changes",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -18800,7 +18800,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.world.spawned_actors()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -18828,7 +18828,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.world.pacify_enemies()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -18856,7 +18856,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.world.spawn_actor(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -18903,7 +18903,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.world.despawn_actor(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -18945,7 +18945,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.world.clear_spawned_actors()",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -18981,7 +18981,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.world.set_actor_pacified(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -19028,7 +19028,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.world.set_pacify_enemies(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -19070,7 +19070,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.world.spawn_prop(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -19117,7 +19117,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.world.despawn_prop(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -19159,7 +19159,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.world.clear_spawned_props()",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -19195,7 +19195,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.world.spawned_props()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -19223,7 +19223,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.world.list_destructible_props(",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -19267,7 +19267,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.render.resolution_scale()",
       "tier": "safe",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -19298,7 +19298,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.render.set_resolution_scale(",
       "tier": "changes",
       "luaApi": "Lua API 8+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -19339,7 +19339,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.camera.distance_scale()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -19367,7 +19367,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.camera.set_distance_scale(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -19409,7 +19409,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.camera.offset()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -19437,7 +19437,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.camera.set_offset(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -19489,7 +19489,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.camera.turn_speed()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -19517,7 +19517,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.camera.set_turn_speed(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -19564,7 +19564,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.camera.rig()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -19597,7 +19597,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.camera.set_rig(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -19639,7 +19639,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.camera.reset_rig()",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -19675,7 +19675,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.input.gamepad_camera()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -19706,7 +19706,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.input.set_gamepad_camera(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -19747,7 +19747,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.input.reset_gamepad_camera()",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -19782,7 +19782,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.ui.letterbox()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -19810,7 +19810,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.ui.set_letterbox(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -19857,7 +19857,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.ui.hud_elements()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -19890,7 +19890,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.ui.hud_element(\"",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -19929,7 +19929,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.ui.set_hud_element(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -19976,7 +19976,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.ui.add_class(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -20023,7 +20023,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.ui.remove_class(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -20070,7 +20070,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.ui.set_float_property(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -20127,7 +20127,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.ui.clear_hud_overrides()",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -20163,7 +20163,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.settings()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -20196,7 +20196,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.status()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -20229,7 +20229,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.decal_lifetime_scale()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -20257,7 +20257,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.splatter_scale()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -20285,7 +20285,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.get_droplet_count_scale()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -20313,7 +20313,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.get_spray_velocity_scale()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -20341,7 +20341,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.get_gravity_scale()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -20369,7 +20369,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.get_sim_speed_scale()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -20397,7 +20397,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.get_opacity_scale()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -20425,7 +20425,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.get_decal_all_surfaces()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -20453,7 +20453,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.get_wetness_duration_scale()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -20481,7 +20481,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.get_crisp_blood_decals()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -20509,7 +20509,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.get_blood_tint_r()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -20537,7 +20537,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.get_blood_tint_g()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -20565,7 +20565,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.get_blood_tint_b()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -20593,7 +20593,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.get_body_wet_gloss()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -20621,7 +20621,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.get_body_stain_opacity()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -20649,7 +20649,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.get_body_slope_sharpness()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -20677,7 +20677,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.get_body_blood_scale()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -20705,7 +20705,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.get_unlimited_blood_pools()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -20733,7 +20733,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.get_multi_hit_blood_count()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -20761,7 +20761,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.get_weapon_blood_lifetime_scale()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -20789,7 +20789,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.get_weapon_blood_opacity_scale()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -20817,7 +20817,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.get_player_attacker_spatter()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -20845,7 +20845,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.get_player_spatter_intensity()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -20873,7 +20873,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.get_player_blood_duration_sec()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -20901,7 +20901,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.get_spawn_hit_blood_pools()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -20929,7 +20929,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.get_corpse_bleed_pools()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -20957,7 +20957,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.get_arterial_spray_bursts()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -20985,7 +20985,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.get_bloody_footprints()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -21013,7 +21013,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.get_max_spawned_blood_pools()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -21041,7 +21041,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.get_spawned_blood_scale()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -21069,7 +21069,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.set_decal_lifetime_scale(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -21111,7 +21111,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.set_decal_fade_scale(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -21153,7 +21153,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.set_splatter_scale(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -21195,7 +21195,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.set_splatter_lifetime_scale(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -21237,7 +21237,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.set_pool_scale(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -21279,7 +21279,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.set_pool_lifetime_scale(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -21321,7 +21321,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.set_max_body_decals(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -21363,7 +21363,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.set_droplet_count_scale(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -21405,7 +21405,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.set_spray_velocity_scale(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -21447,7 +21447,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.set_gravity_scale(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -21489,7 +21489,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.set_sim_speed_scale(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -21531,7 +21531,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.set_opacity_scale(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -21573,7 +21573,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.set_decal_all_surfaces(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -21615,7 +21615,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.set_wetness_duration_scale(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -21657,7 +21657,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.set_crisp_blood_decals(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -21699,7 +21699,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.set_blood_tint_r(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -21741,7 +21741,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.set_blood_tint_g(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -21783,7 +21783,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.set_blood_tint_b(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -21825,7 +21825,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.set_body_wet_gloss(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -21867,7 +21867,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.set_body_stain_opacity(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -21909,7 +21909,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.set_body_slope_sharpness(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -21951,7 +21951,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.set_body_blood_scale(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -21993,7 +21993,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.set_unlimited_blood_pools(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -22035,7 +22035,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.set_multi_hit_blood_count(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -22077,7 +22077,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.set_weapon_blood_lifetime_scale(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -22119,7 +22119,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.set_weapon_blood_opacity_scale(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -22161,7 +22161,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.set_player_attacker_spatter(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -22203,7 +22203,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.set_player_spatter_intensity(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -22245,7 +22245,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.set_player_blood_duration_sec(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -22287,7 +22287,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.set_spawn_hit_blood_pools(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -22329,7 +22329,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.set_corpse_bleed_pools(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -22371,7 +22371,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.set_arterial_spray_bursts(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -22413,7 +22413,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.set_bloody_footprints(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -22455,7 +22455,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.set_max_spawned_blood_pools(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -22497,7 +22497,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.set_spawned_blood_scale(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -22539,7 +22539,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.clear_spawned_blood()",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -22575,7 +22575,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.clean_player_blood()",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -22611,7 +22611,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.set_settings(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "Setting wash_off_enabled=true fails closed when swim wash-off actor water state is unavailable; tunes ground/body blood, unlimited blood pools (6279), multi-hit blood count (6281), weapon blood, Kliff attacker spatter (6280), and BloodVfxPool spawning.",
       "requires": {
         "uses": [
@@ -22653,7 +22653,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.configure(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "Setting wash_off_enabled=true fails closed when swim wash-off actor water state is unavailable; tunes ground/body blood, unlimited blood pools (6279), multi-hit blood count (6281), weapon blood, Kliff attacker spatter (6280), and BloodVfxPool spawning.",
       "requires": {
         "uses": [
@@ -22692,7 +22692,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.blood.reset()",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -22728,7 +22728,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.destruction()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -22761,7 +22761,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.npc_collision()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -22789,7 +22789,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.ragdoll_state()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -22822,7 +22822,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.set_destruction(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -22864,7 +22864,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.reset_destruction()",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -22900,7 +22900,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.set_npc_collision(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -22994,7 +22994,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.trigger_fall(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -23041,7 +23041,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.ragdoll_tuning()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -23074,7 +23074,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.set_ragdoll_tuning(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -23116,7 +23116,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.reset_ragdoll_tuning()",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -23152,7 +23152,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.get_ragdoll_never_freeze()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -23180,7 +23180,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.set_ragdoll_never_freeze(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -23222,7 +23222,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.get_ragdoll_unclamp_speed()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -23250,7 +23250,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.set_ragdoll_unclamp_speed(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -23292,7 +23292,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.get_ragdoll_death_launch_scale()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -23320,7 +23320,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.set_ragdoll_death_launch_scale(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -23362,7 +23362,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.get_ragdoll_gravity_factor()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -23390,7 +23390,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.set_ragdoll_gravity_factor(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -23432,7 +23432,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.get_ragdoll_linear_damping()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -23460,7 +23460,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.set_ragdoll_linear_damping(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -23502,7 +23502,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.get_ragdoll_angular_damping()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -23530,7 +23530,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.set_ragdoll_angular_damping(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -23572,7 +23572,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.apply_ragdoll_impulse(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -23629,7 +23629,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.blast_ragdolls(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -23696,7 +23696,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.get_destruction_fragility()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -23724,7 +23724,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.set_destruction_fragility(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -23766,7 +23766,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.get_destruction_easy_shatter()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -23794,7 +23794,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.set_destruction_easy_shatter(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -23836,7 +23836,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.get_destruction_contact_break_scale()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -23864,7 +23864,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.set_destruction_contact_break_scale(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -23906,7 +23906,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.get_destruction_debris_scatter_scale()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -23934,7 +23934,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.set_destruction_debris_scatter_scale(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -23976,7 +23976,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.get_destruction_debris_gravity_factor()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -24004,7 +24004,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.set_destruction_debris_gravity_factor(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -24046,7 +24046,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.get_destruction_debris_linear_damping()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -24074,7 +24074,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.set_destruction_debris_linear_damping(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -24116,7 +24116,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.get_destruction_debris_angular_damping()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -24144,7 +24144,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.set_destruction_debris_angular_damping(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -24186,7 +24186,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.get_destruction_debris_mass()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -24214,7 +24214,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.set_destruction_debris_mass(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -24256,7 +24256,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.wake_area(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -24313,7 +24313,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.get_world_gravity_scale()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -24341,7 +24341,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.set_world_gravity_scale(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -24383,7 +24383,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.get_destruction_damage_scale()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -24411,7 +24411,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.set_destruction_damage_scale(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -24453,7 +24453,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.get_destruction_one_hit_destroy()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -24481,7 +24481,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.set_destruction_one_hit_destroy(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -24523,7 +24523,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.get_destruction_chain_reaction_scale()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -24551,7 +24551,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.set_destruction_chain_reaction_scale(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -24593,7 +24593,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.get_destruction_debris_no_cull()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -24621,7 +24621,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.set_destruction_debris_no_cull(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -24663,7 +24663,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.get_destruction_debris_restitution()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -24691,7 +24691,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.set_destruction_debris_restitution(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -24733,7 +24733,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.get_destruction_debris_friction()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -24761,7 +24761,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.set_destruction_debris_friction(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -24803,7 +24803,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.get_destruction_debris_max_linear_speed()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -24831,7 +24831,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.set_destruction_debris_max_linear_speed(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -24873,7 +24873,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.get_destruction_debris_max_angular_speed()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -24901,7 +24901,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.set_destruction_debris_max_angular_speed(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -24943,7 +24943,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.get_destruction_debris_density()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -24971,7 +24971,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.set_destruction_debris_density(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -25013,7 +25013,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.get_destruction_unlock_disabled()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -25041,7 +25041,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.set_destruction_unlock_disabled(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -25083,7 +25083,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.get_air_density()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -25111,7 +25111,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.set_air_density(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -25153,7 +25153,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.break_radius(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -25215,7 +25215,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.blast_bodies(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -25282,7 +25282,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.vortex_step(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -25359,7 +25359,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.antigrav_pulse(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -25431,7 +25431,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.apply_bone_impulse(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -25503,7 +25503,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.physics.reset()",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -25539,7 +25539,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.photo.availability()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -25572,7 +25572,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.photo.status()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -25605,7 +25605,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.photo.bones()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -25638,7 +25638,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.photo.play_pose(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -25682,7 +25682,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.photo.stop_pose()",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -25715,7 +25715,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.photo.set_pose_control(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -25754,7 +25754,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.photo.set_expression(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -25793,7 +25793,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.photo.set_look_at(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -25837,7 +25837,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.photo.set_character_transform(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -25876,7 +25876,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.photo.set_idle_props(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -25915,7 +25915,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.photo.set_bone_gizmo(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -25954,7 +25954,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.photo.clear_bones()",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -25987,7 +25987,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.photo.set_ik_target(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -26041,7 +26041,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.photo.clear_ik(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -26080,7 +26080,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.photo.set_cloth(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -26119,7 +26119,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.photo.reset_cloth()",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -26152,7 +26152,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.photo.set_world_speed(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -26196,7 +26196,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.photo.set_light(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -26240,7 +26240,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.photo.set_lantern_suppressed(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -26279,7 +26279,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.photo.reset()",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -26312,7 +26312,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.text.status()",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -26338,7 +26338,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.text.list(",
       "tier": "safe",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -26380,7 +26380,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.text.set(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [
@@ -26436,7 +26436,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.text.revert(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],
@@ -26483,7 +26483,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "insert": "game.text.clear()",
       "tier": "changes",
       "luaApi": "Lua API 9+",
-      "status": "verified",
+      "status": "",
       "statusNote": "",
       "requires": {
         "uses": [],

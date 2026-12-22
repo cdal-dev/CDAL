@@ -1068,6 +1068,8 @@ def test_bsx_api_export_matches_studio_catalog():
     assert catalog["counts"]["events"] >= 28
     assert "bsx.ui.panel" in catalog["categories"]
     assert "game.gameplay" in catalog["categories"]
+    # A status names a known limit. Nothing here may claim that an entry was tested in game.
+    assert {e["status"] for e in catalog["functions"] + catalog["events"]} == {"", "preview", "known_issue"}
     expected_ts = render_ts(catalog)
     actual_ts = DEFAULT_TS.read_text(encoding="utf-8")
     assert actual_ts == expected_ts, "Run: python -m cdal_tools.bsx_api_export"

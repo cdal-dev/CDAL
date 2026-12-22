@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ 731d17e5 -->
+<!-- translated from STUDIO.md @ 754eb6ac -->
 # CDAL Companion (구 CDAL Studio)
 
 > 이 페이지는 자동 번역이에요. [영어 원문](../STUDIO.md)이 기준이에요. 오류는 CDAL Discord의 #porting-help에 알려 주세요. 링크된 페이지는 한국어라고 적힌 것 외에는 영어예요.
@@ -227,7 +227,7 @@ Lua 스크립트는 `script.json`, 동기화된 `uses`/`needs_ids` 번들(`"phot
   - 마지막으로 본 뒤에 추가된 줄만 읽어서, 긴 세션에도 부담이 없어요. 2 MB가 넘는 로그는 마지막 2 MB부터 열어요.
   - 게임이 다시 시작되면 로그도 처음부터 시작돼요: Studio가 알아채고 목록을 비운 뒤 재시작 횟수를 세요.
   - 맨 아래에 있는 동안에는 목록이 새 줄을 따라가요. 읽으려면 위로 스크롤하고, **최신 줄로 이동**으로 돌아오세요.
-- **Lua 스크립터.** [API 10 능력](../BSX_ABILITIES.md)과 승인 상태를 확인합니다. 템플릿, [Crimson Frame](../../../bsx/lua/cookbook/crimson_frame/README.md), Custom features 또는 AI Assist로 시작하세요. CodeMirror에서 Lua를 편집하고 Full API와 Recipes를 참고할 수 있습니다. `tweaks.json` v7을 미리 보고 `flow.json`을 컴파일해 `main.lua`를 만듭니다. 스크립트를 가져오거나 활성화하고 승인한 뒤 `bsx-lua-run --mock-world`로 테스트하거나 내보낼 수 있습니다. DevMode를 켜면 게임 콘솔과 실시간 도구를 쓸 수 있습니다.
+- **Lua 스크립터.** [API 10 능력](../BSX_ABILITIES.md)과 승인 상태를 확인합니다. 템플릿, [Crimson Frame](../../../bsx/lua/cookbook/crimson_frame/README.md), Custom features 또는 AI Assist로 시작하세요. CodeMirror에서 Lua를 편집하고 Full API와 Recipes를 참고할 수 있습니다(**알려진 문제**와 **미리 보기**는 알려진 제한이 있는 항목을 표시합니다). `tweaks.json` v7을 미리 보고 `flow.json`을 컴파일해 `main.lua`를 만듭니다. 스크립트를 가져오거나 활성화하고 승인한 뒤 `bsx-lua-run --mock-world`로 테스트하거나 내보낼 수 있습니다. DevMode를 켜면 게임 콘솔과 실시간 도구를 쓸 수 있습니다.
 - **[UI 디자이너](../../../bsx/overlay/README.md#design-a-player-page).** 미리 보기에 게임 해상도와 BSX 배율이 자동으로 적용됩니다. **Display → Match game**으로 이 값을 복원하고 **Follow game**으로 오버레이 테마를 동기화하세요. **Push Live**로 변경 사항을 바로 적용하려면 같은 패키지에 들어 있는 BSX Lua와 Overlay를 사용하세요. 이전 Lua 호스트는 파일을 다시 읽을 수 있습니다. 창 크기를 바꿔 열 배치를 확인하고 행 구분선을 조절하거나 마우스를 올려 도움말을 확인하세요. 로컬 초안 편집에는 [MCP](../../../bsx/overlay/README.md#design-with-mcp)를 사용할 수 있습니다. [Custom UI 스크립트 템플릿](../../../studio/core/templates/lua_custom_ui/README.md)으로 시작하세요.
 - **인스펙터.** `[Lua] DevMode=1`이 활성화된 상태에서(여기서 원클릭 활성화 가능, `[Lua] SnapshotProvider=1`은 기본 활성화이며 MCP `inspect_game` / `search_items`로도 읽기 전용 제공) 실시간 플레이어/월드 상태, **UI 상태**(`world_map_open`, `main_menu_open`, `menu_open`), XYZ 좌표, 주변 액터(`SnapshotProvider=1`), 실시간 **이벤트 감시**, 모든 실시간 **테이블** 페이지 검색(`items`, `recipes`, **Wwise 오디오**, **관찰된 오디오** 등, `-> 트윅` / `-> 플로우`), 공유 `game.hooks` 재정의(`BSX/lua_overrides.ini`), C++ `.asi` 중첩(`CDAL/hooks.log`)을 확인합니다.
 - **마지막 게임 실행.** `CDAL\session.json`, `CDAL\runs\*` 보관 기록, 크래시/응답 중단/종료 노트(복사 가능한 `Signature:` 줄과 의심 목록 포함), 꺼진 기능(`error_code` 배지 포함), 훅 모듈, 중복 ASI, 외부 훅, 보관 바이너리, `hooks.log` / `bsx.log` 끝부분을 `bin64` 폴더로 로컬로 읽고 일반 텍스트 요약을 복사합니다.

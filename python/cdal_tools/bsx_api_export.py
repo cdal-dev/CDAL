@@ -239,7 +239,10 @@ def _infer_requires(name: str, category: str, summary: str, tier: str, lua_api: 
 
 
 def _infer_event_status(name: str) -> tuple[str, str]:
-    """Classify runtime status and behavioral caveats for a BSX Lua event."""
+    """The caveat to show for a BSX Lua event, or an empty status.
+
+    An empty status says nothing about testing: it only means no caveat is known.
+    """
     if name in {"weapon_swap", "weapon_swap_after"}:
         return (
             "known_issue",
@@ -265,8 +268,6 @@ def _infer_event_status(name: str) -> tuple[str, str]:
             "known_issue",
             "May not fire for all manual inventory UI equip/unequip paths on every build; poll game.equipment_snapshot() when complete coverage is needed.",
         )
-    if name in {"buff_applied", "groggy_changed", "loot_pickup"}:
-        return ("verified", "")
     if name in {"attack_hit", "kill", "just_action", "buff_removed"}:
         return (
             "preview",
@@ -303,11 +304,11 @@ def _infer_event_status(name: str) -> tuple[str, str]:
             "preview",
             "Polled from the host snapshot provider ([Lua] SnapshotProvider=1).",
         )
-    return ("verified", "")
+    return ("", "")
 
 
 def _infer_fn_status(name: str, category: str, tier: str) -> tuple[str, str]:
-    """Classify runtime status and behavioral caveats for a BSX Lua helper."""
+    """The caveat to show for a BSX Lua helper, or an empty status (see _infer_event_status)."""
     if category in {"game.projectiles", "shot"}:
         return "preview", "Experimental API 10. Client VFX and segment contacts only. No native projectile or damage."
     if name in {"game.combat.action", "game.combat.watch_actions"}:
@@ -325,7 +326,7 @@ def _infer_fn_status(name: str, category: str, tier: str) -> tuple[str, str]:
         )
     if name == "game.ui.close_panel":
         return (
-            "verified",
+            "",
             "Supports closing a named panel or omitting the argument on lua_api: 8 to close the active panel.",
         )
     if name in {
@@ -348,7 +349,7 @@ def _infer_fn_status(name: str, category: str, tier: str) -> tuple[str, str]:
         )
     if name in ("game.blood.set_settings", "game.blood.configure"):
         return (
-            "verified",
+            "",
             "Setting wash_off_enabled=true fails closed when swim wash-off actor water state is unavailable; tunes ground/body blood, unlimited blood pools (6279), multi-hit blood count (6281), weapon blood, Kliff attacker spatter (6280), and BloodVfxPool spawning.",
         )
     if (
@@ -371,7 +372,7 @@ def _infer_fn_status(name: str, category: str, tier: str) -> tuple[str, str]:
             "preview",
             "Native tier (full trust): requires separate [Native] approval and exact byte checks where applicable.",
         )
-    return ("verified", "")
+    return ("", "")
 
 
 def _parse_panels(adapter_path: Path) -> list[str]:
@@ -708,7 +709,7 @@ def render_ts(catalog: dict[str, Any]) -> str:
         "  native: boolean;\n"
         "  minApi: number;\n"
         "}\n\n"
-        'export type BsxVerifyStatus = "verified" | "preview" | "known_issue";\n\n'
+        'export type BsxApiStatus = "" | "preview" | "known_issue";\n\n'
         "export interface BsxApiEntry {\n"
         "  name: string;\n"
         "  category: string;\n"
@@ -717,7 +718,7 @@ def render_ts(catalog: dict[str, Any]) -> str:
         "  insert: string;\n"
         '  tier: "safe" | "changes" | "native";\n'
         "  luaApi: string;\n"
-        "  status: BsxVerifyStatus;\n"
+        "  status: BsxApiStatus;\n"
         "  statusNote: string;\n"
         "  requires: BsxApiRequires;\n"
         "  params: BsxApiParam[];\n"
@@ -727,7 +728,7 @@ def render_ts(catalog: dict[str, Any]) -> str:
         "  name: string;\n"
         "  payload: string;\n"
         "  doc: string;\n"
-        "  status: BsxVerifyStatus;\n"
+        "  status: BsxApiStatus;\n"
         "  statusNote: string;\n"
         "}\n\n"
         "export interface BsxPropertyEntry {\n"

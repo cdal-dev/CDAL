@@ -1148,10 +1148,10 @@ def _mod_build_label(bstat: dict, st: str, *, has_site_pack: bool = False) -> tu
     if bstat.get("bsx_unchecked") and st in ("ok", "partly"):
         hover = (
             "All declared CDAL IDs have addresses, but BSX keeps its game events off on this build "
-            "until an in-game check sets bsx_checked."
+            "until BSX is checked there."
             if st == "ok"
             else "Some declared features are off, and BSX keeps its game events off on this build "
-                 "until an in-game check sets bsx_checked."
+                 "until BSX is checked there."
         )
         return ("warn", "Awaiting BSX check", hover)
     if bstat.get("pinned_addresses") and st == "ok":
@@ -1214,12 +1214,12 @@ def _build_overview(
     if newest:
         if newest.get("bsx_checked"):
             newest_bsx_badge = (
-                ' <span class="badge ok" title="BSX was checked in game on this build; '
+                ' <span class="badge ok" title="BSX checked: '
                 'game events turn on automatically">BSX checked</span>'
             )
         else:
             newest_bsx_badge = (
-                ' <span class="badge warn" title="BSX has not been checked in game on this build yet; '
+                ' <span class="badge warn" title="BSX is not checked on this build yet: '
                 'game events stay off by default unless [BSX] UncheckedBuild=1 is set for testing">'
                 'BSX awaiting check</span>'
             )
@@ -1826,10 +1826,10 @@ def _build_game_builds(builds: list[dict], stats: dict, **shell_kw) -> str:
             else '<span style="color:var(--faint)">Not recorded</span>'
         )
         bsx_cell = (
-            '<span class="badge ok" title="BSX was checked in game on this build; '
+            '<span class="badge ok" title="BSX checked: '
             'game events turn on automatically">Checked</span>'
             if b.get("bsx_checked")
-            else '<span class="badge warn" title="BSX has not been checked in game on this build yet; '
+            else '<span class="badge warn" title="BSX is not checked on this build yet: '
                  'game events stay off by default unless [BSX] UncheckedBuild=1 is set for testing">'
                  'Awaiting check</span>'
         )

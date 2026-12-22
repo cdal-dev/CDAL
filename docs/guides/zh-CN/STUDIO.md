@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ 731d17e5 -->
+<!-- translated from STUDIO.md @ 754eb6ac -->
 # CDAL Companion（原 CDAL Studio）
 
 > 本页为自动翻译，以[英文版](../STUDIO.md)为准；发现错误请在 CDAL Discord 的 #porting-help 中反馈。所链接的页面为英文，标明中文的除外。
@@ -227,7 +227,7 @@ Lua 脚本会检查 `script.json`、同步的 `uses`/`needs_ids` 组合包（含
   - 它只读取上次查看之后新增的行，所以长时间游戏也几乎没有开销。超过 2 MB 的日志会从最后 2 MB 开始打开。
   - 游戏重新启动时，日志会从头开始：Studio 会注意到，清空列表并记录重启次数。
   - 当你在列表底部时，列表会跟随新行。向上滚动可以阅读，**跳到最新的行** 会把你带回来。
-- **Lua 脚本器。** 检查 [API 10 技能](../BSX_ABILITIES.md)和授权状态。可从模板、[Crimson Frame](../../../bsx/lua/cookbook/crimson_frame/README.md)、Custom features 或 AI Assist 开始。在 CodeMirror 中编辑 Lua，查阅 Full API 和 Recipes，预览 `tweaks.json` v7，并将 `flow.json` 编译成 `main.lua`。还可以导入、启用、批准或导出脚本，并用 `bsx-lua-run --mock-world` 测试。启用 DevMode 后即可使用游戏控制台和实时工具。
+- **Lua 脚本器。** 检查 [API 10 技能](../BSX_ABILITIES.md)和授权状态。可从模板、[Crimson Frame](../../../bsx/lua/cookbook/crimson_frame/README.md)、Custom features 或 AI Assist 开始。在 CodeMirror 中编辑 Lua，查阅 Full API 和 Recipes（**已知问题**和**预览**标出有已知限制的条目），预览 `tweaks.json` v7，并将 `flow.json` 编译成 `main.lua`。还可以导入、启用、批准或导出脚本，并用 `bsx-lua-run --mock-world` 测试。启用 DevMode 后即可使用游戏控制台和实时工具。
 - **[界面设计器](../../../bsx/overlay/README.md#design-a-player-page)。** 预览会自动采用游戏分辨率和 BSX 缩放比例。选择 **Display → Match game** 可恢复这些值。**Follow game** 会同步浮层主题。要通过 **Push Live** 直接应用更改，请使用同一安装包中的 BSX Lua 和 Overlay。旧版 Lua 宿主可通过重新加载文件来应用更改。调整窗口大小可查看分栏效果。你可以调整行分隔线、悬停查看提示，或使用 [MCP](../../../bsx/overlay/README.md#design-with-mcp) 编辑本地草稿。建议从 [Custom UI 脚本模板](../../../studio/core/templates/lua_custom_ui/README.md)开始。
 - **检查器。** 开启 `[Lua] DevMode=1` 后（此处可一键开启，`[Lua] SnapshotProvider=1` 默认开启，同时通过 MCP `inspect_game` / `search_items` 只读开放），可查看实时玩家与世界状态、**UI 状态**（`world_map_open`、`main_menu_open`、`menu_open`）、XYZ 坐标、附近角色（`SnapshotProvider=1`）、实时 **事件监视**、全部实时 **数据表** 的分页搜索（含 `items`、`recipes`、**Wwise 音频**、**观测音频** 等，`-> 调优` / `-> 流程`）、共享 Lua `game.hooks` 覆盖（`BSX/lua_overrides.ini`）以及 C++ `.asi` 重叠（`CDAL/hooks.log`）。
 - **上次游戏运行。** 从 `bin64` 本地查看 `CDAL\session.json`、`CDAL\runs\*` 归档、崩溃/卡死/退出报告（含 `Signature:` 与疑似组件）、已禁用功能（含 `error_code`）、已挂钩组件、重复 ASI、外部挂钩、归档二进制文件，以及 `hooks.log` / `bsx.log` 末尾并复制摘要。

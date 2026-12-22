@@ -491,18 +491,15 @@
         item.tier === "native" ? "Native" : item.tier === "changes" ? "Changes" : "Safe";
       head.appendChild(tPill);
     }
-    const verifyStatus = item.status ?? item.entry?.status;
-    const verifyNote = item.statusNote ?? item.entry?.statusNote ?? "";
-    if (verifyStatus) {
+    const apiStatus = item.status ?? item.entry?.status;
+    const apiNote = item.statusNote ?? item.entry?.statusNote ?? "";
+    if (apiStatus) {
       const sPill = document.createElement("span");
       sPill.className =
-        verifyStatus === "verified"
-          ? "cm-doc-pill cm-doc-pill-safe"
-          : verifyStatus === "known_issue"
-            ? "cm-doc-pill cm-doc-pill-native"
-            : "cm-doc-pill cm-doc-pill-changes";
-      sPill.textContent =
-        verifyStatus === "verified" ? "In-game" : verifyStatus === "known_issue" ? "Known issue" : "Preview";
+        apiStatus === "known_issue"
+          ? "cm-doc-pill cm-doc-pill-native"
+          : "cm-doc-pill cm-doc-pill-changes";
+      sPill.textContent = apiStatus === "known_issue" ? "Known issue" : "Preview";
       head.appendChild(sPill);
     }
     const req = item.entry?.requires;
@@ -571,15 +568,15 @@
       desc.textContent = item.doc;
       card.appendChild(desc);
     }
-    if (verifyNote && verifyStatus !== "verified") {
+    if (apiNote) {
       const stBox = document.createElement("div");
       stBox.className = "cm-doc-row";
       stBox.style.padding = "4px 6px";
       stBox.style.borderRadius = "3px";
       stBox.style.backgroundColor = "var(--surface)";
-      stBox.style.borderLeft = verifyStatus === "known_issue" ? "2px solid var(--fail)" : "2px solid var(--warn)";
-      stBox.style.color = verifyStatus === "known_issue" ? "var(--text)" : "var(--muted)";
-      stBox.textContent = verifyNote;
+      stBox.style.borderLeft = apiStatus === "known_issue" ? "2px solid var(--fail)" : "2px solid var(--warn)";
+      stBox.style.color = apiStatus === "known_issue" ? "var(--text)" : "var(--muted)";
+      stBox.textContent = apiNote;
       card.appendChild(stBox);
     }
 

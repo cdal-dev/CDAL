@@ -1,4 +1,4 @@
-import { BSX_API_CATALOG, type BsxApiEntry, type BsxVerifyStatus } from "./bsx_api_catalog";
+import { BSX_API_CATALOG, type BsxApiEntry, type BsxApiStatus } from "./bsx_api_catalog";
 
 export interface BsxCompletion {
   label: string;
@@ -12,7 +12,7 @@ export interface BsxCompletion {
   entry?: BsxApiEntry;
   tier?: "safe" | "changes" | "native";
   category?: string;
-  status?: BsxVerifyStatus;
+  status?: BsxApiStatus;
   statusNote?: string;
 }
 
