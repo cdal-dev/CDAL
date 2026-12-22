@@ -60,7 +60,7 @@ English is the reference ([TRANSLATING.md](docs/maintainers/TRANSLATING.md)). Tr
 ```
 include/cdal/      C++17 header-only API (cdal.hpp), C ABI (cdal.h), hooks, generated IDs
 src/               shared runtime (cdal.dll), including the hook manager
-examples/          sample plugins (hello_cdal, shared_hooks, standalone horse_input_probe and capsule_sweep_probe)
+examples/          sample plugins (hello_cdal, shared_hooks, optional_cdal, standalone horse_input_probe and capsule_sweep_probe)
 bsx/               BSX loader (BSX.asi), BSX Lua (bsx/lua/), BSX Overlay (bsx/overlay/), examples
 studio/            CDAL Companion: core/ (Rust shared crate), cli/ (cdal-studio), app/ (Tauri 2 + Svelte 5)
 tools/             patch-day, request, pack, diagnostics, updater and packaging scripts

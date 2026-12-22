@@ -56,7 +56,7 @@ Replace the mod's `DllMain` and start-up code with this shape. `DllMain` checks 
 
 - loading another file (`LoadLibrary`), and copying, moving, deleting, unpacking or opening files (`CopyFile`, `MoveFile`, `DeleteFile`, `CreateFile`, `FindResource`, `std::filesystem`, `fopen`, streams),
 - reading the mod's INI (`GetPrivateProfile*`) and other config,
-- waiting (`Sleep`, `WaitForSingleObject`), `VirtualProtect`, `cdal::init()`, `require()` and every hook install.
+- waiting (`Sleep`, `WaitForSingleObject`), `VirtualProtect`, `cdal::loader::load()`, `cdal::init()`, `require()` and every hook install.
 
 CDAL Companion's **Check** reads `DllMain` and the functions it calls in the same file, and marks the start-up line red when one of these is there.
 
@@ -112,7 +112,7 @@ BOOL WINAPI DllMain(HINSTANCE module, DWORD reason, LPVOID) {
 }
 ```
 
-A plugin linked normally to `cdal.lib` cannot load at all when `cdal.dll` is missing, so it cannot log that failure from `start()`. To handle an absent DLL yourself, load it explicitly and resolve its functions with `GetProcAddress` (recipe 11).
+A plugin linked normally to `cdal.lib` cannot load at all when `cdal.dll` is missing or lacks a function it uses, so it cannot log that failure from `start()`. When the mod must start anyway, or must tell the player what to install, use [recipe 13](#recipe-13-start-without-cdal-or-say-that-it-is-missing-or-too-old).
 
 Module-relative paths: keep `g_module = module;` in `DllMain` and build paths to the mod's own `.ini`, `.log` and data files with `GetModuleFileNameW(g_module, ...)` inside `start()` (or later), instead of opening relative names like `"MyMod.ini"` or `"MyMod.log"` against the working directory. That way the mod still finds its own files if the player puts it in a subfolder under `bin64\` or starts the game from another directory.
 
@@ -527,7 +527,7 @@ For a mod that scans actor memory, use the [offline actor mapping](../research/A
 
 ## Recipe 11. C, Rust and other languages
 
-Use the C ABI, [`cdal.h`](../../include/cdal/cdal.h) and [`hooks.h`](../../include/cdal/hooks.h), with `cdal/ids.h` for the `CDAL_ID_*` constants. Link `cdal.lib`, or load `cdal.dll` with `LoadLibraryW(L"cdal.dll")` + `GetProcAddress` and check `cdal_library_version()` is 0.2.1 or later before hooking.
+Use the C ABI, [`cdal.h`](../../include/cdal/cdal.h) and [`hooks.h`](../../include/cdal/hooks.h), with `cdal/ids.h` for the `CDAL_ID_*` constants. Link `cdal.lib`, or load `cdal.dll` with `LoadLibraryW(L"cdal.dll")` + `GetProcAddress` (in C++, [recipe 13](#recipe-13-start-without-cdal-or-say-that-it-is-missing-or-too-old) does this) and check `cdal_library_version()` is 0.2.1 or later before hooking.
 
 ```c
 typedef uint64_t (*apply_fn)(void*, uint16_t, uint64_t, int64_t, void*, uint8_t, uint8_t, uint8_t, uint8_t, uint8_t,
@@ -564,6 +564,45 @@ Some mods are two mods: an outer one (a UI, a loader) that carries a prebuilt in
 5. Remove checks of the game exe's hash or version from both parts (step 7).
 
 CDAL Companion's Check marks the line **No other program is carried or loaded unported** red while the mod still loads, unpacks or writes into another program, and yellow when the old file is only left in the folder. Its **What's left** list names each such part.
+
+## Recipe 13. Start without CDAL, or say that it is missing or too old
+
+Use this when part of the mod works without CDAL, or when the mod has its own code that finds `cdal.dll` and checks its version: this replaces that code. Every other mod can skip it. The complete plugin is [examples/optional_cdal](../../examples/optional_cdal/optional_cdal.cpp).
+
+1. Keep the build from step 2 and make Windows load `cdal.dll` at the first call. This needs MSVC's linker:
+
+   ```cmake
+   target_link_libraries(MyMod PRIVATE "${CDAL_SDK}/lib/cdal.lib" delayimp)
+   target_link_options(MyMod PRIVATE /DELAYLOAD:cdal.dll)
+   ```
+
+   In a Visual Studio project: add `cdal.dll` under **Linker**, **Input**, **Delay Loaded Dlls** and `delayimp.lib` to Additional Dependencies.
+2. Include `cdal/loader.hpp` and call `cdal::loader::load()` in `start()`, before any other CDAL call:
+
+   ```cpp
+   const auto runtime = cdal::loader::load({0, 9});  // the version from the "What to ship" table
+   if (!runtime) {
+       log("%s", runtime.message.c_str());  // one sentence: what is wrong, and which CDAL to install
+       return 0;                            // or go on with the parts that never use CDAL
+   }
+   if (!cdal::init()) { log("CDAL not available: %s", cdal::last_error().c_str()); return 0; }
+   install_feature_a();  // each one still does its own require(), step 5
+   ```
+3. After a failed `load()`, call nothing in `cdal::` or `cdal_*`: with `/DELAYLOAD` such a call ends the game. Keep the result and check it before each feature that needs CDAL.
+
+A good result only says that `cdal.dll` is there and new enough. It says nothing about the game build, so `init()` and one `require()` per feature stay exactly as they are.
+
+Take the version from [What to ship](../guides/MOD_AUTHORS.md#what-to-ship) and use the same one on the mod page. If the mod calls a C function newer than that, list it too, `load({0, 9}, {"cdal_lookup_adapter"})`, and a `cdal.dll` without it is refused with its name.
+
+If the build can't delay-load (MinGW, for example), leave out `cdal.lib` and `hooks.hpp`, and take each C function by name. `CDAL_FUNCTION` gives it the type from the header, or null when this `cdal.dll` doesn't have it:
+
+```cpp
+const auto init = CDAL_FUNCTION(runtime, cdal_init);
+const auto require = CDAL_FUNCTION(runtime, cdal_require);
+const auto hook = CDAL_FUNCTION(runtime, cdal_hook_function_id);
+```
+
+CDAL Companion's Check reads the delay-loaded build. It doesn't recognise functions taken by name, so go through its list by hand then.
 
 ## Special cases: Lua, saves, stats and inventory
 

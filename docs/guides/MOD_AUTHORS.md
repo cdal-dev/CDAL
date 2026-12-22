@@ -323,7 +323,7 @@ When you upload the first version of your mod that uses CDAL, tell players they 
 
 Do steps 1 and 2 for every later file too, raising the minimum version when your mod starts needing a newer CDAL.
 
-A plugin that links `cdal.lib` won't load against an older `cdal.dll` that lacks a function it uses; one that loads `cdal.dll` with `GetProcAddress` can check `cdal_api_version()` first. Never ship your own copy of `cdal.dll`. One copy per game folder is what lets mods see each other's hooks.
+A plugin that links `cdal.lib` won't load when `cdal.dll` is missing or lacks a function it uses. To start anyway and tell the player what to install, use [`cdal/loader.hpp`](../agents/PORTING.md#recipe-13-start-without-cdal-or-say-that-it-is-missing-or-too-old). Never ship your own copy of `cdal.dll`. One copy per game folder is what lets mods see each other's hooks.
 
 ## Checking a BSX plugin or Lua script
 

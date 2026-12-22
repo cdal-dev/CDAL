@@ -185,6 +185,16 @@ if(WIN32 AND CDAL_BUILD_TOOLS)
             target_link_options(shared_hooks PRIVATE -static)
         endif()
 
+        # Starts without cdal.dll (loader.hpp). MSVC only: it needs the linker's /DELAYLOAD.
+        if(MSVC)
+            add_library(optional_cdal SHARED examples/optional_cdal/optional_cdal.cpp)
+            target_link_libraries(optional_cdal PRIVATE cdal_runtime delayimp)
+            target_link_options(optional_cdal PRIVATE /DELAYLOAD:cdal.dll)
+            target_compile_definitions(optional_cdal PRIVATE CDAL_SHARED)
+            target_compile_options(optional_cdal PRIVATE ${CDAL_WARNINGS})
+            set_target_properties(optional_cdal PROPERTIES PREFIX "" SUFFIX ".asi")
+        endif()
+
         add_library(cdal_clashlab SHARED tools/clashlab/clashlab_asi.cpp)
         target_link_libraries(cdal_clashlab PRIVATE cdal_runtime safetyhook::safetyhook)
         target_compile_definitions(cdal_clashlab PRIVATE CDAL_SHARED)
@@ -268,6 +278,33 @@ if(CDAL_BUILD_TESTS)
     add_dependencies(cdal_tests_cxx20 cdal_fixture)
     add_test(NAME core_cxx20 COMMAND cdal_tests_cxx20 ${CDAL_FIXTURE_DIR})
 
+    # loader.hpp: on Windows one process per cdal.dll it can meet, because a good one stays loaded.
+    add_executable(cdal_loader_tests tests/cpp/test_loader.cpp)
+    target_link_libraries(cdal_loader_tests PRIVATE cdal)
+    target_compile_options(cdal_loader_tests PRIVATE ${CDAL_WARNINGS})
+    add_test(NAME loader_version COMMAND cdal_loader_tests version)
+    if(WIN32)
+        # Away from the build's own cdal.dll, so that "missing" is really missing.
+        set(CDAL_LOADER_DIR ${CMAKE_CURRENT_BINARY_DIR}/loader)
+        set_target_properties(cdal_loader_tests PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CDAL_LOADER_DIR}/$<0:>exe)
+        function(cdal_fake_dll name)
+            add_library(cdal_fake_${name} SHARED tests/cpp/fake_cdal.cpp)
+            target_compile_definitions(cdal_fake_${name} PRIVATE ${ARGN})
+            set_target_properties(cdal_fake_${name} PROPERTIES OUTPUT_NAME cdal PREFIX ""
+                RUNTIME_OUTPUT_DIRECTORY ${CDAL_LOADER_DIR}/$<0:>${name}
+                LIBRARY_OUTPUT_DIRECTORY ${CDAL_LOADER_DIR}/$<0:>${name}
+                ARCHIVE_OUTPUT_DIRECTORY ${CDAL_LOADER_DIR}/$<0:>${name})
+            add_dependencies(cdal_loader_tests cdal_fake_${name})
+        endfunction()
+        cdal_fake_dll(new FAKE_VERSION="0.9.2" FAKE_API=9)
+        cdal_fake_dll(old FAKE_VERSION="0.5.0" FAKE_API=4)
+        cdal_fake_dll(ancient FAKE_VERSION="0.2.0" FAKE_API=2)
+        cdal_fake_dll(other FAKE_NOT_CDAL)
+        foreach(case none damaged new old ancient other function loaded)
+            add_test(NAME loader_${case} COMMAND cdal_loader_tests ${case} ${CDAL_LOADER_DIR})
+        endforeach()
+    endif()
+
     if(CDAL_BUILD_RUNTIME)
         add_executable(cdal_c_tests tests/c/test_c_api.c)
         target_link_libraries(cdal_c_tests PRIVATE cdal_runtime)
@@ -292,6 +329,19 @@ if(CDAL_BUILD_TESTS)
                 # Stands in for a mod that closes the game, for the exit note test.
                 add_library(cdal_exit_helper SHARED tests/cpp/exit_helper.cpp)
                 add_dependencies(cdal_hook_tests cdal_exit_helper)
+            endif()
+            if(MSVC)
+                # The whole header set on a delay-loaded cdal.dll: with the real one, and with none.
+                add_executable(cdal_delayload_tests tests/cpp/test_delayload.cpp)
+                target_link_libraries(cdal_delayload_tests PRIVATE cdal cdal_runtime delayimp)
+                target_link_options(cdal_delayload_tests PRIVATE /DELAYLOAD:cdal.dll)
+                target_compile_options(cdal_delayload_tests PRIVATE ${CDAL_WARNINGS})
+                set_target_properties(cdal_delayload_tests PROPERTIES RUNTIME_OUTPUT_DIRECTORY
+                    ${CDAL_LOADER_DIR}/$<0:>exe)
+                add_dependencies(cdal_delayload_tests cdal_fixture)
+                add_test(NAME delayload_without_cdal COMMAND cdal_delayload_tests)
+                add_test(NAME delayload_with_cdal COMMAND cdal_delayload_tests $<TARGET_FILE_DIR:cdal_runtime>
+                    ${CDAL_FIXTURE_DIR})
             endif()
             list(APPEND CDAL_RUNTIME_TESTS hooks)
         endif()

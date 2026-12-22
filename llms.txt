@@ -22,6 +22,7 @@ AI-assisted inspection and development follow LICENSE. AI or other automated too
 - [docs/reference/credits.md](docs/reference/credits.md): who found each ID (CDAL from the game's own code, or checked with other mods' patterns or hook locations, named per mod); `credit` in ids.json
 - [include/cdal/cdal.hpp](include/cdal/cdal.hpp): C++17 core (init, address, ptr, value, require, Relocation, find_vtable, class_name)
 - [include/cdal/hooks.hpp](include/cdal/hooks.hpp): C++ hook manager wrappers (FunctionHook, MidHook, Patch, list)
+- [include/cdal/loader.hpp](include/cdal/loader.hpp): optional loader for a mod that must start without CDAL (`cdal::loader::load` finds `cdal.dll`, checks its version, and gives the reason when it can't be used)
 - [include/cdal/cdal.h](include/cdal/cdal.h): C ABI of cdal.dll
 - [include/cdal/hooks.h](include/cdal/hooks.h): C ABI of the hook manager
 - [bsx/include/bsx/bsx.h](bsx/include/bsx/bsx.h): BSX plugin ABI
@@ -93,6 +94,7 @@ AI-assisted inspection and development follow LICENSE. AI or other automated too
 
 - [examples/hello_cdal/hello_cdal.cpp](examples/hello_cdal/hello_cdal.cpp): reads addresses
 - [examples/shared_hooks/shared_hooks.cpp](examples/shared_hooks/shared_hooks.cpp): function hook and mid hook through the hook manager
+- [examples/optional_cdal/optional_cdal.cpp](examples/optional_cdal/optional_cdal.cpp): starts with or without CDAL, through `cdal/loader.hpp`
 - [HorseInputProbe](examples/horse_input_probe/README.md) is a standalone native example with offline tests for player and mount input.
 - [CapsuleSweepProbe](examples/capsule_sweep_probe/README.md) is a standalone C++ ASI example with synthetic tests for native shape queries.
 - [bsx/examples/hello_bsx.c](bsx/examples/hello_bsx.c): smallest BSX plugin

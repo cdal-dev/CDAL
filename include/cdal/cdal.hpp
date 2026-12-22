@@ -3775,11 +3775,10 @@ public:
     Pack() = default;
     Pack(const Pack&) = delete;
     Pack& operator=(const Pack&) = delete;
-    ~Pack() { cdal_pack_close(pack_); }
+    ~Pack() { close(); }
 
     bool open(std::string_view name, const Options& opt = {}) {
-        cdal_pack_close(pack_);
-        pack_ = nullptr;
+        close();
         cdal_init_options o{};
         o.struct_size = sizeof(o);
         std::string dir = detail::path_utf8(opt.directory);
@@ -3819,6 +3818,11 @@ public:
     }
 
 private:
+    // Calls cdal.dll only for a pack that opened: a mod that delay-loads it may run without it (loader.hpp).
+    void close() {
+        if (pack_) cdal_pack_close(std::exchange(pack_, nullptr));
+    }
+
     cdal_pack* pack_ = nullptr;
     std::string error_ = "pack not opened";
 };

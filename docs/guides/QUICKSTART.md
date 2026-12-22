@@ -273,7 +273,7 @@ Don't copy `cdal.dll` from the SDK's `lib/` into your output: players install CD
 
 If you need an address CDAL doesn't have, don't keep a private byte pattern: run the request tool from the SDK ([REQUEST_IDS.md](REQUEST_IDS.md)). It finds every address your mod uses and files the request for the new ones. An address only your mod needs goes into your mod's own [site pack](PACKS.md) instead. [MOD_AUTHORS.md](MOD_AUTHORS.md) covers mid hooks, byte patches, struct offsets and embedding a database in your plugin.
 
-More complete plugins: [examples/hello_cdal](../../examples/hello_cdal/hello_cdal.cpp) and [examples/shared_hooks](../../examples/shared_hooks/shared_hooks.cpp). A plugin for another language, or one that loads `cdal.dll` itself instead of linking `cdal.lib`, follows [recipe 11](../agents/PORTING.md#recipe-11-c-rust-and-other-languages).
+More complete plugins: [examples/hello_cdal](../../examples/hello_cdal/hello_cdal.cpp) and [examples/shared_hooks](../../examples/shared_hooks/shared_hooks.cpp). A plugin for another language follows [recipe 11](../agents/PORTING.md#recipe-11-c-rust-and-other-languages); one that must start without CDAL, [recipe 13](../agents/PORTING.md#recipe-13-start-without-cdal-or-say-that-it-is-missing-or-too-old).
 
 ### 5. No compiler? Write a Lua script
 

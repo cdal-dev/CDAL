@@ -45,7 +45,7 @@ fn res() -> &'static Res {
             r"GetPrivateProfile\w*|WritePrivateProfile\w*|FindResource(?:Ex)?[AW]?|VirtualProtect(?:Ex)?|Sleep(?:Ex)?|",
             r"WaitForSingleObject(?:Ex)?|WaitForMultipleObjects(?:Ex)?|fopen|_wfopen|MH_\w+|DetourAttach|",
             r"DetourTransactionBegin|WriteProcessMemory)\s*\(|",
-            r"\b(cdal::init|cdal_init|cdal::require|cdal_require|safetyhook::create_\w+|MidHook::create(?:_at)?|",
+            r"\b(cdal::init|cdal_init|cdal::loader::load|cdal::require|cdal_require|safetyhook::create_\w+|MidHook::create(?:_at)?|",
             r"Patch::create(?:_at)?)\s*\(|",
             r"(\.install(?:_at)?|\.require)\s*\(|",
             r"\b(std::filesystem|std::ifstream|std::ofstream|std::fstream)\b",
@@ -264,6 +264,14 @@ mod tests {
         assert_eq!(d[0].problems[0].at, "main.cpp:9");
         assert_eq!(d[0].problems[2].at, "main.cpp:2");
         assert!(!d[0].checks_process);
+    }
+
+    #[test]
+    fn loading_cdal_in_dllmain_is_a_problem() {
+        let t = "BOOL WINAPI DllMain(HINSTANCE m, DWORD r, LPVOID) {\n  g_runtime = cdal::loader::load({0, 9});\n  return TRUE;\n}\n";
+        let d = one(t).unwrap();
+        assert_eq!(d[0].problems.len(), 1, "{:?}", d[0].problems);
+        assert_eq!(d[0].problems[0].call, "cdal::loader::load");
     }
 
     #[test]

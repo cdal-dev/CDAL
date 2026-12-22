@@ -91,9 +91,10 @@ ID-specific arguments and dereferences are in [ids.md](../reference/ids.md). The
 | C++ that hooks (the usual case) | the above + `cdal/hooks.hpp` | `CDAL_SHARED` before `cdal.hpp`; link `cdal.lib` | the above through `cdal.dll`, plus `cdal::hooks::*` |
 | C, Rust, Zig, LuaJIT | `cdal/cdal.h`, `cdal/hooks.h`, `cdal/ids.h` | link `cdal.lib`, or `GetProcAddress` on `cdal.dll` | the C functions below |
 | A BSX plugin | `bsx/bsx.h`, plus any of the above | link `cdal.lib` if it hooks | `bsx_plugin_query`, `bsx_plugin_load`, events |
+| C++ that must start without CDAL | the hooking row + `cdal/loader.hpp` | the same, plus `delayimp.lib` and `/DELAYLOAD:cdal.dll` | `cdal::loader::load` |
 | A mod with its own site pack | `cdal/cdal.hpp` and the pack's generated `<name>-ids.hpp` | as above; `cdal.dll` 0.4 in shared mode | `cdal::Pack` |
 
-C++17 for `cdal.hpp` and `hooks.hpp`. All functions are thread-safe after `init()`.
+C++17 for `cdal.hpp`, `hooks.hpp` and `loader.hpp`. All functions are thread-safe after `init()`.
 
 ## IDs and kinds
 
@@ -180,6 +181,29 @@ A `Pack` can't be copied: keep it as a global or static. The generated header's 
 Zero-initialize a C `cdal_feature_report` before setting its fields. On x64 the 56-byte report has the same size as in API 6-8. A recognized `error_code` is honored even though those bytes were once padding. An unknown value at that size counts as unspecified. Larger reports with an unknown code return `CDAL_E_ARGS`.
 
 `cdal::Feature` finds `cdal_report_feature` in the loaded `cdal.dll` with `GetProcAddress` and does nothing when that is missing, so it works in shared and header-only builds, on every `cdal.dll`, and never raises the CDAL version a mod needs. `cdal.dll` keeps one row per module, owner and feature (up to `256` rows), logs each change once (`feature off: <owner> / <feature> (<module>): <reason>`, `feature on: ...`), and lists the rows in `session.json` and crash notes. A failed `cdal_require` or `cdal_pack_require` is recorded even without `cdal::Feature`: once per calling module and ID set, as `<module>: require failed on <build>: <missing>`, and a named report for the same IDs from that module takes that row over. Until then, each retry updates that row on success or failure. Attribution is the calling module; BSX plugins and BSX Lua scripts report with each plugin's or script's own owner and feature names (and set scoped `cdal_set_crash_context` tags during callbacks).
+
+## Optional loader: `cdal/loader.hpp`
+
+For a mod that must start without CDAL, or that tells the player to install or update it. The build and code steps are in [PORTING.md recipe 13](PORTING.md#recipe-13-start-without-cdal-or-say-that-it-is-missing-or-too-old). It is a header in the SDK, so it doesn't raise the CDAL version a mod needs.
+
+`cdal::loader::Runtime cdal::loader::load(Version at_least, std::initializer_list<const char*> functions = {}, const std::wstring& directory = {})`
+
+- `at_least` is `{0, 9}` for 0.9.0. Anything below 0.2.1 counts as 0.2.1, the first with a race-free hook manager.
+- `functions` names C functions the mod can't do without.
+- `directory` is where to look, by default the folder of the game's exe. A `cdal.dll` that is already loaded is always the one used, because hooks are shared only within one copy.
+
+It doesn't call `cdal_init`, and it can be called again from any thread, but never from `DllMain`. After success `cdal.dll` stays loaded until the game closes; a refused one is let go.
+
+| `Runtime` | |
+|---|---|
+| `bool(runtime)` | true only for `Status::Ok` |
+| `status` | `Ok`, `NotFound`, `LoadFailed` (`win32_error` has the Windows error), `NotCdal` (another DLL with that name, or an unreadable version), `TooOld`, `MissingFunction` |
+| `message` | one sentence for the player: what is wrong and what to install; empty when `Ok` |
+| `version`, `api` | what `cdal_library_version()` and `cdal_api_version()` returned; empty and 0 when not read |
+| `path` | the file that was used or looked for. It can hold the player's Windows name, so don't log it as it is |
+| `CDAL_FUNCTION(runtime, cdal_init)` | that function with its type from `cdal.h` or `hooks.h`; null when `cdal.dll` doesn't have it or `load()` failed |
+
+`load()` proves nothing about the game build or an address: `cdal::init()` and one `require()` per feature still decide what runs.
 
 ## C++ hooks: `cdal/hooks.hpp` (needs `cdal.dll`)
 

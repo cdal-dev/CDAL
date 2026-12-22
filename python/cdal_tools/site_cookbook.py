@@ -1765,6 +1765,9 @@ def collect_examples(root: Path) -> list[dict]:
         ("shared_hooks", "Shared Hooks (C++ ASI)", "cpp", "examples/shared_hooks", [
             ("shared_hooks.cpp", root / "examples" / "shared_hooks" / "shared_hooks.cpp", "cpp"),
         ], "Coordinated FunctionHook and MidHook installation through cdal::hooks with owner priority ordering."),
+        ("optional_cdal", "Optional CDAL (C++ ASI)", "cpp", "examples/optional_cdal", [
+            ("optional_cdal.cpp", root / "examples" / "optional_cdal" / "optional_cdal.cpp", "cpp"),
+        ], "Starts with or without CDAL: cdal::loader::load finds cdal.dll, checks its version and logs what the player should install."),
         ("hello_bsx", "Hello BSX (C Plugin)", "c", "bsx/examples/hello_bsx.c", [
             ("hello_bsx.c", root / "bsx" / "examples" / "hello_bsx.c", "c"),
         ], "Minimal C plugin using the BSX Plugin ABI to subscribe to lifecycle and game events cleanly."),
