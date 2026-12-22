@@ -109,6 +109,20 @@ jobs:
           retention-days: 14
           path: dist/CDAL
 
+  author-check:
+    name: Check for mod authors
+    # The action other repositories use (docs/guides/MOD_CHECK.md), run as they run it.
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false  # code from a pull request runs here
+      - uses: ./.github/actions/mod-check
+        with:
+          source: examples/hello_cdal
+
   linux:
     name: Linux ${{ matrix.compiler }} (sanitizers)
     if: ${{ !github.event.repository.private }}

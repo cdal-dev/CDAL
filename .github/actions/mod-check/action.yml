@@ -1,0 +1,75 @@
+# The check for mod authors (docs/guides/MOD_CHECK.md). A mod's own repository runs it with
+#   uses: cdal-dev/CDAL/.github/actions/mod-check@main
+# Other repositories depend on this file: an input is never removed, renamed or given another meaning, and its
+# default stays (docs/agents/MAINTAINER_NOTES.md, "The check for mod authors").
+name: CDAL mod check
+description: Checks a Crimson Desert mod's source against CDAL - port scan, Done-means list, site packs and enrollment.
+inputs:
+  source:
+    description: The mod's source folder in your repository, or a BSX Lua script's folder.
+    default: "."
+  pack:
+    description: The site pack's folder (the one with pack.json). Empty finds every pack below the source.
+    default: ""
+  enrolled:
+    description: The mod's key, if it is enrolled - its file name in CDAL's db/mods without .json.
+    default: ""
+  fail-on:
+    description: What makes the check fail - error, warning (warnings too) or never.
+    default: error
+runs:
+  using: composite
+  steps:
+    # GitHub downloads the whole CDAL repository at the ref the author named, so the tools and the ID database are the
+    # ones of that ref. Values from outside reach the scripts as environment variables, never as script text.
+    - name: Find the CDAL tools
+      id: cdal
+      shell: bash
+      run: |
+        set -euo pipefail
+        root="$(cd "$GITHUB_ACTION_PATH/../../.." && pwd)"
+        cd "$root"
+        key="$(find . -type f -not -path './.git/*' -not -path './target/*' -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -c1-32)"
+        echo "root=$root" >> "$GITHUB_OUTPUT"
+        echo "key=$key" >> "$GITHUB_OUTPUT"
+    - name: Reuse cdal-studio from an earlier run
+      id: cache
+      uses: actions/cache@v5
+      with:
+        path: ${{ runner.temp }}/cdal-mod-check/bin
+        key: cdal-studio-${{ runner.os }}-${{ runner.arch }}-${{ steps.cdal.outputs.key }}
+    - name: Build cdal-studio
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        CDAL_ROOT: ${{ steps.cdal.outputs.root }}
+        # The release profile's link step takes minutes; this one is as fast to run and builds in about one.
+        CARGO_PROFILE_DEV_OPT_LEVEL: "2"
+        CARGO_PROFILE_DEV_DEBUG: "0"
+      run: |
+        set -euo pipefail
+        cd "$CDAL_ROOT"
+        out="$RUNNER_TEMP/cdal-mod-check"
+        cargo build --quiet --locked -p cdal-studio-cli --target-dir "$out/target"
+        mkdir -p "$out/bin"
+        exe=""; if [ "$RUNNER_OS" = Windows ]; then exe=.exe; fi
+        cp "$out/target/debug/cdal-studio$exe" "$out/bin/"
+    - name: Check the mod
+      shell: bash
+      env:
+        CDAL_ROOT: ${{ steps.cdal.outputs.root }}
+        MOD_SOURCE: ${{ inputs.source }}
+        MOD_PACK: ${{ inputs.pack }}
+        MOD_ENROLLED: ${{ inputs.enrolled }}
+        MOD_FAIL_ON: ${{ inputs.fail-on }}
+        PYTHONIOENCODING: utf-8
+      run: |
+        set -euo pipefail
+        exe=""; python=python3
+        if [ "$RUNNER_OS" = Windows ]; then exe=.exe; python=python; fi
+        args=("$GITHUB_WORKSPACE/$MOD_SOURCE" "--enrolled=$MOD_ENROLLED" "--fail-on=$MOD_FAIL_ON")
+        if [ -n "$MOD_PACK" ]; then args+=("--pack=$GITHUB_WORKSPACE/$MOD_PACK"); fi
+        # Python looks for modules in the folder it starts in, so it starts in CDAL's, not in the mod's.
+        cd "$CDAL_ROOT/python"
+        "$python" -B -m cdal_tools mod-check "${args[@]}" --github \
+          --studio "$RUNNER_TEMP/cdal-mod-check/bin/cdal-studio$exe"

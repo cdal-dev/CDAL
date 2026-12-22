@@ -15,6 +15,7 @@ GUIDES = REPO / "docs" / "guides"
 
 LIMITS = {
     "ENROLL.md": 400,
+    "MOD_CHECK.md": 760,
     "PORTING_GUIDE.md": 2040,
     "GAME_UPDATES.md": 900,
     "REQUEST_IDS.md": 1750,
@@ -44,7 +45,7 @@ def test_author_guide_stays_within_its_word_limit(name):
 
 def test_every_author_guide_has_a_limit():
     # A new guide on the author path gets a limit when it is added.
-    author_path = {"ENROLL.md", "PORTING_GUIDE.md", "GAME_UPDATES.md", "REQUEST_IDS.md", "QUICKSTART.md",
+    author_path = {"ENROLL.md", "MOD_CHECK.md", "PORTING_GUIDE.md", "GAME_UPDATES.md", "REQUEST_IDS.md", "QUICKSTART.md",
                    "PACKS.md", "STUDIO.md", "MOD_AUTHORS.md"}
     assert author_path <= set(LIMITS)
     assert all((GUIDES / name).exists() for name in LIMITS)

@@ -31,7 +31,7 @@ NATIVE_ENTRY = ("fixture", "binfmt", "pack", "sourcedb", "pe", "pattern")
 SAFE = ("docs/*", "db/*", "studio/*", "command-center/*", "python/tests/*", "tests/powershell/*", "*.md", "llms.txt", "LICENSE",
         "python/cdal_tools/site_locales/*",  # the status page's texts, read only by site.py
         "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "rustfmt.toml",
-        ".github/ISSUE_TEMPLATE/*", ".github/pull_request_template.md", ".github/copilot-instructions.md")
+        ".github/actions/*", ".github/ISSUE_TEMPLATE/*", ".github/pull_request_template.md", ".github/copilot-instructions.md")
 # Workflows other than ci.yml, and the maintainer's scripts directly in tools/ (its subfolders hold native tools).
 SAFE_WORKFLOW = ".github/workflows/"
 SAFE_TOOLS = (".ps1", ".cmd", ".txt")

@@ -249,6 +249,7 @@ It is for everyone who handles a report or a patch: the maintainer, AI agents wo
 | [PF-219](#pf-219-a-file-name-with-brackets-switched-a-script-off) | A file name with brackets switched a script off | tool | fixed |
 | [PF-220](#pf-220-a-trap-food-offset-read-back-its-old-value) | A trap-food offset read back its old value | layout | fixed |
 | [PF-221](#pf-221-players-could-not-take-new-data-while-the-status-page-waited-its-turn) | Players could not take new data while the status page waited its turn | process | fixed |
+| [PF-222](#pf-222-a-committed-site-pack-counted-as-leftover-addresses) | A committed site pack counted as leftover addresses | tool | fixed |
 
 Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the wrong address), **contract** (registers, arguments or meaning), **hook** (the hook manager), **tool** (CDAL's own tools), **process** (how we work), **other mod** (a clash with, or a bug in, another mod or loader).
 
@@ -2525,7 +2526,7 @@ Recompose active hooks after restoring persistent tweaks, propagate refused sett
 - **What broke:** Even when every enrolled CDAL ID resolved on `1.0.0.4014`, five enrolled `.asi` mods carried non-CDAL build gates, hardcoded RVA tables, or rigid compiled witnesses: (1) Player Status Modifier (Updated) (`PSM_CDAL` `1.0.229.49`) hardcodes `cdal_build_name() == "1.0.0.3850"` in three enrolled features (Blackstar roof summon, Blackstar town dismount diagnostic, Blackstar village summon), turning all three off on `1.0.0.3999` and `1.0.0.4014`, and hardcodes exact `"1.0.0.3999"`/`"1.0.0.4014"` checks in Oxygen and Unmounted mount Health diagnostic that fail or regress on newer builds; (2) KC - Live Character Editor (Chromatic Edition) checks exact `cdal_build_name() == "1.0.0.4014"` in three of four binaries (camera zoom stride `0x90` vs `0x8C` in `KaehoticCreation.asi`, offset `0x2CC` vs `0x2BC` in `KaehoticCreation.Body.asi`, and a build branch in `KaehoticCreation.Equipment.asi`), causing silent fallback to pre-4014 values on newer builds; (3) Crimson FastLoad `1.2.7` works on `1.0.0.4014` via `6322`/`6323` and `226` (ignoring legacy `227`), while its unported PE-timestamp features are tracked separately under `"pinned_addresses": true` ([PF-166](#pf-166-enrolled-hybrid-mod-showed-working-after-patch-while-non-cdal-pinned-features-went-off)); (4) Super Axiom Force (Updated) (`SAF_CDAL` `2.07.01-r48`) validates roughly 144 rigid byte-sequence witnesses across three compiled build profiles (`3850`, `3999`, `4014`) that disable features on minor codegen drift; (5) KC - Start Menu Changer `v3` core features work on `1.0.0.4014`, while its opt-in `[Debug] Trace=1` diagnostic fails 4 of 7 RTTI lookups (`GameStartInfoManager` and three `TrocTr` classes) stripped in 2.07 (PF-120).
 - **Root cause:** CDAL ID enrollment verifies only declared CDAL IDs; exact `cdal_build_name()` branches, PE-timestamp RVA tables, and compiled instruction-byte profiles bypass CDAL's version abstraction.
 - **Fix or workaround:** Keep this entry open so `cdal patch-day` flags these five enrolled mods on every new build; notify external authors to replace exact build-name branches with CDAL offset IDs or instruction-level `cdal::hooks::read_original` checks, and enforce the same check during future ports ([PORTING.md](../agents/PORTING.md)).
-- **Check that catches it now:** `cdal enrolled-pitfalls` and `cdal patch-day` (`python/cdal_tools/pitfalls.py`) automatically list this open entry in Wave 1 and Wave 2 reports on every game patch.
+- **Check that catches it now:** `cdal enrolled-pitfalls` and `cdal patch-day` (`python/cdal_tools/pitfalls.py`) automatically list this open entry in Wave 1 and Wave 2 reports on every game patch. An author who adds [the GitHub check](../guides/MOD_CHECK.md) sees each comparison with one exact build as an error in their own repository (`python/cdal_tools/mod_check.py`); RVA tables and byte witnesses show there only as far as the port scan finds them.
 - **Lessons:** Never branch on `cdal_build_name() == "<build>"` or embed PE-timestamp RVA tables in a CDAL mod; inspect binaries for hidden build checks and witnesses before treating green ID coverage as proof a mod survives the next patch.
 
 ### PF-173: Enrolled site-pack mods showed Requirements met when their pack failed completely
@@ -3168,3 +3169,16 @@ Recompose active hooks after restoring persistent tweaks, propagate refused sett
 - **Fix or workaround:** Data release writes the public `delivery.json` itself, from GitHub's runner, right after it has checked an upload. A site build that began earlier keeps the newer rows. Pull requests that the site job skips have a concurrency group of their own. The updater check in CI waits up to five minutes for the status.
 - **Check that catches it now:** `test_delivery.py` for the write, the race with a site run and the older rows; `test_workflows.py` for the order of the steps and the concurrency group.
 - **Lessons:** Publish a file and the record that confirms it from the same job. A skipped job still enters its workflow's concurrency group and cancels the run that waits there.
+
+### PF-222: A committed site pack counted as leftover addresses
+
+- **Status:** fixed
+- **Kind:** tool
+- **Reported:** 2026-12-22, our own test of the GitHub check for mod authors on a folder with a real site pack.
+- **Builds:** none
+- **IDs:** none
+- **What broke:** `port-scan`, `cdal-studio scan` and `cdal-studio check` listed every address and pattern in a mod's `pack.json` and in the pack's `db` folder as a leftover. [PACKS.md](../guides/PACKS.md) tells authors to commit both, so a finished mod with a site pack failed "No game address, RVA or byte pattern left" and could never be **Fully ported**.
+- **Root cause:** The scan reads `.json` files, because some mods keep their patterns in one, and it didn't know a site pack's own files.
+- **Fix or workaround:** Both scans leave out `pack.json`, `pack-<build>.json` and the pack's `db` folder when `pack.json` is a real site pack. Every other file in the pack's folder is still read.
+- **Check that catches it now:** `test_a_site_packs_own_data_is_not_a_leftover` in `python/tests/test_studio_parity.py`, and `python/tests/test_mod_check.py`.
+- **Lessons:** Try a check on a mod that did everything right, not only on one with mistakes.

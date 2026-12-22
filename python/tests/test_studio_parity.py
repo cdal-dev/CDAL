@@ -131,6 +131,23 @@ def test_dual_build_scan_parity(tmp_path):
     assert [h[2] for h in py["hooks"][:3]] == ["MinHook hook on a DLL export"] * 3
 
 
+def test_a_site_packs_own_data_is_not_a_leftover(tmp_path):
+    from test_mod_check import write_pack
+    pattern = '{"p": "48 8B 05 ?? ?? ?? ?? 48 85 C0 74 0A"}'
+    write_pack(tmp_path / "pack", {})
+    (tmp_path / "pack" / "pack-1.0.0.90.json").write_text(pattern, encoding="utf-8")
+    for d in ("pack/port", "db", "other/db"):  # not the pack tool's folders
+        (tmp_path / d).mkdir(parents=True)
+        (tmp_path / d / "notes.json").write_text(pattern + " " * len(d), encoding="utf-8")
+    (tmp_path / "other" / "pack.json").write_text('{"pack": 34}', encoding="utf-8")
+    py = _norm()(json.loads(port_scan.to_json(port_scan.scan(sourcedb.load(ROOT / "db"), str(tmp_path)))))
+    out = subprocess.run([str(EXE), "scan", str(tmp_path), "--json", "--catalog", str(ROOT / "docs" / "reference" / "ids.json")],
+                         check=True, capture_output=True, text=True, encoding="utf-8").stdout
+    assert _norm()(json.loads(out)) == py
+    found = json.loads(out)["patterns"]
+    assert sorted(p["file"] for p in found) == ["db/notes.json", "other/db/notes.json", "pack/port/notes.json"]
+
+
 def test_pinned_addresses_code_and_scan_parity(tmp_path, capsys):
     """PF-166: Python and Rust agree on PE-timestamp pin detection in port-scan and pinned_addresses in enroll --code."""
     from cdal_tools import cli

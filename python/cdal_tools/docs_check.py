@@ -54,6 +54,8 @@ AREAS: list[tuple[list[str], list[str]]] = [
     (["python/cdal_tools/nexus.py", "python/cdal_tools/nexus_cli.py", "python/cdal_tools/mod_review.py",
       "python/cdal_tools/code_reviews.py", "python/cdal_tools/compat.py", "tools/nexus-mods.ps1",
       "tools/mod-lab.ps1", "tools/lab-world.ps1", "tools/lab-play.ps1"], ["docs/maintainers/NEXUS.md"]),
+    (["python/cdal_tools/mod_check.py", ".github/actions/mod-check/*"],
+     ["docs/guides/MOD_CHECK.md", "docs/agents/MAINTAINER_NOTES.md"]),
     (["python/cdal_tools/port_scan.py"], ["docs/agents/PORTING.md", "AGENTS.md"]),
     (["python/cdal_tools/pattern.py", "python/cdal_tools/sourcedb.py", "python/cdal_tools/binfmt.py",
       "python/cdal_tools/headergen.py", "python/cdal_tools/catalog.py", "python/cdal_tools/rtti.py"],

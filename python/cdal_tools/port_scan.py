@@ -490,6 +490,25 @@ class Report:
 GENERATED_PREFIXES = ("cdal-port-", "cdal-agent-")
 
 
+def _is_pack(folder: Path) -> bool:
+    try:
+        doc = json.loads((folder / "pack.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return isinstance(doc, dict) and doc.get("pack") == 1 and isinstance(doc.get("sites"), list)
+
+
+def _pack_data(root: Path, p: Path) -> bool:
+    """A site pack's own data: pack.json, the older ones `cdal pack rebase` keeps (pack-<build>.json) and what the
+    pack tool writes in db/. Addresses and patterns belong there (docs/guides/PACKS.md), so they aren't leftovers in
+    the mod's code. Same as is_pack_data in Studio's scan.rs."""
+    if p.suffix.lower() != ".json":
+        return False
+    if (p.name == "pack.json" or p.name.startswith("pack-")) and _is_pack(p.parent):
+        return True
+    return any(d.name == "db" and d != root and _is_pack(d.parent) for d in p.parents if d.is_relative_to(root))
+
+
 def _files(root: Path, vendor: bool):
     if root.is_file():
         yield root
@@ -501,7 +520,7 @@ def _files(root: Path, vendor: bool):
             if n.lower().startswith(GENERATED_PREFIXES):
                 continue
             p = Path(dirpath) / n
-            if p.suffix.lower() in SOURCE_EXTS:
+            if p.suffix.lower() in SOURCE_EXTS and not _pack_data(root, p):
                 try:
                     if p.stat().st_size <= MAX_FILE:
                         yield p

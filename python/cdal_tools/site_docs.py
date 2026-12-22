@@ -52,6 +52,8 @@ DOC_SPECS: tuple[tuple[str, str, str, str, str], ...] = (
      "Find missing addresses and request shared CDAL IDs."),
     ("enroll", "Mod Authors", "Enrolling a Mod", "docs/guides/ENROLL.md",
      "Register features for automatic patch-day tracking."),
+    ("mod-check", "Mod Authors", "Checking a Mod on GitHub", "docs/guides/MOD_CHECK.md",
+     "Add one workflow file that checks your source on every push."),
     # BSX & BSX Lua
     ("bsx-integration", "BSX & BSX Lua", "Integrating with BSX & Lua", "docs/guides/BSX_INTEGRATION.md",
      "Choose a mod layer, use BSX services, and respect C++/Lua boundaries."),

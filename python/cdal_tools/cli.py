@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import (__version__, audit, binfmt, bsx_events, catalog, compat, credits, docs_check, fixture, headergen,
-               mods, overlay_i18n, pack, pe, pitfalls, port_scan, publish, request, rtti, site, sourcedb)
+               mod_check, mods, overlay_i18n, pack, pe, pitfalls, port_scan, publish, request, rtti, site, sourcedb)
 from .pattern import parse_ops, resolve_signature
 
 try:
@@ -1412,6 +1412,25 @@ def cmd_port_scan(args) -> int:
     return 0
 
 
+def cmd_mod_check(args) -> int:
+    """Every offline check of a mod's source (.github/actions/mod-check runs this)."""
+    source = Path(args.source)
+    if not source.exists():
+        print(f"error: {source} doesn't exist", file=sys.stderr)
+        return 2
+    try:
+        res = mod_check.check(_db(args), source, packs=[Path(p) for p in args.pack] if args.pack else None,
+                              enrolled=args.enrolled.strip(), studio=args.studio)
+    except port_scan.EmptyDatabase as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
+    if args.github:
+        mod_check.write_github(res, source)
+    else:
+        sys.stdout.write(mod_check.to_json(res) if args.json else mod_check.to_text(res))
+    return 1 if res.failed(args.fail_on) else 0
+
+
 RELEASE_LINK = re.compile(r"\]\((?![a-zA-Z][a-zA-Z0-9+.-]*:|#)([^)\s]+)\)")
 
 
@@ -1982,6 +2001,20 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--json", help="also write the findings as JSON")
     p.add_argument("--all", action="store_true", help="also scan bundled libraries (external/, minhook/, ...)")
     p.set_defaults(fn=cmd_port_scan)
+
+    p = sub.add_parser("mod-check", help="every offline check of a mod's source in one run: port scan, cdal-studio "
+                                         "check, exact build checks, site packs and enrollment (docs/guides/MOD_CHECK.md)")
+    p.add_argument("source", help="the mod's source folder, or a BSX Lua script folder")
+    p.add_argument("--pack", action="append", metavar="FOLDER",
+                   help="a site pack folder with pack.json (repeatable; default: every one below the source)")
+    p.add_argument("--enrolled", default="", metavar="KEY",
+                   help="the mod's key in db/mods, to compare its enrollment with the source")
+    p.add_argument("--studio", metavar="FILE", help="the cdal-studio program, to run its check too")
+    p.add_argument("--fail-on", choices=mod_check.FAIL_ON, default="error",
+                   help="exit 1 on errors (default), on warnings too, or never")
+    p.add_argument("--json", action="store_true", help="print the findings as JSON")
+    p.add_argument("--github", action="store_true", help="print GitHub annotations and write the run's summary page")
+    p.set_defaults(fn=cmd_mod_check)
 
     if nexus_cli is not None:
         nexus_cli.add_parser(sub)

@@ -29,11 +29,12 @@ Start with the folder for what you want to do. Every guide is linked from this p
 5. [Request IDs](guides/REQUEST_IDS.md): ask for addresses CDAL doesn't have yet.
 6. [Site packs](guides/PACKS.md): keep addresses only your mod uses working after game updates.
 7. [Enroll your mod](guides/ENROLL.md): show its status after every game patch.
-8. [After a game update](guides/GAME_UPDATES.md#for-mod-authors): usually nothing to do.
-9. [Interoperability and load order](guides/INTEROP.md): Lua exports, shared hook overrides, BSX services, and `.asi` hook chains.
-10. [Integrating with BSX and BSX Lua](guides/BSX_INTEGRATION.md): choosing a mod layer, consuming or exposing BSX C ABI services, Lua interop, boundaries, and shipping.
-11. [Movement on foot and horseback without simulated Shift](guides/HORSE_MOVEMENT.md) covers steering, Run checks and acceleration with a standalone C++ example.
-12. [Test local clearance with capsule sweeps](guides/CAPSULE_SWEEPS.md) and interpret contacts and actor matches.
+8. [Check your mod on GitHub](guides/MOD_CHECK.md): one small file runs the port scan, the checklist and the pack and enrollment checks on every push.
+9. [After a game update](guides/GAME_UPDATES.md#for-mod-authors): usually nothing to do.
+10. [Interoperability and load order](guides/INTEROP.md): Lua exports, shared hook overrides, BSX services, and `.asi` hook chains.
+11. [Integrating with BSX and BSX Lua](guides/BSX_INTEGRATION.md): choosing a mod layer, consuming or exposing BSX C ABI services, Lua interop, boundaries, and shipping.
+12. [Movement on foot and horseback without simulated Shift](guides/HORSE_MOVEMENT.md) covers steering, Run checks and acceleration with a standalone C++ example.
+13. [Test local clearance with capsule sweeps](guides/CAPSULE_SWEEPS.md) and interpret contacts and actor matches.
 
 BSX plugins and Lua scripts have their own guides: [BSX](../bsx/README.md), [your first BSX plugin](../bsx/FIRST_PLUGIN.md), [native hot reload](../bsx/examples/reload_starter/README.md), [World HUD Live](../bsx/examples/world_hud_live/README.md), [BSX Lua](../bsx/lua/README.md), [API 10 abilities](guides/BSX_ABILITIES.md) and [your first Lua mod](../bsx/lua/FIRST_MOD.md).
 
