@@ -15,9 +15,9 @@ The value is an RVA (offset from the start of `CrimsonDesert.exe`) for `function
 
 Function entries may include a **Prototype**: a checked Win64 calling shape, with ordered arguments, stack count, result register and the builds checked. Absence means unknown. It does not establish thread safety or permission to call from Lua; read the description and [prototype format](FORMAT.md#function-prototypes) before using it.
 
-**Found by** and **Checked with** credit other mods' work: **Found by: CDAL** means the game's own code alone gave the address (2202 IDs); **Checked with** names the mods whose published pattern or hook location the address was checked against (3100 IDs); **unlisted** (195 IDs) covers successors of earlier IDs and records that don't name a source. [credits.md](credits.md) lists every mod and project with its IDs; [Recording who found an ID](../agents/ID_FINDING.md#recording-who-found-an-id) has the rules.
+**Found by** and **Checked with** credit other mods' work: **Found by: CDAL** means the game's own code alone gave the address (2205 IDs); **Checked with** names the mods whose published pattern or hook location the address was checked against (3100 IDs); **unlisted** (195 IDs) covers successors of earlier IDs and records that don't name a source. [credits.md](credits.md) lists every mod and project with its IDs; [Recording who found an ID](../agents/ID_FINDING.md#recording-who-found-an-id) has the rules.
 
-**Game code** records how CDAL found 5442 of the 5497 active IDs from the game's own code, including IDs a mod helped find first. Each record lists the builds where the cited signature found the stored value. Check the build columns for availability on other builds. [Proving an ID from game code](../agents/ID_FINDING.md#proving-an-id-from-game-code) has the rules.
+**Game code** records how CDAL found 5445 of the 5500 active IDs from the game's own code, including IDs a mod helped find first. Each record lists the builds where the cited signature found the stored value. Check the build columns for availability on other builds. [Proving an ID from game code](../agents/ID_FINDING.md#proving-an-id-from-game-code) has the rules.
 
 ## Builds
 
@@ -25,25 +25,25 @@ Function entries may include a **Prototype**: a checked Win64 calling shape, wit
 
 | Executable | Game version | Coverage | Stored values | Adapted | Verified | Held | Changed or removed | Lost |
 |---|---|---:|---:|---:|---:|---:|---:|---|
-| `1.0.0.2976` | 2.03.01 and 2.03.02 | 1147 of 5497 | 1147 | 0 | 100 | 0 | 0 | 0 |
-| `1.0.0.3392` | 2.04.00 | 1036 of 5497 | 1036 | 0 | 15 | 0 | 0 | 168 (168 not found) |
-| `1.0.0.3424` | 2.04.00 | 1037 of 5497 | 1037 | 0 | 15 | 0 | 0 | 0 |
-| `1.0.0.3446` | 2.04.02 | 1038 of 5497 | 1038 | 0 | 16 | 0 | 0 | 0 |
-| `1.0.0.3460` | 2.04.03 | 1039 of 5497 | 1039 | 0 | 15 | 0 | 0 | 1 (1 not found) |
-| `1.0.0.3462` | 2.04.04 | 1039 of 5497 | 1039 | 0 | 15 | 0 | 0 | 0 |
-| `1.0.0.3479` | 2.04.05 | 2017 of 5497 | 2017 | 0 | 0 | 0 | 0 | 0 |
-| `1.0.0.3527` | 2.04.06 | 2016 of 5497 | 2016 | 0 | 0 | 0 | 0 | 2 (2 not found) |
-| `1.0.0.3576` | 2.04.08 | 3869 of 5497 | 3869 | 0 | 0 | 0 | 0 | 0 |
-| `1.0.0.3663` | 2.05.00 | 4907 of 5442 | 4907 | 0 | 0 | 0 | 55 | 69 (50 changed meaning, 3 removed by the game, 16 not found) |
-| `1.0.0.3732` | 2.05.01 | 4907 of 5441 | 4907 | 0 | 0 | 0 | 56 | 1 (1 changed meaning) |
-| `1.0.0.3840` | 2.06.00 | 5025 of 5314 | 5025 | 0 | 0 | 0 | 183 | 130 (101 changed meaning, 27 removed by the game, 2 not found) |
-| `1.0.0.3850` | 2.06.01 | 5136 of 5314 | 5136 | 0 | 31 | 0 | 183 | 0 |
-| `1.0.0.3999` | 2.07.00 | 5237 of 5299 | 5227 | 10 | 0 | 1 | 197 | 19 (1 held, 18 changed meaning) |
-| `1.0.0.4014` | 2.07.01 | 5299 of 5299 | 5289 | 10 | 0 | 1 | 197 | 0 |
-| `1.0.0.4084` | 2.07.02 | 5202 of 5299 | 5192 | 10 | 0 | 1 | 197 | 97 (88 quarantined (under review), 9 not found) |
-| `1.0.0.4090` | 2.07.03 | 5299 of 5299 | 5289 | 10 | 0 | 1 | 197 | 0 |
+| `1.0.0.2976` | 2.03.01 and 2.03.02 | 1147 of 5500 | 1147 | 0 | 100 | 0 | 0 | 0 |
+| `1.0.0.3392` | 2.04.00 | 1036 of 5500 | 1036 | 0 | 15 | 0 | 0 | 168 (168 not found) |
+| `1.0.0.3424` | 2.04.00 | 1037 of 5500 | 1037 | 0 | 15 | 0 | 0 | 0 |
+| `1.0.0.3446` | 2.04.02 | 1038 of 5500 | 1038 | 0 | 16 | 0 | 0 | 0 |
+| `1.0.0.3460` | 2.04.03 | 1039 of 5500 | 1039 | 0 | 15 | 0 | 0 | 1 (1 not found) |
+| `1.0.0.3462` | 2.04.04 | 1039 of 5500 | 1039 | 0 | 15 | 0 | 0 | 0 |
+| `1.0.0.3479` | 2.04.05 | 2017 of 5500 | 2017 | 0 | 0 | 0 | 0 | 0 |
+| `1.0.0.3527` | 2.04.06 | 2016 of 5500 | 2016 | 0 | 0 | 0 | 0 | 2 (2 not found) |
+| `1.0.0.3576` | 2.04.08 | 3869 of 5500 | 3869 | 0 | 0 | 0 | 0 | 0 |
+| `1.0.0.3663` | 2.05.00 | 4907 of 5445 | 4907 | 0 | 0 | 0 | 55 | 69 (50 changed meaning, 3 removed by the game, 16 not found) |
+| `1.0.0.3732` | 2.05.01 | 4907 of 5444 | 4907 | 0 | 0 | 0 | 56 | 1 (1 changed meaning) |
+| `1.0.0.3840` | 2.06.00 | 5025 of 5317 | 5025 | 0 | 0 | 0 | 183 | 130 (101 changed meaning, 27 removed by the game, 2 not found) |
+| `1.0.0.3850` | 2.06.01 | 5136 of 5317 | 5136 | 0 | 31 | 0 | 183 | 0 |
+| `1.0.0.3999` | 2.07.00 | 5240 of 5302 | 5230 | 10 | 0 | 1 | 197 | 19 (1 held, 18 changed meaning) |
+| `1.0.0.4014` | 2.07.01 | 5302 of 5302 | 5292 | 10 | 0 | 1 | 197 | 0 |
+| `1.0.0.4084` | 2.07.02 | 5202 of 5302 | 5192 | 10 | 0 | 1 | 197 | 100 (88 quarantined (under review), 12 not found) |
+| `1.0.0.4090` | 2.07.03 | 5302 of 5302 | 5292 | 10 | 0 | 1 | 197 | 0 |
 
-5543 IDs in total, 46 of them retired.
+5546 IDs in total, 46 of them retired.
 
 ## Areas
 
@@ -6138,6 +6138,9 @@ From `db/symbols/system_depth.json`.
 | 6448 | `InventoryInsertInputGroup::Items` | offset | none | none | none | none | none | none | none | none | none | none | none | **found** `0x8` | **found** `0x8` | **found** `0x8` | **found** `0x8` | **found** `0x8` | **found** `0x8` | Byte offset (+0x08) of the item span pointer inside an InventoryInsertInputGroup entry, loaded via mov rcx, qword ptr [rbx+8] inside InventoryTransfer::PrepareInsertRecords (6165) before Inventory::PlanAndInsertItems (6164). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).<br>**Checked with:** Player Status Modifier (Updated) (pattern)<br>**Game code:** Inside InventoryTransfer::PrepareInsertRecords (6165) at +0x90, find_in_func locates mov rcx, qword ptr [rbx+8] loading the item span pointer. (signature 1, checked on 1.0.0.3840, 1.0.0.3850, 1.0.0.3999) |
 | 6449 | `InventoryInsertInputGroup::ItemCount` | offset | none | none | none | none | none | none | none | none | none | none | none | **found** `0x10` | **found** `0x10` | **found** `0x10` | **found** `0x10` | **found** `0x10` | **found** `0x10` | Byte offset (+0x10) of the uint32_t item count inside an InventoryInsertInputGroup entry, read via mov ecx, dword ptr [rbx+0x10] inside InventoryTransfer::PrepareInsertRecords (6165). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).<br>**Checked with:** Player Status Modifier (Updated) (pattern)<br>**Game code:** Inside InventoryTransfer::PrepareInsertRecords (6165) at +0xB5, find_in_func locates mov ecx, dword ptr [rbx+0x10] reading the group item count. (signature 1, checked on 1.0.0.3840, 1.0.0.3850, 1.0.0.3999) |
 | 6451 | `InventoryReceipt::PrepareCheckedTransaction_RemovePlanCall` | code | none | none | none | none | none | none | none | none | none | none | none | **found** `0x2B44BE9` | **found** `0x2B44AF9` | **found** `0x2B5F619` | **found** `0x2B5F6E9` | **found** `0x2B61F19` | **found** `0x2B61F19` | 5-byte call rel32 instruction (E8) inside InventoryReceipt::PrepareCheckedTransaction (6352) at +0x19 invoking the ItemPopInventory removal planner (0x2B7A750 on 1.0.0.3840, 0x2B7A660 on 1.0.0.3850, 0x2B953C0 on 1.0.0.3999) with rcx=[rcx+0x38] (InventoryReceipt::PopOperation, 6443). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).<br>**Checked with:** Player Status Modifier (Updated) (pattern)<br>**Game code:** Inside InventoryReceipt::PrepareCheckedTransaction (6352) at +0x19, find_in_func locates the E8 call invoking the ItemPopInventory removal planner. (signature 1, checked on 1.0.0.3840, 1.0.0.3850, 1.0.0.3999) |
+| 6681 | `pa::ResourceLoadWorker_Package::ReadRaw` | function | none | none | none | none | none | none | none | none | none | none | none | none | none | **found** `0x167EE40` | **found** `0x167EF10` | none | **found** `0x16814C0` | Reads a package file after the size is chosen and before the synchronous or asynchronous IO. Win64 bool fn(void* job_or_null, const void* file, void** temp, uint8_t* dst, uint32_t capacity, uint32_t size, uint32_t offset). BSX.ResourceProvider/1 hooks it (docs/guides/BSX_RESOURCE_PROVIDER.md). Read from the game's code, not tested in game by CDAL.<br>**Found by:** CDAL, from the game's own code<br>**Game code:** ReadSync (6167) calls this procedure at +0x48 with a null job. Slot12 (5259) calls it at +0x280 with the job. The callee reads the package descriptor at file+0x30 and submits the same range to the two IO methods. (signature 2, checked on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090) |
+| 6682 | `pa::ResourceLoadWorker_Package::OpenPackageFile` | function | none | none | none | none | none | none | none | none | none | none | none | none | none | **found** `0x167E030` | **found** `0x167E100` | none | **found** `0x16806B0` | Opens a package file through ReadInfo (5116) and PackageFileWrapperCache (2029). Keeps the file's name at file+0x28 and its 20-byte descriptor at file+0x30. BSX.ResourceProvider/1 only reads it, to check that layout.<br>**Found by:** CDAL, from the game's own code<br>**Game code:** At +0x57 the package worker calls 5116, then at +0x10E calls 2029. It moves the name and descriptor from the arguments and stack to the package file consumed by 6167 and 5259. (signature 1, checked on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090) |
+| 6683 | `PackFileResourceMap::EnumeratePaths` | function | none | none | none | none | none | none | none | none | none | none | none | none | none | **found** `0x164ABC0` | **found** `0x164AC90` | none | **found** `0x164D240` | Lists the files of the packages in a directory, for both of the game's resource map listings. Win64 void fn(void* map, const void* const* directory, const char* pattern, uint8_t recursive, void* sink). BSX.ResourceProvider/1 hooks it to list added files. Read from the game's code, not tested in game by CDAL.<br>**Found by:** CDAL, from the game's own code<br>**Game code:** Both pack map listing adapters pass the path sink in argument five. The all-files arm at +0x110 forwards it to the recursive walker, which supplies a NUL-terminated full virtual path to sink slot one. (signature 1, checked on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090) |
 
 ## table_lookups
 

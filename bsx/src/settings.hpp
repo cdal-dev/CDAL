@@ -100,7 +100,7 @@ inline std::vector<Rule> schema(const std::string& file) {
         {"BSX", "CompletionTrace", 0, 1, 0, ""}, {"BSX", "StatChange", 0, 1, 1, ""}, {"BSX", "StatChangePlayerOnly", 0, 1, 0, ""},
         {"BSX", "CombatEvents", 0, 1, 1, ""}, {"BSX", "WorldReady", 0, 1, 1, ""}, {"BSX", "SplitActorWorldReady", 0, 1, 0, ""},
         {"BSX", "CoSave", 0, 1, 0, ""}, {"BSX", "CoSaveTrace", 0, 1, 0, ""}, {"BSX", "UncheckedBuild", 0, 1, 0, ""},
-        {"BSX", "Language", 0, 0, 0, "language"}};
+        {"BSX", "Language", 0, 0, 0, "language"}, {"BSX", "ResourceOrder", 0, 0, 0, "text"}};
     if (lower(file) == "bsx.lua.dll.ini") return {
         {"Lua", "TimeBudgetMs", 1, 2000, 50, ""}, {"Lua", "MaxScriptMemoryMB", 1, 64, 64, ""},
         {"Lua", "HotReload", 0, 1, 1, ""}, {"Lua", "SnapshotProvider", 0, 1, 0, ""}, {"Lua", "ServerCommands", 0, 1, 0, ""}, {"Lua", "DevMode", 0, 1, 0, ""}, {"Console", "Changes", 0, 1, 0, ""},
@@ -239,6 +239,7 @@ inline Document read(const std::filesystem::path& path) {
             } else if (rule->kind == "language") {
                 if (!valid_language(value))
                     expected = "auto or a game language code (ENG, GER, FRE, SPA-ES, SPA-MX, ITA, POL, POR-BR, RUS, TUR, JPN, KOR, ZHO-CN, ZHO-TW, ARA)";
+            } else if (rule->kind == "text") { // any text; the reader says what it can't use
             } else if (!integer(value, n) || n < rule->low || n > rule->high)
                 expected = "integer " + std::to_string(rule->low) + ".." + std::to_string(rule->high);
             if (!expected.empty()) { warn("expected " + expected + "; default used"); continue; }

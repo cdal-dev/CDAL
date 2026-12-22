@@ -5701,6 +5701,108 @@
           "capstone"
         ]
       }
+    },
+    {
+      "id": 6681,
+      "name": "pa::ResourceLoadWorker_Package::ReadRaw",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Reads a package file after the size is chosen and before the synchronous or asynchronous IO. Win64 bool fn(void* job_or_null, const void* file, void** temp, uint8_t* dst, uint32_t capacity, uint32_t size, uint32_t offset). BSX.ResourceProvider/1 hooks it (docs/guides/BSX_RESOURCE_PROVIDER.md). Read from the game's code, not tested in game by CDAL.",
+      "seen_in": "1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 08 4C 89 4C 24 20 4C 89 44 24 18 55 56 57 41 54 41 55 41 56 41 57 48 81 EC ?? ?? ?? ?? 44 0F B6 52 3C 48 8B F1",
+          "ops": [],
+          "source": "The function's entry. ReadSync (6167) and Slot12 (5259) both call it."
+        },
+        {
+          "pattern": "4C 8D 44 24 40 33 C9 E8 ?? ?? ?? ?? 0F B6 F8 0F B6 4B 3C",
+          "ops": [
+            "add 7",
+            "rip 1 5"
+          ],
+          "source": "ReadSync (6167)'s call, with a null job."
+        }
+      ],
+      "game_code": {
+        "signature": 1,
+        "how": "ReadSync (6167) calls this procedure at +0x48 with a null job. Slot12 (5259) calls it at +0x280 with the job. The callee reads the package descriptor at file+0x30 and submits the same range to the two IO methods.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "capstone",
+          "pefile"
+        ]
+      }
+    },
+    {
+      "id": 6682,
+      "name": "pa::ResourceLoadWorker_Package::OpenPackageFile",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Opens a package file through ReadInfo (5116) and PackageFileWrapperCache (2029). Keeps the file's name at file+0x28 and its 20-byte descriptor at file+0x30. BSX.ResourceProvider/1 only reads it, to check that layout.",
+      "seen_in": "1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "44 89 65 ?? 4C 8D 4D ?? 4C 8D 45 ?? 49 8B D7 48 8B 49 20 E8 ?? ?? ?? ?? 84 C0",
+          "ops": [
+            "func_start"
+          ],
+          "source": "The call that passes the name and descriptor to ReadInfo (5116)."
+        },
+        {
+          "pattern": "48 89 5C 24 18 48 89 54 24 10 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 ?? 48 81 EC ?? ?? ?? ?? 4D 8B F8 48 8B F2 4C 8B E9 45 33 E4",
+          "ops": [],
+          "source": "The function's entry. Without the last 9 bytes it matches three other functions too."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "At +0x57 the package worker calls 5116, then at +0x10E calls 2029. It moves the name and descriptor from the arguments and stack to the package file consumed by 6167 and 5259.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "capstone",
+          "pefile"
+        ]
+      }
+    },
+    {
+      "id": 6683,
+      "name": "PackFileResourceMap::EnumeratePaths",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Lists the files of the packages in a directory, for both of the game's resource map listings. Win64 void fn(void* map, const void* const* directory, const char* pattern, uint8_t recursive, void* sink). BSX.ResourceProvider/1 hooks it to list added files. Read from the game's code, not tested in game by CDAL.",
+      "seen_in": "1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 08 48 89 74 24 10 48 89 7C 24 18 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? 41 0F B6 F9 49 8B C0 48 8B F2 4C 8B F1",
+          "ops": [],
+          "source": "The function's entry."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Both pack map listing adapters pass the path sink in argument five. The all-files arm at +0x110 forwards it to the recursive walker, which supplies a NUL-terminated full virtual path to sink slot one.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "capstone",
+          "pefile"
+        ]
+      }
     }
   ]
 }

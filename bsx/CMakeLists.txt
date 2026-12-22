@@ -10,6 +10,7 @@ target_include_directories(bsx_headers INTERFACE
 # The part of BSX.asi that doesn't need the game, shared by BSX.asi and the tests.
 find_package(Threads REQUIRED)
 add_library(bsx_loader STATIC src/loader.cpp src/camera.cpp src/control.cpp src/locale.cpp src/thunk.cpp src/callback_guard.cpp src/buffered_log.cpp src/event_sanity.cpp
+    src/resource_provider.cpp src/resource_order.cpp src/resource_package.cpp
     src/game_events.cpp src/after_events.cpp src/combat_events.cpp src/key_observer.cpp src/gamepad.cpp src/settings_store.cpp)
 if(WIN32)
     target_sources(bsx_loader PRIVATE src/window_input.cpp)
@@ -143,6 +144,27 @@ if(CDAL_BUILD_TESTS)
         target_compile_options(bsx_cosave_tests PRIVATE ${CDAL_WARNINGS})
         add_test(NAME bsx_cosave COMMAND bsx_cosave_tests ${CMAKE_CURRENT_BINARY_DIR}/cosave-scratch)
         set_tests_properties(bsx_cosave PROPERTIES TIMEOUT 60 ENVIRONMENT_MODIFICATION
+            "PATH=path_list_prepend:$<TARGET_FILE_DIR:cdal_runtime>")
+    endif()
+    # Its own copy of resource_package.cpp, with stand-ins for the game's functions.
+    add_executable(bsx_resources_tests tests/test_resources.cpp)
+    target_compile_definitions(bsx_resources_tests PRIVATE BSX_RESOURCE_OFFLINE_FIXTURE=1)
+    target_link_libraries(bsx_resources_tests PRIVATE bsx_loader)
+    target_compile_options(bsx_resources_tests PRIVATE ${CDAL_WARNINGS})
+    set(BSX_FILES_PLUGIN_DIR ${CMAKE_CURRENT_BINARY_DIR}/files-plugins)
+    foreach(case IN ITEMS 1 2 3)
+        add_library(bsx_fp_${case} MODULE tests/plugins/test_plugin_files.c)
+        target_link_libraries(bsx_fp_${case} PRIVATE bsx_headers)
+        target_compile_definitions(bsx_fp_${case} PRIVATE TP_CASE=${case})
+        set_target_properties(bsx_fp_${case} PROPERTIES OUTPUT_NAME files${case} PREFIX ""
+            LIBRARY_OUTPUT_DIRECTORY ${BSX_FILES_PLUGIN_DIR}$<0:> C_VISIBILITY_PRESET hidden)
+        add_dependencies(bsx_resources_tests bsx_fp_${case})
+    endforeach()
+    add_test(NAME bsx_resources COMMAND bsx_resources_tests ${BSX_FILES_PLUGIN_DIR}
+        ${CMAKE_CURRENT_BINARY_DIR}/files-scratch)
+    set_tests_properties(bsx_resources PROPERTIES TIMEOUT 60)
+    if(WIN32)
+        set_tests_properties(bsx_resources PROPERTIES ENVIRONMENT_MODIFICATION
             "PATH=path_list_prepend:$<TARGET_FILE_DIR:cdal_runtime>")
     endif()
     if(CDAL_BUILD_HOOKS)

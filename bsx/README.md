@@ -30,6 +30,7 @@ Lua API 3 can [browse cached item and stat definitions](lua/GAME_READS.md#defini
 | `include/bsx/events.h` | Built-in `"BSX.Events/1"` public C ABI: [game events for standalone `.asi` mods](EVENTS.md#events-for-standalone-asi-mods). |
 | `include/bsx/control.h` | Built-in `"BSX.Control/1"` public C ABI: [one owner at a time for the game's speed, pause, player input and HUD](#one-owner-at-a-time-bsxcontrol1). |
 | `include/bsx/settings.h` | `BSX_PLUGIN_SETTINGS` and the built-in `"BSX.Settings/1"` C ABI: [settings a plugin describes once](#settings-for-c-and-c-plugins). |
+| `include/bsx/resource_provider.h`, `include/bsx/resource_report.h` | Built-in `"BSX.ResourceProvider/1"` (early BSX plugins only) and read-only `"BSX.ResourceReport/1"`, both experimental: plugins replace or add game files in memory, with an order between them and a conflict report ([guide](../docs/guides/BSX_RESOURCE_PROVIDER.md)). |
 | `src/loader.cpp` | Finds, orders, checks and loads plugins. It doesn't depend on the game, so the tests run it with plugins built as `.so` files. |
 | `src/thunk.cpp` | Generates the small piece of code that lets one CDAL function hook observe a game function of any prototype. |
 | `src/bsx_asi.cpp` | `BSX.asi`: starts CDAL and runs the loader's early phase from `InitializeASI`, and the normal phase after a delay. It hooks the game functions behind the game events. |
@@ -67,6 +68,7 @@ bin64/
                         SplitActorWorldReady=1 allows verified split control after switches (default 0)
                         CoSaveTrace=1 logs load and queue checks when CoSave is enabled (default 0)
                         Language=auto follows the game's language, or set one of the 15 codes (ENG..ARA)
+                        ResourceOrder=A, B says which plugin wins when two change a game file: the later name
     bsx.log             written by BSX
     bsx.old.log         previous session's bsx.log, saved on startup
     Approve BSX scripts.cmd  double-click on Windows to approve BSX Lua scripts that change the game

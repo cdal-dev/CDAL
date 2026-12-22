@@ -202,6 +202,35 @@ def test_audit_checked_list_requires_previous_checked_contract_and_comparison():
     assert sid not in bsx_events.checked_after_audit(db, values, previous, result)
 
 
+def test_resource_contract_is_approved_whole_and_never_holds_back_a_build():
+    db = sourcedb.load(REPO / "db")
+    build = next(b for b in db.builds if b.build == "1.0.0.4090")
+    ids = bsx_events.resource_ids(db)
+    names = {db.by_name()[n].id for n in bsx_events.RESOURCE_CONTRACT}
+    checked = build.meta["checked_ids"]
+    assert len(names) == len(bsx_events.RESOURCE_CONTRACT) == 12 and names <= set(checked)
+    assert not bsx_events.resource_missing(db, checked) and not bsx_events.resource_missing(db, [34, 35])
+    assert len(bsx_events.resource_missing(db, checked[:-1])) == 1
+    result = audit.AuditResult(build.build, True)
+    assert bsx_events.checked_after_audit(db, build.values, build, result) == checked
+    # One changed function or doubtful field takes the whole service off on the new build, and nothing else.
+    raw = names & ids
+    for field in ("changed_code", "layout_warnings"):
+        setattr(result, field, [audit.Finding(max(raw), "x", "function", 1, 2, [])])
+        left = bsx_events.checked_after_audit(db, build.values, build, result)
+        assert left == [i for i in checked if i not in ids]
+        assert "Files from mods (`BSX.ResourceProvider/1`): off" in "\n".join(bsx_events.audit_lines(db, left))
+        _, blockers = bsx_events.offline_bsx_checked(db, build.values, build, result, checked_ids=left, held={max(raw)})
+        assert not blockers
+        setattr(result, field, [])
+
+
+def test_bsx_names_the_same_resource_contract_as_the_tools():
+    source = (REPO / "bsx/src/resource_package.cpp").read_text(encoding="utf-8")
+    used = set(re.findall(r"= CDAL_ID_(\w+);", source))
+    assert used == {headergen.c_name(n).removeprefix("CDAL_ID_") for n in bsx_events.RESOURCE_CONTRACT}
+
+
 def test_source_checked_ids_validation_and_compile(tmp_path):
     db = sourcedb.load(REPO / "db")
     build = db.builds[-1]
@@ -632,7 +661,7 @@ def test_patch_day_knows_every_id_the_native_bsx_code_uses():
     text = "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in (REPO / "bsx/src").rglob("*")
                      if p.suffix in (".cpp", ".hpp", ".h", ".c", ".inc"))
     used = set(re.findall(r"ids::([A-Za-z0-9_:]+)", text)) | set(re.findall(r"\b(CDAL_ID_[A-Za-z0-9_]+)", text))
-    listed = bsx_events.required_names() | set(bsx_events.OPTIONAL_IDS) | {
+    listed = bsx_events.required_names() | set(bsx_events.OPTIONAL_IDS) | set(bsx_events.RESOURCE_CONTRACT) | {
         *bsx_events.DEFINITION_ROWS_205, bsx_events.DEFINITION_NAME_206, *bsx_events.CUTSCENE_OWNER_PATH,
         bsx_events.FINISH_AFTER_COMPLETION_BROADCAST}
     found = [s for s in db.symbols if headergen.cpp_name(s.name) in used or headergen.c_name(s.name) in used]

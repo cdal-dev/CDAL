@@ -600,6 +600,7 @@ def validate(db: SourceDB, need_fallback: bool = True) -> list[str]:
         if sid not in db.lock:
             errors.append(f"id {sid} ({seen_ids[sid]}) is not in ids.lock.json; run `cdal lock`")
 
+    from .bsx_events import resource_missing  # it imports this module
     kinds = {s.id: s.kind for s in db.symbols}
     by_id = db.by_id()
     from . import arguments, contracts
@@ -614,6 +615,9 @@ def validate(db: SourceDB, need_fallback: bool = True) -> list[str]:
             errors.append(f"{b.file}: checked_ids must be a list of integer IDs")
         elif checked != sorted(set(checked)) or any(i not in b.values or i not in by_id or by_id[i].retired for i in checked):
             errors.append(f"{b.file}: checked_ids must be sorted unique active IDs with stored values")
+        elif missing := resource_missing(db, checked):
+            errors.append(f"{b.file}: checked_ids approves only a part of what BSX.ResourceProvider/1 needs; add "
+                          f"{', '.join(missing)}, or take the others out")
         bsx_checked = b.meta.get("bsx_checked")
         if bsx_checked is not None and (not isinstance(bsx_checked, str) or not bsx_checked.strip()):
             errors.append(f"{b.file}: bsx_checked must say, in words, which game session or comparison checked BSX "

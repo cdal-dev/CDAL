@@ -77,6 +77,15 @@ STAT_PLAYER_IDS = ("WorldSystem::sInstance", "WorldSystem::ActorManager", "Clien
 # Reserved events this BSX never sends, whatever the IDs say.
 RESERVED = set()
 
+# What BSX.ResourceProvider/1 needs approved, all of it or nothing (bsx/src/resource_package.cpp). No event needs
+# it, so a build where it isn't approved keeps its BSX sign-off, and only that service stays off there.
+RESOURCE_CONTRACT = ("Unclassified::KCFunctionC", "pa::ResourceLoadWorker_Package::Slot12",
+                     "pa::ResourceLoadWorker_Package::Slot4", "pa::ResourceLoadWorker_Package::ReadSync",
+                     "pa::ResourceLoadWorker_Package::ReadRaw", "pa::ResourceLoadWorker_Package::OpenPackageFile",
+                     "StringStorage::FromNulTerminated", "StringStorage::Release",
+                     "PackFileResourceMap::FindEntryIndex", "pa::GameResourceMap::Slot5",
+                     "pa::GameResourceMap::Slot6", "PackFileResourceMap::EnumeratePaths")
+
 # Prototype admission is separate from ordinary ID availability. These are the
 # typed entries invoked by the after/combat adapters, including native read scope acquisition.
 PROTOTYPE_IDS = ("ClientEquipment::Equip", "ClientEquipment::Unequip", "LoadingManager::QueueRequest",
@@ -333,9 +342,28 @@ def checked_after_audit(db: SourceDB, values, previous, result) -> list[int]:
     blocked = {item.id for group in groups for item in group}
     known = set(previous.meta.get("checked_ids", []))
     names = db.by_name()
-    return sorted(names[n].id for n in PROTOTYPE_IDS if n in names and not names[n].retired
-                  and names[n].id in values and names[n].id in previous.values
-                  and names[n].id in known and names[n].id not in blocked)
+
+    def carried(n: str) -> bool:
+        return (n in names and not names[n].retired and names[n].id in values and names[n].id in previous.values
+                and names[n].id in known and names[n].id not in blocked)
+
+    approved = {names[n].id for n in PROTOTYPE_IDS if carried(n)}
+    # The service reads the structs these functions work on, so a doubtful field stops it too.
+    if all(carried(n) and names[n].id not in {w.id for w in result.layout_warnings} for n in RESOURCE_CONTRACT):
+        approved |= resource_ids(db)
+    return sorted(approved)
+
+
+def resource_ids(db: SourceDB) -> set[int]:
+    """RESOURCE_CONTRACT's IDs that no event or other BSX feature needs too."""
+    names, needed = db.by_name(), required_names()
+    return {names[n].id for n in RESOURCE_CONTRACT if n in names and n not in needed}
+
+
+def resource_missing(db: SourceDB, checked: list[int]) -> list[str]:
+    """What a build's `checked_ids` lacks of RESOURCE_CONTRACT when it approves only a part of it."""
+    ids = resource_ids(db)
+    return [f"{db.by_id()[i].name} ({i})" for i in sorted(ids - set(checked))] if ids & set(checked) else []
 
 
 def unapproved(db: SourceDB, values, checked) -> dict[int, str]:
@@ -417,8 +445,8 @@ def offline_bsx_checked(db: SourceDB, values, previous, result, *,
       2. `result` is a complete compared audit with zero security changes;
       3. every required BSX ID has a stored value (`missing_required == []`) and none is `bsx_held`;
       4. BSX's stand-in layout shapes match `previous` (no 2.05/2.06/3999-style layout switch);
-      5. 100% of `previous`'s `checked_ids` carried forward cleanly, and every other PROTOTYPE_IDS entry with a
-         value is one a person left out on purpose (`bsx_unapproved` here or on `previous`). Comparing with the
+      5. 100% of `previous`'s `checked_ids` carried forward cleanly, except RESOURCE_CONTRACT, and every other
+         PROTOTYPE_IDS entry with a value is one a person left out on purpose (`bsx_unapproved` here or on `previous`). Comparing with the
          previous list alone would keep a contract that was dropped once off on every later build;
       6. every active required BSX ID had a value on `previous` to compare with, and every `offset` ID kept it;
       7. no active required BSX ID has a layout drift, strong matcher doubt, non-protector code change,
@@ -440,6 +468,8 @@ def offline_bsx_checked(db: SourceDB, values, previous, result, *,
     if missing:
         sample = ", ".join(missing[:5]) + (f" (+{len(missing) - 5} more)" if len(missing) > 5 else "")
         blockers.append(f"{len(missing)} required BSX ID(s) missing: {sample}")
+    optional = resource_ids(db)
+    held = set(held or ()) - optional
     if held:
         blockers.append(f"{len(held)} BSX ID(s) held in bsx_held")
     if not missing and _layout_modes(db, values) != _layout_modes(db, previous.values):
@@ -451,7 +481,7 @@ def offline_bsx_checked(db: SourceDB, values, previous, result, *,
     if not prev_checked:
         blockers.append(f"previous build {previous.build} has no checked_ids baseline")
     else:
-        dropped = sorted(set(prev_checked) - set(new_checked))
+        dropped = sorted(set(prev_checked) - set(new_checked) - optional)
         if dropped:
             blockers.append(f"checked_ids lost {len(dropped)} contract(s): {', '.join(map(str, dropped[:6]))}")
     decided = {**decided_unapproved(previous), **(decisions or {})}
@@ -552,7 +582,10 @@ def audit_lines(db: SourceDB, checked: list[int], decided: dict[int, str] | None
             "This is an offline comparison, not a gameplay test.", "",
             "Checked IDs: " + (", ".join(str(i) for i in checked) or "none") + ".", "",
             "Held for review: " + (", ".join(f"`{n}`" for n in pending) or "none") + ".", "",
-            *left_out, *([""] if left_out else [])]
+            *left_out, *([""] if left_out else []),
+            "Files from mods (`BSX.ResourceProvider/1`): " +
+            ("approved." if resource_ids(db) <= set(checked) else "off on this build until its functions are checked again "
+             "(docs/maintainers/MAINTAINING.md, \"Enabling BSX gates on a new build\")."), ""]
 
 
 def report_lines(db: SourceDB, values) -> list[str]:

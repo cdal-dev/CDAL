@@ -381,7 +381,7 @@ extern "C" __declspec(dllexport) void InitializeASI() {
     if (g_second_copy || g_preflight_failed.load(std::memory_order_acquire)) return;
     std::lock_guard<std::mutex> lock(g_mutex);
     if (!ensure_cdal_preflight()) return;
-    loader().load_early();
+    loader().load_early(true);
 }
 
 // Standalone .asi mods (not BSX plugins) can discover public BSX services via

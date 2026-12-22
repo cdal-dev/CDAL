@@ -22172,6 +22172,18 @@
     "6680": {
       "name": "Equipment::FindEquippableSlotForItem",
       "kind": "function"
+    },
+    "6681": {
+      "name": "pa::ResourceLoadWorker_Package::ReadRaw",
+      "kind": "function"
+    },
+    "6682": {
+      "name": "pa::ResourceLoadWorker_Package::OpenPackageFile",
+      "kind": "function"
+    },
+    "6683": {
+      "name": "PackFileResourceMap::EnumeratePaths",
+      "kind": "function"
     }
   }
 }

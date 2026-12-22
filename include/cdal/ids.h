@@ -5545,5 +5545,8 @@
 #define CDAL_ID_MapDestination_Position 6678u /* offset */
 #define CDAL_ID_Appearance_RemoveVisualEquipItem 6679u /* function */
 #define CDAL_ID_Equipment_FindEquippableSlotForItem 6680u /* function */
+#define CDAL_ID_pa_ResourceLoadWorker_Package_ReadRaw 6681u /* function */
+#define CDAL_ID_pa_ResourceLoadWorker_Package_OpenPackageFile 6682u /* function */
+#define CDAL_ID_PackFileResourceMap_EnumeratePaths 6683u /* function */
 
 #endif /* CDAL_IDS_H */

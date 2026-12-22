@@ -117,7 +117,9 @@ public:
     // if needed): find, query and order every plugin; load the early ones; load the rest and
     // send BSX_EVENT_PLUGINS_LOADED. run() does all three.
     void prepare();
-    void load_early();
+    // from_initialize_asi: this is the ASI loader's call before the game opens its archives, the only
+    // moment a plugin may register game files (resource_provider.hpp).
+    void load_early(bool from_initialize_asi = false);
     void load_rest();
     void run();
 
@@ -222,7 +224,7 @@ private:
     void query(bsx_plugin& p);
     void read_description(bsx_plugin& p);
     std::vector<bsx_plugin*> order();
-    void load(bsx_plugin& p);
+    void load(bsx_plugin& p, bool before_archives = false);
     void note(bsx_plugin& p, const std::string& message);
     std::string check_versions(bsx_plugin& p);
     void check_conflicts();

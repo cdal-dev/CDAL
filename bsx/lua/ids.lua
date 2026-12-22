@@ -2592,6 +2592,7 @@
 ---| '"PAFrameBatchMaterialChange::ApplyFloatParameter_Site"'
 ---| '"PAFrameBatchMaterialChange::ApplyFloatParameter_Site2"'
 ---| '"PAFrameBatchMaterialChange::ApplyFloatParameter_Site3"'
+---| '"PackFileResourceMap::EnumeratePaths"'
 ---| '"PackFileResourceMap::Exists_AfterFindEntryIndex"'
 ---| '"PackFileResourceMap::FindEntry"'
 ---| '"PackFileResourceMap::FindEntryIndex"'
@@ -4874,6 +4875,8 @@
 ---| '"pa::ReserveSlotInfoManager::vftable"'
 ---| '"pa::ResourceLoadWorker_Package::AsyncDecode"'
 ---| '"pa::ResourceLoadWorker_Package::OnReadComplete"'
+---| '"pa::ResourceLoadWorker_Package::OpenPackageFile"'
+---| '"pa::ResourceLoadWorker_Package::ReadRaw"'
 ---| '"pa::ResourceLoadWorker_Package::ReadSync"'
 ---| '"pa::ResourceLoadWorker_Package::Slot12"'
 ---| '"pa::ResourceLoadWorker_Package::Slot4"'
@@ -8091,6 +8094,7 @@ local ids = {
     ["PAFrameBatchMaterialChange::ApplyFloatParameter_Site"] = "PAFrameBatchMaterialChange::ApplyFloatParameter_Site",
     ["PAFrameBatchMaterialChange::ApplyFloatParameter_Site2"] = "PAFrameBatchMaterialChange::ApplyFloatParameter_Site2",
     ["PAFrameBatchMaterialChange::ApplyFloatParameter_Site3"] = "PAFrameBatchMaterialChange::ApplyFloatParameter_Site3",
+    ["PackFileResourceMap::EnumeratePaths"] = "PackFileResourceMap::EnumeratePaths",
     ["PackFileResourceMap::Exists_AfterFindEntryIndex"] = "PackFileResourceMap::Exists_AfterFindEntryIndex",
     ["PackFileResourceMap::FindEntry"] = "PackFileResourceMap::FindEntry",
     ["PackFileResourceMap::FindEntryIndex"] = "PackFileResourceMap::FindEntryIndex",
@@ -10373,6 +10377,8 @@ local ids = {
     ["pa::ReserveSlotInfoManager::vftable"] = "pa::ReserveSlotInfoManager::vftable",
     ["pa::ResourceLoadWorker_Package::AsyncDecode"] = "pa::ResourceLoadWorker_Package::AsyncDecode",
     ["pa::ResourceLoadWorker_Package::OnReadComplete"] = "pa::ResourceLoadWorker_Package::OnReadComplete",
+    ["pa::ResourceLoadWorker_Package::OpenPackageFile"] = "pa::ResourceLoadWorker_Package::OpenPackageFile",
+    ["pa::ResourceLoadWorker_Package::ReadRaw"] = "pa::ResourceLoadWorker_Package::ReadRaw",
     ["pa::ResourceLoadWorker_Package::ReadSync"] = "pa::ResourceLoadWorker_Package::ReadSync",
     ["pa::ResourceLoadWorker_Package::Slot12"] = "pa::ResourceLoadWorker_Package::Slot12",
     ["pa::ResourceLoadWorker_Package::Slot4"] = "pa::ResourceLoadWorker_Package::Slot4",

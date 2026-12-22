@@ -387,6 +387,8 @@ For equipment calls, follow the [checked equipment contracts](../research/ITEMS_
 
 For local clearance, follow the [native capsule sweep example](../guides/CAPSULE_SWEEPS.md). Check the layout before calling `ShapeBufferQuery` and keep borrowed results inside the game frame.
 
+A mod that hooks the game's file loading to replace or add files can register them with `BSX.ResourceProvider/1` instead ([guide](../guides/BSX_RESOURCE_PROVIDER.md), experimental). It then works next to other mods that do the same, but has to be an early BSX plugin.
+
 ## Recipe 7. Checking an object's class or finding a vtable
 
 Before: a hardcoded vtable address, or a vtable pattern.

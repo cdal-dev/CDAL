@@ -106,6 +106,7 @@ The tool copies the DLLs to a temporary folder. It never writes next to yours. I
 - **No game memory.** Every CDAL address is 0, and pointers in events are 0 unless you give a number. Don't give one your plugin follows: it would crash.
 - **No hooks.** Code you hook through CDAL doesn't run. Keep the decision in a function of its own and test that ([test_fight_tally.c](examples/fight_tally/test_fight_tally.c) shows a test in C).
 - **No game to control.** When your plugin asks [`BSX.Control/1`](README.md#one-owner-at-a-time-bsxcontrol1) to change speed, pause, input or the HUD, the answer is "unavailable" with a reason, as on a game build where BSX can't do it. Your plugin should cope with that.
+- **No game files.** [`BSX.ResourceProvider/1`](../docs/guides/BSX_RESOURCE_PROVIDER.md) isn't there, so `get_service` returns `NULL` and the log says so.
 - **No overlay, world or Lua services**, unless you load the plugin that provides them. Your plugin should cope without them, and this is a good place to see that it does.
 - **Not when the game sends an event.** A test sends what you tell it to. What each event proves is in [BSX events](EVENTS.md).
 

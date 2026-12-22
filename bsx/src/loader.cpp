@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #include "loader.hpp"
+#include "resource_provider.hpp"
 #include "focus_ready.hpp"
 #include "camera.hpp"
 #include "control.hpp"
@@ -13,6 +14,7 @@
 #include "combat_events.hpp"
 #include "window_input.hpp"
 
+#include <bsx/resource_report.h>
 #include <cdal/cdal.h>
 
 #include <algorithm>
@@ -654,6 +656,7 @@ Loader::Loader(Config config) : config_(std::move(config)), plugin_dir_(utf8(con
 }
 
 Loader::~Loader() {
+    for (const auto& p : plugins_) resources::revoke(p.get());
     // The host stops event producers before destroying a loader. The ASI keeps it resident.
     if (external_menu_) {
         bool need_drain = false;
@@ -746,7 +749,7 @@ void Loader::prepare() {
     loading_ = true;  // from here plugin_at lists plugins as they are decided
 }
 
-void Loader::load_early() {
+void Loader::load_early(bool from_initialize_asi) {
     prepare();
     inventory_ready_.store(true); // BSX.Events/1 clients are compared with the plugins from here on
     if (early_done_) return;
@@ -758,8 +761,11 @@ void Loader::load_early() {
                                            " goes on before plugins load, so later plugins can still get it");
             enable_event(nullptr, event);
         }
+    resources::set_order(config_.settings->get_string("BSX", "ResourceOrder"));
     for (bsx_plugin* p : ordered_)
-        if (p->early) load(*p);
+        if (p->early) load(*p, from_initialize_asi && config_.cdal_ready);
+    for (const auto& line : resources::describe())
+        log(nullptr, line.find(": conflict: ") == line.npos ? BSX_LOG_INFO : BSX_LOG_WARN, line);
 }
 
 void Loader::load_rest() {
@@ -1054,7 +1060,7 @@ void Loader::check_conflicts() {
     }
 }
 
-void Loader::load(bsx_plugin& p) {
+void Loader::load(bsx_plugin& p, bool before_archives) {
     for (const auto& n : p.requires_plugins) {
         bsx_plugin* q = find(n);
         if (!q) return decide(p, BSX_PLUGIN_DISABLED, "needs plugin " + n + ", which is not installed");
@@ -1096,10 +1102,12 @@ void Loader::load(bsx_plugin& p) {
     std::string failure = "bsx_plugin_load returned 0";
     try {
         CrashContextScope crash_ctx(config_.crash_context_sink, "BSX plugin load: ", p.name.c_str());
+        resources::LoadScope files(before_archives && p.api_version >= 3 ? &p : nullptr, p.name.c_str());
         loaded = p.load(&i);
     } catch (...) {
         failure = "bsx_plugin_load threw a C++ exception";
     }
+    for (const auto& line : resources::take_notes()) log(nullptr, BSX_LOG_WARN, "game files: " + line);
     if (loaded) return decide(p, BSX_PLUGIN_LOADED, "");
     // It may have hooked something already, so it stays in memory, but it gets no events (decide
     // drops its subscriptions).
@@ -1131,6 +1139,7 @@ void Loader::decide(bsx_plugin& p, bsx_plugin_state state, std::string reason) {
         // DLL stays in memory for the session. A disabled plugin just never gets loaded.
         if (state == BSX_PLUGIN_DISABLED) p.load = nullptr;
     }
+    if (state != BSX_PLUGIN_LOADED) resources::revoke(&p);
     if (need_drain_external_menu) drain_external_menu();
     if (state != BSX_PLUGIN_LOADED) plugin_stopped(p, "plugin stopped");
     for (const auto& s : replay_saves) queue_save_replay(&p, s);
@@ -1503,6 +1512,7 @@ void Loader::callback_failed(bsx_plugin& plugin, const std::string& reason) {
         dropped = stop_callbacks_locked(plugin, &need_drain_external_menu);
     }
     if (need_drain_external_menu) drain_external_menu();
+    resources::revoke(&plugin);
     plugin_stopped(plugin, "plugin callback failed");
     log_dropped(plugin, dropped);
     // Host fault diagnostics bypass plugin rate limiting and flush all preceding lines.
@@ -1836,6 +1846,8 @@ bsx_result Loader::register_service(bsx_plugin* plugin, const char* name, void* 
         std::strcmp(name, BSX_EVENTS_SERVICE_V1) == 0 ||
         std::strcmp(name, BSX_CONTROL_SERVICE_V1) == 0 ||
         std::strcmp(name, BSX_CAMERA_HOST_SERVICE_V1) == 0 ||
+        std::strcmp(name, BSX_RESOURCE_PROVIDER_SERVICE_V1) == 0 ||
+        std::strcmp(name, BSX_RESOURCE_REPORT_SERVICE_V1) == 0 ||
         std::strcmp(name, BSX_OVERLAY_HOST_SERVICE_V1) == 0 ||
         std::strcmp(name, BSX_COSAVE_SERVICE) == 0 || std::strcmp(name, window_input_service) == 0) return BSX_E_ARGS;
     std::lock_guard<std::mutex> lock(mutex_);
@@ -1899,6 +1911,13 @@ void* Loader::get_service(const char* name) {
     if (!name || !*name) return nullptr;
     if (std::strcmp(name, focus_ready::service)==0) return &focus_ready::signal();
     if (std::strcmp(name, "BSX.Status/1") == 0) return &status_service;
+    if (std::strcmp(name, BSX_RESOURCE_REPORT_SERVICE_V1) == 0) return resources::report_service();
+    if (std::strcmp(name, BSX_RESOURCE_PROVIDER_SERVICE_V1) == 0) {
+        void* host = resources::service();
+        if (!host) log(nullptr, BSX_LOG_WARN, "a plugin asked for " BSX_RESOURCE_PROVIDER_SERVICE_V1 " too late. Only an "
+                       "early plugin (BSX_PLUGIN_EARLY, API 3) gets it, inside bsx_plugin_load, with CDAL ready");
+        return host;
+    }
     if (std::strcmp(name, BSX_HOTKEYS_SERVICE) == 0) return &hotkeys_service;
     if (std::strcmp(name, BSX_OVERLAY_HOST_SERVICE_V1) == 0) return &overlay_host_service;
     if (std::strcmp(name, BSX_SETTINGS_SERVICE) == 0) return &settings_service;
@@ -1942,6 +1961,7 @@ void* Loader::get_public_service(const char* name) {
 #endif
     if (std::strcmp(name, BSX_EXTERNAL_MENU_HOST_SERVICE) == 0 ||
         std::strcmp(name, BSX_LOCALE_CONTROL_SERVICE_V1) == 0 ||
+        std::strcmp(name, BSX_RESOURCE_PROVIDER_SERVICE_V1) == 0 ||
         std::strcmp(name, BSX_CAMERA_HOST_SERVICE_V1) == 0 ||
         std::strcmp(name, BSX_OVERLAY_HOST_SERVICE_V1) == 0 ||
         std::strcmp(name, "BSX.Lua.Approval/1") == 0 ||
