@@ -214,7 +214,10 @@
     "mods.open_page": "ed077f3d",
     "mods.hide_page": "ac20a57b",
     "mods.options": "98c0ff8a",
-    "mods.bind_key": "ef3f5505"
+    "mods.bind_key": "ef3f5505",
+    "plugin_settings.reset": "9242e12f",
+    "plugin_settings.next_start": "a290faa4",
+    "plugin_settings.not_saved": "39a8be7d"
   },
   "window.title": "CDAL / BSX",
   "banner.fg_warning": "Kare oluşturma açık: arayüz titreyebilir; arayüzü kullanmak için kapatın",
@@ -430,5 +433,8 @@
   "mods.open_page": "Aç",
   "mods.hide_page": "Gizle",
   "mods.options": "Mod ayarları",
-  "mods.bind_key": "Kısayol ata"
+  "mods.bind_key": "Kısayol ata",
+  "plugin_settings.reset": "Varsayılanları Sıfırla",
+  "plugin_settings.next_start": "Değişiklikler oyunu bir sonraki başlatışında geçerli olur.",
+  "plugin_settings.not_saved": "Bu ayarlar kaydedilmedi: {reason}"
 }

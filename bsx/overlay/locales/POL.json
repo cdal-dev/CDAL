@@ -214,7 +214,10 @@
     "mods.open_page": "ed077f3d",
     "mods.hide_page": "ac20a57b",
     "mods.options": "98c0ff8a",
-    "mods.bind_key": "ef3f5505"
+    "mods.bind_key": "ef3f5505",
+    "plugin_settings.reset": "9242e12f",
+    "plugin_settings.next_start": "a290faa4",
+    "plugin_settings.not_saved": "39a8be7d"
   },
   "window.title": "CDAL / BSX",
   "banner.fg_warning": "Generowanie klatek jest włączone: nakładka może migotać; wyłącz je, aby korzystać z nakładki",
@@ -430,5 +433,8 @@
   "mods.open_page": "Otwórz",
   "mods.hide_page": "Ukryj",
   "mods.options": "Ustawienia moda",
-  "mods.bind_key": "Ustaw skrót"
+  "mods.bind_key": "Ustaw skrót",
+  "plugin_settings.reset": "Przywróć domyślne",
+  "plugin_settings.next_start": "Zmiany zadziałają po następnym uruchomieniu gry.",
+  "plugin_settings.not_saved": "Tych ustawień nie zapisano: {reason}"
 }

@@ -213,5 +213,8 @@
   "mods.open_page": "Open",
   "mods.hide_page": "Hide",
   "mods.options": "Mod settings",
-  "mods.bind_key": "Set shortcut"
+  "mods.bind_key": "Set shortcut",
+  "plugin_settings.reset": "Reset Defaults",
+  "plugin_settings.next_start": "Changes apply the next time you start the game.",
+  "plugin_settings.not_saved": "These settings were not saved: {reason}"
 }

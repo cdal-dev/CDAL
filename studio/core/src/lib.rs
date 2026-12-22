@@ -40,6 +40,7 @@ pub mod loader;
 pub mod mcp;
 pub mod pe;
 pub mod plan;
+pub mod plugin_settings;
 pub mod scaffold;
 pub mod scan;
 pub mod scripter;

@@ -220,30 +220,33 @@ pub fn imports_bytes(b: &[u8]) -> Result<Vec<String>> {
     Ok(out)
 }
 
+/// The RVA a PE file exports under this name.
+fn export_rva(b: &[u8], secs: &[Section], want: &str) -> Option<u32> {
+    let nt = nt_offset(b).ok()?;
+    let dirs = nt + 24 + if u16_at(b, nt + 24)? == 0x20B { 112 } else { 96 };
+    let exp = rva_to_off(secs, u32_at(b, dirs).filter(|r| *r != 0)?)?;
+    let table = |at: usize| u32_at(b, exp + at).and_then(|r| rva_to_off(secs, r));
+    let names = table(32)?;
+    let i = (0..u32_at(b, exp + 24)?.min(8192) as usize).find(|i| {
+        u32_at(b, names + i * 4).and_then(|r| rva_to_off(secs, r)).and_then(|o| c_string(b, o)).as_deref() == Some(want)
+    })?;
+    // Without the other two tables the name is there, but not where it points.
+    let ordinal = table(36).and_then(|o| u16_at(b, o + i * 2));
+    Some(ordinal.and_then(|n| u32_at(b, table(28)? + usize::from(n) * 4)).unwrap_or(0))
+}
+
 /// True if a PE file exports the named symbol by name.
 pub fn has_export_bytes(b: &[u8], want: &str) -> bool {
-    let Ok(nt) = nt_offset(b) else { return false };
-    let Some(magic) = u16_at(b, nt + 24) else { return false };
-    let dirs = nt + 24 + if magic == 0x20B { 112 } else { 96 };
-    let Some(rva) = u32_at(b, dirs).filter(|r| *r != 0) else { return false };
-    let secs = sections(b, nt);
-    let Some(exp) = rva_to_off(&secs, rva) else { return false };
-    let num_names = u32_at(b, exp + 24).unwrap_or(0).min(8192) as usize;
-    let Some(names_off) = u32_at(b, exp + 32).and_then(|r| rva_to_off(&secs, r)) else {
-        return false;
-    };
-    for i in 0..num_names {
-        let Some(name) = u32_at(b, names_off + i * 4)
-            .and_then(|r| rva_to_off(&secs, r))
-            .and_then(|o| c_string(b, o))
-        else {
-            continue;
-        };
-        if name == want {
-            return true;
-        }
-    }
-    false
+    nt_offset(b).is_ok_and(|nt| export_rva(b, &sections(b, nt), want).is_some())
+}
+
+/// The zero-terminated text a PE file exports as data, such as `bsx_plugin_settings`: at most `max` bytes.
+pub fn exported_text_bytes(b: &[u8], want: &str, max: usize) -> Option<Vec<u8>> {
+    let secs = sections(b, nt_offset(b).ok()?);
+    let from = rva_to_off(&secs, export_rva(b, &secs, want).filter(|r| *r != 0)?)?;
+    let text = b.get(from..)?;
+    let end = text.iter().take(max + 1).position(|c| *c == 0)?;
+    Some(text[..end].to_vec())
 }
 
 /// True for a 64-bit (PE32+) file.
@@ -288,6 +291,7 @@ mod tests {
             let _ = version_string_bytes(&b, "ProductName");
             let _ = imports_bytes(&b);
             let _ = has_export_bytes(&b, "bsx_plugin_query");
+            let _ = exported_text_bytes(&b, "bsx_plugin_query", 64);
             let _ = is_64bit(&b);
         }
     }
@@ -322,6 +326,14 @@ mod tests {
         b[0x240..0x240 + sym.len()].copy_from_slice(sym);
         assert!(has_export_bytes(&b, "bsx_plugin_query"));
         assert!(!has_export_bytes(&b, "other_symbol"));
+        assert_eq!(exported_text_bytes(&b, "bsx_plugin_query", 64), None);
+        // With the address tables: ordinal 0 points at the text at 0x260.
+        b[0x200 + 28..0x200 + 32].copy_from_slice(&0x234u32.to_le_bytes());
+        b[0x200 + 36..0x200 + 40].copy_from_slice(&0x238u32.to_le_bytes());
+        b[0x234..0x238].copy_from_slice(&0x260u32.to_le_bytes());
+        b[0x260..0x264].copy_from_slice(b"{\"a\"");
+        assert_eq!(exported_text_bytes(&b, "bsx_plugin_query", 64).as_deref(), Some(&b"{\"a\""[..]));
+        assert_eq!(exported_text_bytes(&b, "bsx_plugin_query", 3), None);
     }
 
     #[test]

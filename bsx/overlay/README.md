@@ -97,6 +97,8 @@ state even when its name contains a colon. In **INI Settings**, **Save & Reload*
 the entries you changed. Longer keys or values that exceed the [settings service limits](../../docs/guides/INTEROP.md)
 stay in the file and can be edited directly in `settings.ini`.
 
+C and C++ plugins that [describe their settings](../README.md#settings-for-c-and-c-plugins) get a page in the same list, saved as you change it, with **Reset Defaults**. The page says when a change only applies at the next game start, and why a save failed.
+
 Restart the game after approving a change to `CoSave` in `BSX/bsx.ini`.
 In interactive mode, both DX12 and ReShade provide cursor position, buttons and hover
 state to scripts through `bsx.ui.mouse()`.

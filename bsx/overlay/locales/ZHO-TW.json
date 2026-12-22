@@ -214,7 +214,10 @@
     "mods.open_page": "ed077f3d",
     "mods.hide_page": "ac20a57b",
     "mods.options": "98c0ff8a",
-    "mods.bind_key": "ef3f5505"
+    "mods.bind_key": "ef3f5505",
+    "plugin_settings.reset": "9242e12f",
+    "plugin_settings.next_start": "a290faa4",
+    "plugin_settings.not_saved": "39a8be7d"
   },
   "window.title": "CDAL / BSX",
   "banner.fg_warning": "影格生成已開啟: 覆蓋介面可能閃爍，請關閉影格生成以使用覆蓋介面",
@@ -430,5 +433,8 @@
   "mods.open_page": "開啟",
   "mods.hide_page": "隱藏",
   "mods.options": "模組設定",
-  "mods.bind_key": "設定快速鍵"
+  "mods.bind_key": "設定快速鍵",
+  "plugin_settings.reset": "重設預設值",
+  "plugin_settings.next_start": "變更會在下次啟動遊戲時生效。",
+  "plugin_settings.not_saved": "設定未儲存：{reason}"
 }

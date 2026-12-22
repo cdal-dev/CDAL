@@ -27,16 +27,16 @@ The DLL is `build\Release\fight_tally.dll`. Inside the SDK the build finds the h
 
 ## 3. Install and run it
 
-1. Copy `fight_tally.dll` to `<game>\bin64\BSX\plugins\`. Copy `fight_tally.dll.ini` there too if you want to change its hotkey.
+1. Copy `fight_tally.dll` to `<game>\bin64\BSX\plugins\`. It needs no INI file.
 2. Open `<game>\bin64\BSX\bsx.ini` and switch on per-save data: under `[BSX]`, set `CoSave=1`. It is off by default while it's being tested, so your mod page must say when yours needs it. Combat events and WORLD_READY turn on by themselves when a plugin asks for them (`CombatEvents=0` or `WorldReady=0` keeps them off).
 3. Start the game from Steam and load a save.
 4. Open `bin64\BSX\bsx.log`. You should see:
 
    ```text
-   [Fight Tally] Fight Tally 1.0.0 on BSX 0.8.0, game build <build>: combat tally on, hotkey report on, per-save data on
+   [Fight Tally] Fight Tally 1.1.0 on BSX 0.8.0, game build <build>: combat tally on, hotkey report on, per-save data on
    ```
 
-5. Fight something, then press **Ctrl+Alt+T**. Ctrl and Alt also start character actions in the game, so press it where that does no harm, or set another key in `fight_tally.dll.ini`. The log gets a line such as `[Fight Tally] tally: 12 hits, 1 deaths, 0 revives since this save was started (kept with the save)`.
+5. Fight something, then press **Ctrl+Alt+T**. Ctrl and Alt also start character actions in the game, so press it where that does no harm, or choose another key: in **CDAL Companion → Status → Mod settings** before you start the game, or on the plugin's page in the [overlay](overlay/README.md) while playing. That needs the BSX version after 0.8.0; on an older one the key is always Ctrl+Alt+T. The log gets a line such as `[Fight Tally] tally: 12 hits, 1 deaths, 0 revives since this save was started (kept with the save)`.
 6. Save, quit to the menu and load the same save. When `[BSX] CoSave=1` is enabled and supported on the running build, the `save loaded:` line shows the same counts.
 
 If a feature says `off`, the line before it says why. With the default `bsx.ini` you get:
@@ -50,14 +50,14 @@ The plugin keeps running with whatever works. That is the most important habit o
 
 ## 4. Read the code
 
-[fight_tally.c](examples/fight_tally/fight_tally.c) is about 210 lines. Read it top to bottom; these are the parts every plugin has.
+[fight_tally.c](examples/fight_tally/fight_tally.c) is about 270 lines. Read it top to bottom; these are the parts every plugin has.
 
 1. **`bsx_plugin_info`** says who the plugin is and what it needs. `cdal_ids` lists every CDAL ID the plugin can't run without, so BSX only loads it when they resolve on the running game; Fight Tally needs none. `min_api_version` is 3 because hotkeys, combat events and co-save came with API 3; an older BSX refuses the plugin with a clear reason instead of loading it.
 2. **`bsx_plugin_query`** returns that struct. **`bsx_plugin_load`** gets the `bsx_interface`, starts each feature and returns 1. Return 0 only when the plugin can do nothing useful at all.
 3. **Events**: `bsx->subscribe(bsx->self, BSX_EVENT_HIT, on_hit, NULL)`. Check the result. `BSX_E_UNAVAILABLE` means the event is switched off in `bsx.ini` or not checked for this game build; `bsx.log` has the reason. When a feature needs several events, Fight Tally takes all of them or none, so its counts never mislead.
 4. **Payloads** are valid only during the callback: copy the fields you need. Read a field only when the payload's `struct_size` covers it (see `on_death`), so your plugin keeps working when a later BSX adds fields.
 5. **Services** are structs of function pointers from `bsx->get_service(name)`. Check for NULL and check `struct_size` before you call one. Fight Tally uses `BSX.Hotkeys/1` for its key and `BSX.CoSave/1` for per-save data. Co-save calls `load` only for a save it saw being loaded, so Fight Tally also watches SAVE_LOADED: when no `load` call follows within 600 frames, it starts its counts again and logs `save loaded without co-save data`, instead of carrying the old counts into another save.
-6. **Settings** come from `<your dll name>.ini` next to the DLL, through `bsx->config_int` and `bsx->config_string`, read once when the game starts.
+6. **Settings** are described once with `BSX_PLUGIN_SETTINGS`. BSX makes the page, checks and saves the values in `<your dll name>.ini` next to the DLL, and `bsx->config_int` returns the newest one. `on_setting` runs when the player picks another hotkey. [Settings for C and C++ plugins](README.md#settings-for-c-and-c-plugins) has every item type.
 7. **Threads**: BSX calls event, hotkey and co-save callbacks on the game's frame thread, one at a time, so Fight Tally needs no lock. Keep callbacks short: the game waits for them.
 8. **Saved data from disk is not trusted.** `on_cosave_load` checks the status, the size and a version number before it uses the bytes, and starts from zero otherwise.
 
@@ -65,7 +65,7 @@ The [BSX guide](README.md) describes every event, what it proves and what it doe
 
 ## 5. Test it without the game
 
-[test_fight_tally.c](examples/fight_tally/test_fight_tally.c) compiles the plugin's own source with a fake BSX and checks each case: everything on, each feature missing, a refused event, a co-save round trip with good and bad data, and a load that co-save did not see. Copy the idea for your plugin: most mistakes show up here, in seconds, instead of after a game start. On Windows:
+[test_fight_tally.c](examples/fight_tally/test_fight_tally.c) compiles the plugin's own source with a fake BSX and checks each case: everything on, each feature missing, a refused event, a changed hotkey, a co-save round trip with good and bad data, and a load that co-save did not see. Copy the idea for your plugin: most mistakes show up here, in seconds, instead of after a game start. On Windows:
 
 ```text
 cl /W4 /I C:\CDAL-SDK\include /I C:\CDAL-SDK\bsx\include test_fight_tally.c
@@ -85,7 +85,7 @@ To edit C or C++ while playing, start with [Reload Starter](examples/reload_star
 
 ## 7. Share it
 
-1. Ship your DLL and its `.ini` file, to go in `bin64\BSX\plugins`. Don't ship `cdal.dll`, `BSX.asi` or anything else from the SDK: players install CDAL and BSX once.
+1. Ship your DLL, to go in `bin64\BSX\plugins`. Don't ship `cdal.dll`, `BSX.asi` or anything else from the SDK: players install CDAL and BSX once.
 2. On your mod page, say which CDAL and BSX it needs (for Fight Tally: CDAL 0.7 and BSX 0.3, plugin API 3) and which `bsx.ini` switches to turn on. Add CDAL as a requirement on Nexus ([your Nexus page](../docs/guides/MOD_AUTHORS.md#on-your-nexus-mods-page)).
 3. Include the CDAL licence notice when you copy or adapt CDAL or BSX material such as this sample ([LICENSE](../LICENSE)). You don't have to publish your source.
 4. Enroll the mod so its status after each game patch is tracked ([ENROLL.md](../docs/guides/ENROLL.md)).

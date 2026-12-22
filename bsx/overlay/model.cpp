@@ -1272,10 +1272,132 @@ bool submit_ui_action_v2(const bsx_interface& api, uint64_t panel_id, uint64_t w
     }
     return false;
 }
+
+namespace {
+constexpr uint64_t kSettingsPanelBit = 1ull << 62; // Lua panel ids count up from 1
+constexpr uint64_t kSettingsReset = 1000;          // widget ids: item index + 1, then these
+template <size_t N>
+void copy_utf8(char (&out)[N], const char* text) {
+    size_t n = strnlen(text, N);
+    if (n == N) for (--n; n && (static_cast<unsigned char>(text[n]) & 0xC0u) == 0x80u;) --n;
+    std::memcpy(out, text, n);
+    out[n] = '\0';
+}
+const bsx_settings_service_v1* settings_pages(const bsx_interface& api) {
+    if (!api.get_service) return nullptr;
+    const auto* s = static_cast<const bsx_settings_service_v1*>(api.get_service(BSX_SETTINGS_SERVICE));
+    return s && s->struct_size >= sizeof(*s) && s->api_version == BSX_SETTINGS_VERSION ? s : nullptr;
+}
+uint64_t settings_panel_id(std::string_view file) noexcept {
+    uint64_t h = 14695981039346656037ull; // FNV-1a: the same id every session, whatever loads first
+    for (const unsigned char c : file) h = (h ^ c) * 1099511628211ull;
+    return (h & (kSettingsPanelBit - 1)) | kSettingsPanelBit;
+}
+bool submit_setting(const bsx_interface& api, uint64_t panel_id, uint64_t widget_id, bool bool_value,
+                    float float_value, int32_t int_value, const char* text, const float* color) {
+    const auto* s = settings_pages(api);
+    if (!s) return false;
+    bsx_settings_page_v1 page{};
+    for (uint32_t i = 0; s->page_at(i, &page) == BSX_OK; ++i) {
+        if (settings_panel_id(page.file) != panel_id) continue;
+        if (widget_id == kSettingsReset) return s->reset(page.file) == BSX_OK;
+        bsx_settings_item_v1 item{};
+        if (!widget_id || s->item_at(i, static_cast<uint32_t>(widget_id - 1), &item) != BSX_OK) return false;
+        char value[192]{};
+        switch (item.type) {
+        case BSX_SETTING_CHECKBOX: std::snprintf(value, sizeof value, "%d", bool_value ? 1 : 0); break;
+        case BSX_SETTING_SLIDER: {
+            // The slider works in floats: one end of 0.1..0.9 may come back a hair outside.
+            const double n = (std::min)((std::max)(static_cast<double>(float_value), item.min_value), item.max_value);
+            std::snprintf(value, sizeof value, "%.6f", n);
+            break;
+        }
+        case BSX_SETTING_COMBO: std::snprintf(value, sizeof value, "%d", int_value + 1); break;
+        case BSX_SETTING_COLOR: {
+            if (!color) return false;
+            const auto byte = [&](int c) { return static_cast<unsigned>(std::lround(std::clamp(color[c], 0.0f, 1.0f) * 255.0f)); };
+            std::snprintf(value, sizeof value, "#%02X%02X%02X%02X", byte(0), byte(1), byte(2), byte(3));
+            break;
+        }
+        default: return text && s->change(page.file, item.section, item.key, text) == BSX_OK;
+        }
+        return s->change(page.file, item.section, item.key, value) == BSX_OK;
+    }
+    return false;
+}
+} // namespace
+
+bool is_settings_panel(uint64_t panel_id) noexcept { return (panel_id >> 62) == 1; }
+
+std::vector<bsx_lua_ui_panel_v6> settings_panels(const bsx_interface& api, size_t lang_idx) {
+    std::vector<bsx_lua_ui_panel_v6> out;
+    const auto* s = settings_pages(api);
+    if (!s) return out;
+    bsx_settings_page_v1 page{};
+    for (uint32_t index = 0; s->page_at(index, &page) == BSX_OK; ++index) {
+        auto& panel = out.emplace_back();
+        std::memset(&panel, 0, sizeof panel);
+        panel.panel_id = settings_panel_id(page.file);
+        copy_utf8(panel.owner, page.name);
+        copy_utf8(panel.title, page.title);
+        const auto add = [&](uint64_t id, uint32_t kind, const char* label) -> bsx_lua_ui_widget_v6& {
+            auto& w = panel.widgets[panel.widget_count++];
+            w.widget_id = id; w.kind = kind;
+            copy_utf8(w.label, label);
+            return w;
+        };
+        // Room for the closing rows below.
+        const uint32_t items = (std::min)(page.item_count, uint32_t(BSX_LUA_UI_V6_MAX_WIDGETS - 5));
+        bsx_settings_item_v1 item{};
+        for (uint32_t i = 0; i < items && s->item_at(index, i, &item) == BSX_OK; ++i) {
+            switch (item.type) {
+            case BSX_SETTING_SECTION: add(i + 1, BSX_LUA_UI_SECTION, item.label).bool_value = item.open ? 1 : 0; break;
+            case BSX_SETTING_SEPARATOR: add(i + 1, BSX_LUA_UI_SEPARATOR, ""); break;
+            case BSX_SETTING_TEXT: add(i + 1, BSX_LUA_UI_TEXT_WRAPPED, item.label); break;
+            case BSX_SETTING_CHECKBOX: add(i + 1, BSX_LUA_UI_CHECKBOX, item.label).bool_value = item.value[0] == '1'; break;
+            case BSX_SETTING_SLIDER: {
+                auto& w = add(i + 1, BSX_LUA_UI_SLIDER, item.label);
+                w.min_value = static_cast<float>(item.min_value);
+                w.max_value = static_cast<float>(item.max_value);
+                w.float_value = std::strtof(item.value, nullptr);
+                if (item.step >= 1 && item.step == std::floor(item.step) && item.min_value == std::floor(item.min_value) &&
+                    item.max_value == std::floor(item.max_value)) w.flags |= kWidgetFlagWholeNumber;
+                break;
+            }
+            case BSX_SETTING_COMBO: {
+                auto& w = add(i + 1, BSX_LUA_UI_COMBO, item.label);
+                w.int_value = std::atoi(item.value) - 1;
+                static_assert(sizeof w.items_nul == sizeof item.choices, "same limit");
+                std::memcpy(w.items_nul, item.choices, sizeof w.items_nul);
+                break;
+            }
+            case BSX_SETTING_HOTKEY: copy_utf8(add(i + 1, BSX_LUA_UI_HOTKEY, item.label).text_value, item.value); break;
+            case BSX_SETTING_INPUT_TEXT: copy_utf8(add(i + 1, BSX_LUA_UI_INPUT_TEXT, item.label).text_value, item.value); break;
+            case BSX_SETTING_COLOR: {
+                auto& w = add(i + 1, BSX_LUA_UI_COLOR_PICKER, item.label);
+                const auto rgba = std::strtoul(item.value[0] == '#' ? item.value + 1 : "FFFFFFFF", nullptr, 16);
+                for (int c = 0; c < 4; ++c) w.color[c] = static_cast<float>((rgba >> (24 - 8 * c)) & 255u) / 255.0f;
+                break;
+            }
+            default: break; // a later BSX may have more
+            }
+        }
+        add(kSettingsReset + 1, BSX_LUA_UI_END_SECTION, "");
+        add(kSettingsReset + 2, BSX_LUA_UI_SEPARATOR, "");
+        if (page.error[0]) add(kSettingsReset + 3, BSX_LUA_UI_TEXT_WRAPPED,
+                               tr_fmt(lang_idx, StrId::PluginSettingsNotSaved, {{"reason", page.error}}).c_str());
+        if (!page.live) add(kSettingsReset + 4, BSX_LUA_UI_TEXT_WRAPPED, tr(lang_idx, StrId::PluginSettingsNextStart));
+        add(kSettingsReset, BSX_LUA_UI_BUTTON, tr(lang_idx, StrId::PluginSettingsReset));
+    }
+    return out;
+}
+
 bool submit_ui_action_v3(const bsx_interface& api, uint64_t panel_id, uint64_t widget_id,
                          uint32_t kind, bool bool_value, float float_value,
                          int32_t int_value, const char* text_utf8,
                          const float* color_rgba4) {
+    if (is_settings_panel(panel_id))
+        return submit_setting(api, panel_id, widget_id, bool_value, float_value, int_value, text_utf8, color_rgba4);
     if (const auto* s6 = ui_service_v6(api)) {
         return s6->submit_action(s6->context, panel_id, widget_id, kind,
                                  bool_value ? 1 : 0, float_value, int_value, text_utf8, color_rgba4) == 1;
@@ -1758,6 +1880,7 @@ Model snapshot(const bsx_interface& api, const Config& config, const std::string
         m.conflicts_available = conflicts_service(api) != nullptr;
         m.conflict_channels = m.conflicts_available ? snapshot_conflicts(api) : std::vector<HookConflictChannel>{};
     }
+    if (full) for (const auto& panel : settings_panels(api, lang_idx)) m.script_panels.push_back(panel);
     return m;
 }
 }

@@ -214,7 +214,10 @@
     "mods.open_page": "ed077f3d",
     "mods.hide_page": "ac20a57b",
     "mods.options": "98c0ff8a",
-    "mods.bind_key": "ef3f5505"
+    "mods.bind_key": "ef3f5505",
+    "plugin_settings.reset": "9242e12f",
+    "plugin_settings.next_start": "a290faa4",
+    "plugin_settings.not_saved": "39a8be7d"
   },
   "window.title": "CDAL / BSX",
   "banner.fg_warning": "フレーム生成がオンです: オーバーレイがちらつく場合があります。オーバーレイを使うにはオフにしてください",
@@ -430,5 +433,8 @@
   "mods.open_page": "開く",
   "mods.hide_page": "隠す",
   "mods.options": "MODの設定",
-  "mods.bind_key": "ショートカット設定"
+  "mods.bind_key": "ショートカット設定",
+  "plugin_settings.reset": "デフォルトに戻す",
+  "plugin_settings.next_start": "変更は次回のゲーム起動時に反映されます。",
+  "plugin_settings.not_saved": "設定を保存できませんでした: {reason}"
 }

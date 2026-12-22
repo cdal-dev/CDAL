@@ -11,6 +11,7 @@
 #include <bsx/locale.h>
 #include <bsx/status.h>
 #include <bsx/hotkeys.h>
+#include <bsx/settings.h>
 #include "key_observer.hpp"
 #include "gamepad.hpp"
 #include "settings.hpp"
@@ -67,6 +68,7 @@ struct CameraBackend;
 class CoSave;
 class CombatEvents;
 class LocaleManager;
+class SettingsStore;
 class WindowInput;
 struct ExternalMenuState;
 
@@ -133,6 +135,7 @@ public:
                               void*, const char* label, uint64_t* token);
     bsx_result remove_hotkey(bsx_plugin*, uint64_t token);
     KeyObserver& key_observer() { return keys_; }
+    SettingsStore& plugin_settings() { return *settings_; }
     CameraManager* camera() const noexcept { return camera_.get(); }
     void set_camera_backend(CameraBackend backend);
     // Offline tests replace XInput and the focus check; focused may be null (always focused).
@@ -185,6 +188,7 @@ private:
 
     void discover();
     void query(bsx_plugin& p);
+    void read_description(bsx_plugin& p);
     std::vector<bsx_plugin*> order();
     void load(bsx_plugin& p);
     void note(bsx_plugin& p, const std::string& message);
@@ -236,6 +240,7 @@ private:
     std::uint64_t save_count_ = 0; // save loads seen; 0: none yet
     std::unique_ptr<BufferedLog> log_;
     std::unique_ptr<LocaleManager> locale_;
+    std::unique_ptr<SettingsStore> settings_; // described plugin settings
     std::unique_ptr<CameraManager> camera_;
 #if defined(_WIN32)
     std::unique_ptr<CoSave> cosave_;

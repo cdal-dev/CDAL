@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ 85fa7f69 -->
+<!-- translated from STUDIO.md @ 52363380 -->
 # CDAL Companion (anciennement CDAL Studio)
 
 > Cette page a été traduite automatiquement. La [version anglaise](../STUDIO.md) fait foi ; signalez une erreur dans #porting-help sur le Discord de CDAL. Les pages vers lesquelles elle renvoie sont en anglais, sauf celles marquées en français.
@@ -48,7 +48,7 @@ Sur un PC de mainteneur équipé du Command Center, la tâche **CDAL app update*
 CDAL Companion s’ouvre ici par défaut. **Outils pour auteurs de mods** dans la barre supérieure et **Vue joueur** dans la barre latérale auteur basculent de l’une à l’autre, et Companion retient votre choix.
 
 - **Accueil** trouve le jeu via Steam, affiche l’action suivante (**Installer CDAL**, **Mettre à jour**, **Ajouter le chargeur ASI** ou **Vérifier les mises à jour**), les tuiles `Loader`/`CDAL`/`BSX`/`Lua` et les approbations Lua en attente (**Autoriser**, **Tout autoriser**, **Vérifier**). Les mises à jour automatiques sont optionnelles ; sans chargeur, Companion ajoute l’Ultimate ASI Loader vérifié par SHA-256 sans remplacer un chargeur existant.
-- **Statut** montre la progression des ID en direct (`status.json`), les versions installées avec liens CDAL/UAL, **Vos mods sur CDAL** (**Installer un script BSX…**, **Vérifier** / **Tout autoriser** pour les scripts Lua de niveau Changes ; Native reste dans `Approve BSX scripts.cmd`) et **Tous les mods inscrits**. **Fonctionne** signifie que CDAL a les adresses, pas que le mod a été testé en jeu.
+- **Statut** montre la progression des ID en direct (`status.json`), les versions installées avec liens CDAL/UAL, **Vos mods sur CDAL** (**Installer un script BSX…**, **Vérifier** / **Tout autoriser** pour les scripts Lua de niveau Changes ; Native reste dans `Approve BSX scripts.cmd`), [**Réglages des mods**](../../../bsx/README.md#settings-for-c-and-c-plugins) et **Tous les mods inscrits**. **Fonctionne** signifie que CDAL a les adresses, pas que le mod a été testé en jeu.
 - **Fichiers** parcourt `bin64` (fichiers de mods par défaut), liste les mods `.asi` et les scripts Lua BSX, installe ou supprime les scripts Lua BSX, affiche un aperçu coloré des fichiers `.lua`/`.json`/`.ini`/`.log`, révèle les éléments dans l’Explorateur et ouvre les scripts dans **Lua Scripter**.
 - **Aide** propose des solutions rapides (**Réparer CDAL**, **Voir le statut**, **Vérifier**, **Signaler un bug**), des raccourcis de dossiers et le diagnostic de la dernière session.
 - **Paramètres** regroupe les interrupteurs pour les mises à jour automatiques et le BSX Overlay désactivé par défaut, **Réparer CDAL**, **Désinstaller** (BSX seul ou CDAL et BSX ; les autres mods et le chargeur restent), la langue, l’apparence, le **Journal de l’app** (**Copier** et **Effacer**) et **Signaler un bug**.

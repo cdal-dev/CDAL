@@ -27,6 +27,7 @@ Lua API 3 can [browse cached item and stat definitions](lua/GAME_READS.md#defini
 | `include/bsx/external_menu.h` | Built-in `"BSX.ExternalMenu.Host/1"` C ABI for drainable `"BSX.ExternalMenu.State/1"` registration. |
 | `include/bsx/locale.h` | Built-in `"BSX.Locale/1"` (public read-only) and `"BSX.Locale.Control/1"` (BSX-plugin-only) C ABI for game language detection and override. |
 | `include/bsx/camera.h` | Built-in `"BSX.Camera/1"` public C ABI for camera pose, controlled-player pose, exclusive camera leases, direct pose/FOV/roll control, and Lua Free Cam conflict arbitration (zero `BSX.Lua.dll` dependency). |
+| `include/bsx/settings.h` | `BSX_PLUGIN_SETTINGS` and the built-in `"BSX.Settings/1"` C ABI: [settings a plugin describes once](#settings-for-c-and-c-plugins). |
 | `src/loader.cpp` | Finds, orders, checks and loads plugins. It doesn't depend on the game, so the tests run it with plugins built as `.so` files. |
 | `src/thunk.cpp` | Generates the small piece of code that lets one CDAL function hook observe a game function of any prototype. |
 | `src/bsx_asi.cpp` | `BSX.asi`: starts CDAL and runs the loader's early phase from `InitializeASI`, and the normal phase after a delay. It hooks the game functions behind the game events. |
@@ -299,12 +300,57 @@ These helpers are appended to `bsx_interface` in **API 2**, released with BSX 0.
    ```
 
    Integers are signed decimal; malformed or out-of-range values use the default. `config_string` returns the required byte count **including NUL**, even if the buffer is too short. It always terminates a nonempty output buffer; pass NULL/0 to query the required size. A NULL string default means an empty string. The plugin owns its buffer and has nothing from BSX to free.
+
+   A plugin that [describes its settings](#settings-for-c-and-c-plugins) gets a page for them, saving and checked values as well.
 5. **Report status with `set_status(self, text)`.** BSX copies up to `BSX_STATUS_MAX_LENGTH` (255) bytes, replaces CR/LF with spaces, logs the result, and retains it for a future status window. NULL clears it. The current `plugin_at` layout is unchanged; no status window is added here.
 6. **Share a service with `register_service(self, name, ptr)` and `get_service(name)`.** Names are case-sensitive; include a version, for example `Example/1`, in the name if consumers need one. A provider may replace its own pointer; an existing name owned by another plugin returns `BSX_E_ARGS`. NULL/empty names, NULL pointers/handles and switched-off providers also return `BSX_E_ARGS`. Lookups return NULL until the provider loads successfully and after it is switched off. Failed loads and callback exceptions remove its services. The pointer is borrowed, with no allocation or ownership transfer; keep published pointers valid for the process lifetime because previously returned pointers cannot be revoked. Use `requires_plugins` or `load_after` when a consumer needs the provider to load first.
 
 Deferred callbacks run in queue order before FRAME subscribers. A plugin still
 loading holds up later entries, even from other plugins. A failed load releases
 those entries on the next FRAME. Deferred work cannot guarantee gameplay timing.
+
+## Settings for C and C++ plugins
+
+Describe your settings once, and BSX shows a page for them in the [overlay](overlay/README.md), CDAL Companion shows the same page while the game is closed, and both save to `<your DLL>.ini`. It is the page Lua scripts get from `bsx.ui.mcm`, with the same item types and field names. It needs the BSX version after 0.8.0; an older BSX ignores the description and reads the INI file as before. [Fight Tally](examples/fight_tally/fight_tally.c) is a complete example.
+
+```c
+#include <bsx/settings.h>
+
+BSX_PLUGIN_SETTINGS({
+    "title": "My Mod",
+    "section": "Main",
+    "items": [
+        {"type": "checkbox", "key": "Enabled", "label": "Show the report", "default": true},
+        {"type": "slider", "key": "Lines", "label": "Lines", "min": 1, "max": 20, "step": 1, "default": 5},
+        {"type": "hotkey", "key": "Key", "label": "Show now", "default": "Ctrl+Shift+T"}
+    ]
+});
+```
+
+Put it once in one source file, outside a namespace. It is plain JSON without quotes around it. `//` comments are fine, `#if` inside it is not.
+
+1. **Read a value** with `config_int` or `config_string`, as always. For a described setting BSX returns the player's value when it fits the description, and the described default when it is missing or wrong (with one line in `bsx.log`).
+2. **React to a change (optional).** Get `BSX.Settings/1` with `bsx->get_service(BSX_SETTINGS_SERVICE)`, check it for NULL, `struct_size` and `api_version`, and call `on_change`. BSX then calls you on the game's `FRAME` thread for each setting the player changes, and `config_int` already returns the new value. Without `on_change` the page tells the player that changes apply the next time the game starts.
+3. **Read a hotkey, a color or a decimal number** with `get_hotkey` (gives what `BSX.Hotkeys/1` takes, or key 0 for none), `get_color` and `get_number`. `set` changes and saves a setting from your own code.
+
+| Item type | Fields besides `label` | Value in the INI file |
+|---|---|---|
+| `section` | `open`: starts unfolded | none, a heading |
+| `separator`, `text` | none | none |
+| `checkbox` | `key`, `default`: true or false | `1` or `0`; `true`, `on` and `yes` (and their opposites) are read too |
+| `slider` | `key`, `min` (0), `max` (10), `step` (0: any number), `default` (`min`) | a number with `.` as decimal point; a value between two steps moves to the nearest |
+| `combo` | `key`, `items`: the choices, `default`: 1 for the first | the number of the choice, from 1 |
+| `hotkey` | `key`, `default` | `F8` or `Ctrl+Shift+T`; empty for none |
+| `input_text` | `key`, `default` | text on one line |
+| `color` | `key`, `default` (`#FFFFFFFF`) | `#RRGGBBAA`; `#RRGGBB` is read too |
+
+- `section` at the top names the INI section (`Main` when left out). An item can have its own `section`, so an INI file your players already have can keep its layout.
+- Limits: 120 items, 65,536 bytes of JSON (MSVC allows 16,380 in one text), labels and the title 127 bytes, sections and keys 63 bytes, values 191 bytes, and the choices of one combo 254 bytes together with one byte each between them.
+- An item type this BSX doesn't know is left out with a line in `bsx.log`. Any other mistake in the description is logged with the item's number, and the plugin runs without a page.
+- BSX writes only the changed lines and keeps the player's comments and order. It never writes to an INI file it can't read safely (UTF-16, or over 64 KB); the page says why.
+- `BSX_PLUGIN_SETTINGS` exports the text `bsx_plugin_settings`. CDAL Companion reads it from the file and never runs your DLL.
+
+A settings page of your own can list and change every plugin's settings through `page_count`, `page_at`, `item_at`, `change` and `reset`; [settings.h](include/bsx/settings.h) has the contract.
 
 ## Dispatch and logging
 

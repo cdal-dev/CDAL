@@ -214,7 +214,10 @@
     "mods.open_page": "ed077f3d",
     "mods.hide_page": "ac20a57b",
     "mods.options": "98c0ff8a",
-    "mods.bind_key": "ef3f5505"
+    "mods.bind_key": "ef3f5505",
+    "plugin_settings.reset": "9242e12f",
+    "plugin_settings.next_start": "a290faa4",
+    "plugin_settings.not_saved": "39a8be7d"
   },
   "window.title": "CDAL / BSX",
   "banner.fg_warning": "Frame-Generierung ist an: Das Overlay kann flackern; schalte sie aus, um das Overlay zu nutzen",
@@ -430,5 +433,8 @@
   "mods.open_page": "Öffnen",
   "mods.hide_page": "Ausblenden",
   "mods.options": "Mod-Einstellungen",
-  "mods.bind_key": "Taste zuweisen"
+  "mods.bind_key": "Taste zuweisen",
+  "plugin_settings.reset": "Standardwerte",
+  "plugin_settings.next_start": "Änderungen gelten ab dem nächsten Spielstart.",
+  "plugin_settings.not_saved": "Diese Einstellungen wurden nicht gespeichert: {reason}"
 }

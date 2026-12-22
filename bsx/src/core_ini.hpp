@@ -1,17 +1,9 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #pragma once
 #include "settings.hpp"
-#include <atomic>
+#include "atomic_file.hpp"
 #include <string_view>
 #include <utility>
-#if defined(_WIN32)
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#include <windows.h>
-#else
-#include <unistd.h>
-#endif
 
 // The loader's language control and Lua's capability approvals both edit
 // bsx.ini. Keep its encoding and first-key rules separate from plugin INIs.
@@ -159,61 +151,6 @@ inline bool save(const std::filesystem::path& ini_path,
         return false;
     }
 
-    if (ini_path.has_parent_path()) {
-        std::filesystem::create_directories(ini_path.parent_path(), ec);
-        if (ec) {
-            err = "cannot create bsx.ini directory: " + ec.message();
-            return false;
-        }
-    }
-
-    static std::atomic<std::uint64_t> serial{0};
-    const auto seq = serial.fetch_add(1, std::memory_order_relaxed) + 1;
-#if defined(_WIN32)
-    const unsigned long pid = static_cast<unsigned long>(::GetCurrentProcessId());
-#else
-    const unsigned long pid = static_cast<unsigned long>(::getpid());
-#endif
-    auto tmp = ini_path;
-    tmp += ".tmp." + std::to_string(pid) + "." + std::to_string(seq);
-#if defined(_WIN32)
-    tmp += "." + std::to_string(::GetCurrentThreadId());
-#endif
-
-    {
-        std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
-        if (!out) {
-            err = "cannot create temporary bsx.ini";
-            return false;
-        }
-        if (!final_bytes.empty()) {
-            out.write(final_bytes.data(), static_cast<std::streamsize>(final_bytes.size()));
-        }
-        out.close();
-        if (!out) {
-            err = "cannot write temporary bsx.ini";
-            std::filesystem::remove(tmp, ec);
-            return false;
-        }
-    }
-
-#if defined(_WIN32)
-    if (!::MoveFileExW(tmp.c_str(), ini_path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
-        const DWORD last_err = ::GetLastError();
-        std::filesystem::remove(tmp, ec);
-        err = "MoveFileExW failed with error " + std::to_string(last_err);
-        return false;
-    }
-    return true;
-#else
-    std::filesystem::rename(tmp, ini_path, ec);
-    if (ec) {
-        const std::string msg = ec.message();
-        std::filesystem::remove(tmp, ec);
-        err = "rename failed: " + msg;
-        return false;
-    }
-    return true;
-#endif
+    return atomic_write(ini_path, final_bytes, "bsx.ini", err);
 }
 }  // namespace bsx::core_ini

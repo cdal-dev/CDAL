@@ -3,6 +3,7 @@
 #include "focus_ready.hpp"
 #include "camera.hpp"
 #include "locale.hpp"
+#include "settings_store.hpp"
 #if defined(_WIN32)
 #include "cosave.hpp"
 #endif
@@ -365,6 +366,33 @@ bsx_hotkeys_service_v1 hotkeys_service{sizeof(bsx_hotkeys_service_v1), 1,
     }, [](bsx_plugin* self, uint64_t token) {
         return g_loader ? g_loader->remove_hotkey(self, token) : BSX_E_ARGS;
     }};
+SettingsStore* store() { return g_loader ? &g_loader->plugin_settings() : nullptr; }
+bsx_settings_service_v1 settings_service{sizeof(bsx_settings_service_v1), BSX_SETTINGS_VERSION,
+    [](bsx_plugin* self, bsx_setting_changed_fn fn, void* user) {
+        return store() ? store()->on_change(self, fn, user) : BSX_E_ARGS;
+    },
+    [](bsx_plugin* self, const char* section, const char* key, double* out) {
+        return store() ? store()->get_number(self, section, key, out) : BSX_E_ARGS;
+    },
+    [](bsx_plugin* self, const char* section, const char* key, uint32_t* virtual_key, uint32_t* modifiers) {
+        return store() ? store()->get_hotkey(self, section, key, virtual_key, modifiers) : BSX_E_ARGS;
+    },
+    [](bsx_plugin* self, const char* section, const char* key, float* out_rgba) {
+        return store() ? store()->get_color(self, section, key, out_rgba) : BSX_E_ARGS;
+    },
+    [](bsx_plugin* self, const char* section, const char* key, const char* value) {
+        return store() ? store()->set(self, section, key, value) : BSX_E_ARGS;
+    },
+    []() -> uint64_t { return store() ? store()->revision() : 0; },
+    []() -> uint32_t { return store() ? store()->page_count() : 0; },
+    [](uint32_t page, bsx_settings_page_v1* out) { return store() ? store()->page_at(page, out) : BSX_E_ARGS; },
+    [](uint32_t page, uint32_t item, bsx_settings_item_v1* out) {
+        return store() ? store()->item_at(page, item, out) : BSX_E_ARGS;
+    },
+    [](const char* file, const char* section, const char* key, const char* value) {
+        return store() ? store()->change(file, section, key, value) : BSX_E_ARGS;
+    },
+    [](const char* file) { return store() ? store()->reset(file) : BSX_E_ARGS; }};
 bsx_external_menu_host_service_v1 external_menu_host_service{
     sizeof(bsx_external_menu_host_service_v1), BSX_EXTERNAL_MENU_HOST_VERSION,
     [](bsx_plugin* self, const bsx_external_menu_registration* registration) {
@@ -472,6 +500,9 @@ Loader::Loader(Config config) : config_(std::move(config)), plugin_dir_(utf8(con
                                  external_menu_.get(), &call_external_menu};
     for (auto& off : events_off_) off.store(false);
     log_ = std::make_unique<BufferedLog>(config_.log_path, [this] { reclaim_snapshots(); });
+    settings_ = std::make_unique<SettingsStore>(
+        [this](bsx_log_level level, const std::string& text) { log(nullptr, level, text); },
+        [this](bsx_plugin* plugin, void (*fn)(void*), void* user) { return defer(plugin, fn, user); });
     if (!config_.settings) config_.settings = std::make_shared<settings::Document>(
         settings::read(config_.log_path.parent_path() / "bsx.ini"));
     for (const auto& warning : config_.settings->warnings) log(nullptr, BSX_LOG_WARN, warning);
@@ -531,6 +562,7 @@ Loader::~Loader() {
 #endif
     camera_.reset(); // release any active camera lease before logging stops
     locale_.reset(); // stop locale logging before BufferedLog is destroyed
+    settings_.reset(); // writes unsaved plugin settings
     log_.reset(); // flush/join before maintenance's snapshot storage is destroyed
     auto discard = [](Deferred* node) {
         while (node) { auto* next = node->next; delete node; node = next; }
@@ -700,6 +732,7 @@ void Loader::query(bsx_plugin& p) {
         for (const auto& rule : p.version_rules)
             if (std::count(p.requires_plugins.begin(), p.requires_plugins.end(), rule.name) == 0) p.load_after.push_back(rule.name);
     }
+    read_description(p);
     if (BSX_HAS(info, flags)) p.early = (info->flags & BSX_PLUGIN_EARLY) != 0;
 
     if (has_min && p.min_api_version > BSX_API_VERSION)
@@ -714,6 +747,24 @@ void Loader::query(bsx_plugin& p) {
         if (!other->decided && other->name == p.name)
             return decide(p, BSX_PLUGIN_DISABLED, "another plugin is already named \"" + p.name + "\" (" + other->file + ")");
     }
+}
+
+// The settings a plugin describes with BSX_PLUGIN_SETTINGS. A description with a mistake costs the
+// plugin its page, not its start: config_int still reads the INI file as before.
+void Loader::read_description(bsx_plugin& p) {
+    const auto* text = static_cast<const char*>(module_symbol(p.module, "bsx_plugin_settings"));
+    if (!text) return;
+    std::size_t size = 0;
+    while (size <= plugin_settings::kMaxBytes && text[size]) ++size;
+    plugin_settings::Page page;
+    std::string err;
+    std::vector<std::string> notes;
+    if (!plugin_settings::parse({text, size}, page, err, &notes)) {
+        log(nullptr, BSX_LOG_WARN, p.name + ": no settings page, its settings description has a mistake: " + err);
+        return;
+    }
+    for (const auto& text_note : notes) log(nullptr, BSX_LOG_INFO, p.name + ": settings " + text_note);
+    settings_->add(p, std::move(page));
 }
 
 // Requirements and load_after first, file order otherwise. Plugins in a cycle are disabled.
@@ -846,6 +897,7 @@ void Loader::decide(bsx_plugin& p, bsx_plugin_state state, std::string reason) {
         if (state != BSX_PLUGIN_LOADED) dropped = stop_callbacks_locked(p, &need_drain_external_menu);
         else {
             p.ready.store(true);
+            settings_->show(p);
             if (p.api_version >= 2) {
                 for (const auto& s : subscriptions_) {
                     if (s->plugin == &p && s->event == BSX_EVENT_SAVE_LOAD && s->active.load())
@@ -1318,7 +1370,8 @@ void Loader::disable_event(std::uint32_t event, const std::string& reason) {
 }
 
 std::int32_t Loader::config_int(bsx_plugin* plugin, const char* section, const char* key, std::int32_t fallback) {
-    const auto* value = setting(plugin, section, key);
+    std::string described;
+    const auto* value = settings_->value(plugin, section, key, described) ? &described : setting(plugin, section, key);
     if (!value) return fallback;
     std::int32_t result;
     if (settings::integer(*value, result)) return result;
@@ -1332,7 +1385,8 @@ std::int32_t Loader::config_int(bsx_plugin* plugin, const char* section, const c
 
 std::size_t Loader::config_string(bsx_plugin* plugin, const char* section, const char* key,
                                 const char* fallback, char* out, std::size_t capacity) {
-    const auto* value = setting(plugin, section, key);
+    std::string described;
+    const auto* value = settings_->value(plugin, section, key, described) ? &described : setting(plugin, section, key);
     const char* text = value ? value->c_str() : (fallback ? fallback : "");
     const auto length = std::strlen(text);
     if (out && capacity) {
@@ -1356,6 +1410,7 @@ void Loader::set_status(bsx_plugin* plugin, const char* text) {
 bsx_result Loader::register_service(bsx_plugin* plugin, const char* name, void* ptr) {
     if (!plugin || !name || !*name || !ptr) return BSX_E_ARGS;
     if (std::strcmp(name, "BSX.Status/1") == 0 || std::strcmp(name, BSX_HOTKEYS_SERVICE) == 0 ||
+        std::strcmp(name, BSX_SETTINGS_SERVICE) == 0 ||
         std::strcmp(name, focus_ready::service) == 0 ||
         std::strcmp(name, BSX_EXTERNAL_MENU_HOST_SERVICE) == 0 ||
         std::strcmp(name, BSX_LOCALE_SERVICE_V1) == 0 ||
@@ -1425,6 +1480,7 @@ void* Loader::get_service(const char* name) {
     if (std::strcmp(name, focus_ready::service)==0) return &focus_ready::signal();
     if (std::strcmp(name, "BSX.Status/1") == 0) return &status_service;
     if (std::strcmp(name, BSX_HOTKEYS_SERVICE) == 0) return &hotkeys_service;
+    if (std::strcmp(name, BSX_SETTINGS_SERVICE) == 0) return &settings_service;
     if (std::strcmp(name, BSX_EXTERNAL_MENU_HOST_SERVICE) == 0) return &external_menu_host_service;
     if (std::strcmp(name, BSX_LOCALE_SERVICE_V1) == 0) return locale_ ? locale_->service() : nullptr;
     if (std::strcmp(name, BSX_LOCALE_CONTROL_SERVICE_V1) == 0) return locale_ ? locale_->control_service() : nullptr;

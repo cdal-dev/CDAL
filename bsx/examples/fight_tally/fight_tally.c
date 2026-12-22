@@ -1,7 +1,8 @@
 /* Fight Tally: a sample BSX plugin written the way a mod author outside CDAL would write one.
  *
  * It counts the hits, deaths and revives BSX observes, keeps the counts with each save, and logs
- * them when you press a hotkey (Ctrl+Alt+T by default). It reads the game only through BSX events
+ * them when you press a hotkey (Ctrl+Alt+T by default). It describes its settings once, and BSX
+ * shows them on a page in the overlay and in CDAL Companion. It reads the game only through BSX events
  * and never changes the game. Each of its three features switches itself off on its own, with one
  * log line that says why, and the others keep working:
  *
@@ -15,9 +16,10 @@
  *
  * Build it on its own against the SDK (see CMakeLists.txt and bsx/FIRST_PLUGIN.md), or as
  * part of the CDAL CMake project on Windows (target fight_tally). Install: copy fight_tally.dll
- * and, if you want other settings, fight_tally.dll.ini to <game>/bin64/BSX/plugins. */
+ * to <game>/bin64/BSX/plugins. */
 #include <bsx/bsx.h>
 #include <bsx/hotkeys.h>
+#include <bsx/settings.h>
 #include <cdal/cdal.h>
 
 #include <stddef.h>
@@ -27,13 +29,26 @@
 /* No CDAL IDs: the plugin only uses BSX events. A plugin that reads or hooks the game lists
  * every ID it can't run without here, and BSX then loads it only when they all resolve. */
 static const bsx_plugin_info info = {
-    sizeof(bsx_plugin_info), BSX_API_VERSION, "Fight Tally", "1.0.0", "Example author",
+    sizeof(bsx_plugin_info), BSX_API_VERSION, "Fight Tally", "1.1.0", "Example author",
     NULL, 0,   /* CDAL ids */
     NULL,      /* plugins it requires */
     NULL,      /* plugins to load first if they are installed */
     0,         /* flags: a normal-phase plugin */
     3,         /* min_api_version: hotkeys, combat events and co-save came with API 3 */
+    NULL,      /* version_rules: which versions of other plugins it needs or clashes with */
 };
+
+/* The settings, described once. BSX checks the player's fight_tally.dll.ini against this, shows the
+ * page and saves what the player changes. The values used below are the described defaults too, for
+ * a BSX from before BSX.Settings/1. */
+BSX_PLUGIN_SETTINGS({
+    "title": "Fight Tally",
+    "section": "Report",
+    "items": [
+        {"type": "hotkey", "key": "Hotkey", "label": "Log the tally", "default": "Ctrl+Alt+T"},
+        {"type": "checkbox", "key": "OnLoad", "label": "Also log it when a save loads", "default": true}
+    ]
+});
 
 /* What is kept with each save. version lets a later release read older saves. */
 typedef struct tally {
@@ -70,6 +85,11 @@ static void report(const char* why) {
     snprintf(msg, sizeof msg, "%u hits, %u deaths, %u revives", (unsigned)counts.hits, (unsigned)counts.deaths,
              (unsigned)counts.revives);
     bsx->set_status(bsx->self, msg);
+}
+
+/* config_int gives the player's newest choice: no code is needed for a change to take effect. */
+static void report_load(const char* why) {
+    if (bsx->config_int(bsx->self, "Report", "OnLoad", 1)) report(why);
 }
 
 /* --- Feature 1: the combat tally ------------------------------------------------------------- */
@@ -119,12 +139,11 @@ static void on_report_key(uint32_t event, const void* data, void* user) {
     report("tally");
 }
 
-static void start_report(void) {
+/* Takes the key from the settings. Also runs when the player picks another one. */
+static void set_report_key(const bsx_settings_service_v1* settings) {
+    static uint64_t token;
     const bsx_hotkeys_service_v1* keys = (const bsx_hotkeys_service_v1*)bsx->get_service(BSX_HOTKEYS_SERVICE);
-    /* Settings come from fight_tally.dll.ini next to the DLL; missing keys use these defaults. */
-    const int32_t vk = bsx->config_int(bsx->self, "Report", "Key", 0x54);           /* T */
-    const int32_t mods = bsx->config_int(bsx->self, "Report", "Modifiers", 3);      /* Ctrl+Alt */
-    uint64_t token = 0;
+    uint32_t vk = 0x54, mods = 3; /* Ctrl+Alt+T, for a BSX without the settings service */
     bsx_result r;
     char msg[160];
     /* A service is a struct of function pointers: check its size before you use a field. */
@@ -132,14 +151,35 @@ static void start_report(void) {
         say(BSX_LOG_WARN, "hotkey report off: this BSX has no hotkey service");
         return;
     }
-    r = keys->register_key(bsx->self, (uint32_t)vk, (uint32_t)mods, on_report_key, NULL, NULL, &token);
+    if (report_on) keys->remove(bsx->self, token);
+    report_on = 0;
+    if (settings) settings->get_hotkey(bsx->self, "Report", "Hotkey", &vk, &mods);
+    if (!vk) {
+        say(BSX_LOG_INFO, "hotkey report off: no key chosen");
+        return;
+    }
+    r = keys->register_key(bsx->self, vk, mods, on_report_key, NULL, NULL, &token);
     if (r != BSX_OK) {
-        snprintf(msg, sizeof msg, "hotkey report off: key %d with modifiers %d refused (BSX result %d)", (int)vk,
-                 (int)mods, (int)r);
+        snprintf(msg, sizeof msg, "hotkey report off: key %u with modifiers %u refused (BSX result %d)",
+                 (unsigned)vk, (unsigned)mods, (int)r);
         say(BSX_LOG_WARN, msg);
         return;
     }
     report_on = 1;
+}
+
+/* The player changed a setting in the overlay. */
+static void on_setting(const char* section, const char* key, const char* value, void* user) {
+    (void)section, (void)value;
+    if (!strcmp(key, "Hotkey")) set_report_key((const bsx_settings_service_v1*)user);
+}
+
+static void start_report(void) {
+    const bsx_settings_service_v1* settings = (const bsx_settings_service_v1*)bsx->get_service(BSX_SETTINGS_SERVICE);
+    if (settings && (settings->struct_size < sizeof *settings || settings->api_version != BSX_SETTINGS_VERSION))
+        settings = NULL;
+    if (settings) settings->on_change(bsx->self, on_setting, (void*)settings);
+    set_report_key(settings);
 }
 
 /* --- Feature 3: per-save data ---------------------------------------------------------------- */
@@ -158,12 +198,12 @@ static void on_cosave_load(void* user, const bsx_cosave_reader* reader) {
         memcpy(&loaded, reader->bytes, sizeof loaded);
         if (loaded.version == TALLY_VERSION) {
             counts = loaded;
-            report("save loaded");
+            report_load("save loaded");
             return;
         }
     }
     reset(); /* a new save, an older save without our data, or data we can't read */
-    if (reader->status != BSX_COSAVE_PENDING) report("save loaded");
+    if (reader->status != BSX_COSAVE_PENDING) report_load("save loaded");
 }
 
 /* With co-save: a load whose save co-save did not see (for example one BSX could not match to a
@@ -176,7 +216,7 @@ static void on_frame(uint32_t event, const void* data, void* user) {
     (void)event, (void)data, (void)user;
     if (waiting_frames && !--waiting_frames) {
         reset();
-        report("save loaded without co-save data");
+        report_load("save loaded without co-save data");
     }
 }
 
@@ -184,7 +224,7 @@ static void on_frame(uint32_t event, const void* data, void* user) {
 static void on_save_loaded(uint32_t event, const void* data, void* user) {
     (void)event, (void)data, (void)user;
     reset();
-    report("save loaded");
+    report_load("save loaded");
 }
 
 static void start_per_save(void) {
@@ -223,7 +263,7 @@ BSX_EXPORT int bsx_plugin_load(const bsx_interface* iface) {
     start_combat();
     start_report();
     start_per_save();
-    snprintf(msg, sizeof msg, "Fight Tally 1.0.0 on BSX %s, game build %s: combat tally %s, hotkey report %s, "
+    snprintf(msg, sizeof msg, "Fight Tally 1.1.0 on BSX %s, game build %s: combat tally %s, hotkey report %s, "
              "per-save data %s", iface->bsx_version, cdal_build_name(), combat_on ? "on" : "off",
              report_on ? "on" : "off", per_save_on ? "on" : "off");
     say(BSX_LOG_INFO, msg);

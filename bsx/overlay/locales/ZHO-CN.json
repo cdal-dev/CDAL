@@ -214,7 +214,10 @@
     "mods.open_page": "ed077f3d",
     "mods.hide_page": "ac20a57b",
     "mods.options": "98c0ff8a",
-    "mods.bind_key": "ef3f5505"
+    "mods.bind_key": "ef3f5505",
+    "plugin_settings.reset": "9242e12f",
+    "plugin_settings.next_start": "a290faa4",
+    "plugin_settings.not_saved": "39a8be7d"
   },
   "window.title": "CDAL / BSX",
   "banner.fg_warning": "帧生成已开启: 覆盖层可能闪烁，请关闭帧生成以使用覆盖层",
@@ -430,5 +433,8 @@
   "mods.open_page": "打开",
   "mods.hide_page": "隐藏",
   "mods.options": "模组设置",
-  "mods.bind_key": "设置快捷键"
+  "mods.bind_key": "设置快捷键",
+  "plugin_settings.reset": "恢复默认",
+  "plugin_settings.next_start": "更改将在下次启动游戏时生效。",
+  "plugin_settings.not_saved": "设置未保存：{reason}"
 }

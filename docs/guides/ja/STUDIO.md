@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ 85fa7f69 -->
+<!-- translated from STUDIO.md @ 52363380 -->
 # CDAL Companion（旧 CDAL Studio）
 
 > このページは自動翻訳です。[英語版](../STUDIO.md)が正となります。誤りは CDAL の Discord の #porting-help でお知らせください。リンク先のページは、日本語と書かれたもの以外は英語です。
@@ -48,7 +48,7 @@ Command Center のあるメンテナーの PC では、**CDAL app update** と�
 CDAL Companion は既定でこの画面で開きます。上部バーの **MOD 作者向けツール** と作者サイドバーの **プレイヤー画面** で切り替えられ、Companion は選択を覚えています。
 
 - **ホーム**は Steam からゲームを見つけ、次の操作（**CDAL をインストール**、**アップデート**、**ASI ローダーを追加**、**アップデートを確認**）、`Loader`/`CDAL`/`BSX`/`Lua` タイル、未承認 Lua スクリプト（**許可**、**すべて許可**、**確認**）を表示します。自動更新はオプトインで、ローダーがない場合は SHA-256 検証済みの Ultimate ASI Loader を追加し、既存のローダーは置き換えません。
-- **状況**は `status.json` のライブ ID 進捗、CDAL/UAL リンク付きバージョン、**CDAL を使うあなたの MOD**（**BSX スクリプトをインストール…**、Changes 層 Lua 向け **確認** / **すべて許可**。Native 層は `Approve BSX scripts.cmd` で承認）、**登録済みの全 Mod** を表示します。**動作**は必要なアドレスが CDAL にある意味で、ゲーム内テストではありません。
+- **状況**は `status.json` のライブ ID 進捗、CDAL/UAL リンク付きバージョン、**CDAL を使うあなたの MOD**（**BSX スクリプトをインストール…**、Changes 層 Lua 向け **確認** / **すべて許可**。Native 層は `Approve BSX scripts.cmd` で承認）、[**Modの設定**](../../../bsx/README.md#settings-for-c-and-c-plugins)、**登録済みの全 Mod** を表示します。**動作**は必要なアドレスが CDAL にある意味で、ゲーム内テストではありません。
 - **ファイル**は `bin64`（既定では Mod 関連ファイルのみ表示）を参照し、`.asi` Mod と BSX Lua スクリプトを一覧表示・インストール・削除でき、色分けされた `.lua`/`.json`/`.ini`/`.log` のプレビュー、エクスプローラー表示、**Lua Scripter** で直接開く機能があります。
 - **ヘルプ**はクイック修復（**CDAL を修復**、**状況を見る**、**確認**、**バグを報告**）、フォルダーショートカット、前回のプレイ診断を表示します。
 - **設定**には自動更新と既定でオフの BSX オーバーレイのスイッチ、**CDAL を修復**、**アンインストール**（BSX のみ、または CDAL と BSX。他の MOD とローダーは残ります）、言語、外観、**アプリログ**（**コピー**と**消去**）、**バグを報告**があります。

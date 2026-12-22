@@ -2079,7 +2079,19 @@ void draw_retained_widgets(App& a, const WidgetsV1& ui, uint64_t panel_id,
             if (widget_label_hidden(w) && current_form() && ui.set_next_item_width && !(wov && wov->width)) {
                 ui.set_next_item_width(-1.0f);
             }
-            if (ui.slider(control_label(w, wov).c_str(), &v, w.min_value, w.max_value) && !eff_ro) {
+            bool whole = false;
+            if constexpr (std::is_same_v<std::decay_t<WidgetT>, bsx_lua_ui_widget_v6>)
+                whole = (w.flags & kWidgetFlagWholeNumber) != 0 && ui.slider_int;
+            bool moved;
+            if (whole) {
+                int n = static_cast<int>(std::lround(v));
+                moved = ui.slider_int(control_label(w, wov).c_str(), &n, static_cast<int>(w.min_value),
+                                      static_cast<int>(w.max_value), "%d");
+                v = static_cast<float>(n);
+            } else {
+                moved = ui.slider(control_label(w, wov).c_str(), &v, w.min_value, w.max_value);
+            }
+            if (moved && !eff_ro) {
                 w.float_value = v;
                 queue_retained_action(a, is_native, panel_id, w.widget_id, RetainedKind::Slider, false, v);
             }
@@ -3381,7 +3393,7 @@ void contents(App& a, const WidgetsV1& ui) {
                 g.is_paused = sr.is_paused;
             }
             for (auto& p : a.model.script_panels) {
-                find_or_add(p.owner, false).lua_panels.push_back(&p);
+                find_or_add(p.owner, is_settings_panel(p.panel_id)).lua_panels.push_back(&p);
             }
             for (auto& np : a.model.native_panels) {
                 find_or_add(np.owner, true).native_panels.push_back(&np);
@@ -3873,7 +3885,7 @@ void contents(App& a, const WidgetsV1& ui) {
                 if (!sr.name.empty()) g.name = sr.name;
             }
             for (const auto& sp : a.model.script_panels) {
-                auto& g = find_or_add_hk(sp.owner, false);
+                auto& g = find_or_add_hk(sp.owner, is_settings_panel(sp.panel_id));
                 g.has_panels = true;
                 const uint32_t wc = (std::min)(sp.widget_count, uint32_t(BSX_LUA_UI_V6_MAX_WIDGETS));
                 for (uint32_t wi = 0; wi < wc; ++wi) {
@@ -5461,7 +5473,10 @@ void replay_ui(App& a, const WidgetsV1& ui) {
             }
             if (chg) {
                 cmd.ival = v;
-                if (cmd.command == "__overlay_alpha")
+                if (cmd.panel_id) {
+                    if (!ro) queue_retained_action(a, cmd.is_native, cmd.panel_id, cmd.widget_id, RetainedKind::Slider,
+                                                   false, static_cast<float>(v));
+                } else if (cmd.command == "__overlay_alpha")
                     handle_overlay_command(a, "@overlay_alpha:" + std::to_string(v));
                 else if (cmd.command == "__pinned_alpha")
                     handle_overlay_command(a, "@pinned_alpha:" + std::to_string(v));

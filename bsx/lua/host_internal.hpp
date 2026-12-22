@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #pragma once
+#include "../src/ini_edit.hpp"
 #include "host.hpp"
 #include "filesystem.hpp"
 #include "i18n.hpp"
@@ -1090,9 +1091,9 @@ bool invoke_stat_change(Script&, StatChange&);
 int protected_lua_call(Script&, lua_CFunction, void*);
 void close_lua(Script&);
 void load_config(Script&, std::string_view bytes);
-bool valid_ini_token(std::string_view text, bool allow_empty, std::size_t max_len, bool is_key, bool is_section) noexcept;
-std::string update_ini_entry(std::string_view bytes, std::string_view target_section,
-                             std::string_view target_key, std::string_view target_value);
+using ini_edit::trim_ini_ws;
+using ini_edit::update_ini_entry;
+using ini_edit::valid_ini_token;
 bool guarded_read(std::uintptr_t, void*, std::size_t) noexcept;
 void push_event(lua_State*, const Event&);
 bool tracked_hud_set_element(Script&, std::string_view name, bool visible, std::string& error);

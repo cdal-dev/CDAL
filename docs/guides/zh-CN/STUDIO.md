@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ 85fa7f69 -->
+<!-- translated from STUDIO.md @ 52363380 -->
 # CDAL Companion（原 CDAL Studio）
 
 > 本页为自动翻译，以[英文版](../STUDIO.md)为准；发现错误请在 CDAL Discord 的 #porting-help 中反馈。所链接的页面为英文，标明中文的除外。
@@ -48,7 +48,7 @@ SDK 永远不要放进游戏文件夹：它的 `lib\cdal.dll` 会成为第二个
 CDAL Companion 默认打开此视图。通过顶栏的**模组作者工具**和作者侧栏的**玩家视图**相互切换，Companion 会记住你的选择。
 
 - **主页**通过 Steam 找到游戏，显示下一步操作（**安装 CDAL**、**更新**、**添加 ASI 加载器**或**检查更新**）、`Loader`/`CDAL`/`BSX`/`Lua` 卡片以及待批准的 Lua 脚本（**允许**、**全部允许**、**审核**）。自动更新为可选开启；缺少加载器时会安装经 SHA-256 校验的 Ultimate ASI Loader，不会替换已有加载器。
-- **状态**显示来自 `status.json` 的实时 ID 进度、附带 CDAL/UAL 链接的已安装版本、**你使用 CDAL 的模组**（**安装 BSX 脚本…**，Changes 级 Lua 提供**审核** / **全部允许**；Native 级保留在 `Approve BSX scripts.cmd`）以及**所有已登记的 Mod**。**可用**表示 CDAL 拥有所需地址，并不代表已在游戏内实测。
+- **状态**显示来自 `status.json` 的实时 ID 进度、附带 CDAL/UAL 链接的已安装版本、**你使用 CDAL 的模组**（**安装 BSX 脚本…**，Changes 级 Lua 提供**审核** / **全部允许**；Native 级保留在 `Approve BSX scripts.cmd`）、[**模组设置**](../../../bsx/README.md#settings-for-c-and-c-plugins)以及**所有已登记的 Mod**。**可用**表示 CDAL 拥有所需地址，并不代表已在游戏内实测。
 - **文件**浏览 `bin64`（默认仅显示 Mod 文件），列出 `.asi` 模组和 BSX Lua 脚本，支持安装或移除 BSX Lua 脚本，提供语法高亮的 `.lua`/`.json`/`.ini`/`.log` 预览、在资源管理器中定位及在 **Lua Scripter** 中打开脚本。
 - **帮助**提供快捷处理（**修复 CDAL**、**查看状态**、**审核**、**报告问题**）、文件夹快捷入口和上次运行诊断。
 - **设置**包含自动更新和默认关闭的 BSX 覆盖层开关、**修复 CDAL**、**卸载**（仅 BSX 或同时移除 CDAL 和 BSX；其他模组和加载器会保留）、语言、外观、**应用日志**（支持**复制**和**清空**）以及**报告问题**。

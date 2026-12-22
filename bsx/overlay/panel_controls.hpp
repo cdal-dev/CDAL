@@ -187,7 +187,7 @@ inline bool combo(const char* label, int* value, const char* items) {
 
 // Retain native sliding, arrow keys and Ctrl+click numeric input. A separate
 // value column stays readable even when the thumb is at the midpoint.
-inline bool slider(const char* label, float* value, float lo, float hi) {
+inline bool slider_as(const char* label, float* value, float lo, float hi, const char* format) {
     const auto text = shape_imgui_label(label);
     const auto end = ImGui::FindRenderedTextEnd(text.c_str());
     const float s = scale(), h = ImGui::GetFrameHeight();
@@ -195,7 +195,7 @@ inline bool slider(const char* label, float* value, float lo, float hi) {
     const float width = (std::max)(1.0f, exact ? ImGui::CalcItemWidth() : ImGui::GetContentRegionAvail().x);
     char val[48]{};
     auto measure = [&](float v) {
-        std::snprintf(val, sizeof(val), "%.2f", double(v));
+        std::snprintf(val, sizeof(val), format, double(v));
         return ImGui::CalcTextSize(val).x;
     };
     float field = (std::max)({50*s,measure(lo)+12*s,measure(hi)+12*s});
@@ -223,7 +223,7 @@ inline bool slider(const char* label, float* value, float lo, float hi) {
     }
     ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0);
     ImGui::PushStyleVar(ImGuiStyleVar_GrabMinSize, 12*s);
-    const bool changed = ImGui::SliderFloat("##level", value, lo, hi, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+    const bool changed = ImGui::SliderFloat("##level", value, lo, hi, format, ImGuiSliderFlags_AlwaysClamp);
     ImGui::PopStyleVar(2);
     if (!typing) ImGui::PopStyleColor(6);
     auto* dl = ImGui::GetWindowDrawList();
@@ -259,6 +259,17 @@ inline bool slider(const char* label, float* value, float lo, float hi) {
     ImGui::Dummy({width,h+top});
     ImGui::EndGroup();
     ImGui::PopID();
+    return changed;
+}
+inline bool slider(const char* label, float* value, float lo, float hi) {
+    return slider_as(label, value, lo, hi, "%.2f");
+}
+inline bool slider_int(const char* label, int* value, int lo, int hi, const char* format) {
+    std::string whole = format && *format ? format : "%d";
+    if (const auto at = whole.find("%d"); at != whole.npos) whole.replace(at, 2, "%.0f");
+    float v = static_cast<float>(*value);
+    const bool changed = slider_as(label, &v, static_cast<float>(lo), static_cast<float>(hi), whole.c_str());
+    *value = static_cast<int>(std::lround(v));
     return changed;
 }
 
@@ -464,6 +475,7 @@ inline void install_panel_controls(WidgetsV1& ui) {
     ui.button = panel::button;
     ui.checkbox = panel::toggle;
     ui.slider = panel::slider;
+    ui.slider_int = panel::slider_int;
     ui.combo = panel::combo;
     ui.action_width = [](const char* label, bool toggle) {
         const auto text = shape_imgui_label(label);

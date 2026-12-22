@@ -214,7 +214,10 @@
     "mods.open_page": "ed077f3d",
     "mods.hide_page": "ac20a57b",
     "mods.options": "98c0ff8a",
-    "mods.bind_key": "ef3f5505"
+    "mods.bind_key": "ef3f5505",
+    "plugin_settings.reset": "9242e12f",
+    "plugin_settings.next_start": "a290faa4",
+    "plugin_settings.not_saved": "39a8be7d"
   },
   "window.title": "CDAL / BSX",
   "banner.fg_warning": "La generazione di frame è attiva: l'Overlay può sfarfallare; disattivala per usare l'Overlay",
@@ -430,5 +433,8 @@
   "mods.open_page": "Apri",
   "mods.hide_page": "Nascondi",
   "mods.options": "Impostazioni mod",
-  "mods.bind_key": "Assegna tasto"
+  "mods.bind_key": "Assegna tasto",
+  "plugin_settings.reset": "Ripristina",
+  "plugin_settings.next_start": "Le modifiche si applicano al prossimo avvio del gioco.",
+  "plugin_settings.not_saved": "Queste impostazioni non sono state salvate: {reason}"
 }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #pragma once
 #include <bsx/bsx.h>
+#include <bsx/settings.h>
 #include <bsx/status.h>
 #include "native_ui.hpp"
 #include "service.h"
@@ -207,6 +208,12 @@ bool submit_ui_action(const bsx_interface&, uint64_t panel_id, uint64_t widget_i
 bool submit_ui_action_v2(const bsx_interface&, uint64_t panel_id, uint64_t widget_id,
                          uint32_t kind, bool bool_value, float float_value,
                          int32_t int_value, const char* text_utf8);
+// The pages of C++ plugins that describe their settings (BSX.Settings/1), shaped like the panel a
+// Lua script's bsx.ui.mcm makes, so both look and work the same. submit_ui_action_v3 sends what the
+// player does on one back to the service.
+bool is_settings_panel(uint64_t panel_id) noexcept;
+inline constexpr uint32_t kWidgetFlagWholeNumber = 1u << 31; // overlay only: a slider without decimals
+std::vector<bsx_lua_ui_panel_v6> settings_panels(const bsx_interface& api, size_t lang_idx);
 bool submit_ui_action_v3(const bsx_interface&, uint64_t panel_id, uint64_t widget_id,
                          uint32_t kind, bool bool_value, float float_value,
                          int32_t int_value, const char* text_utf8,

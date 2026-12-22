@@ -7,6 +7,7 @@
 #include <cstring>
 #include <fstream>
 #include <iostream>
+#include <iterator>
 #include <memory>
 #include <set>
 #include <stdexcept>
@@ -46,9 +47,129 @@ bsx_lua_console_service_v1 console{sizeof(console), 1, nullptr,
     [](void*, const char* text, size_t n) -> int { received.assign(text, n); return 1; },
     [](void*, char* out, size_t cap) { return copy("hi\n", out, cap); }};
 }
+namespace {
+// BSX.Settings/1 with one page of every item type; changes land in setting_changes.
+std::vector<std::string> setting_changes;
+bool settings_live = true;
+const char* settings_error = "";
+bsx_result fake_setting(uint32_t i, bsx_settings_item_v1* out) {
+    static const struct { uint32_t type; const char *label, *key, *value; } rows[] = {
+        {BSX_SETTING_SECTION, "General", "", ""}, {BSX_SETTING_TEXT, "About", "", ""},
+        {BSX_SETTING_CHECKBOX, "Enabled", "Enabled", "1"}, {BSX_SETTING_SLIDER, "Lines", "Lines", "5"},
+        {BSX_SETTING_SLIDER, "Scale", "Scale", "0.1"}, {BSX_SETTING_COMBO, "Corner", "Corner", "2"},
+        {BSX_SETTING_HOTKEY, "Show now", "Key", "Ctrl+T"}, {BSX_SETTING_INPUT_TEXT, "Name", "Name", "Tally"},
+        {BSX_SETTING_COLOR, "Tint", "Tint", "#FF800080"}, {BSX_SETTING_SEPARATOR, "", "", ""}, {99, "Later", "Later", ""}};
+    if (i >= std::size(rows)) return BSX_E_NOT_FOUND;
+    *out = {};
+    out->type = rows[i].type; out->open = 1;
+    strcpy_s(out->label, rows[i].label); strcpy_s(out->section, "Main");
+    strcpy_s(out->key, rows[i].key); strcpy_s(out->value, rows[i].value);
+    if (i == 3) { out->min_value = 1; out->max_value = 20; out->step = 1; }
+    if (i == 4) { out->min_value = 0.1; out->max_value = 0.9; }
+    if (i == 5) { out->choice_count = 2; std::memcpy(out->choices, "Left\0Right\0", 12); }
+    return BSX_OK;
+}
+bsx_settings_service_v1 settings_fake{sizeof(settings_fake), BSX_SETTINGS_VERSION, nullptr, nullptr, nullptr, nullptr, nullptr,
+    []() -> uint64_t { return 1; }, []() -> uint32_t { return 1; },
+    [](uint32_t page, bsx_settings_page_v1* out) -> bsx_result {
+        if (page) return BSX_E_NOT_FOUND;
+        *out = {};
+        strcpy_s(out->file, "tally.dll"); strcpy_s(out->name, "Tally"); strcpy_s(out->title, "Fight Tally");
+        strcpy_s(out->error, settings_error);
+        out->item_count = 11; out->live = settings_live;
+        return BSX_OK;
+    },
+    [](uint32_t page, uint32_t item, bsx_settings_item_v1* out) -> bsx_result {
+        return page ? BSX_E_NOT_FOUND : fake_setting(item, out);
+    },
+    [](const char* file, const char* section, const char* k, const char* value) -> bsx_result {
+        setting_changes.push_back(std::string(file) + " " + section + "." + k + "=" + value);
+        return BSX_OK;
+    },
+    [](const char* file) -> bsx_result { setting_changes.push_back(std::string(file) + " reset"); return BSX_OK; }};
+
+void test_plugin_settings() {
+    bsx_interface api{}; api.bsx_version = "test"; api.api_version = 4;
+    CHECK(settings_panels(api, 0).empty()); // an older BSX has no get_service or no such service
+    api.get_service = [](const char* name) -> void* {
+        return std::strcmp(name, "BSX.Status/1") == 0 ? static_cast<void*>(&statuses) :
+               std::strcmp(name, BSX_SETTINGS_SERVICE) == 0 ? static_cast<void*>(&settings_fake) : nullptr;
+    };
+    api.config_string = [](bsx_plugin*, const char*, const char*, const char* d, char* out, size_t cap) { return copy(d, out, cap); };
+    api.config_int = [](bsx_plugin*, const char*, const char*, int32_t d) { return d; };
+    const auto config = configuration(api);
+    const auto kinds = [](const bsx_lua_ui_panel_v6& p) {
+        std::vector<uint32_t> out;
+        for (uint32_t i = 0; i < p.widget_count; ++i) out.push_back(p.widgets[i].kind);
+        return out;
+    };
+    const auto pages = settings_panels(api, 0);
+    CHECK(pages.size() == 1 && is_settings_panel(pages[0].panel_id) && !is_settings_panel(42));
+    const auto& p = pages[0];
+    CHECK(std::string(p.owner) == "Tally" && std::string(p.title) == "Fight Tally");
+    CHECK((kinds(p) == std::vector<uint32_t>{BSX_LUA_UI_SECTION, BSX_LUA_UI_TEXT_WRAPPED, BSX_LUA_UI_CHECKBOX, BSX_LUA_UI_SLIDER,
+        BSX_LUA_UI_SLIDER, BSX_LUA_UI_COMBO, BSX_LUA_UI_HOTKEY, BSX_LUA_UI_INPUT_TEXT, BSX_LUA_UI_COLOR_PICKER,
+        BSX_LUA_UI_SEPARATOR, BSX_LUA_UI_END_SECTION, BSX_LUA_UI_SEPARATOR, BSX_LUA_UI_BUTTON}));
+    CHECK(p.widgets[2].bool_value == 1 && p.widgets[3].float_value == 5.0f && p.widgets[3].flags == kWidgetFlagWholeNumber);
+    CHECK(p.widgets[4].flags == 0 && p.widgets[5].int_value == 1 && std::string(p.widgets[5].items_nul + 5) == "Right");
+    CHECK(std::string(p.widgets[6].text_value) == "Ctrl+T" && p.widgets[8].color[0] == 1.0f && p.widgets[8].color[2] == 0.0f);
+    settings_live = false; settings_error = "it cannot be read";
+    const auto closed = settings_panels(api, 0);
+    CHECK(closed[0].widget_count == p.widget_count + 2);
+    CHECK(std::string(closed[0].widgets[12].label) == "These settings were not saved: it cannot be read");
+    CHECK(std::string(closed[0].widgets[13].label) == "Changes apply the next time you start the game.");
+    settings_live = true; settings_error = "";
+
+    const auto act = [&](uint64_t widget, uint32_t kind, bool b, float f, int32_t i, const char* text, const float* color) {
+        setting_changes.clear();
+        return submit_ui_action_v3(api, p.panel_id, widget, kind, b, f, i, text, color) && setting_changes.size() == 1
+            ? setting_changes[0] : std::string();
+    };
+    const float tint[4]{1.0f, 0.5f, 0.0f, 0.25f};
+    CHECK(act(3, BSX_LUA_UI_CHECKBOX, false, 0, 0, "", nullptr) == "tally.dll Main.Enabled=0");
+    CHECK(act(4, BSX_LUA_UI_SLIDER, false, 7.0f, 0, "", nullptr) == "tally.dll Main.Lines=7.000000");
+    CHECK(act(5, BSX_LUA_UI_SLIDER, false, 0.9f, 0, "", nullptr) == "tally.dll Main.Scale=0.900000");
+    CHECK(act(5, BSX_LUA_UI_SLIDER, false, 0.05f, 0, "", nullptr) == "tally.dll Main.Scale=0.100000");
+    CHECK(act(6, BSX_LUA_UI_COMBO, false, 0, 0, "", nullptr) == "tally.dll Main.Corner=1");
+    CHECK(act(7, BSX_LUA_UI_HOTKEY, false, 0, 0, "", nullptr) == "tally.dll Main.Key=");
+    CHECK(act(8, BSX_LUA_UI_INPUT_TEXT, false, 0, 0, "My tally", nullptr) == "tally.dll Main.Name=My tally");
+    CHECK(act(9, BSX_LUA_UI_COLOR_PICKER, false, 0, 0, "", tint) == "tally.dll Main.Tint=#FF800040");
+    CHECK(act(1000, BSX_LUA_UI_BUTTON, false, 0, 0, "", nullptr) == "tally.dll reset");
+    CHECK(act(0, BSX_LUA_UI_BUTTON, false, 0, 0, "", nullptr).empty() && act(50, BSX_LUA_UI_BUTTON, false, 0, 0, "", nullptr).empty());
+
+    // Only an open overlay asks for the pages. There the slider keeps whole numbers.
+    CHECK(snapshot(api, config, "", "", false).script_panels.empty());
+    auto app_ptr = std::make_unique<App>();
+    App& app = *app_ptr;
+    app.open = true; app.structured_ui = true; app.active_tab = 1;
+    app.last_viewport_w = 1920.0f; app.last_viewport_h = 1080.0f;
+    app.model = snapshot(api, config, "", "", true);
+    CHECK(app.model.script_panels.size() == 1);
+    app.selected_mod_owner = "Tally";
+    record_ui(app);
+    const auto slider = std::find_if(app.ui_commands.begin(), app.ui_commands.end(), [](const UiCommand& c) {
+        return c.kind == UiCommand::slider_int && label_text(c.label.c_str()) == "Lines";
+    });
+    CHECK(slider != app.ui_commands.end() && slider->panel_id == p.panel_id && slider->ival == 5 && slider->text_val == "%d");
+    CHECK(std::any_of(app.ui_commands.begin(), app.ui_commands.end(), [](const UiCommand& c) {
+        return c.kind == UiCommand::slider && label_text(c.label.c_str()) == "Scale";
+    }));
+    WidgetsV1 ui{[](const char*) {}, [] {}, [](const char*) { return true; }, [](char*, size_t) { return false; },
+        [](const char*) { return false; }, [](const char*, bool*) { return false; },
+        [](const char*, float*, float, float) { return false; }, [](int) {}, [] {}};
+    ui.slider_int = [](const char* label, int* v, int lo, int hi, const char*) {
+        if (label_text(label) != "Lines" || lo != 1 || hi != 20) return false;
+        *v = 12; return true;
+    };
+    replay_ui(app, ui);
+    CHECK(app.pending_ui.size() == 1 && app.pending_ui[0].kind == BSX_LUA_UI_SLIDER && app.pending_ui[0].float_value == 12.0f &&
+          app.pending_ui[0].panel_id == p.panel_id);
+}
+} // namespace
 int main(int argc, char** argv) {
     try {
         CHECK(argc == 2);
+        test_plugin_settings();
         void* factory = reinterpret_cast<void*>(1);
         CHECK(backend_create_factory(__uuidof(IUnknown), &factory) == E_NOTIMPL && !factory);
         HANDLE event = CreateEventW(nullptr, TRUE, FALSE, nullptr); CHECK(event);

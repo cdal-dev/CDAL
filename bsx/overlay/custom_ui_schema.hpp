@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #pragma once
 #include <bsx/custom_ui.h>
+#include "../src/json.hpp"
 #include <array>
 #include <atomic>
 #include <cstdint>
@@ -17,70 +18,13 @@
 
 namespace bsx::overlay {
 
-// Bounded JSON value DOM (no external JSON dependency).
-struct JsonValue {
-    enum class Type : uint8_t { Null, Bool, Number, String, Array, Object };
+// The JSON reader is shared with the loader (bsx/src/json.hpp).
+using json::JsonValue;
+using json::parse_json;
+using json::escape_json_string;
+using json::serialize_json;
 
-    Type type = Type::Null;
-    bool bool_val = false;
-    double num_val = 0.0;
-    std::string str_val;
-    std::vector<JsonValue> arr_val;
-    std::vector<std::pair<std::string, JsonValue>> obj_val;
-
-    static JsonValue make_null() { return {}; }
-    static JsonValue make_bool(bool b) {
-        JsonValue v;
-        v.type = Type::Bool;
-        v.bool_val = b;
-        return v;
-    }
-    static JsonValue make_number(double d) {
-        JsonValue v;
-        v.type = Type::Number;
-        v.num_val = d;
-        return v;
-    }
-    static JsonValue make_string(std::string s) {
-        JsonValue v;
-        v.type = Type::String;
-        v.str_val = std::move(s);
-        return v;
-    }
-    static JsonValue make_array() {
-        JsonValue v;
-        v.type = Type::Array;
-        return v;
-    }
-    static JsonValue make_object() {
-        JsonValue v;
-        v.type = Type::Object;
-        return v;
-    }
-
-    bool is_null() const noexcept { return type == Type::Null; }
-    bool is_bool() const noexcept { return type == Type::Bool; }
-    bool is_number() const noexcept { return type == Type::Number; }
-    bool is_string() const noexcept { return type == Type::String; }
-    bool is_array() const noexcept { return type == Type::Array; }
-    bool is_object() const noexcept { return type == Type::Object; }
-
-    const JsonValue* find(std::string_view key) const noexcept;
-    JsonValue* find_mut(std::string_view key) noexcept;
-    void set(std::string key, JsonValue value);
-    bool as_bool(bool fallback = false) const noexcept;
-    double as_number(double fallback = 0.0) const noexcept;
-    std::string as_string(std::string_view fallback = "") const;
-    bool truthy() const noexcept;
-};
-
-bool parse_json(std::string_view input, JsonValue& out, std::string& err,
-                size_t max_bytes = BSX_CUSTOM_UI_MAX_JSON_BYTES,
-                size_t max_depth = 32,
-                size_t max_nodes = 8192);
-
-std::string escape_json_string(std::string_view s);
-std::string serialize_json(const JsonValue& v);
+static_assert(BSX_CUSTOM_UI_MAX_JSON_BYTES == 256u * 1024u, "json::parse_json default limit");
 
 inline constexpr uint64_t kMaxAssetFileBytes = 8ull * 1024ull * 1024ull;
 

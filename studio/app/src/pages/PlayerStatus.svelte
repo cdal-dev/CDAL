@@ -3,7 +3,8 @@
   import { onMount } from "svelte";
   import Icon from "../lib/Icon.svelte";
   import StateIcon from "../lib/StateIcon.svelte";
-  import { type HubMod, type State } from "../lib/api";
+  import PluginSettingsModal from "../lib/PluginSettingsModal.svelte";
+  import { api, type HubMod, type PluginSettings, type State } from "../lib/api";
   import { store, HUB, REPO_URL, RELEASES_URL, UAL_RELEASES_URL } from "../lib/store.svelte";
   import { t, tn } from "../lib/i18n.svelte";
 
@@ -18,6 +19,17 @@
   let allMods = $state(false);
 
   onMount(() => void store.refreshPlayer());
+
+  // C++ plugins that describe their settings (BSX_PLUGIN_SETTINGS).
+  let plugins = $state<PluginSettings[]>([]);
+  let editing = $state<PluginSettings | null>(null);
+  const bin64 = $derived(local?.bin64 ?? "");
+  $effect(() => {
+    const game = bin64;
+    void store.filesRevision;
+    if (!game) { plugins = []; return; }
+    api.pluginSettings(game).then((p) => { if (game === bin64) plugins = p; }).catch(() => { plugins = []; });
+  });
 
   async function checkNow() {
     await store.refreshPlayer(true);
@@ -259,6 +271,24 @@
             <p class="muted">{t("None yet. Install a mod that uses CDAL, and it shows up here.")}</p>
           {/if}
         </div>
+
+        {#if plugins.length}
+          <div class="card section">
+            <h2>{t("Mod settings")}</h2>
+            <p class="muted small">{t("Settings of your BSX plugins. The game reads them when it starts.")}</p>
+            <div class="list">
+              {#each plugins as p (p.file)}
+                <div class="item">
+                  <div class="grow">
+                    <strong>{p.title}</strong>
+                    {#if p.error}<div class="muted small">{t("Can't change these settings: {reason}", { reason: p.error })}</div>{/if}
+                  </div>
+                  <button class="small" disabled={!!p.error} aria-label={t("Change settings of {name}", { name: p.title })} onclick={() => (editing = p)}>{t("Settings")}</button>
+                </div>
+              {/each}
+            </div>
+          </div>
+        {/if}
       </div>
     {/if}
   </div>
@@ -287,6 +317,11 @@
     </div>
   {/if}
 </div>
+
+{#if editing}
+  <PluginSettingsModal page={editing} game={bin64} onclose={() => (editing = null)}
+    onsaved={(saved) => { plugins = plugins.map((p) => (p.file === saved.file ? saved : p)); editing = null; }} />
+{/if}
 
 <style>
   .status-page { max-width: 1480px; margin: 0 auto; }

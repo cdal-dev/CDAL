@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ 85fa7f69 -->
+<!-- translated from STUDIO.md @ 52363380 -->
 # CDAL Companion (구 CDAL Studio)
 
 > 이 페이지는 자동 번역이에요. [영어 원문](../STUDIO.md)이 기준이에요. 오류는 CDAL Discord의 #porting-help에 알려 주세요. 링크된 페이지는 한국어라고 적힌 것 외에는 영어예요.
@@ -48,7 +48,7 @@ Command Center가 있는 관리자 PC에서는 **CDAL app update** 작업이 Stu
 CDAL Companion은 기본으로 이 화면으로 열려요. 상단 바의 **모드 제작자 도구**와 작성자 사이드바의 **플레이어 화면**으로 서로 바꿀 수 있고, Companion이 선택을 기억해요.
 
 - **홈**은 Steam에서 게임을 찾고 다음 작업(**CDAL 설치**, **업데이트**, **ASI 로더 추가**, **업데이트 확인**), `Loader`/`CDAL`/`BSX`/`Lua` 타일, 승인 대기 중인 Lua 스크립트(**허용**, **모두 허용**, **검토**)를 보여 줘요. 자동 업데이트는 선택 사항이고, 로더가 없으면 기존 로더를 덮어쓰지 않고 SHA-256 검증 Ultimate ASI Loader를 추가해요.
-- **상태**는 `status.json`의 실시간 ID 진행률, CDAL/UAL 링크가 포함된 설치 버전, **CDAL을 쓰는 내 모드**(**BSX 스크립트 설치…**, Changes 등급 Lua용 **검토** / **모두 허용**, Native 등급은 `Approve BSX scripts.cmd` 유지), **등록된 모든 모드**를 보여 줘요. **작동**은 필요한 주소가 CDAL에 있다는 뜻이며 게임 내 테스트가 아니에요.
+- **상태**는 `status.json`의 실시간 ID 진행률, CDAL/UAL 링크가 포함된 설치 버전, **CDAL을 쓰는 내 모드**(**BSX 스크립트 설치…**, Changes 등급 Lua용 **검토** / **모두 허용**, Native 등급은 `Approve BSX scripts.cmd` 유지), [**모드 설정**](../../../bsx/README.md#settings-for-c-and-c-plugins), **등록된 모든 모드**를 보여 줘요. **작동**은 필요한 주소가 CDAL에 있다는 뜻이며 게임 내 테스트가 아니에요.
 - **파일**은 `bin64`(기본으로 모드 파일만 표시)를 탐색하고 `.asi` 모드와 BSX Lua 스크립트를 나열하며 BSX Lua 스크립트 설치/제거, 강조 표시된 `.lua`/`.json`/`.ini`/`.log` 미리 보기, 탐색기에서 표시, **Lua Scripter**에서 열기를 지원해요.
 - **도움말**은 빠른 해결(**CDAL 복구**, **상태 보기**, **검토**, **버그 신고**), 폴더 바로가기, 마지막 실행 진단을 보여 줘요.
 - **설정**에는 자동 업데이트와 기본 꺼짐 상태인 BSX 오버레이 스위치, **CDAL 복구**, **제거**(BSX만 또는 CDAL과 BSX 모두, 다른 모드와 로더는 유지), 언어, 모양, **앱 로그**(**복사** 및 **지우기**), **버그 신고**가 있어요.

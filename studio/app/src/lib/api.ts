@@ -235,6 +235,9 @@ export type Flavor = "cpp" | "bsx" | "lua";
 export interface ScaffoldOptions { flavor: Flavor; name: string; author: string; parent: string; sdk?: string | null; template?: string | null; features?: string[] | null }
 export interface Created { folder: string; files: string[]; next_steps: string[] }
 export interface BsxSettingEntry { key: string; file: string; section: string; ini_key: string; value: string; default_value: string; present: boolean; kind: "bool" | "int" }
+/** One setting a C++ plugin describes. kind: section, separator, text, checkbox, slider, combo, hotkey, input_text or color. */
+export interface PluginSetting { kind: string; label: string; section: string; key: string; default: string; min: number; max: number; step: number; choices: string[]; value: string }
+export interface PluginSettings { file: string; title: string; items: PluginSetting[]; error: string }
 export interface BsxConfigReport { bin64: string; settings: BsxSettingEntry[] }
 export interface InstalledScript {
   id: string; folder: string; name: string; version: string; lua_api: number; enabled: boolean;
@@ -691,6 +694,8 @@ export const api = {
   scaffoldPreview: (options: ScaffoldOptions) => call<[string, string][]>("scaffold_preview", { options }),
   scaffoldCreate: (options: ScaffoldOptions) => call<Created>("scaffold_create", { options }),
   bsxConfigGet: (game: string | null) => call<BsxConfigReport>("bsx_config_get", { game }),
+  pluginSettings: (game: string) => call<PluginSettings[]>("plugin_settings_list", { game }),
+  pluginSettingsSave: (game: string, file: string, changes: [string, string, string][]) => call<PluginSettings>("plugin_settings_save", { game, file, changes }),
   bsxConfigSet: (game: string | null, updates: [string, string][]) => call<BsxConfigReport>("bsx_config_set", { game, updates }),
   scripterListScripts: (game: string | null) => call<InstalledScript[]>("scripter_list_scripts", { game }),
   scripterListFiles: (root: string) => call<string[]>("scripter_list_files", { root }),

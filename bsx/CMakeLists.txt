@@ -10,7 +10,7 @@ target_include_directories(bsx_headers INTERFACE
 # The part of BSX.asi that doesn't need the game, shared by BSX.asi and the tests.
 find_package(Threads REQUIRED)
 add_library(bsx_loader STATIC src/loader.cpp src/camera.cpp src/locale.cpp src/thunk.cpp src/callback_guard.cpp src/buffered_log.cpp src/event_sanity.cpp
-    src/game_events.cpp src/after_events.cpp src/combat_events.cpp src/key_observer.cpp src/gamepad.cpp)
+    src/game_events.cpp src/after_events.cpp src/combat_events.cpp src/key_observer.cpp src/gamepad.cpp src/settings_store.cpp)
 if(WIN32)
     target_sources(bsx_loader PRIVATE src/window_input.cpp)
     target_link_libraries(bsx_loader PUBLIC comctl32)
@@ -274,6 +274,31 @@ if(CDAL_BUILD_TESTS)
     set_tests_properties(bsx_versions PROPERTIES TIMEOUT 60)
     if(WIN32)
         set_tests_properties(bsx_versions PROPERTIES ENVIRONMENT_MODIFICATION
+            "PATH=path_list_prepend:$<TARGET_FILE_DIR:cdal_runtime>")
+    endif()
+
+    set(BSX_SETTINGS_PLUGIN_DIR ${CMAKE_CURRENT_BINARY_DIR}/settings-plugins)
+    set(BSX_SETTINGS_PLUGINS a_live 1 b_quiet 2 c_mistake 3 d_plain 4)
+    set(bsx_settings_targets)
+    while(BSX_SETTINGS_PLUGINS)
+        list(POP_FRONT BSX_SETTINGS_PLUGINS name case)
+        add_library(bsx_stp_${name} MODULE tests/plugins/test_plugin_settings.c)
+        target_link_libraries(bsx_stp_${name} PRIVATE bsx_headers)
+        target_compile_definitions(bsx_stp_${name} PRIVATE TP_CASE=${case})
+        set_target_properties(bsx_stp_${name} PROPERTIES OUTPUT_NAME ${name} PREFIX ""
+            LIBRARY_OUTPUT_DIRECTORY ${BSX_SETTINGS_PLUGIN_DIR}$<0:> C_VISIBILITY_PRESET hidden)
+        list(APPEND bsx_settings_targets bsx_stp_${name})
+    endwhile()
+    add_executable(bsx_plugin_settings_tests tests/test_plugin_settings.cpp)
+    target_link_libraries(bsx_plugin_settings_tests PRIVATE bsx_loader)
+    target_compile_options(bsx_plugin_settings_tests PRIVATE ${CDAL_WARNINGS})
+    add_dependencies(bsx_plugin_settings_tests ${bsx_settings_targets})
+    add_test(NAME bsx_plugin_settings COMMAND bsx_plugin_settings_tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/plugin_settings.json ${BSX_SETTINGS_PLUGIN_DIR}
+        ${CMAKE_CURRENT_BINARY_DIR}/plugin-settings-scratch)
+    set_tests_properties(bsx_plugin_settings PROPERTIES TIMEOUT 60)
+    if(WIN32)
+        set_tests_properties(bsx_plugin_settings PROPERTIES ENVIRONMENT_MODIFICATION
             "PATH=path_list_prepend:$<TARGET_FILE_DIR:cdal_runtime>")
     endif()
 

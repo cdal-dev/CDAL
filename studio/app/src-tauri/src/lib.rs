@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 use studio_core::catalog::{Catalog, Filter, Id};
 use studio_core::i18n::tr;
-use studio_core::{autoport, bsx_config, build, check, dev_bridge, doctor, enroll, features, hookslog, installer, lastrun, loader, pe, plan, scaffold, scan, scripter, status, workcopy};
+use studio_core::{autoport, bsx_config, build, check, dev_bridge, doctor, enroll, features, hookslog, installer, lastrun, loader, pe, plan, plugin_settings, scaffold, scan, scripter, status, workcopy};
 use tauri::{Emitter, Manager, State};
 use tauri_plugin_opener::OpenerExt;
 
@@ -783,6 +783,26 @@ async fn bsx_config_set(
     .await?;
     st.log("INFO", &format!("bsx-config updated ({})", r.bin64));
     Ok(r)
+}
+
+#[tauri::command]
+async fn plugin_settings_list(st: State<'_, AppState>, game: String) -> CmdResult<Vec<plugin_settings::Page>> {
+    work(&st, "plugin_settings_list", move || Ok(plugin_settings::list(Path::new(&game)))).await
+}
+
+#[tauri::command]
+async fn plugin_settings_save(
+    st: State<'_, AppState>,
+    game: String,
+    file: String,
+    changes: Vec<(String, String, String)>,
+) -> CmdResult<plugin_settings::Page> {
+    let page = work(&st, "plugin_settings_save", move || {
+        plugin_settings::save(Path::new(&game), &file, &changes).map_err(s)
+    })
+    .await?;
+    st.log("INFO", &format!("plugin settings saved ({})", page.file));
+    Ok(page)
 }
 
 #[tauri::command]
@@ -3020,6 +3040,8 @@ pub fn run() {
             scaffold_create,
             bsx_config_get,
             bsx_config_set,
+            plugin_settings_list,
+            plugin_settings_save,
             scripter_list_scripts,
             scripter_list_files,
             scripter_read_file,

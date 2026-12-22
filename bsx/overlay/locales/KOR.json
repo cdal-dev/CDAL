@@ -214,7 +214,10 @@
     "mods.open_page": "ed077f3d",
     "mods.hide_page": "ac20a57b",
     "mods.options": "98c0ff8a",
-    "mods.bind_key": "ef3f5505"
+    "mods.bind_key": "ef3f5505",
+    "plugin_settings.reset": "9242e12f",
+    "plugin_settings.next_start": "a290faa4",
+    "plugin_settings.not_saved": "39a8be7d"
   },
   "window.title": "CDAL / BSX",
   "banner.fg_warning": "프레임 생성이 켜져 있어요: 오버레이가 깜빡일 수 있으니 오버레이를 사용하려면 꺼 주세요",
@@ -430,5 +433,8 @@
   "mods.open_page": "열기",
   "mods.hide_page": "숨기기",
   "mods.options": "모드 설정",
-  "mods.bind_key": "단축키 지정"
+  "mods.bind_key": "단축키 지정",
+  "plugin_settings.reset": "기본값 복원",
+  "plugin_settings.next_start": "변경 사항은 다음에 게임을 시작할 때 적용됩니다.",
+  "plugin_settings.not_saved": "설정을 저장하지 못했습니다: {reason}"
 }
