@@ -4,6 +4,7 @@
 #include "focus_ready.hpp"
 #include "camera.hpp"
 #include "control.hpp"
+#include "world.hpp"
 #include "locale.hpp"
 #include "settings_store.hpp"
 #if defined(_WIN32)
@@ -649,6 +650,7 @@ Loader::Loader(Config config) : config_(std::move(config)), plugin_dir_(utf8(con
         backend.plugin_name = [](bsx_plugin* plugin) { return plugin->name; }; // fixed before a mod has the handle
         control_ = std::make_unique<ControlManager>(std::move(backend));
     }
+    world_ = std::make_unique<WorldManager>();  // refuses reads until set_world_backend
     g_loader = this;
 #if defined(_WIN32)
     if (config_.observe_window) window_input_ = std::make_unique<WindowInput>(*this, keys_);
@@ -1475,6 +1477,7 @@ void Loader::log_dropped(bsx_plugin& plugin, std::size_t count) {
 void Loader::plugin_stopped(bsx_plugin& plugin, const char* why) {
     if (camera_) camera_->on_plugin_stopped(&plugin, why);
     if (control_) control_->on_plugin_stopped(&plugin, why);
+    world_->on_plugin_stopped(&plugin);
     StopWatcher watcher;
     {
         std::lock_guard<std::mutex> lock(mutex_);
@@ -1744,6 +1747,7 @@ void Loader::send(std::uint32_t event, const void* data) {
 #endif
     if (camera_) camera_->on_event(event, data);
     if (control_) control_->on_event(event, data);
+    world_->on_event(event, data);
     if (event == BSX_EVENT_FRAME) {
         drain_keys();
         if (locale_) locale_->poll_if_due();
@@ -1852,6 +1856,12 @@ bsx_result Loader::register_service(bsx_plugin* plugin, const char* name, void* 
         std::strcmp(name, BSX_COSAVE_SERVICE) == 0 || std::strcmp(name, window_input_service) == 0) return BSX_E_ARGS;
     std::lock_guard<std::mutex> lock(mutex_);
     if (!accepting_work(*plugin)) return BSX_E_ARGS;
+    if (std::strcmp(name, BSX_WORLD_SERVICE_V1) == 0) {
+        // BSX owns the service. BSX.Lua still registers its table under this name, also the releases from
+        // before the reads moved here: its queue_* commands are used, its reads are not.
+        if (plugin->name != "BSX.Lua") return BSX_E_ARGS;
+        return world_->set_command_provider(plugin, static_cast<bsx_world_service_v1*>(ptr));
+    }
     const auto it = services_.find(name);
     if (it != services_.end() && it->second.plugin != plugin) return BSX_E_ARGS;
     services_[name] = {plugin, ptr};
@@ -1934,6 +1944,10 @@ void* Loader::get_service(const char* name) {
     if (std::strcmp(name, BSX_CAMERA_HOST_SERVICE_V1) == 0) {
         return camera_ ? camera_->host_service() : nullptr;
     }
+    if (std::strcmp(name, BSX_WORLD_SERVICE_V1) == 0) {
+        world_->note_service_queried();
+        return world_->service();
+    }
     if (std::strcmp(name, BSX_EXTERNAL_MENU_STATE_SERVICE_V1) == 0 && external_menu_) {
         std::lock_guard<std::mutex> menu_lock(external_menu_->mutex);
         if (external_menu_->enabled && external_menu_->plugin &&
@@ -1993,6 +2007,17 @@ void Loader::set_camera_backend(CameraBackend backend) {
         };
     }
     camera_->set_backend(std::move(backend));
+}
+
+void Loader::set_world_backend(WorldBackend backend) {
+    if (!backend.log)
+        backend.log = [this](bsx_log_level level, const std::string& msg) { log(nullptr, level, msg); };
+    if (!backend.request_lifecycle_event) {
+        backend.request_lifecycle_event = [this](std::uint32_t event) {
+            if (config_.enable_event) (void)enable_event(nullptr, event);
+        };
+    }
+    world_->set_backend(std::move(backend));
 }
 
 std::uint32_t Loader::plugin_count() {

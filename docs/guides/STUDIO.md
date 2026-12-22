@@ -103,7 +103,7 @@ There are two choices:
 - **Only have the .asi?** See [below](#only-have-the-asi).
 - **Make a new mod.** Pick a kind, type its name and press **Create project**:
   - **C++ mod (.asi):** CMake project with the process check, a worker thread, `cdal::init()`, one `require()` per feature and a hook owned by your mod. It links `cdal.lib` and doesn't ship `cdal.dll`.
-  - **BSX plugin (C):** a BSX plugin that lists its IDs, so BSX checks them before loading it (also offers a **HUD** template using `BSX.Overlay.UI/1` and `BSX.World/1`).
+  - **BSX plugin (C):** lists its IDs, so BSX checks them before loading it (also a **HUD** template using `BSX.Overlay.UI/1` and `BSX.World/1`, with BSX.Lua for healing).
   - **BSX Lua script:** `script.json`, `main.lua`, `settings.ini` (`basic`, `panel`, `gameplay`, `tweak_pack`, `visual_flow` or `custom_ui` template). Needs no compiler.
 
   Each project also has a README and an AGENTS.md for your AI agent. Studio won't write into a folder that already has files in it.

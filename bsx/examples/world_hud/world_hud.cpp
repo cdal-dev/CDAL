@@ -239,11 +239,11 @@ void ensure_panel_and_services() {
     if (g_ui && g_world) {
         update_status("on: overlay panel + world service");
     } else if (!g_ui && !g_world) {
-        update_status("waiting: enable BSX.Overlay and BSX.Lua");
+        update_status("waiting: enable BSX.Overlay; BSX.World/1 needs a newer BSX or BSX.Lua");
     } else if (!g_ui) {
         update_status("waiting: enable [Overlay] Enabled=1 for panel");
     } else {
-        update_status("waiting: load BSX.Lua for BSX.World/1");
+        update_status("waiting: BSX.World/1 needs a newer BSX or BSX.Lua");
     }
 }
 

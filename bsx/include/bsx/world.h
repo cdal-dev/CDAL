@@ -94,11 +94,13 @@ typedef struct bsx_world_stat_v1 {
     int64_t remainder;
 } bsx_world_stat_v1;
 
-/* get_service(BSX_WORLD_SERVICE_V1), registered by BSX.Lua.
+/* get_service(BSX_WORLD_SERVICE_V1), built into BSX.asi. In BSX 0.8.0 and older BSX.Lua registers it,
+ * so there the snapshot getters also need BSX.Lua with [Lua] SnapshotProvider=1.
  * Check struct_size >= sizeof(bsx_world_service_v1) and api_version >= 1.
  * All functions require the game thread (FRAME) and WORLD_READY.
- * - Snapshot getters require [Lua] SnapshotProvider=1 in BSX.Lua.dll.ini.
- * - queue_* mutators require [Lua] ServerCommands=1 and an exact game build match.
+ * - Snapshot getters need no other plugin. [BSX] WorldReads=0 or WorldReady=0 in bsx.ini keeps them off.
+ *   Ask for the service when your plugin loads: BSX hooks the game's actor list on the next FRAME.
+ * - queue_* mutators require BSX.Lua with [Lua] ServerCommands=1 and an exact game build match.
  * err_out / err_cap are optional; when provided, any failure writes a NUL-terminated reason.
  * Append-only ABI: never remove or reorder fields; raise api_version on additions. */
 typedef struct bsx_world_service_v1 {

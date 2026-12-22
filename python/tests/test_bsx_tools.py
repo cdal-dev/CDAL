@@ -53,6 +53,7 @@ def test_bsx_event_requirements_match_native():
     world_bridge = re.search(r"if \(event == BSX_EVENT_WORLD_READY\) \{(.*?)\n    \}", asi, re.S).group(1)
     assert "bsx::enable_completion(event," in world_bridge and "enable_event(BSX_EVENT_FRAME)" in world_bridge
     assert 'ini.get("BSX", "WorldReady", 1) == 1' in asi
+    assert 'ini.get("BSX", "WorldReads", 1) == 1' in asi
     assert 'event == BSX_EVENT_WORLD_READY && !world_requested' in completion
     bridge = re.search(r"if \(event >= BSX_EVENT_SAVE_LOADED.*?\n    \}", asi, re.S).group(0)
     assert "event <= BSX_EVENT_UNEQUIP_APPLIED" in bridge

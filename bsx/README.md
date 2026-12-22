@@ -22,7 +22,7 @@ Lua API 3 can [browse cached item and stat definitions](lua/GAME_READS.md#defini
 |---|---|
 | `include/bsx/bsx.h` | The C ABI between BSX and plugins. |
 | `include/bsx/ui.h` | Opt-in `"BSX.Overlay.UI/1"` retained panel/widget C ABI exposed by `BSX.Overlay.dll`. |
-| `include/bsx/world.h` | Opt-in `"BSX.World/1"` snapshot and server-command C ABI exposed by `BSX.Lua.dll`. |
+| `include/bsx/world.h` | Opt-in `"BSX.World/1"` C ABI for player, actor, weather and stat reads, built into `BSX.asi`. Its server commands need `BSX.Lua.dll`. |
 | `include/bsx/lua_service.h` | Public `BSX.Lua.*` and `BSX.Overlay.State/1..2` / `BSX.ExternalMenu.State/1` C ABI (`lua/service.h` forwards to it). |
 | `include/bsx/external_menu.h` | Built-in `"BSX.ExternalMenu.Host/1"` C ABI for drainable `"BSX.ExternalMenu.State/1"` registration. |
 | `include/bsx/locale.h` | Built-in `"BSX.Locale/1"` (public read-only) and `"BSX.Locale.Control/1"` (BSX-plugin-only) C ABI for game language detection and override. |
@@ -65,6 +65,7 @@ bin64/
                         ModEvents=0 refuses game events to standalone .asi mods (default 1)
                         CombatEvents=0 keeps hit/death/revive off (default 1: on when a plugin asks)
                         WorldReady=0 keeps WORLD_READY off (default 1: on when a plugin asks)
+                        WorldReads=0 keeps BSX.World/1 reads off (default 1: on when a plugin asks)
                         SplitActorWorldReady=1 allows verified split control after switches (default 0)
                         CoSaveTrace=1 logs load and queue checks when CoSave is enabled (default 0)
                         Language=auto follows the game's language, or set one of the 15 codes (ENG..ARA)
@@ -437,7 +438,7 @@ refusals. No raw writes or arbitrary native calls are introduced.
 Native folder/hash approvals never grant console access; there is no native
 console opt-in. Use separately approved native scripts for FFI, writes or patches.
 
-The [overlay guide](overlay/README.md) also documents `get_service("BSX.Overlay.UI/1")` ([`include/bsx/ui.h`](include/bsx/ui.h)), allowing native C/C++ plugins to register retained overlay panels whose UI events defer onto `FRAME`. Likewise, `BSX.Lua.dll` publishes `get_service("BSX.World/1")` ([`include/bsx/world.h`](include/bsx/world.h)) so native C/C++ plugins can read `SnapshotProvider` actor/stat snapshots and enqueue guarded `[Lua] ServerCommands=1` actions onto the server simulation queue cleanly. Standalone `.asi` mods outside `BSX/plugins` can discover public BSX services safely from any thread via `BSX.asi`'s read-only `bsx_get_service(const char* name)` export (`bsx_get_service_fn` in [`include/bsx/bsx.h`](include/bsx/bsx.h)). Through it they can also [get game events](EVENTS.md#events-for-standalone-asi-mods). Publishing `"BSX.ExternalMenu.State/1"` requires a BSX plugin calling `"BSX.ExternalMenu.Host/1"` (or raw `register_service`; see [INTEROP.md](../docs/guides/INTEROP.md#building-an-external-menu-bridge)).
+The [overlay guide](overlay/README.md) also documents `get_service("BSX.Overlay.UI/1")` ([`include/bsx/ui.h`](include/bsx/ui.h)), allowing native C/C++ plugins to register retained overlay panels whose UI events defer onto `FRAME`. `BSX.World/1` has [its own section](#world-reads-and-bsxworld1). Standalone `.asi` mods outside `BSX/plugins` can discover public BSX services safely from any thread via `BSX.asi`'s read-only `bsx_get_service(const char* name)` export (`bsx_get_service_fn` in [`include/bsx/bsx.h`](include/bsx/bsx.h)). Through it they can also [get game events](EVENTS.md#events-for-standalone-asi-mods). Publishing `"BSX.ExternalMenu.State/1"` requires a BSX plugin calling `"BSX.ExternalMenu.Host/1"` (or raw `register_service`; see [INTEROP.md](../docs/guides/INTEROP.md#building-an-external-menu-bridge)).
 
 ## Game language and `BSX.Locale/1`
 
@@ -449,6 +450,17 @@ The [overlay guide](overlay/README.md) also documents `get_service("BSX.Overlay.
 - **Services ([`include/bsx/locale.h`](include/bsx/locale.h)):**
   - `"BSX.Locale/1"` (`bsx_locale_service_v1`): public, thread-safe, read-only service available through both `bsx->get_service` and `BSX.asi`'s `bsx_get_service` export (`revision`, `snapshot`, `refresh`, `language_count`, `language_at`). See [world_hud.cpp](examples/world_hud/world_hud.cpp) for a full 15-language native C++ consumer and [INTEROP.md](../docs/guides/INTEROP.md#3-c--asi-plugins-calling-bsx-services) for standalone `.asi` usage.
   - `"BSX.Locale.Control/1"` (`bsx_locale_control_service_v1`): internal BSX-plugin-only control service (hidden from standalone `bsx_get_service` lookups) providing `set_override(context, self, code_or_auto, persist, err_out, err_cap)` to switch language live and atomically persist `[BSX] Language=...` to `BSX/bsx.ini` while preserving comments and UTF-8/UTF-16LE BOM.
+
+## World reads and `BSX.World/1`
+
+`BSX.asi` exposes `"BSX.World/1"` (`bsx_world_service_v1` in [`include/bsx/world.h`](include/bsx/world.h)) for BSX plugins (`bsx->get_service`) and standalone `.asi` mods (`bsx_get_service`). The reads work without `BSX.Lua.dll`.
+
+- **Reads:** `snapshot_player_state`, `snapshot_actors`, `snapshot_weather` and `read_stat` return copies. Check each `has_` flag before you use the value beside it.
+- **When they work:** on the game thread (`FRAME`), after `WORLD_READY`, on a game build BSX accepts. Otherwise the call returns `BSX_E_UNAVAILABLE` and writes the reason into `err_out`.
+- **Ask early:** get the service when your plugin loads. BSX hooks the game's actor list on the next `FRAME`, under the CDAL owner `BSX.World`. If nobody asks, nothing is hooked. A mod that first asks inside a loaded world may have to wait for the next load.
+- **Switches:** `[BSX] WorldReads=0` in `BSX/bsx.ini` keeps the reads off. They also need `WorldReady=1`, the default. `[Lua] SnapshotProvider` is for Lua scripts only.
+- **Commands:** the `queue_*` functions need `BSX.Lua.dll` with `[Lua] ServerCommands=1`. Without it they return `BSX_E_UNAVAILABLE` with that reason.
+- **Older BSX:** up to 0.8.0, `BSX.Lua.dll` provides the whole service, and `get_service` returns null without it. Install `BSX.asi` and `BSX.Lua.dll` from the same release.
 
 ## Camera control and `BSX.Camera/1`
 

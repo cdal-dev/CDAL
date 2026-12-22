@@ -25,9 +25,9 @@ actors and hook local test functions. No game is needed.
 
 1. Check [PF-194](../../docs/pitfalls/README.md#pf-194-a-capsule-hit-led-to-a-scene-node)
    for the supported layout. Use an ASI loader, [CDAL](../../docs/guides/QUICKSTART.md#players)
-   and BSX with BSX.Lua. The hooks require CDAL 0.2 or later with data
-   for all required IDs. Tests used CDAL 0.10.0 and BSX 0.8.0. Enable `SnapshotProvider=1` under `[Lua]` in `BSX.Lua.dll.ini`.
-   Leave server commands off if you don't use them.
+   and BSX. The hooks require CDAL 0.2 or later with data
+   for all required IDs. Tests used CDAL 0.10.0 and BSX 0.8.0. BSX 0.8.0 and older also need
+   BSX.Lua, with `SnapshotProvider=1` under `[Lua]` in `BSX.Lua.dll.ini`.
 2. With the game closed, copy `build/Release/CapsuleSweepProbe.asi` and
    [`CapsuleSweepProbe.ini`](CapsuleSweepProbe.ini) into `bin64`. Launch
    and load a save. Allow 12 seconds from startup. Check for `Ready` in

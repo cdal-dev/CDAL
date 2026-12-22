@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ 52363380 -->
+<!-- translated from STUDIO.md @ 0f3278f1 -->
 # CDAL Companion（旧 CDAL Studio）
 
 > このページは自動翻訳です。[英語版](../STUDIO.md)が正となります。誤りは CDAL の Discord の #porting-help でお知らせください。リンク先のページは、日本語と書かれたもの以外は英語です。
@@ -106,7 +106,7 @@ CDAL を `bin64` に解凍するなど、Studio の外で何かを直しまし�
 - **.asi しかない場合は？** [下](#asi-しかない場合は)を見てください。
 - **新しい MOD を作る**。種類を選び、名前を入力して**プロジェクトを作成**を押します：
   - **C++ MOD（.asi）**：プロセスチェック、ワーカースレッド、`cdal::init()`、機能ごとに 1 つの `require()`、そして自分の MOD が所有する hook を含む CMake プロジェクトです。`cdal.lib` をリンクし、`cdal.dll` は同梱しません。
-  - **BSX プラグイン（C）**：自分の ID を一覧にした BSX プラグインです。BSX は読み込む前にそれらを確かめます（`BSX.Overlay.UI/1` と `BSX.World/1` を使う **HUD** テンプレートも選べます）。
+  - **BSX プラグイン（C）**：自分の ID を一覧にした BSX プラグインです。BSX は読み込む前にそれらを確かめます（`BSX.Overlay.UI/1` と `BSX.World/1` を使う **HUD** テンプレートも選べます。回復には BSX.Lua も必要です）。
   - **BSX Lua スクリプト**：`script.json`、`main.lua`、`settings.ini`（`basic`、`panel`、`gameplay`、`tweak_pack`、`visual_flow` または `custom_ui` テンプレート）。コンパイラー不要です。
 
   どのプロジェクトにも、README と AI エージェント向けの AGENTS.md が付きます。Studio は、すでにファイルがあるフォルダーには書き込みません。

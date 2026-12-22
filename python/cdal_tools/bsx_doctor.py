@@ -18,7 +18,7 @@ LANGUAGES = (
 CORE = {"Delay": (0, 3600), "SafeMode": (0, 1), "Keys": (0, 1), "Gamepad": (0, 1), "ModEvents": (0, 1),
         "EarlySaveLoad": (0, 1), "EarlySaveLoaded": (0, 1), "CompletionTrace": (0, 1),
         "StatChange": (0, 1), "StatChangePlayerOnly": (0, 1), "CombatEvents": (0, 1),
-        "WorldReady": (0, 1), "SplitActorWorldReady": (0, 1),
+        "WorldReady": (0, 1), "WorldReads": (0, 1), "SplitActorWorldReady": (0, 1),
         "CoSave": (0, 1), "CoSaveTrace": (0, 1), "UncheckedBuild": (0, 1),
         "Language": "language", "ResourceOrder": "text"}
 LUA = {"Lua": {"TimeBudgetMs": (1, 2000), "MaxScriptMemoryMB": (1, 64), "HotReload": (0, 1), "SnapshotProvider": (0, 1), "ServerCommands": (0, 1), "DevMode": (0, 1)},

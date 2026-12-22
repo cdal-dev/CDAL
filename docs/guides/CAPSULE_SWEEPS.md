@@ -42,7 +42,7 @@ space between them. One straight sweep cannot cover a rotating wagon.
 
 1. Use [the setup and frame callback](../../examples/capsule_sweep_probe/CapsuleSweepProbe.cpp).
    The worker queues a request. At `Game::Update` (33), take a fresh
-   [`BSX.World/1` snapshot](../../bsx/include/bsx/world.h) and match the
+   [`BSX.World/1` snapshot](../../bsx/README.md#world-reads-and-bsxworld1) and match the
    controlled actor and key. Skip stale requests, loading and cutscenes.
 2. Check `contextFor` before each call. `PhysicsWorld::Manager` (6199)
    holds a pointer. `ReaderInstance` (6243) is a static object. Confirm the

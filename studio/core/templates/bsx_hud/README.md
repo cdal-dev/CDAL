@@ -12,4 +12,4 @@ cmake -S . -B build -A x64 -DCDAL_SDK="C:\CDAL-SDK"
 cmake --build build --config Release
 ```
 
-Copy `build\Release\{{TARGET}}.dll` into the game's `bin64\BSX\plugins` folder and enable `[Overlay] Enabled=1`, `[Lua] SnapshotProvider=1`, and `[Lua] ServerCommands=1` for heal actions.
+Copy `build\Release\{{TARGET}}.dll` into the game's `bin64\BSX\plugins` folder and enable `[Overlay] Enabled=1`. Heal actions also need BSX.Lua with `[Lua] ServerCommands=1`. BSX 0.8 and older need BSX.Lua with `[Lua] SnapshotProvider=1` for the player data too.

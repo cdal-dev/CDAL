@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ 52363380 -->
+<!-- translated from STUDIO.md @ 0f3278f1 -->
 # CDAL Companion (구 CDAL Studio)
 
 > 이 페이지는 자동 번역이에요. [영어 원문](../STUDIO.md)이 기준이에요. 오류는 CDAL Discord의 #porting-help에 알려 주세요. 링크된 페이지는 한국어라고 적힌 것 외에는 영어예요.
@@ -106,7 +106,7 @@ CDAL을 `bin64`에 압축 해제하는 것처럼 Studio 밖에서 무언가를 �
 - **.asi만 있나요?** [아래](#asi만-있나요)를 보세요.
 - **새 모드 만들기.** 종류를 고르고 이름을 입력한 뒤 **프로젝트 만들기**를 누르세요:
   - **C++ 모드 (.asi):** 프로세스 검사, 작업 스레드, `cdal::init()`, 기능마다 `require()` 하나, 내 모드가 소유한 hook이 있는 CMake 프로젝트예요. `cdal.lib`를 링크하고 `cdal.dll`은 함께 배포하지 않아요.
-  - **BSX 플러그인 (C):** 자기 ID를 나열하는 BSX 플러그인이에요. 그래서 BSX가 불러오기 전에 ID를 검사해요(`BSX.Overlay.UI/1`과 `BSX.World/1`을 쓰는 **HUD** 템플릿도 있어요).
+  - **BSX 플러그인 (C):** 자기 ID를 나열하는 BSX 플러그인이에요. 그래서 BSX가 불러오기 전에 ID를 검사해요(`BSX.Overlay.UI/1`과 `BSX.World/1`을 쓰는 **HUD** 템플릿도 있어요. 회복에는 BSX.Lua도 필요해요).
   - **BSX Lua 스크립트:** `script.json`, `main.lua`, `settings.ini`(`basic`, `panel`, `gameplay`, `tweak_pack`, `visual_flow` 또는 `custom_ui` 템플릿). 컴파일러가 필요 없어요.
 
   각 프로젝트에는 README와 AI 에이전트용 AGENTS.md도 있어요. Studio는 이미 파일이 있는 폴더에는 쓰지 않아요.

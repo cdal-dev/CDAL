@@ -106,6 +106,12 @@ int main(int argc, char** argv) {
         CHECK(console && console->api_version == 1);
         const auto* bus = static_cast<const bsx_lua_bus_service_v1*>(loader.get_public_service(BSX_LUA_BUS_SERVICE_V1));
         CHECK(bus && bus->struct_size == sizeof(*bus) && bus->api_version == BSX_LUA_BUS_V1_VERSION);
+        // BSX owns BSX.World/1 and passes the commands on to the table the real DLL registered.
+        const auto* world = static_cast<const bsx_world_service_v1*>(loader.get_public_service(BSX_WORLD_SERVICE_V1));
+        CHECK(world && world->struct_size == sizeof(*world) && world->api_version == 1);
+        char world_reason[256]{};
+        CHECK(world->queue_stat_add(world->context, 0, 1, world_reason, sizeof world_reason) == BSX_E_UNAVAILABLE);
+        CHECK(std::string(world_reason) == "BSX.World/1 server commands require [Lua] ServerCommands=1");
         uint64_t bus_sub = 0;
         CHECK(bus->subscribe(bus->context, "integration.*", &bus_sub) == BSX_LUA_BUS_OK && bus_sub != 0);
         const char bus_json[] = R"({"hello":true})";

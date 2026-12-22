@@ -9,6 +9,7 @@
 #include <bsx/camera.h>
 #include <bsx/control.h>
 #include <bsx/events.h>
+#include <bsx/world.h>
 #include <bsx/external_menu.h>
 #include <bsx/locale.h>
 #include <bsx/status.h>
@@ -77,6 +78,8 @@ class CombatEvents;
 class LocaleManager;
 class SettingsStore;
 class WindowInput;
+class WorldManager;
+struct WorldBackend;
 struct ExternalMenuState;
 
 struct Config {
@@ -160,6 +163,8 @@ public:
     CameraManager* camera() const noexcept { return camera_.get(); }
     void set_camera_backend(CameraBackend backend);
     ControlManager* control() const noexcept { return control_.get(); }
+    WorldManager* world() const noexcept { return world_.get(); }
+    void set_world_backend(WorldBackend backend);
     // Offline tests replace XInput and the focus check; focused may be null (always focused).
     void set_gamepad_source_for_tests(PadSource source, void* user, bool (*focused)(void*) = nullptr) {
         gamepad_.set_source(source, user); gamepad_focus_ = focused; gamepad_user_ = user; gamepad_tried_ = true;
@@ -290,6 +295,7 @@ private:
     std::unique_ptr<SettingsStore> settings_; // described plugin settings
     std::unique_ptr<CameraManager> camera_;
     std::unique_ptr<ControlManager> control_;
+    std::unique_ptr<WorldManager> world_;
 #if defined(_WIN32)
     std::unique_ptr<CoSave> cosave_;
     std::atomic<CoSave*> cosave_visible_{nullptr};

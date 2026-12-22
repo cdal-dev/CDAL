@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ 52363380 -->
+<!-- translated from STUDIO.md @ 0f3278f1 -->
 # CDAL Companion（原 CDAL Studio）
 
 > 本页为自动翻译，以[英文版](../STUDIO.md)为准；发现错误请在 CDAL Discord 的 #porting-help 中反馈。所链接的页面为英文，标明中文的除外。
@@ -106,7 +106,7 @@ Studio 会检查你的电脑，不需要问你任何问题：
 - **只有 .asi？** 见[下文](#只有-asi)。
 - **新建模组。** 选择一种类型，输入名称，然后按 **创建项目**：
   - **C++ 模组（.asi）：** CMake 项目，带有进程检查、工作线程、`cdal::init()`、每个功能一个 `require()`，以及一个归你的模组所有的 hook。它链接 `cdal.lib`，不附带 `cdal.dll`。
-  - **BSX 插件（C）：** 一个列出自己所用 ID 的 BSX 插件，BSX 会在加载它之前检查这些 ID（还提供使用 `BSX.Overlay.UI/1` 和 `BSX.World/1` 的 **HUD** 模板）。
+  - **BSX 插件（C）：** 一个列出自己所用 ID 的 BSX 插件，BSX 会在加载它之前检查这些 ID（还提供使用 `BSX.Overlay.UI/1` 和 `BSX.World/1` 的 **HUD** 模板，治疗功能还需要 BSX.Lua）。
   - **BSX Lua 脚本：** `script.json`、`main.lua`、`settings.ini`（`basic`、`panel`、`gameplay`、`tweak_pack`、`visual_flow` 或 `custom_ui` 模板）。不需要编译器。
 
   每个项目还带有一个 README 和一个给你的 AI 智能体用的 AGENTS.md。Studio 不会写入已经有文件的文件夹。

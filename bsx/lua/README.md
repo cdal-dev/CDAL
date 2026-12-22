@@ -788,7 +788,7 @@ does not swallow keys ([key events and hotkeys](../EVENTS.md#key-events-and-hotk
 
 ## Shared world service and console formatting
 
-`BSX.Lua.dll` publishes `get_service("BSX.World/1")` ([`world.h`](../include/bsx/world.h)) for native C/C++ plugins alongside Lua's [sandboxed console](../overlay/README.md#console-boundary) bounded cycle-safe table `print` and `:reload` `world_ready` recovery via `game.player_state().world_ready`.
+`BSX.Lua.dll` runs the server commands of [`BSX.World/1`](../README.md#world-reads-and-bsxworld1) for native C/C++ plugins; `BSX.asi` answers the reads. It also has Lua's [sandboxed console](../overlay/README.md#console-boundary) bounded cycle-safe table `print` and `:reload` `world_ready` recovery via `game.player_state().world_ready`.
 
 ## Dev Bridge (live hot reload and Game Console)
 

@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ 52363380 -->
+<!-- translated from STUDIO.md @ 0f3278f1 -->
 # CDAL Companion (ehemals CDAL Studio)
 
 > Diese Seite wurde automatisch übersetzt. Maßgeblich ist die [englische Fassung](../STUDIO.md); melde Fehler in #porting-help auf dem CDAL-Discord. Die verlinkten Seiten sind auf Englisch, außer die als deutsch markierten.
@@ -106,7 +106,7 @@ Es gibt zwei Möglichkeiten:
 - **Nur die .asi?** Siehe [unten](#nur-die-asi).
 - **Neuen Mod erstellen.** Wähle eine Art, tipp seinen Namen ein und drück **Projekt erstellen**:
   - **C++-Mod (.asi):** ein CMake-Projekt mit der Prozessprüfung, einem Worker-Thread, `cdal::init()`, einem `require()` pro Funktion und einem Hook, dessen Besitzer dein Mod ist. Es linkt `cdal.lib` und liefert keine `cdal.dll` mit.
-  - **BSX-Plugin (C):** ein BSX-Plugin, das seine IDs auflistet, damit BSX sie prüft, bevor es das Plugin lädt (bietet auch eine **HUD**-Vorlage mit `BSX.Overlay.UI/1` und `BSX.World/1`).
+  - **BSX-Plugin (C):** ein BSX-Plugin, das seine IDs auflistet, damit BSX sie prüft, bevor es das Plugin lädt (bietet auch eine **HUD**-Vorlage mit `BSX.Overlay.UI/1` und `BSX.World/1`, zum Heilen mit BSX.Lua).
   - **BSX-Lua-Skript:** `script.json`, `main.lua`, `settings.ini` (Vorlage `basic`, `panel`, `gameplay`, `tweak_pack`, `visual_flow` oder `custom_ui`). Braucht keinen Compiler.
 
   Jedes Projekt hat außerdem eine README und eine AGENTS.md für deinen KI-Agenten. Studio schreibt nicht in einen Ordner, in dem schon Dateien liegen.

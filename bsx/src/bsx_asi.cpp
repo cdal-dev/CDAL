@@ -16,6 +16,8 @@
 //   StatChange=1 ; the before-call stat observation, installed only when a plugin subscribes; 0 keeps it off
 //   StatChangePlayerOnly=0 ; 1 emits only for the controlled actor's stat container
 //   WorldReady=1 ; the API-3 world readiness preview (no replay); 0 keeps it off
+//   WorldReads=1 ; player, actor, weather and stat reads through BSX.World/1; the actor list hook is placed
+//              ; when a plugin asks for the service; needs WorldReady=1; 0 keeps the reads off
 //   CoSave=0 ; per-save plugin/Lua data; also requires WorldReady=1
 //   CombatEvents=1 ; queued API-3 hit/death/revive observations, installed only when a plugin
 //              ; subscribes; 0 keeps them off
@@ -40,6 +42,7 @@
 #include "loader.hpp"
 #include "camera_native.hpp"
 #include "control_native.hpp"
+#include "world_native.hpp"
 #include "cdal_preflight.hpp"
 #include "thunk.hpp"
 #include "completion.hpp"
@@ -296,6 +299,7 @@ bsx::Loader& loader() {
             };
             bsx::attach_native_camera(*g_loader.load(), world_ready, may_change_game);
             bsx::attach_native_control(*g_loader.load(), may_change_game);
+            bsx::attach_native_world(*g_loader.load(), ini.get("BSX", "WorldReads", 1) == 1, world_ready, may_change_game);
         }
         if (!g_build_gate.empty())
             g_loader.load()->log(nullptr, BSX_LOG_WARN, g_build_gate + ". Plugins still load.");

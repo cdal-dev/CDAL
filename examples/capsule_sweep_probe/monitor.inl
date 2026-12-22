@@ -107,7 +107,7 @@ void monitor(cdal::Feature& feature, bool camera, const std::wstring& base) {
                 FreeLibrary(mod);
                 mod = nullptr;
             }
-            logLine("#%u SKIP BSX.World/1 not registered, check BSX and BSX.Lua", sequence);
+            logLine("#%u SKIP BSX.World/1 not available, update BSX", sequence);
             sound(false, true);
             study = false;
             continue;

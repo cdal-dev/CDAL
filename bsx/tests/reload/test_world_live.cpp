@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 // Real BSX loader, deferred overlay and DLL swaps. Only world data and inputs are simulated.
 #include "test_overlay.hpp"
+#include "../../src/world.hpp"
 #include <bsx/world.h>
 
 namespace {
@@ -8,31 +9,40 @@ int64_t hp = 72, delta = 0;
 uint32_t key = 123, attempts = 0;
 bool deny = true, dead = false;
 NativeUiAction during_sample{};
-bsx_world_service_v1 world(NativeUiStore& ui) {
+// What BSX.World/1 reads from the game, without a game.
+bsx::WorldBackend world(NativeUiStore& ui) {
+    bsx::WorldBackend backend;
+    backend.install = [] { return std::string{}; };
+    backend.snapshot = [&ui](uint32_t, bool, bsx::WorldView& out, std::string&) {
+        if (during_sample.widget_id) {
+            // FRAME has drained its deferred actions, but the old panel is still visible.
+            ui.enqueue_action(during_sample);
+            during_sample = {};
+        }
+        bsx_world_actor_v1 actor{};
+        actor.struct_size = sizeof(actor);
+        actor.controlled = actor.has_position = actor.has_dead = 1;
+        actor.dead = dead;
+        actor.position[0] = 123.5;
+        out.controlled = 1000u + key;
+        out.controlled_key = key;
+        out.total_count = 1;
+        out.actors.push_back(actor);
+        return true;
+    };
+    backend.read_stat = [](uintptr_t actor, uint32_t stat, bsx_world_stat_v1& out, std::string&) {
+        CHECK(actor == 1000u + key && !stat);
+        out.current = hp;
+        out.max = 100;
+        return true;
+    };
+    return backend;
+}
+// The table BSX.Lua registers. BSX uses its commands only.
+bsx_world_service_v1 commands() {
     bsx_world_service_v1 service{};
     service.struct_size = sizeof(service);
     service.api_version = 1;
-    service.context = &ui;
-    service.snapshot_player_state = [](void* context, bsx_world_player_state_v1* out, char*, size_t) {
-        CHECK(out->struct_size == sizeof(*out));
-        if (during_sample.widget_id) {
-            // FRAME has drained its deferred actions, but the old panel is still visible.
-            static_cast<NativeUiStore*>(context)->enqueue_action(during_sample);
-            during_sample = {};
-        }
-        out->world_ready = out->has_position = out->has_controlled_dead = 1;
-        out->controlled_actor = 1000u + key;
-        out->controlled_key = key;
-        out->controlled_dead = dead;
-        out->position[0] = 123.5;
-        return BSX_OK;
-    };
-    service.read_stat = [](void*, uint64_t actor, uint32_t stat, bsx_world_stat_v1* out, char*, size_t) {
-        CHECK(actor == 1000u + key && !stat && out->struct_size == sizeof(*out));
-        out->current = hp;
-        out->max = 100;
-        return BSX_OK;
-    };
     service.queue_stat_add = [](void*, uint32_t stat, int64_t amount, char*, size_t) {
         CHECK(!stat && amount > 0 && amount <= 100 - hp);
         ++attempts;
@@ -64,8 +74,13 @@ int main(int argc, char** argv) {
     provider.name = "Offline services";
     provider.ready = provider.decided = true;
     provider.state = BSX_PLUGIN_LOADED;
+    bsx_plugin lua;
+    lua.name = "BSX.Lua";
+    lua.ready = lua.decided = true;
+    lua.state = BSX_PLUGIN_LOADED;
     NativeUiStore ui;
     bsx::Loader loader(config);
+    loader.set_world_backend(world(ui));
     Overlay overlay{&loader, &provider, &ui};
     ui.set_callback_host(overlay.host());
     loader.run();
@@ -120,8 +135,11 @@ int main(int argc, char** argv) {
     };
     wait("Hook sample 10");
     CHECK(has("Waiting for live HP") && !has("Heal missing"));
-    auto service = world(ui);
-    CHECK(loader.register_service(&provider, BSX_WORLD_SERVICE_V1, &service) == BSX_OK);
+    auto service = commands();
+    CHECK(loader.register_service(&provider, BSX_WORLD_SERVICE_V1, &service) == BSX_E_ARGS);
+    CHECK(loader.register_service(&lua, BSX_WORLD_SERVICE_V1, &service) == BSX_OK);
+    bsx_world_ready_event ready{sizeof(ready), 4, nullptr, 1, 1};
+    loader.send(BSX_EVENT_WORLD_READY, &ready);
     wait("HP 72 / 100");
     CHECK(has("Position  123.5"));
     bsx_battle_state_event battle{sizeof(battle), nullptr, 1};
@@ -148,7 +166,6 @@ int main(int argc, char** argv) {
     gear.struct_size = 1;
     loader.send(BSX_EVENT_UNEQUIP_APPLIED, &gear);
     gear.struct_size = sizeof(gear);
-    bsx_world_ready_event ready{sizeof(ready), 4, nullptr, 1, 1};
     bsx_save_loaded_event saved{sizeof(saved), 1, 4, 321, nullptr};
     loader.send(BSX_EVENT_SAVE_LOADED, &saved);
     loader.send(BSX_EVENT_WORLD_READY, &ready);
