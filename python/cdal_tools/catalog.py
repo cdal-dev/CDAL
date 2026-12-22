@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from . import arguments, contracts
 from .headergen import _ident, prototype_text
 from .sourcedb import MISSING_WORDS, SourceDB, Symbol, adapters_of, missing_reason, proven_by_game_code
 
@@ -81,7 +82,8 @@ def catalog_json(db: SourceDB) -> str:
             "area": Path(s.file).stem,
             "retired": s.retired,
             "description": s.description,
-            **({"prototype": s.prototype} if s.prototype is not None else {}),
+            **({"prototype": s.prototype, "arguments": arguments.to_json(db, s)} if s.prototype is not None else {}),
+            **({"contract": c} if (c := contracts.to_json(db, str(s.id))) else {}),
             **({"credit": cr.per_id[s.id]} if cr.per_id.get(s.id) else {}),
             **({"game_code": s.game_code} if proven_by_game_code(s) else {}),
             "signatures": [{"pattern": g.pattern, "ops": g.ops, **({"index": g.index} if g.index is not None else {})}
@@ -107,7 +109,11 @@ def catalog_json(db: SourceDB) -> str:
                    "(a successor, or a record that names no source). See credits.md. game_code records checks against the game's "
                    "own code (signature = zero-based index of the signature, how = evidence for the address, "
                    "checked_builds = builds where that signature found the stored value, agreed_runs = independent "
-                   "runs that found the same address). signatures lists the patterns CDAL scans for so you can "
+                   "runs that found the same address). arguments goes with a prototype: last_checked is the newest build "
+                   "where the argument list was reviewed or found to still fit the code, and since lists each newer "
+                   "build with a value where it changed or is unproven. contract is the function's contract number: "
+                   "number is the newest, builds says which number is proven on which build (no entry = unproven), and "
+                   "history says what each number changed (cdal_check_contract). signatures lists the patterns CDAL scans for so you can "
                    "compare them with a mod's own patterns (ops = where in the match the ID points, "
                    "\"rtti ...\" = found by class name).",
         "builds": [{"build": b.build, "pe_timestamp": f"0x{b.pe_timestamp:08X}",
@@ -227,6 +233,9 @@ def catalog_md(db: SourceDB) -> str:
             description = _cell(s.description)
             if s.prototype is not None:
                 description += f"<br>**Prototype:** `{prototype_text(s.prototype)}`"
+                description += "<br>" + _cell(arguments.checked_text(db, s)).replace("CHANGED", "**changed**")
+            if number := contracts.text(db, str(s.id)):
+                description += "<br>" + _cell(number)
             if not s.retired:
                 description += "<br>" + cr.line(s.id)
             if proven_by_game_code(s):

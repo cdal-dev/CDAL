@@ -1261,6 +1261,48 @@ static void write_all(const fs::path& p, const std::vector<std::uint8_t>& b, std
 }
 
 // A damaged database is skipped for the next best one, and listed.
+// Contract numbers sit at the end of the string table. A mod asks for one; only stored data of the exact build answers.
+static void test_contracts(const fs::path& dir) {
+    auto img = read_all(dir / "fixture.exe");
+    const auto exact = read_all(dir / "exact" / "cdal-fixture-1.0.cdal");
+    using cdal::Contract;
+    std::string err;
+    {
+        const auto db = cdal::Database::from_bytes(exact, &err);
+        CHECK(db && db->contract("2") == 1 && db->contract("layout:Actor") == 2);
+        CHECK(db && !db->contract("3") && !db->contract("") && !db->contract("layout:Act") && !db->contract("layout:Actor2"));
+        CHECK(db && db->find(2) && db->find(2)->name == "Test::Global_Field");  // the other strings are untouched
+    }
+    for (const bool stored : {true, false}) {
+        cdal::Options opt;
+        opt.directory = dir / (stored ? "exact" : "scan");
+        opt.module_base = img.data();
+        opt.module_size = img.size();
+        cdal::Library lib;
+        CHECK(lib.check_contract("2", 1) == Contract::Unproven);  // not started
+        CHECK(lib.init(opt));
+        CHECK(lib.check_contract("2", 1) == (stored ? Contract::Same : Contract::Unproven));
+        CHECK(lib.check_contract("2", 2) == (stored ? Contract::Changed : Contract::Unproven));
+        CHECK(lib.check_contract("layout:Actor", 2) == (stored ? Contract::Same : Contract::Unproven));
+        CHECK(lib.check_contract("3", 1) == Contract::Unproven && lib.check_contract("2", 0) == Contract::Unproven);
+    }
+    // A damaged chunk is refused, not half read: size, magic, version, count, a number of 0, a name out of range, order.
+    const auto h = *cdal::Header::parse(exact.data(), exact.size());
+    const std::size_t end = h.strings_offset + h.strings_size, chunk = end - (16 + 2 * 8);
+    const std::pair<std::size_t, std::uint32_t> bad[] = {
+        {end - 4, 0}, {end - 4, 0xFFFFFFFFu}, {end - 4, 24}, {end - 4, 36}, {chunk, 0}, {chunk + 4, 2}, {chunk + 8, 3},
+        {chunk + 16, 0}, {chunk + 12, 0xFFFFFFF0u}};
+    for (const auto& [at, v] : bad) {
+        auto data = exact;
+        std::memcpy(data.data() + at, &v, sizeof v);
+        CHECK(!cdal::Database::from_bytes(data, &err));
+        CHECK(err.find("contract") != std::string::npos);
+    }
+    auto twice = exact;
+    std::memcpy(twice.data() + chunk + 20, twice.data() + chunk + 12, 4);
+    CHECK(!cdal::Database::from_bytes(twice, &err) && err.find("contract") != std::string::npos);
+}
+
 static void test_damaged_databases(const fs::path& dir) {
     auto img = read_all(dir / "fixture.exe");
     const auto exact = read_all(dir / "exact" / "cdal-fixture-1.0.cdal");
@@ -1406,6 +1448,7 @@ int main(int argc, char** argv) {
         test_pack(argv[1]);
         test_adapters(argv[1]);
         test_scan_cache(argv[1]);
+        test_contracts(argv[1]);
         test_damaged_databases(argv[1]);
         test_lazy_prefetch(argv[1]);
         test_hooked_batch(argv[1]);

@@ -21289,5 +21289,981 @@
       "checked": false,
       "reason": "1.0.0.3999 ClientFrameUpdate::UpdateActorBatch_SiteR10 (6422) holds the batch index in R10D instead of R9D at the mov rsi, rcx mid-hook site (PF-120)."
     }
+  },
+  "arguments": {
+    "10": {
+      "result": "agrees",
+      "shape": "u8(ptr, u16, u64, i64, ptr, u8, u8, u8, u8, u8, out-pointer)",
+      "from": "1.0.0.3460"
+    },
+    "31": {
+      "result": "same_code",
+      "shape": "ptr(ptr, ptr)",
+      "from": "1.0.0.3479"
+    },
+    "34": {
+      "result": "agrees",
+      "shape": "ptr(ptr, out-pointer, u16, u16, u16, u64)",
+      "from": "1.0.0.3479"
+    },
+    "35": {
+      "result": "agrees",
+      "shape": "ptr(ptr, out-pointer, u16)",
+      "from": "1.0.0.3460"
+    },
+    "37": {
+      "result": "unproven",
+      "shape": "void(ptr, f32)",
+      "from": "1.0.0.3460",
+      "why": "it may hand on a third argument; it may hand on a fourth argument"
+    },
+    "38": {
+      "result": "agrees",
+      "shape": "void(ptr, ptr, ptr, u8)",
+      "from": "1.0.0.3460"
+    },
+    "45": {
+      "result": "agrees",
+      "shape": "ptr(ptr)",
+      "from": "1.0.0.3460"
+    },
+    "46": {
+      "result": "same_code",
+      "shape": "ptr(ptr, u16, i16)",
+      "from": "1.0.0.3460"
+    },
+    "47": {
+      "result": "agrees",
+      "shape": "ptr(ptr, u16)",
+      "from": "1.0.0.3460"
+    },
+    "49": {
+      "result": "agrees",
+      "shape": "ptr(ptr, out-pointer, ptr, u8, ptr)",
+      "from": "1.0.0.3460"
+    },
+    "50": {
+      "result": "agrees",
+      "shape": "ptr(out-pointer, ptr, ptr)",
+      "from": "1.0.0.3460"
+    },
+    "53": {
+      "result": "agrees",
+      "shape": "ptr(ptr)",
+      "from": "1.0.0.3460"
+    },
+    "54": {
+      "result": "agrees",
+      "shape": "void(ptr, ptr, ptr, u8, u64)",
+      "from": "1.0.0.3460"
+    },
+    "56": {
+      "result": "same_code",
+      "shape": "void(ptr, f32)",
+      "from": "1.0.0.3460"
+    },
+    "58": {
+      "result": "unproven",
+      "shape": "bool(ptr, ptr)",
+      "from": "1.0.0.3460",
+      "why": "it may hand on a third argument; it may hand on a fourth argument"
+    },
+    "77": {
+      "result": "same_code",
+      "shape": "bool(ptr, u16, u64, i64, out-pointer)",
+      "from": "1.0.0.3460"
+    },
+    "79": {
+      "result": "agrees",
+      "shape": "void(ptr, u64, i64, u16)",
+      "from": "1.0.0.3460"
+    },
+    "80": {
+      "result": "unproven",
+      "shape": "void(ptr, u8)",
+      "from": "1.0.0.3460",
+      "why": "it may hand on a third argument; it may hand on a fourth argument"
+    },
+    "101": {
+      "result": "same_code",
+      "shape": "ptr(ptr, out-pointer, u16, u16)",
+      "from": "1.0.0.3460"
+    },
+    "112": {
+      "result": "agrees",
+      "shape": "ptr(ptr)",
+      "from": "1.0.0.3460"
+    },
+    "117": {
+      "result": "same_code",
+      "shape": "void(ptr)",
+      "from": "1.0.0.3460"
+    },
+    "118": {
+      "result": "agrees",
+      "shape": "ptr(ptr, u16)",
+      "from": "1.0.0.3460"
+    },
+    "119": {
+      "result": "same_code",
+      "shape": "ptr(out-pointer)",
+      "from": "1.0.0.3460"
+    },
+    "120": {
+      "result": "agrees",
+      "shape": "void(ptr)",
+      "from": "1.0.0.3460"
+    },
+    "121": {
+      "result": "agrees",
+      "shape": "ptr(ptr, ptr)",
+      "from": "1.0.0.3460"
+    },
+    "122": {
+      "result": "agrees",
+      "shape": "void(out-pointer)",
+      "from": "1.0.0.3479"
+    },
+    "124": {
+      "result": "same_code",
+      "shape": "bool(ptr)",
+      "from": "1.0.0.3460"
+    },
+    "126": {
+      "result": "agrees",
+      "shape": "ptr(ptr, out-pointer, ptr, u16, u16, u64, u16, out-pointer)",
+      "from": "1.0.0.3460"
+    },
+    "134": {
+      "result": "same_code",
+      "shape": "ptr(ptr, out-pointer)",
+      "from": "1.0.0.3460"
+    },
+    "136": {
+      "result": "agrees",
+      "shape": "ptr(ptr, out-pointer)",
+      "from": "1.0.0.3460"
+    },
+    "137": {
+      "result": "agrees",
+      "shape": "ptr(out-pointer, ptr)",
+      "from": "1.0.0.3460"
+    },
+    "140": {
+      "result": "agrees",
+      "shape": "void(ptr)",
+      "from": "1.0.0.3460"
+    },
+    "141": {
+      "result": "agrees",
+      "shape": "f32(ptr)",
+      "from": "1.0.0.3460"
+    },
+    "142": {
+      "result": "agrees",
+      "shape": "f32(ptr)",
+      "from": "1.0.0.3460"
+    },
+    "143": {
+      "result": "agrees",
+      "shape": "f32(ptr)",
+      "from": "1.0.0.3460"
+    },
+    "144": {
+      "result": "same_code",
+      "shape": "void(ptr, out-pointer)",
+      "from": "1.0.0.3460"
+    },
+    "145": {
+      "result": "agrees",
+      "shape": "ptr(out-pointer, ptr, i64)",
+      "from": "1.0.0.3460"
+    },
+    "146": {
+      "result": "agrees",
+      "shape": "ptr(ptr, out-pointer, ptr, ptr, i16, out-pointer, u8, u8, u8)",
+      "from": "1.0.0.3460"
+    },
+    "147": {
+      "result": "agrees",
+      "shape": "ptr(ptr, out-pointer, u16, i16, u16)",
+      "from": "1.0.0.3479"
+    },
+    "156": {
+      "result": "agrees",
+      "shape": "bool(ptr, ptr, f32, u8, out-pointer)",
+      "from": "1.0.0.3460"
+    },
+    "157": {
+      "result": "agrees",
+      "shape": "ptr(ptr, out-pointer, u64, out-pointer)",
+      "from": "1.0.0.3460"
+    },
+    "158": {
+      "result": "agrees",
+      "shape": "void(ptr, f32)",
+      "from": "1.0.0.3460"
+    },
+    "159": {
+      "result": "same_code",
+      "shape": "ptr(ptr)",
+      "from": "1.0.0.3460"
+    },
+    "160": {
+      "result": "agrees",
+      "shape": "void(ptr, ptr)",
+      "from": "1.0.0.3460"
+    },
+    "161": {
+      "result": "unproven",
+      "shape": "void(ptr)",
+      "from": "1.0.0.3460",
+      "why": "it may hand on a second argument; it may hand on a third argument; it may hand on a fourth argument"
+    },
+    "163": {
+      "result": "agrees",
+      "shape": "void(ptr, u8, ptr, f32, f32)",
+      "from": "1.0.0.3460"
+    },
+    "165": {
+      "result": "agrees",
+      "shape": "u32(ptr, ptr, out-pointer)",
+      "from": "1.0.0.3460"
+    },
+    "166": {
+      "result": "agrees",
+      "shape": "ptr(out-pointer, ptr)",
+      "from": "1.0.0.3460"
+    },
+    "168": {
+      "result": "agrees",
+      "shape": "i64(ptr, u16)",
+      "from": "1.0.0.3460"
+    },
+    "169": {
+      "result": "agrees",
+      "shape": "ptr(ptr, out-pointer, u16, u16)",
+      "from": "1.0.0.3460"
+    },
+    "172": {
+      "result": "agrees",
+      "shape": "bool(ptr, ptr)",
+      "from": "1.0.0.3460"
+    },
+    "174": {
+      "result": "same_code",
+      "shape": "u8(ptr, u64)",
+      "from": "1.0.0.3460"
+    },
+    "176": {
+      "result": "same_code",
+      "shape": "ptr(out-pointer, ptr, ptr)",
+      "from": "1.0.0.3460"
+    },
+    "179": {
+      "result": "agrees",
+      "shape": "ptr(ptr, out-pointer, ptr, ptr)",
+      "from": "1.0.0.3460"
+    },
+    "180": {
+      "result": "agrees",
+      "shape": "void(ptr, f32)",
+      "from": "1.0.0.3460"
+    },
+    "188": {
+      "result": "agrees",
+      "shape": "ptr(ptr, out-pointer, u16, u8)",
+      "from": "1.0.0.3460"
+    },
+    "202": {
+      "result": "same_code",
+      "shape": "u8(ptr)",
+      "from": "1.0.0.3460"
+    },
+    "204": {
+      "result": "same_code",
+      "shape": "bool(ptr, u8)",
+      "from": "1.0.0.3460"
+    },
+    "215": {
+      "result": "same_code",
+      "shape": "bool(ptr, u8)",
+      "from": "1.0.0.3460"
+    },
+    "217": {
+      "result": "agrees",
+      "shape": "void(ptr)",
+      "from": "1.0.0.3460"
+    },
+    "219": {
+      "result": "agrees",
+      "shape": "void(ptr, ptr, ptr, u8)",
+      "from": "1.0.0.3460"
+    },
+    "220": {
+      "result": "agrees",
+      "shape": "u32(ptr, ptr, out-pointer, out-pointer)",
+      "from": "1.0.0.3460"
+    },
+    "221": {
+      "result": "agrees",
+      "shape": "ptr(ptr, ptr)",
+      "from": "1.0.0.3460"
+    },
+    "222": {
+      "result": "agrees",
+      "shape": "ptr(ptr, out-pointer, ptr, u32)",
+      "from": "1.0.0.3460"
+    },
+    "223": {
+      "result": "agrees",
+      "shape": "bool(ptr, u64, i64)",
+      "from": "1.0.0.3460"
+    },
+    "245": {
+      "result": "agrees",
+      "shape": "void(ptr, u8)",
+      "from": "1.0.0.3460"
+    },
+    "250": {
+      "result": "same_code",
+      "shape": "i64()",
+      "from": "1.0.0.3460"
+    },
+    "261": {
+      "result": "agrees",
+      "shape": "ptr(ptr, out-pointer, u16, i16, i64)",
+      "from": "1.0.0.3460"
+    },
+    "263": {
+      "result": "agrees",
+      "shape": "void(ptr)",
+      "from": "1.0.0.3460"
+    },
+    "280": {
+      "result": "agrees",
+      "shape": "ptr(ptr, out-pointer, ptr, u16)",
+      "from": "1.0.0.3479"
+    },
+    "281": {
+      "result": "agrees",
+      "shape": "ptr(ptr, i16)",
+      "from": "1.0.0.3460"
+    },
+    "282": {
+      "result": "agrees",
+      "shape": "u16(ptr, ptr, i32)",
+      "from": "1.0.0.3460"
+    },
+    "283": {
+      "result": "agrees",
+      "shape": "ptr(ptr, out-pointer, u16, i64)",
+      "from": "1.0.0.3460"
+    },
+    "292": {
+      "result": "agrees",
+      "shape": "bool(ptr, u16)",
+      "from": "1.0.0.3460"
+    },
+    "293": {
+      "result": "agrees",
+      "shape": "void(ptr, u16, u64, ptr, bool)",
+      "from": "1.0.0.3460"
+    },
+    "294": {
+      "result": "agrees",
+      "shape": "void(ptr, u16, u64, i64, bool)",
+      "from": "1.0.0.3460"
+    },
+    "295": {
+      "result": "agrees",
+      "shape": "void(ptr, u16, u64, ptr)",
+      "from": "1.0.0.3460"
+    },
+    "296": {
+      "result": "agrees",
+      "shape": "void(ptr, u16, u64, ptr)",
+      "from": "1.0.0.3460"
+    },
+    "297": {
+      "result": "agrees",
+      "shape": "void(ptr, bool, u16)",
+      "from": "1.0.0.3460"
+    },
+    "298": {
+      "result": "agrees",
+      "shape": "void(ptr, u64)",
+      "from": "1.0.0.3460"
+    },
+    "304": {
+      "result": "same_code",
+      "shape": "ptr(ptr, out-pointer, u32)",
+      "from": "1.0.0.3460"
+    },
+    "305": {
+      "result": "same_code",
+      "shape": "void(ptr)",
+      "from": "1.0.0.3460"
+    },
+    "310": {
+      "result": "same_code",
+      "shape": "ptr(ptr, out-pointer)",
+      "from": "1.0.0.3460"
+    },
+    "318": {
+      "result": "agrees",
+      "shape": "ptr(ptr, out-pointer, ptr, u8, u8, u8)",
+      "from": "1.0.0.3460"
+    },
+    "319": {
+      "result": "same_code",
+      "shape": "ptr(out-pointer, ptr)",
+      "from": "1.0.0.3460"
+    },
+    "321": {
+      "result": "same_code",
+      "shape": "u64(ptr)",
+      "from": "1.0.0.3479"
+    },
+    "323": {
+      "result": "same_code",
+      "shape": "f32(ptr)",
+      "from": "1.0.0.3479"
+    },
+    "333": {
+      "result": "unproven",
+      "shape": "u64()",
+      "from": "1.0.0.3479",
+      "why": "it may hand on a first argument"
+    },
+    "335": {
+      "result": "agrees",
+      "shape": "ptr(ptr, out-pointer, u32, ptr, u16, u8, u16, u64)",
+      "from": "1.0.0.3479"
+    },
+    "339": {
+      "result": "same_code",
+      "shape": "ptr(ptr, out-pointer, u32)",
+      "from": "1.0.0.3479"
+    },
+    "340": {
+      "result": "agrees",
+      "shape": "ptr(ptr, out-pointer, ptr, ptr, u16, u8)",
+      "from": "1.0.0.3479"
+    },
+    "385": {
+      "result": "agrees",
+      "shape": "u8(ptr, u64, i64, ptr, u8, u8, u8, u8, u8, u8, out-pointer)",
+      "from": "1.0.0.3479"
+    },
+    "458": {
+      "result": "agrees",
+      "shape": "ptr(ptr, out-pointer, u16)",
+      "from": "1.0.0.3479"
+    },
+    "459": {
+      "result": "agrees",
+      "shape": "ptr(ptr, out-pointer, u16, u8)",
+      "from": "1.0.0.3460"
+    },
+    "580": {
+      "result": "agrees",
+      "shape": "bool(ptr)",
+      "from": "1.0.0.3460"
+    },
+    "600": {
+      "result": "agrees",
+      "shape": "f32(ptr, ptr, ptr, u8)",
+      "from": "1.0.0.3460"
+    },
+    "620": {
+      "result": "agrees",
+      "shape": "void(ptr, u8, u8)",
+      "from": "1.0.0.3460"
+    },
+    "623": {
+      "result": "agrees",
+      "shape": "u8(ptr)",
+      "from": "1.0.0.3460"
+    },
+    "640": {
+      "result": "agrees",
+      "shape": "i64(ptr, u8)",
+      "from": "1.0.0.3460"
+    },
+    "684": {
+      "result": "agrees",
+      "shape": "ptr(ptr, out-pointer)",
+      "from": "1.0.0.3460"
+    },
+    "732": {
+      "result": "same_code",
+      "shape": "ptr(ptr, u64)",
+      "from": "1.0.0.3460"
+    },
+    "801": {
+      "result": "agrees",
+      "shape": "u8(ptr, u32, u8)",
+      "from": "1.0.0.3479"
+    },
+    "804": {
+      "result": "agrees",
+      "shape": "bool(ptr, u32)",
+      "from": "1.0.0.3460"
+    },
+    "811": {
+      "result": "same_code",
+      "shape": "ptr(ptr, ptr)",
+      "from": "1.0.0.3460"
+    },
+    "813": {
+      "result": "agrees",
+      "shape": "bool(ptr, out-pointer)",
+      "from": "1.0.0.3479"
+    },
+    "815": {
+      "result": "agrees",
+      "shape": "bool(ptr, ptr)",
+      "from": "1.0.0.3479"
+    },
+    "816": {
+      "result": "agrees",
+      "shape": "ptr(ptr, out-pointer, ptr, i16, u8)",
+      "from": "1.0.0.3479"
+    },
+    "820": {
+      "result": "agrees",
+      "shape": "bool(ptr, out-pointer)",
+      "from": "1.0.0.3479"
+    },
+    "821": {
+      "result": "agrees",
+      "shape": "ptr(ptr, out-pointer, ptr)",
+      "from": "1.0.0.3479"
+    },
+    "823": {
+      "result": "agrees",
+      "shape": "ptr(ptr, out-pointer, u16, u8)",
+      "from": "1.0.0.3479"
+    },
+    "1002": {
+      "result": "agrees",
+      "shape": "u8(ptr, u16, u64, i64, ptr)",
+      "from": "1.0.0.3479"
+    },
+    "1003": {
+      "result": "same_code",
+      "shape": "bool(ptr, out-pointer)",
+      "from": "1.0.0.3479"
+    },
+    "1005": {
+      "result": "unproven",
+      "shape": "ptr(ptr, out-pointer, i16)",
+      "from": "1.0.0.3479",
+      "why": "it may hand on a fourth argument"
+    },
+    "1006": {
+      "result": "agrees",
+      "shape": "ptr(out-pointer, ptr)",
+      "from": "1.0.0.3479"
+    },
+    "1007": {
+      "result": "agrees",
+      "shape": "ptr(ptr, out-pointer)",
+      "from": "1.0.0.3479"
+    },
+    "1008": {
+      "result": "same_code",
+      "shape": "ptr(ptr, u32)",
+      "from": "1.0.0.3479"
+    },
+    "1010": {
+      "result": "agrees",
+      "shape": "ptr(ptr, out-pointer, u32, ptr)",
+      "from": "1.0.0.3479"
+    },
+    "1014": {
+      "result": "agrees",
+      "shape": "ptr(out-pointer, ptr, u8)",
+      "from": "1.0.0.3479"
+    },
+    "1017": {
+      "result": "agrees",
+      "shape": "ptr(u32)",
+      "from": "1.0.0.3479"
+    },
+    "1018": {
+      "result": "same_code",
+      "shape": "ptr(out-pointer, ptr)",
+      "from": "1.0.0.3479"
+    },
+    "1020": {
+      "result": "agrees",
+      "shape": "u32(ptr, u64)",
+      "from": "1.0.0.3479"
+    },
+    "1025": {
+      "result": "agrees",
+      "shape": "ptr(out-pointer, ptr, ptr, u8, ptr)",
+      "from": "1.0.0.3479"
+    },
+    "1026": {
+      "result": "same_code",
+      "shape": "ptr(out-pointer, ptr)",
+      "from": "1.0.0.3479"
+    },
+    "1028": {
+      "result": "same_code",
+      "shape": "ptr(out-pointer, u32, ptr)",
+      "from": "1.0.0.3479"
+    },
+    "1038": {
+      "result": "agrees",
+      "shape": "ptr(ptr, out-pointer, u8, i32, i32, out-pointer, out-pointer, ptr)",
+      "from": "1.0.0.3479"
+    },
+    "1039": {
+      "result": "agrees",
+      "shape": "ptr(ptr, out-pointer, u32, ptr)",
+      "from": "1.0.0.3479"
+    },
+    "1043": {
+      "result": "agrees",
+      "shape": "u8(ptr, ptr, u32, u8)",
+      "from": "1.0.0.3479"
+    },
+    "1045": {
+      "result": "same_code",
+      "shape": "f32(ptr, u8, f32)",
+      "from": "1.0.0.3479"
+    },
+    "1052": {
+      "result": "same_code",
+      "shape": "bool(ptr, ptr, i32)",
+      "from": "1.0.0.3479"
+    },
+    "1053": {
+      "result": "agrees",
+      "shape": "ptr(ptr, out-pointer, ptr, u8, ptr)",
+      "from": "1.0.0.3479"
+    },
+    "1054": {
+      "result": "agrees",
+      "shape": "ptr(ptr, out-pointer, ptr, ptr, out-pointer, u8, u8)",
+      "from": "1.0.0.3479"
+    },
+    "1056": {
+      "result": "same_code",
+      "shape": "ptr(ptr, u32)",
+      "from": "1.0.0.3479"
+    },
+    "1064": {
+      "result": "agrees",
+      "shape": "ptr(ptr, out-pointer, u16, ptr, u16, i16, out-pointer, ptr)",
+      "from": "1.0.0.3479"
+    },
+    "1067": {
+      "result": "same_code",
+      "shape": "bool(ptr, ptr, ptr, u8, u8, out-pointer, out-pointer, out-pointer)",
+      "from": "1.0.0.3479"
+    },
+    "1072": {
+      "result": "same_code",
+      "shape": "ptr(ptr, out-pointer, ptr)",
+      "from": "1.0.0.3479"
+    },
+    "1076": {
+      "result": "agrees",
+      "shape": "ptr(out-pointer, ptr)",
+      "from": "1.0.0.3479"
+    },
+    "1078": {
+      "result": "unproven",
+      "shape": "u8(ptr)",
+      "from": "1.0.0.3479",
+      "why": "it may hand on a second argument"
+    },
+    "1080": {
+      "result": "unproven",
+      "shape": "u32(ptr, ptr, u32)",
+      "from": "1.0.0.3479",
+      "why": "it may hand on a fourth argument"
+    },
+    "1081": {
+      "result": "agrees",
+      "shape": "ptr(ptr, out-pointer, ptr, ptr, out-pointer, u8, u8)",
+      "from": "1.0.0.3479"
+    },
+    "1082": {
+      "result": "agrees",
+      "shape": "ptr(ptr, ptr)",
+      "from": "1.0.0.3479"
+    },
+    "1085": {
+      "result": "agrees",
+      "shape": "ptr(ptr, out-pointer, u64)",
+      "from": "1.0.0.3479"
+    },
+    "1086": {
+      "result": "agrees",
+      "shape": "ptr(ptr, out-pointer, u32, ptr, ptr)",
+      "from": "1.0.0.3479"
+    },
+    "1100": {
+      "result": "agrees",
+      "shape": "ptr(ptr, out-pointer, u16, i16, i64)",
+      "from": "1.0.0.3479"
+    },
+    "1103": {
+      "result": "same_code",
+      "shape": "ptr(ptr, out-pointer, i64)",
+      "from": "1.0.0.3479"
+    },
+    "1117": {
+      "result": "agrees",
+      "shape": "u16(ptr, u16)",
+      "from": "1.0.0.3479"
+    },
+    "1127": {
+      "result": "same_code",
+      "shape": "ptr(ptr)",
+      "from": "1.0.0.3479"
+    },
+    "1140": {
+      "result": "agrees",
+      "shape": "ptr(ptr, out-pointer)",
+      "from": "1.0.0.3479"
+    },
+    "1150": {
+      "result": "agrees",
+      "shape": "ptr(ptr)",
+      "from": "1.0.0.3479"
+    },
+    "1164": {
+      "result": "agrees",
+      "shape": "ptr(ptr, out-pointer, ptr, ptr)",
+      "from": "1.0.0.3479"
+    },
+    "1172": {
+      "result": "agrees",
+      "shape": "ptr(ptr, out-pointer, ptr, u32)",
+      "from": "1.0.0.3479"
+    },
+    "1173": {
+      "result": "same_code",
+      "shape": "ptr(out-pointer, ptr, u8)",
+      "from": "1.0.0.3479"
+    },
+    "2510": {
+      "result": "agrees",
+      "shape": "void(ptr, out-pointer, u32)",
+      "from": "1.0.0.3479"
+    },
+    "6154": {
+      "result": "agrees",
+      "shape": "bool(ptr)",
+      "from": "1.0.0.3850"
+    },
+    "6157": {
+      "result": "agrees",
+      "shape": "ptr(out-pointer, ptr, u16, out-pointer, out-pointer, out-pointer)",
+      "from": "1.0.0.3850"
+    },
+    "6170": {
+      "result": "agrees",
+      "shape": "void(ptr, out-pointer, u32)",
+      "from": "1.0.0.3479"
+    },
+    "6171": {
+      "result": "unproven",
+      "shape": "bool(ptr, ptr, u16)",
+      "from": "1.0.0.3850",
+      "why": "it may hand on a fourth argument"
+    },
+    "6172": {
+      "result": "agrees",
+      "shape": "void(ptr, ptr, ptr, ptr, ptr, u32, ptr, ptr, u8)",
+      "from": "1.0.0.3850"
+    },
+    "6173": {
+      "result": "unproven",
+      "shape": "ptr(ptr, out-pointer, ptr)",
+      "from": "1.0.0.3850",
+      "why": "it may hand on a fourth argument"
+    },
+    "6174": {
+      "result": "unproven",
+      "shape": "void(ptr, ptr, ptr)",
+      "from": "1.0.0.3850",
+      "why": "it may hand on a fourth argument"
+    },
+    "6175": {
+      "result": "agrees",
+      "shape": "void(ptr, ptr, ptr)",
+      "from": "1.0.0.3850"
+    },
+    "6176": {
+      "result": "agrees",
+      "shape": "ptr(ptr, out-pointer, ptr)",
+      "from": "1.0.0.3850"
+    },
+    "6179": {
+      "result": "unproven",
+      "shape": "bool(ptr, ptr, ptr, u8, u64, u8, f32)",
+      "from": "1.0.0.3850",
+      "why": "it doesn't read the fifth argument itself"
+    }
+  },
+  "contracts": {
+    "10": 1,
+    "31": 1,
+    "45": 1,
+    "46": 1,
+    "47": 1,
+    "49": 1,
+    "53": 1,
+    "54": 1,
+    "56": 1,
+    "101": 1,
+    "112": 1,
+    "117": 1,
+    "119": 1,
+    "120": 1,
+    "124": 1,
+    "131": 2,
+    "134": 1,
+    "136": 1,
+    "140": 1,
+    "141": 1,
+    "142": 1,
+    "143": 1,
+    "144": 1,
+    "157": 1,
+    "158": 1,
+    "159": 1,
+    "160": 1,
+    "163": 1,
+    "168": 1,
+    "169": 1,
+    "172": 1,
+    "174": 1,
+    "176": 1,
+    "202": 1,
+    "204": 1,
+    "215": 1,
+    "219": 1,
+    "221": 1,
+    "222": 1,
+    "226": 1,
+    "245": 1,
+    "250": 1,
+    "281": 1,
+    "282": 1,
+    "283": 1,
+    "292": 1,
+    "295": 1,
+    "298": 1,
+    "304": 1,
+    "305": 1,
+    "310": 1,
+    "319": 1,
+    "321": 1,
+    "323": 1,
+    "335": 1,
+    "340": 1,
+    "580": 1,
+    "600": 1,
+    "620": 1,
+    "684": 1,
+    "732": 1,
+    "804": 1,
+    "811": 1,
+    "813": 1,
+    "820": 1,
+    "822": 1,
+    "1002": 1,
+    "1003": 1,
+    "1008": 1,
+    "1014": 1,
+    "1017": 1,
+    "1018": 1,
+    "1026": 1,
+    "1028": 1,
+    "1045": 1,
+    "1052": 1,
+    "1056": 1,
+    "1066": 1,
+    "1069": 1,
+    "1072": 1,
+    "1076": 1,
+    "1082": 1,
+    "1085": 1,
+    "1107": 1,
+    "1127": 1,
+    "1150": 1,
+    "1173": 1,
+    "1183": 1,
+    "1186": 1,
+    "1198": 1,
+    "1945": 1,
+    "2314": 1,
+    "2510": 1,
+    "2898": 1,
+    "2899": 1,
+    "2900": 1,
+    "2931": 1,
+    "3172": 1,
+    "3245": 1,
+    "3362": 1,
+    "3374": 1,
+    "3375": 1,
+    "3380": 1,
+    "3381": 1,
+    "3394": 1,
+    "3416": 1,
+    "3448": 1,
+    "3628": 1,
+    "5116": 1,
+    "5714": 1,
+    "5844": 1,
+    "5845": 1,
+    "5856": 1,
+    "5906": 1,
+    "5911": 1,
+    "5917": 1,
+    "6073": 1,
+    "6132": 1,
+    "6135": 1,
+    "6157": 1,
+    "6161": 1,
+    "6168": 1,
+    "6170": 1,
+    "6175": 1,
+    "6213": 1,
+    "6215": 1,
+    "6224": 1,
+    "6232": 1,
+    "6255": 1,
+    "6267": 1,
+    "6271": 1,
+    "6274": 1,
+    "6282": 1,
+    "6291": 1,
+    "6293": 1,
+    "6298": 1,
+    "6322": 1,
+    "6324": 1,
+    "6326": 1,
+    "6334": 1,
+    "6354": 1,
+    "6361": 1,
+    "6428": 1,
+    "6608": 1,
+    "6609": 1,
+    "6641": 1,
+    "6644": 1,
+    "6645": 1,
+    "6646": 1,
+    "6658": 1
   }
 }

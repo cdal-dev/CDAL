@@ -26,7 +26,11 @@ int main(int argc, char** argv) {
             ++failures;
         }
     };
+    check(cdal::check_contract(2, 1) == cdal::Contract::Unproven, "contracts are unproven before init");
     check(cdal::init(opt), "init");
+    check(cdal::check_contract(2, 1) == cdal::Contract::Same && cdal::check_contract(2, 2) == cdal::Contract::Changed &&
+              cdal::check_contract("layout:Actor", 2) == cdal::Contract::Same && cdal::check_contract(3, 1) == cdal::Contract::Unproven,
+          "cdal::check_contract asks cdal.dll");
     check(cdal::build() == "fixture-1.0", "build");
     check(cdal::address(4) == reinterpret_cast<std::uintptr_t>(img.data()) + 0x1300, "address");
     check(cdal::address("Test::vtable") == reinterpret_cast<std::uintptr_t>(img.data()) + 0x2100, "address by name");

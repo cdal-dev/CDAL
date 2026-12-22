@@ -196,7 +196,7 @@ def signatures_db() -> bytes:
 
 def exact_db() -> bytes:
     return binfmt.write(binfmt.CdalFile("fixture-1.0", TIMESTAMP, SIZE_OF_IMAGE, binfmt.FLAG_HAS_VALUES,
-                                        entries(True)))
+                                        entries(True), contracts={"2": 1, "layout:Actor": 2}))
 
 
 def checks_dbs() -> tuple[bytes, bytes]:

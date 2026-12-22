@@ -44,7 +44,7 @@ extern "C" {
  *   9: adds CDAL_E_FULL, cdal_feature_error, and error_code on cdal_feature_report / cdal_feature_info
  *  10: adds CDAL_STATUS_ADAPTED, CDAL_BUILD_HAS_ADAPTERS, cdal_adapter_kind,
  *      cdal_adapter_info, and cdal_lookup_adapter
- *  11: CDAL 0.11, adds CDAL_E_INTERNAL and cdal_get_crash_context */
+ *  11: CDAL 0.11, adds CDAL_E_INTERNAL, cdal_get_crash_context and cdal_check_contract */
 #define CDAL_API_VERSION 11u
 
 typedef enum cdal_result {
@@ -189,6 +189,7 @@ CDAL_API int cdal_build_supports(uint32_t id, int require_checked);
 #define CDAL_BUILD_CHECKED_IDS 0x4u
 #define CDAL_BUILD_BSX_CHECKED 0x8u
 #define CDAL_BUILD_HAS_ADAPTERS 0x10u
+#define CDAL_BUILD_HAS_CONTRACTS 0x20u
 CDAL_API uint32_t cdal_build_flags(void);
 
 /* Feature states (API version 6). A mod says which of its features are on or off and why;
@@ -274,6 +275,17 @@ typedef struct cdal_adapter_info {
 /* Inspect an adapted ID on an exact-matched database (API version 10).
  * Returns CDAL_E_UNRESOLVED when not adapted or target is unresolved. */
 CDAL_API cdal_result cdal_lookup_adapter(uint32_t id, cdal_adapter_info* out);
+
+/* "Is this still contract `number`?" (API version 11). subject is an ID number ("335") or "layout:<Name>". The answer
+ * comes from the database of this exact game build and never from a scan. Treat CDAL_CONTRACT_UNPROVEN as "not known",
+ * also before cdal_init. Older cdal.dll files lack this export: cdal::check_contract in cdal.hpp finds it with
+ * GetProcAddress and says unproven without it. */
+typedef enum cdal_contract_state {
+    CDAL_CONTRACT_UNPROVEN = 0,
+    CDAL_CONTRACT_SAME = 1,
+    CDAL_CONTRACT_CHANGED = 2
+} cdal_contract_state;
+CDAL_API uint32_t cdal_check_contract(const char* subject, uint32_t number);
 #ifdef __cplusplus
 }
 #endif

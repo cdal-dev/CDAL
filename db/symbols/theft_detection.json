@@ -47,6 +47,7 @@
       "id": 721,
       "name": "Detection::EvaluateTarget",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "u64"}, {"name": "arg3", "type": "u64"}, {"name": "arg4", "type": "u64"}, {"name": "arg5", "type": "u64"}, {"name": "arg6", "type": "u64"}, {"name": "arg7", "type": "u64"}, {"name": "arg8", "type": "u64"}], "stack_argument_count": 4, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "description": "Checked offline on 1.0.0.2976/3392/3424/3446/3460; no in-game validation. Descriptive name for the target-acquisition predicate hooked by Crimson Stealth Overhaul (2976 RVA 0x20B6D60). RCX is the observing detect component, whose owner is at +8; R8 is the candidate actor, not automatically the controlled player. EDX/R9 and several stack arguments participate; their complete contract is not supplied, so there is no prototype. Reads actor/component eligibility, status, native scopes, Wanted::EvaluateState and a relationship predicate; native virtual slots and status members differ between 2976 and later builds. A zero override suppresses wider target acquisition, not only witnessed theft, and does not remove existing awareness/target records. Observation anchor only; do not call from Lua, substitute a player pointer, skip native cleanup or infer FRAME affinity. See docs/research/THEFT_DETECTION.md. Used by Crimson Stealth Overhaul (byte pattern; from CDAL's research records, commit 06052f6b).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
@@ -438,6 +439,7 @@
       "id": 1069,
       "name": "Targeting::PropagateTargetRecords",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "u64"}, {"name": "arg3", "type": "u64"}, {"name": "arg4", "type": "u64"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "description": "Checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. RCX is an actor-associated component, RDX points to a list descriptor containing a record pointer and a dword count, and R8B/R9B are byte inputs. The function acquires native read scopes and, on an eligible path, passes a copy of the descriptor to a helper; if R9B differs from 9 it can walk the 0x14-byte records, resolve actor scopes and pass derived records to other components. ID 305 releases a scope on that path. RTTI-backed CommonTargetActorComponent slot 40 calls it on 3392/3424/3446/3460/3462/3479; 2976 has the matching body and actor-component path. Targeting is inferred from these callers; record meanings, complete side effects, return and thread remain unknown.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [

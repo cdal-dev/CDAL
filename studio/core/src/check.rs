@@ -80,6 +80,7 @@ struct Res {
     plain_require: Regex,
     bare_log: Regex,
     build_supports: Regex,
+    check_contract: Regex,
     pack_sub32: Regex,
     pack_func_ops: Regex,
     pack_find_ptr: Regex,
@@ -114,6 +115,7 @@ fn res() -> &'static Res {
         read_original: Regex::new(r"\bread_original\s*\(|\bcdal_hook_read_original\b").unwrap(),
         plain_require: Regex::new(r"\bcdal::require\s*\(").unwrap(),
         bare_log: Regex::new(r#"\b(?:_?w?fopen(?:_s)?\s*\(\s*(?:&\w+\s*,\s*)?|ofstream(?:\s+\w+)?\s*[({]\s*)L?"([^"/\\:%]+\.(?:log|txt))""#).unwrap(),
+        check_contract: Regex::new(r"\b(?:cdal_)?check_contract\s*\(").unwrap(),
         build_supports: Regex::new(r"\bcdal_build_supports\b|\bbuild_supports\s*\(").unwrap(),
         pack_sub32: Regex::new(r"\bread\s+sub32\b").unwrap(),
         pack_func_ops: Regex::new(r#""(?:func_start|find_in_func)\b"#).unwrap(),
@@ -740,6 +742,8 @@ pub fn run(cat: &Catalog, root: &Path) -> Result<Report> {
         .any(|p| text::read_lossy(p).map(|t| r.pack_store32.is_match(&t)).unwrap_or(false));
     let (ver, why) = if r.hook_group.is_match(&src) {
         ("0.11", tr("uses hook groups", &[]))
+    } else if r.check_contract.is_match(&src) {
+        ("0.11", tr("uses check_contract", &[]))
     } else if needs_store32 {
         ("0.9.2", tr("its site pack uses a read store32 recipe", &[]))
     } else if uses_pack && pack_find_ptr {
@@ -2136,6 +2140,10 @@ mod tests {
         )
         .unwrap();
         assert_eq!(run(&cat, &dir).unwrap().requires_cdal, "0.7");
+        let contract = dir.join("contract.cpp");
+        std::fs::write(&contract, "auto c = cdal::check_contract(ids::WorldSystem::sInstance, 1);\n").unwrap();
+        assert_eq!(run(&cat, &dir).unwrap().requires_cdal, "0.11");
+        std::fs::remove_file(&contract).unwrap();
         std::fs::write(dir.join("pack.cpp"), "auto pack = cdal::Pack::open(\"my-pack\");
 ").unwrap();
         std::fs::write(

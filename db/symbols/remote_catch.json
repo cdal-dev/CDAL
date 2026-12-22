@@ -395,6 +395,7 @@
       "id": 6333,
       "name": "ClientRemoteCatchActorComponent::CommitAnchor",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "u64"}, {"name": "arg3", "type": "u64"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "description": "Function start, slot 46 (+0x170) of pa::ClientRemoteCatchActorComponent::vftable (6327), and called directly from 9 sites including SurfaceCommit (6332). ABI: uint8_t fn(void* component rcx, uint8_t index_or_flag dl, void* out_transform r8). Copies a stack transform descriptor, calls an internal anchor helper (passing rcx, dl and local descriptor), unpacks packed coordinates, writes 0x28 bytes to [r8] and returns the helper's low byte in AL. Checked offline on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999 (240 B identical body shape); no in-game validation. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).",
       "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
       "signatures": [
@@ -441,6 +442,7 @@
       "id": 6334,
       "name": "ClientRemoteCatchActorComponent::ResetCatchState",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "description": "Function start. Called from 5 sites including slot 4 (+0x20) of pa::ClientRemoteCatchActorComponent::vftable (6327) with rcx = component. ABI: void fn(void* component rcx). Resets catch-state fields at component+0xF0..+0x15C (sets byte +0xF0 = 3, zeroes dword +0xF4 and xmm +0xF8, sets qword +0x108 = -1, sets default floats/vectors at +0x110..+0x15C and byte +0x140 = 2). Checked offline on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999 (205 B identical body shape); no in-game validation. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).",
       "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
       "signatures": [

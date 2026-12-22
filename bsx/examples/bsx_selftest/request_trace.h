@@ -256,7 +256,8 @@ static void rt_summary_locked(ULONGLONG ms) {
  * meanings are applied only to copied log fields. STAT10's defined return is AL;
  * retain the complete RAX as well. BUILD415 has no meaningful return. */
 typedef void (*rt_builder_fn)(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t);
-typedef uint64_t (*rt_send_fn)(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t);
+/* The eighth slot is storage SendPacket writes to; pass it on so that the call leaves room for it (PF-224). */
+typedef uint64_t (*rt_send_fn)(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t);
 typedef uint64_t (*rt_dispatch_fn)(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t);
 typedef uint64_t (*rt_receive_fn)(uint64_t, uint64_t, uint64_t);
 typedef uint64_t (*rt_stat_fn)(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t,
@@ -296,7 +297,7 @@ static void rt_builder(uint64_t a, uint64_t b, uint64_t c, uint64_t d, uint64_t 
     }
     RT_FORWARD(rt_builder_original(a, b, c, d, e));
 }
-static uint64_t rt_send(uint64_t a, uint64_t b, uint64_t c, uint64_t d, uint64_t e, uint64_t f, uint64_t g) {
+static uint64_t rt_send(uint64_t a, uint64_t b, uint64_t c, uint64_t d, uint64_t e, uint64_t f, uint64_t g, uint64_t h) {
     DWORD incoming_error = GetLastError();
     uint64_t result = 0;
     rt_call s = {0};
@@ -304,7 +305,7 @@ static uint64_t rt_send(uint64_t a, uint64_t b, uint64_t c, uint64_t d, uint64_t
         rt_add(&s, " session_index=%u outer=%u selector=%u", (unsigned)(uint32_t)c, (unsigned)(uint8_t)f, (unsigned)(uint16_t)g);
         rt_begin(&s, RT_SEND335);
     }
-    RT_FORWARD(result = rt_send_original(a, b, c, d, e, f, g));
+    RT_FORWARD(result = rt_send_original(a, b, c, d, e, f, g, h));
     return result;
 }
 static uint64_t rt_dispatch(uint64_t a, uint64_t b, uint64_t c, uint64_t d, uint64_t e, uint64_t f) {

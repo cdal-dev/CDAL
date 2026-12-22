@@ -243,6 +243,20 @@ def _write_build(db: sourcedb.SourceDB, name: str, img_ts: int, img_size: int, v
         else:
             new_values[str(sid)] = old_values[str(sid)]
     doc["values"] = new_values
+    # An argument check belongs to the address it was made at.
+    rows = {k: r for k, r in doc.pop("arguments", {}).items()
+            if k in new_values and k in old_values and int(new_values[k]["value"], 0) == int(old_values[k]["value"], 0)}
+    if rows:
+        doc["arguments"] = rows
+    # So does a function's contract number. A layout's doesn't depend on an address.
+    had = doc.pop("contracts", {})
+    numbers = {k: n for k, n in had.items() if not k.isdigit()
+               or k in new_values and k in old_values and int(new_values[k]["value"], 0) == int(old_values[k]["value"], 0)}
+    if numbers:
+        doc["contracts"] = numbers
+    if len(numbers) < len(had):
+        from . import contracts
+        contracts.forget(db, name, numbers)
     # A fresh resolve/import is not a native-contract review. Invalidate earlier
     # admission even when re-resolving the same fingerprint; audit may restore it.
     doc.pop("checked_ids", None)
@@ -840,6 +854,98 @@ def cmd_audit(args) -> int:
                                                "bsx_unchecked": unchecked, "bsx_checked": bsx_checked_val,
                                                "bsx_checked_blockers": bsx_blockers}, indent=2) + "\n", encoding="utf-8")
     return 1 if res.blockers and args.strict else 0
+
+
+def write_arguments(path: Path, rows: dict[str, dict]) -> None:
+    """Stores `cdal arguments` results in a build file (replacing an earlier check's)."""
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    doc.pop("arguments", None)
+    if rows:
+        doc["arguments"] = rows
+    path.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8", newline="\n")
+
+
+def cmd_arguments(args) -> int:
+    """Holds every stored argument list (`prototype`) against a build's code and says which still fit."""
+    from . import arguments
+
+    db = _db(args)
+
+    def known(path: str, name: str | None = None):
+        img = pe.load_image(path)
+        b = next((b for b in db.builds if (b.pe_timestamp, b.size_of_image) == (img.timestamp, img.size_of_image)
+                  and name in (None, b.build)), None)
+        if b is None:
+            raise SystemExit(f"error: the database has no build for {path}; run resolve first")
+        return b, arguments.Reader(img)
+
+    build, reader = known(args.image, args.build)
+    before = [known(p) for p in args.previous_image or []]
+    if args.derive:
+        from .repair import enrolled_names
+
+        new = arguments.derive_lists(db, [(build, reader), *before], set(enrolled_names(db)), log=print)
+        if args.write:
+            by_id, texts = db.by_id(), {}
+            for sid, proto in new.items():
+                path = db.root / "symbols" / by_id[sid].file
+                texts[path] = arguments.insert_list(texts.get(path) or path.read_text(encoding="utf-8"), sid, proto)
+            for path, text in texts.items():
+                path.write_text(text, encoding="utf-8", newline="\n")
+            print(f"wrote {len(new)} lists to {len(texts)} files in {db.root / 'symbols'}")
+        if args.json:
+            Path(args.json).write_text(json.dumps(new, indent=2) + "\n", encoding="utf-8")
+        return 0
+    rows = arguments.recheck(db, build, reader, before, log=print)
+    print(f"{build.build}: {arguments.summary(rows)}")
+    if args.write:
+        path = db.root / "builds" / build.file
+        write_arguments(path, rows)
+        print(f"wrote {path}; run `cdal gen` next")
+    if args.json:
+        Path(args.json).write_text(json.dumps({"build": build.build, "arguments": rows}, indent=2) + "\n", encoding="utf-8")
+    return 0
+
+
+def cmd_contracts(args) -> int:
+    """Carries contract numbers over to a build whose code didn't change, or records one after a review."""
+    from . import arguments, contracts
+
+    db = _db(args)
+    if args.set:
+        subject, number = args.set
+        try:
+            contracts.set_number(db, args.build, subject, int(number), args.what, args.agreed_runs)
+        except ValueError as e:
+            raise SystemExit(f"error: {e}")
+        print(f"{subject} has contract {number} on {args.build}; run `cdal gen` next")
+        return 0
+    if not args.image:
+        raise SystemExit("error: give the build's exe, or --set SUBJECT NUMBER")
+
+    def reader(path: str):
+        img = pe.load_image(path)
+        b = next((b for b in db.builds if (b.pe_timestamp, b.size_of_image) == (img.timestamp, img.size_of_image)), None)
+        if b is None:
+            raise SystemExit(f"error: the database has no build for {path}; run resolve first")
+        return b, arguments.Reader(img)
+
+    build, mine = reader(args.image)
+    numbers, left = contracts.carry(db, build, mine, [reader(p) for p in args.compare_image or []])
+    print(f"{build.build}: {contracts.summary(numbers, left)}")
+    for s in left:
+        print(f"  unproven {s.id:>6} {s.name}")
+    history = contracts.load(db.root)
+    if args.start:
+        new = contracts.start(db, build)
+        numbers |= dict.fromkeys(new, 1)
+        history |= {k: [{"number": 1, "since": build.build, "what": contracts.FIRST}] for k in new}
+        print(f"{build.build}: {len(new)} functions get their first number")
+    if args.write and numbers:
+        contracts.write_build(db.root, build, numbers)
+        contracts.save(db, history)
+        print(f"wrote {db.root / 'builds' / build.file} and {db.root / contracts.FILE}; run `cdal gen` next")
+    return 0
 
 
 def cmd_idcheck_plan(args) -> int:
@@ -1820,6 +1926,33 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--no-signature-checks", action="store_true",
                    help="skip those checks; without --match-meta they otherwise count as an incomplete audit")
     p.set_defaults(fn=cmd_audit)
+
+    p = sub.add_parser("arguments", help="check the stored function argument lists against a build's code")
+    p.add_argument("image", help="the build's exe or cdal-dump")
+    p.add_argument("--previous-image", action="append", metavar="FILE",
+                   help="an older build's exe or cdal-dump to compare with; repeat it for several")
+    p.add_argument("--build", help="the build's name (default: the database's build for IMAGE)")
+    p.add_argument("--derive", action="store_true",
+                   help="instead, read new lists from the code for the functions enrolled mods use that have none; "
+                        "IMAGE and at least one --previous-image have to agree on a list")
+    p.add_argument("--write", action="store_true",
+                   help="store the results in the build file (`arguments`), or with --derive in db/symbols")
+    p.add_argument("--json", help="write the results as JSON to this file")
+    p.set_defaults(fn=cmd_arguments)
+
+    p = sub.add_parser("contracts", help="give a build the contract numbers its unchanged code proves, or record one")
+    p.add_argument("image", nargs="?", help="the build's exe or cdal-dump")
+    p.add_argument("--compare-image", action="append", metavar="FILE",
+                   help="the exe or cdal-dump of a build that has numbers, older or newer; repeat it for several")
+    p.add_argument("--start", action="store_true",
+                   help="also give number 1 to each function with a proven argument list that has no number yet")
+    p.add_argument("--write", action="store_true", help="store the numbers in the build file and db/contracts.json")
+    p.add_argument("--set", nargs=2, metavar=("SUBJECT", "NUMBER"),
+                   help="instead, record a reviewed number for an ID number or layout:<Name> on --build")
+    p.add_argument("--build", default="", help="with --set: the build's name")
+    p.add_argument("--what", default="", help="with --set and a new number: what changed, in one sentence")
+    p.add_argument("--agreed-runs", type=int, default=0, metavar="N", help="with --set: how many independent runs agreed")
+    p.set_defaults(fn=cmd_contracts)
 
     p = sub.add_parser("idcheck", help="check a build's IDs in the running game with CDAL.Probe "
                                        "(tools/id-check.ps1 runs it all)")

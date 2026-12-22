@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 
+from . import arguments, contracts
 from .sourcedb import SourceDB
 
 CPP_KEYWORDS = {
@@ -32,11 +33,47 @@ def c_name(name: str) -> str:
     return "CDAL_ID_" + name.replace("::", "_")
 
 
+# What a list `cdal arguments --derive` made is good for.
+FROM_CODE = ("; read from the code alone: only the number of arguments and which of them are floating point are proven, "
+             "u64 stands for a whole register")
+
+
 def prototype_text(p: dict) -> str:
     args = ", ".join(f"{a['type']} {a['name']}" for a in p["arguments"])
     return (f"{p['calling_convention']} {p['return_type']} ({args}); "
             f"stack arguments: {p['stack_argument_count']}; result: {p['return_register']}; "
-            f"checked: {', '.join(p['checked_builds'])}")
+            f"checked: {', '.join(p['checked_builds'])}"
+            + (FROM_CODE if p.get("from_code") else ""))
+
+
+CPP_TYPES = {"u8": "std::uint8_t", "u16": "std::uint16_t", "u32": "std::uint32_t", "u64": "std::uint64_t",
+             "i8": "std::int8_t", "i16": "std::int16_t", "i32": "std::int32_t", "i64": "std::int64_t",
+             "f32": "float", "f64": "double", "bool": "bool", "void": "void",
+             "ptr": "void*", "out-pointer": "void*"}
+
+
+def function_types(db: SourceDB) -> list[str]:
+    """The `cdal::function_of` entries at the end of ids.hpp: what cdal/functions.hpp makes types and checks from.
+    `proven` is true when the list is right on the newest build the ID works on, `exact` false when only the number
+    of arguments and the floating-point positions are proven (`from_code`)."""
+    lines = ["namespace cdal {", "",
+             "// The argument list of each function ID that has one, for cdal/functions.hpp. Use cdal::function_t<ID>",
+             "// and FunctionHook::install<ID>(), not these.",
+             "template <std::uint32_t Id>", "struct function_of;", ""]
+    for s in sorted(db.symbols, key=lambda s: s.id):
+        p = s.prototype
+        new = arguments.newest(db, s)
+        if p is None or s.retired:
+            continue
+        flag = lambda b: "true" if b else "false"
+        proven = new is not None and arguments.state(db, s, new) == "proven"
+        lines += [f"// {s.name}" + ("" if proven else ": NOT PROVEN on the newest build that has it"),
+                  "template <>", f"struct function_of<{s.id}> {{",
+                  f"    using type = {CPP_TYPES[p['return_type']]} (*)("
+                  + ", ".join(CPP_TYPES[a["type"]] for a in p["arguments"]) + ");",
+                  f"    static constexpr bool listed = true, proven = {flag(proven)}, "
+                  f"exact = {flag(not p.get('from_code'))};", "};"]
+    return [*lines, "", "}  // namespace cdal", ""]
 
 
 def cpp_header(db: SourceDB, namespace: str = "cdal::ids", banner: str = BANNER) -> str:
@@ -66,10 +103,15 @@ def cpp_header(db: SourceDB, namespace: str = "cdal::ids", banner: str = BANNER)
                     lines.append(f"{pad}// {val.kind}")
                 if val.prototype is not None:
                     lines.append(f"{pad}// Prototype: {prototype_text(val.prototype)}")
+                    lines.append(f"{pad}// {arguments.checked_text(db, val)}")
+                if number := contracts.text(db, str(val.id)):
+                    lines.append(f"{pad}// {number}")
                 lines.append(f"{pad}inline constexpr std::uint32_t {key} = {val.id};")
 
     emit(tree, 0)
     lines += ["", f"}}  // namespace {namespace}", ""]
+    if namespace == "cdal::ids":  # a site pack's numbers are its own
+        lines += function_types(db)
     return "\n".join(lines)
 
 

@@ -243,6 +243,11 @@ if(CDAL_BUILD_TESTS)
     add_dependencies(cdal_tests cdal_fixture)
     add_test(NAME core COMMAND cdal_tests ${CDAL_FIXTURE_DIR})
 
+    add_executable(cdal_function_type_tests tests/cpp/test_functions.cpp)
+    target_link_libraries(cdal_function_type_tests PRIVATE cdal)
+    target_compile_options(cdal_function_type_tests PRIVATE ${CDAL_WARNINGS})
+    add_test(NAME function_types COMMAND cdal_function_type_tests)
+
     if(WIN32)
         add_executable(cdal_dump_tests tests/cpp/test_dump.cpp)
         target_link_libraries(cdal_dump_tests PRIVATE cdal)

@@ -161,8 +161,20 @@ def _validate_prototype(s: Symbol, db: SourceDB, known_builds: dict[str, Build] 
     if s.kind != "function" or s.retired:
         errors.append("prototype is only allowed on active function IDs")
     fields = {"calling_convention", "return_type", "arguments", "stack_argument_count", "return_register", "checked_builds"}
-    if not isinstance(p, dict) or set(p) != fields:
-        return errors + ["prototype must be an object with exactly: " + ", ".join(sorted(fields))]
+    if not isinstance(p, dict) or set(p) - {"from_code"} != fields:
+        return errors + ["prototype must be an object with exactly: " + ", ".join(sorted(fields))
+                         + " (and from_code: true on a list `cdal arguments --derive` read from the code alone)"]
+    if "from_code" in p:
+        from .arguments import DERIVED_TYPES
+
+        if p["from_code"] is not True:
+            errors.append("prototype.from_code must be true, or left out")
+        if p["return_type"] != "u64" or any(isinstance(a, dict) and a.get("type") not in DERIVED_TYPES
+                                            for a in p["arguments"] or []):
+            errors.append(f"prototype.from_code: such a list only has {', '.join(DERIVED_TYPES)} arguments and a u64 "
+                          "result; drop from_code once someone reviewed the types")
+        if isinstance(p["checked_builds"], list) and len(p["checked_builds"]) < 2:
+            errors.append("prototype.from_code: two builds have to agree on the list")
     if p["calling_convention"] != "win64":
         errors.append("prototype.calling_convention must be win64")
     ret = p["return_type"]
@@ -590,6 +602,10 @@ def validate(db: SourceDB, need_fallback: bool = True) -> list[str]:
 
     kinds = {s.id: s.kind for s in db.symbols}
     by_id = db.by_id()
+    from . import arguments, contracts
+
+    errors.extend(contracts.validate(db))
+    build_names = {b.build: b for b in db.builds}
     seen_builds: set[str] = set()
     fingerprints: set[tuple[int, int]] = set()
     for b in db.builds:
@@ -621,6 +637,7 @@ def validate(db: SourceDB, need_fallback: bool = True) -> list[str]:
                                   "build and not in bsx_held")
                 if why not in UNAVAILABLE_REASONS:
                     errors.append(f"{b.file}: unavailable {k}: reason must be one of {', '.join(UNAVAILABLE_REASONS)}")
+        errors.extend(arguments.validate(b, by_id, build_names))
         errors.extend(_validate_quarantined(b, by_id, held if isinstance(held, list) else [],
                                             unavailable if isinstance(unavailable, dict) else {}))
         errors.extend(_validate_adapters(b, by_id, held if isinstance(held, list) else [],
@@ -1044,6 +1061,8 @@ def _validate_adapters(b: Build, by_id: dict[int, Symbol], held: list[int], unav
         return []
     if not isinstance(raw, dict):
         return [f"{b.file}: adapters must be an object of ID number -> adapter spec"]
+    from . import arguments  # it imports what reads images, which most callers don't need
+
     errors: list[str] = []
     keys = list(raw)
     if keys != sorted(keys, key=lambda k: int(k) if str(k).isdigit() else -1):
@@ -1056,8 +1075,11 @@ def _validate_adapters(b: Build, by_id: dict[int, Symbol], held: list[int], unav
             continue
         if sid in b.values or sid in held or str(sid) in unavailable or (isinstance(q, dict) and str(sid) in q):
             errors.append(f"{b.file}: adapter {k}: cannot coexist with values, bsx_held, unavailable, or quarantined")
-        for err in validate_adapter_spec(sid, spec, by_id, b, checked_ids, raw):
-            errors.append(f"{b.file}: adapter {k}: {err}")
+        bad = validate_adapter_spec(sid, spec, by_id, b, checked_ids, raw)
+        errors += [f"{b.file}: adapter {k}: {err}" for err in bad]
+        old, new = by_id[sid].prototype, None if bad else by_id[spec["target"]].prototype
+        if old and new and (why := arguments.adapter_conflict(spec, old, new)):
+            errors.append(f"{b.file}: adapter {k}: doesn't fit the argument lists: {why}")
     return errors
 
 
@@ -1271,7 +1293,8 @@ def compile_all(db: SourceDB, out_dir: str | Path, latest: int | None = None) ->
         files.append((f"cdal-{b.build}.cdal",
                       binfmt.CdalFile(b.build, b.pe_timestamp, b.size_of_image,
                                       binfmt.FLAG_HAS_VALUES | (binfmt.FLAG_BSX_CHECKED if b.meta.get("bsx_checked") else 0),
-                                      _entries(db, b, sigs), b.meta.get("checked_ids", []), adapters)))
+                                      _entries(db, b, sigs), b.meta.get("checked_ids", []), adapters,
+                                      b.meta.get("contracts", {}))))
     for name, f in files:
         p = out_dir / name
         p.write_bytes(binfmt.write(f))

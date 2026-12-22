@@ -5,7 +5,7 @@
       "name": "RenderScale::Apply",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Calls RenderScale::Calculate with mode 0 and turns the result into the scaled render size. void fn(void* self, void* view, void* arg, u8 flag). It gets the render device from the view's vtable slot 5 (+0x28) and keeps it in r15 across the call.",
+      "description": "Calls RenderScale::Calculate with mode 0 and turns the result into the scaled render size. void fn(void* self, void* view, void* arg, u8 flag, u64 reserved_scratch). It uses entry RSP+0x28 as its own storage and no caller sets it, so a hook or a call has to pass that fifth argument (0 will do) to leave room for it (PF-224). It gets the render device from the view's vtable slot 5 (+0x28) and keeps it in r15 across the call.",
       "seen_in": "1.0.0.2976",
       "signatures": [
         {
@@ -41,9 +41,13 @@
           {
             "name": "flag",
             "type": "u8"
+          },
+          {
+            "name": "reserved_scratch",
+            "type": "u64"
           }
         ],
-        "stack_argument_count": 0,
+        "stack_argument_count": 1,
         "return_register": "none",
         "checked_builds": [
           "1.0.0.2976",
@@ -1929,6 +1933,7 @@
       "id": 6641,
       "name": "RenderDevice::CreateGraphicsPipelineState",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "found_by": "cdal",
       "description": "D3D12 graphics pipeline state object creation wrapper: uint64_t fn(void* self in RCX, ...). Loads ID3D12Device from [[rcx+8]]+0x920 and calls COM slot +0x178.",
       "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
@@ -2023,6 +2028,7 @@
       "id": 6644,
       "name": "ShaderReflection::ExtractShader",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "u64"}, {"name": "arg3", "type": "u64"}, {"name": "arg4", "type": "u64"}, {"name": "arg5", "type": "u64"}], "stack_argument_count": 1, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "found_by": "cdal",
       "description": "Copies reflection metadata from an ID3D12ShaderReflection COM object into the engine output structure (5 arguments: self, ID3D12ShaderReflection*, shaderDesc, out1, out2).",
       "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
@@ -2063,6 +2069,7 @@
       "id": 6645,
       "name": "ShaderReflection::ExtractLibrary",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "u64"}, {"name": "arg3", "type": "u64"}, {"name": "arg4", "type": "u64"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "found_by": "cdal",
       "description": "Copies reflection metadata from an ID3D12LibraryReflection COM object into the engine output structure (4 arguments: self, ID3D12LibraryReflection*, out1, out2).",
       "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
@@ -2103,6 +2110,7 @@
       "id": 6646,
       "name": "ShaderReflection::GetThreadDxcUtils",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "found_by": "cdal",
       "description": "Returns the calling thread's lazily initialized IDxcUtils* COM interface: void* fn().",
       "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",

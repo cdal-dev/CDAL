@@ -73,6 +73,8 @@ return witnesses must still be rechecked when adding a future build.
   packet. Entry stack slots +0x28/+0x30/+0x38 are u16/u8/u16; seven pushes and
   a 0x20 allocation make the body loads +0x80/+0x88/+0x90. Every normal path
   returns the original RDX pointer in RAX. Queue acceptance is not completion.
+  The body also writes a zero to entry +0x40 and no caller sets that slot, so the
+  list has an eighth argument, `reserved_scratch` (PF-224, found on 2026-12-22).
 - **385:** RCX/RDX/R8/R9 carry container, opaque 64-bit clock, signed delta and
   nullable actor. Six bytes occupy entry +0x28 through +0x50, followed by an
   eight-byte writable HP result pointer at +0x58. On 2976 RBP is entry RSP-0xF8;
@@ -113,7 +115,8 @@ but a complete shape was not established in this review:
   sufficiently identified native indirect caller and forwarded-argument
   contract were not established on every build. For 1077 the query is opaque.
 - **1059, 138, 216, 1049, 1087, 803 and 822:** a usable return contract was
-  not established. ID 803's second pointer's role is also unclear. A return
+  not established. IDs 216, 803 and 822 have a list read from the code since
+  2026-12-22 (`from_code`): it proves the number of arguments, not the result. ID 803's second pointer's role is also unclear. A return
   that happens to contain a register value is not evidence of `void`.
 - **1000:** inputs beyond the controller and data pointer, and the return,
   remain unclassified. **173:** the forwarded first argument and its use in

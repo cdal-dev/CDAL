@@ -140,6 +140,8 @@ DWORD WINAPI start(LPVOID) {
 
 `cdal::Feature` also tells `cdal.dll` whether the feature is on, for `CDAL/hooks.log` and crash notes ([API.md](../agents/API.md#feature-states-cdalfeature-c-api-6)).
 
+Don't check the game build. Ask for a function's [contract number](../agents/API.md#contract-numbers-cdalcheck_contract): it changes when the function does.
+
 ## Timing
 
 Ultimate ASI Loader injects every ASI in `bin64` into every process that loads its `winmm.dll` from there, and that includes the game's `crashpad_handler.exe`. In there your plugin finds no game code: lookups fail, and a plugin that logs or writes files would overwrite the game's copy. So the first thing `DllMain` does is check the process:
@@ -188,7 +190,7 @@ std::uint64_t on_apply(void* stats, std::uint16_t stat, std::uint64_t r8, std::i
 // After cdal::init() and cdal::require(), from your worker thread:
 // install() works in place, so on_apply can call original() as soon as the game reaches it.
 std::string err;
-if (!g_apply.install(ids::StatusComponent::ApplyStatDelta, &on_apply, {"HalfDamage", 0}, &err))
+if (!g_apply.install<ids::StatusComponent::ApplyStatDelta>(&on_apply, {"HalfDamage", 0}, &err))
     log("half damage disabled: " + err);
 ```
 
@@ -212,6 +214,7 @@ g_nop = cdal::hooks::Patch::create(ids::Some::Site, /*offset*/ 0, {0x90, 0x90}, 
 The rules:
 
 - **Owner.** Give every hook your mod's name. It appears in `CDAL/hooks.log` and in conflict messages, so players can tell who to report to.
+- **Arguments.** `install<ID>(...)` doesn't compile when the detour doesn't fit CDAL's proven arguments. Otherwise use `install(ID, ...)` ([types](../agents/API.md#function-types-cdalfunctionshpp)).
 - **Priority.** Higher runs first, and ties run in the order they were added. Leave it at 0 unless you need an order. Higher priority enters earlier; lower priority enters later. Inspect a result after calling `original()`, but remember that earlier hooks can still change it after your detour returns.
 - **Call `original()`** unless you mean to block the call. Blocking also skips every mod after you in the chain. `original()` is fixed when you hook and stays valid while other mods hook and unhook, so it is safe to store it and to call it from any thread.
 - **Function and mid hooks on one address** work together, in either order: the mid hooks run first, with the registers the game called the function with, then the function hooks. A mid hook inside the bytes a function hook moved (a few bytes after its start) is refused.
@@ -255,7 +258,7 @@ bool install_feature(std::uintptr_t resolved_b) {
     if (bytes.size() != 4 || bytes[0] != 0x48) { g_feature.off("unexpected bytes"); return false; }
 
     if (g_group.install("My Mod", "Feature", {
-            cdal::hooks::function(ids::StatusComponent::ApplyStatDelta, &detour_a, g_orig_a),
+            cdal::hooks::function<ids::StatusComponent::ApplyStatDelta>(&detour_a, g_orig_a),
             cdal::hooks::function_at(resolved_b, &detour_b, g_orig_b),
         }, &err)) return true;
     g_feature.off(err);  // names the hook that failed
@@ -301,7 +304,7 @@ Players install CDAL once: the `CDAL/` folder, plus `cdal.dll` if any plugin use
 
 | Your mod uses | Say |
 |---|---|
-| a [hook group](#a-feature-with-several-hooks) (`HookGroup`, `cdal_hook_group_*`) | requires CDAL 0.11 |
+| a [hook group](#a-feature-with-several-hooks) (`HookGroup`, `cdal_hook_group_*`) or `check_contract` | requires CDAL 0.11 |
 | a site pack recipe with [read store32](../reference/FORMAT.md#store-displacement) | requires CDAL 0.9.2 |
 | a site pack recipe with `find_ptr` ([vtable restrictions](../reference/FORMAT.md#pointer-lookup-op-find_ptr)) | requires CDAL 0.9 |
 | direct C calls to `cdal_build_flags` or `cdal_set_crash_context`, or a pack recipe with `func_start` or `find_in_func` ([FORMAT.md](../reference/FORMAT.md#function-ops-func_start-find_in_func)) | requires CDAL 0.8 |

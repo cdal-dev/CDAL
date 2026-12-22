@@ -1525,6 +1525,7 @@
       "id": 6351,
       "name": "WorldPickup::ProcessTimerReceipt",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "u64"}, {"name": "arg3", "type": "u64"}, {"name": "arg4", "type": "u64"}, {"name": "arg5", "type": "u64"}, {"name": "arg6", "type": "u64"}, {"name": "arg7", "type": "u64"}, {"name": "arg8", "type": "u64"}, {"name": "arg9", "type": "u64"}, {"name": "arg10", "type": "u64"}], "stack_argument_count": 6, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "description": "Win64 function entry: processes a timed world-pickup loot/reward receipt. RCX is the timer/pickup handler context (Actor* at [RCX+8]), RDX is uint32_t* outResult (returned in RAX; 0 on success), R8 is receipt/item payload, R9 is target context, and stack arguments [RSP+0x28]..[RSP+0x50] pass item/count/flags. On 1.0.0.3999 the function body grew by +128 bytes (7509 to 7637 bytes) and adjusted local RBP frame offsets (lea rbp,[rsp-0x3B0] to [rsp-0x370]) for an internal call setup, while preserving the full Win64 entry ABI (RCX, RDX, R8, R9, [RSP+0x28]..[RSP+0x50], and RDX return in RAX). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
       "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
       "signatures": [

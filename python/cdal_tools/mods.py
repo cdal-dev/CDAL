@@ -18,7 +18,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import bsx_doctor, version_rules
+from . import arguments, bsx_doctor, version_rules
 from .catalog import c_name, cpp_name
 from .sourcedb import BUILD_RE, SourceDB, Symbol
 
@@ -591,8 +591,53 @@ def id_counts(db: SourceDB) -> list[tuple]:
     return out
 
 
+def argument_states(db: SourceDB, m: Mod, symbols: dict[str, Symbol] | None = None) -> dict | None:
+    """What is known about the arguments of the function IDs a mod uses, on the newest build: how many lists are
+    `proven` there, and the names of the IDs whose list `changed`, is `unproven` or doesn't exist (`no_list`). An
+    enrollment doesn't say whether the mod hooks or calls an ID or only looks at its address, so this flags what its
+    author should compare; it never changes the mod's status. None without a function ID."""
+    builds = _builds(db)
+    if not builds:
+        return None
+    symbols = symbols if symbols is not None else db.by_name()
+    b = builds[-1]
+    out = {"build": b.build, "proven": 0, "changed": [], "unproven": [], "no_list": []}
+    for n in dict.fromkeys(m.ids()):
+        s = symbols.get(n)
+        if s is None or s.retired or s.kind != "function" or not (s.id in b.values or arguments.adapter(s, b)):
+            continue
+        st = arguments.state(db, s, b)
+        if st == "proven":
+            out["proven"] += 1
+        else:
+            out["no_list" if st == "none" else st].append(n)
+    return out if out["proven"] or out["changed"] or out["unproven"] or out["no_list"] else None
+
+
+def arguments_md(db: SourceDB, mods: list[Mod]) -> list[str]:
+    symbols = db.by_name()
+    rows = [(m, a) for m in mods if (a := argument_states(db, m, symbols))]
+    if not rows:
+        return []
+    out = [f"## Function arguments on `{rows[0][1]['build']}`", "",
+           "A function can gain or lose an argument while its address still resolves. A hook or a call written for "
+           "the old arguments then crashes, although the mod shows ✅ above. This table counts the function IDs each "
+           "mod uses by what CDAL knows about their arguments on that build. **Proven**: the list in "
+           "[ids.md](ids.md) was reviewed there, or CDAL's check found that it still fits the code. **Unproven**: "
+           "the code didn't settle it. **No list**: nobody has written one yet. An enrollment doesn't say whether a "
+           "mod hooks a function or only uses its address, so these are places for the author to compare, not faults. "
+           "They don't change the mod's status.", "",
+           "| Mod | Proven | Changed | Unproven | No list |", "|---|---:|---|---|---:|"]
+    names = lambda ns: ", ".join(f"`{n}`" for n in ns) or "none"
+    for m, a in rows:
+        changed = "⚠️ " + names(a["changed"]) if a["changed"] else "none"
+        out.append(f"| {_link(m)} | {a['proven']} | {changed} | {names(a['unproven'])} | {len(a['no_list'])} |")
+    return out + [""]
+
+
 def mods_json(db: SourceDB, mods: list[Mod]) -> str:
     per = build_statuses(db, mods)
+    symbols = db.by_name()
     doc = {
         "comment": BANNER + " One entry per enrolled mod (docs/guides/ENROLL.md). builds: oldest first. Per build, "
                    "bsx_checked says whether BSX was checked in game on that build; per mod and build, "
@@ -613,11 +658,15 @@ def mods_json(db: SourceDB, mods: list[Mod]) -> str:
                    "by adapters. total excludes gone (changed meaning or removed) and held (deliberately withheld, "
                    "including BSX holds). lost counts IDs that became unavailable since the previous build. "
                    "lost_why groups them by reason using held, quarantined (under review), changed_meaning "
-                   "(mods need a new ID), removed (the game removed it) and not_found (no match recorded).",
+                   "(mods need a new ID), removed (the game removed it) and not_found (no match recorded). A mod's "
+                   "arguments object covers the function IDs it uses on the build it names: proven counts those whose "
+                   "argument list is known to be right there, and changed, unproven and no_list name the others. It "
+                   "says where an author should compare a hook with the list, and never changes status.",
         "builds": [{"build": b.build, "game_version": b.meta.get("game_version"),
                     "steam_build_id": b.meta.get("steam_build_id"), "pe_timestamp": f"0x{b.pe_timestamp:08X}",
                     "bsx_checked": bool(b.meta.get("bsx_checked")), "ids": ids} for b, ids in id_counts(db)],
-        "mods": [{"key": m.key, **to_doc(m), "builds": per[m.key]} for m in mods],
+        "mods": [{"key": m.key, **to_doc(m), "builds": per[m.key],
+                  **({"arguments": a} if (a := argument_states(db, m, symbols)) else {})} for m in mods],
     }
     return json.dumps(doc, indent=1, ensure_ascii=False) + "\n"
 
@@ -681,6 +730,7 @@ def mods_md(db: SourceDB, mods: list[Mod]) -> str:
             out.append(f"| {_link(m)} | `{m.script['version']}` | {plugins} | {packs} |")
         out.append("")
     out += coverage_md(mods)
+    out += arguments_md(db, mods)
     for b in builds:
         off = [(m, per[m.key][b.build]) for m in mods if per[m.key][b.build]["off"]]
         if not off:

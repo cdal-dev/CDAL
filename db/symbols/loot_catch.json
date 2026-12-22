@@ -55,6 +55,7 @@
       "id": 6353,
       "name": "LootCatch::ProcessCatchReceipt",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "u64"}, {"name": "arg3", "type": "u64"}, {"name": "arg4", "type": "u64"}, {"name": "arg5", "type": "u64"}, {"name": "arg6", "type": "u64"}, {"name": "arg7", "type": "u64"}], "stack_argument_count": 3, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "description": "Win64 function entry: int32_t* fn(void* catchCtx RCX, int32_t* outResult RDX, ... R8, void* R9, ...), reading additional stack arguments at entry RSP+0x28, +0x30, and +0x38, and returning outResult in RAX. Processes a creature/loot catch transaction: resolves character static status, processes dead-body drops via Looting::ProcessDeadBodyDrop (ID 2293) and TrItemValue::Construct (ID 145), validates via InventoryReceipt::PrepareCheckedTransaction (ID 6352), checks crime/wanted state via Wanted::CheckCrimeTarget (ID 720), dispatches actor updates (ID 1130), and commits via RetailShop::CommitPurchase (ID 6362). Called by TrocTrPushCharacterToInventoryOnceTimer::Execute (ID 665 at +0x95) and 6 other callers. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
       "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
       "signatures": [

@@ -167,7 +167,8 @@ def check_build_compares(res: Result, source: Path) -> None:
         res.add("error", "build", "The mod compares with one exact game build",
                 f"{_n(len(at), 'comparison')} with a build number such as \"1.0.0.1234\". The feature behind it goes off, "
                 "or uses old values, on every other build. Let require() decide, ask cdal::build_supports() about one "
-                "ID, or read a changed offset from an offset ID (docs/agents/PORTING.md, step 7).", at)
+                "ID, read a changed offset from an offset ID, or ask cdal::check_contract() whether a function or a "
+                "layout is the one your code was written for (docs/agents/PORTING.md, step 7).", at)
 
 
 # ---------------------------------------------------------------- site packs (PF-173)

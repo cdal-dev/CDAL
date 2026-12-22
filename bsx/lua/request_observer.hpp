@@ -3,8 +3,10 @@
 #include <cstdint>
 
 namespace bsx::lua {
+// The last argument is storage: the game writes to that stack slot, so a caller has to leave room for it (PF-224).
 using SendPacket = std::int32_t* (*)(void*, std::int32_t*, std::uint32_t,
-                                    const std::uint8_t*, std::uint16_t, std::uint8_t, std::uint16_t);
+                                    const std::uint8_t*, std::uint16_t, std::uint8_t, std::uint16_t,
+                                    std::uint64_t reserved_scratch);
 struct RequestObservation {
     unsigned sends = 0;
     std::uint16_t packet = 0;

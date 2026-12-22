@@ -139,8 +139,15 @@ def test_prototype_generation_and_no_runtime_abi_change(db_root, tmp_path, capsy
     assert [p.read_bytes() for p in old_files] == [p.read_bytes() for p in new_files]
     assert headergen.c_header(before) == headergen.c_header(db)
     assert headergen.lua_table(before) == headergen.lua_table(db)
-    strip_comments = lambda text: [line for line in text.splitlines() if not line.lstrip().startswith("//")]
-    assert strip_comments(headergen.cpp_header(before)) == strip_comments(headergen.cpp_header(db))
+    # The constants stay the same; the list adds its comment and the entry cdal/functions.hpp reads.
+    code = lambda text: [line for line in text.split("namespace cdal {")[0].splitlines() if not line.lstrip().startswith("//")]
+    assert code(headergen.cpp_header(before)) == code(headergen.cpp_header(db))
+    assert "struct function_of<" not in headergen.cpp_header(before)
+    header = headergen.cpp_header(db)
+    assert header.count("struct function_of<") == 1
+    assert f"struct function_of<{db.symbols[0].id}> {{\n    using type = void* (*)(void*, void*, float, std::uint8_t, std::uint16_t);\n" in header
+    assert "listed = true, proven = true, exact = true;" in header
+    assert "function_of" not in headergen.cpp_header(db, "cdal::packs::my_mod")
     doc = json.loads(catalog.catalog_json(db))
     assert doc["ids"][0]["prototype"] == prototype()
     assert "prototype" not in doc["ids"][1]
@@ -201,8 +208,11 @@ def test_reviewed_clock_small_result_and_incompatible_contracts(repo_catalog_sym
     assert (clock["arguments"], clock["stack_argument_count"], clock["return_type"], clock["return_register"]) == ([], 0, "i64", "RAX")
     slot = repo_catalog_symbols[282]["prototype"]
     assert (slot["return_type"], slot["return_register"]) == ("u16", "EAX")
-    for symbol_id in (78, 216, 218, 224, 225, 247, 290):
+    for symbol_id in (78, 218, 224, 225, 247, 290):
         assert "prototype" not in repo_catalog_symbols[symbol_id]
+    # No result contract was ever established for 216, so its list is the one read from the code: whole registers.
+    solver = repo_catalog_symbols[216]["prototype"]
+    assert solver["from_code"] is True and [a["type"] for a in solver["arguments"]] == ["u64", "f32"] + ["u64"] * 5
 
 
 def test_client_equipment_equip_reserves_sixth_stack_slot(repo_db):

@@ -70,7 +70,7 @@ void install_half_damage() {
     std::string missing, err;
     if (!g_half_damage.require({ids::StatusComponent::ApplyStatDelta}, &missing)) {
         log("half damage off on CDAL %s: %s", cdal::build().c_str(), missing.c_str());
-    } else if (!g_apply.install(ids::StatusComponent::ApplyStatDelta, &on_apply, opts, &err)) {
+    } else if (!g_apply.install<ids::StatusComponent::ApplyStatDelta>(&on_apply, opts, &err)) {
         log("half damage disabled: %s", err.c_str());
         g_half_damage.off(err);  // a failed hook switches the feature off like a missing ID (rule 7)
     }

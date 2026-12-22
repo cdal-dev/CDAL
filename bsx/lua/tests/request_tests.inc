@@ -19,8 +19,10 @@ struct RequestFixture : ChangeFixture {
         CHECK(holder == current->holder && row == 1980 && selector == 0); *out = current->derived_bucket; return out;
     }
     static std::int32_t* sender(void* framework, std::int32_t* out, std::uint32_t session,
-                                const std::uint8_t* packet, std::uint16_t bytes, std::uint8_t flag, std::uint16_t selector) {
+                                const std::uint8_t* packet, std::uint16_t bytes, std::uint8_t flag, std::uint16_t selector,
+                                std::uint64_t reserved_scratch) {
         auto& f = *current; ++f.send_calls;
+        CHECK(reserved_scratch == 0);
         f.forwarded = {at(framework), at(out), session, at(packet), bytes, flag, selector};
         if (f.mode == "sender-fault") write_bad(1);
         if (f.mode == "sender-throw") throw std::runtime_error("sender throw");

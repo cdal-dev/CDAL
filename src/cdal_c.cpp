@@ -705,6 +705,14 @@ CDAL_API uint32_t cdal_build_flags(void) try {
     caught();
     return 0;
 }
+CDAL_API uint32_t cdal_check_contract(const char* subject, uint32_t number) try {
+    std::shared_lock<std::shared_mutex> lock(rt().mutex);
+    if (!subject || rt().result != CDAL_OK) return CDAL_CONTRACT_UNPROVEN;
+    return static_cast<uint32_t>(rt().lib.check_contract(subject, number));
+} catch (...) {
+    caught();
+    return CDAL_CONTRACT_UNPROVEN;
+}
 CDAL_API const char* cdal_last_error(void) { return t_error.c_str(); }
 
 CDAL_API cdal_result cdal_write_report(const char* path_utf8) try {

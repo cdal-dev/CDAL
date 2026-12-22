@@ -73,6 +73,33 @@ Where each mod's game addresses come from. CDAL IDs are updated by CDAL after ev
 
 A `?` means either the author hasn't given the pack's numbers yet (`cdal enroll --pack <pack folder>` adds them, [ENROLL.md](../guides/ENROLL.md)), or the mod is a hybrid mod (`📌`) with unported build-pinned addresses outside CDAL and site packs whose share is not kept after a game update.
 
+## Function arguments on `1.0.0.4090`
+
+A function can gain or lose an argument while its address still resolves. A hook or a call written for the old arguments then crashes, although the mod shows ✅ above. This table counts the function IDs each mod uses by what CDAL knows about their arguments on that build. **Proven**: the list in [ids.md](ids.md) was reviewed there, or CDAL's check found that it still fits the code. **Unproven**: the code didn't settle it. **No list**: nobody has written one yet. An enrollment doesn't say whether a mod hooks a function or only uses its address, so these are places for the author to compare, not faults. They don't change the mod's status.
+
+| Mod | Proven | Changed | Unproven | No list |
+|---|---:|---|---|---:|
+| [ARC HUD Reforged](https://www.nexusmods.com/crimsondesert/mods/4677) | 4 | none | none | 5 |
+| [Crimson FastLoad](https://www.nexusmods.com/crimsondesert/mods/3768) | 27 | none | none | 30 |
+| [Crimson Frame](https://www.nexusmods.com/crimsondesert/mods/4879) | 34 | none | none | 40 |
+| [Custom Mounts Framework](https://www.nexusmods.com/crimsondesert/mods/4880) | 14 | none | none | 11 |
+| [Easy Parry and Evade](https://www.nexusmods.com/crimsondesert/mods/4305) | 1 | none | none | 0 |
+| [Gamepad Zoom Remake](https://www.nexusmods.com/crimsondesert/mods/4927) | 4 | none | none | 3 |
+| [Havok Physics - Ragdoll - Destruction and Blood Control](https://www.nexusmods.com/crimsondesert/mods/4799) | 41 | none | none | 66 |
+| [KC - Live Character Editor (Chromatic Edition)](https://www.nexusmods.com/crimsondesert/mods/3972) | 21 | none | none | 35 |
+| [KC - Start Menu Changer](https://www.nexusmods.com/crimsondesert/mods/4606) | 4 | none | none | 1 |
+| [Kilroy's Dynamic Wind](https://www.nexusmods.com/crimsondesert/mods/4865) | 1 | none | none | 0 |
+| [N.O.V.A's HUD](https://www.nexusmods.com/crimsondesert/mods/4767) | 7 | none | none | 14 |
+| [N.O.V.As Bestiary](https://www.nexusmods.com/crimsondesert/mods/4868) | 0 | none | none | 1 |
+| [NOVAs Navigation](https://www.nexusmods.com/crimsondesert/mods/5012) | 1 | none | none | 2 |
+| [Parley - NPC Dialogue Framework](https://www.nexusmods.com/crimsondesert/mods/4800) | 6 | none | none | 1 |
+| [Player Status Modifier (Updated)](https://www.nexusmods.com/crimsondesert/mods/2356) | 36 | none | none | 28 |
+| [Quests To Do](https://www.nexusmods.com/crimsondesert/mods/4713) | 2 | none | none | 1 |
+| [Super Axiom Force (Updated)](https://www.nexusmods.com/crimsondesert/mods/2852) | 11 | none | none | 21 |
+| [Super Jump (Updated) - Double Jump](https://www.nexusmods.com/crimsondesert/mods/3041) | 4 | none | none | 20 |
+| [Super Jump (Updated) - Keypress](https://www.nexusmods.com/crimsondesert/mods/3041) | 4 | none | none | 20 |
+| [Super Jump (Updated) - Third Palm](https://www.nexusmods.com/crimsondesert/mods/3041) | 6 | none | none | 27 |
+
 ## Off on `1.0.0.2976`
 
 - ❌ **ARC HUD Reforged**: Minimap icon scratch list (no value for `MiniMap::IconScratchList`); Minimap icon type check (optional) (no value for `pa::uiCommonScript::UIGamePlayControlCommon_MiniMapIcon::vftable`); Weapon drawn state (no value for `CommonEquipSlotActorComponent::ActiveSlotNameKey`); Native weapon-out check (optional) (no value for `CommonEquipSlotActorComponent::IsWeaponOut`); Enemy mount filter (optional) (no value for `Actor::GetVehicleKey`); Enemy in-battle state (optional) (no value for `Actor::IsInBattle`); Cutscene letterbox removal (no value for `pa::uiCommonScript::UiLetterBoxControlView::InterpolateValue_StoreRounded`); LanternSight: Minimap 3D icon list (no value for `MiniMap::IconScratchList`); LanternSight: Lantern equipment and active slot (no value for `CommonEquipSlotActorComponent::ActiveSlotNameKey`)

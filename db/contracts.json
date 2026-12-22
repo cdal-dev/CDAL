@@ -1,0 +1,824 @@
+{
+  "contracts": {
+    "10": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "31": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "34": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "35": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "37": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "38": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "41": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "45": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "46": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "47": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "49": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "50": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "53": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "54": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "56": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "58": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "77": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "79": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "80": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "101": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "112": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "117": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "118": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "119": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "120": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "121": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "122": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "124": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "126": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "131": [
+      {"number": 1, "since": "1.0.0.3460", "what": "First recorded shape.", "reviewed": {"1.0.0.3576": 2, "1.0.0.3460": 2}},
+      {"number": 2, "since": "1.0.0.3999", "what": "The function takes an eighth argument, a pointer it reads without a null check. Builds with number 1 take seven.", "reviewed": {"1.0.0.3999": 2, "1.0.0.4014": 2, "1.0.0.4090": 2}}
+    ],
+    "134": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "136": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "137": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "140": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "141": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "142": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "143": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "144": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "145": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "146": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "147": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "156": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "157": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "158": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "159": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "160": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "161": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "163": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "165": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "166": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "168": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "169": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "172": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "174": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "176": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "179": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "180": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "188": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "202": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "204": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "215": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "216": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "217": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "219": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "220": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "221": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "222": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "223": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "226": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "245": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "250": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "261": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "263": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "280": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "281": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "282": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "283": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "292": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "293": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "294": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "295": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "296": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "297": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "298": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "304": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "305": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "310": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "318": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "319": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "321": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "323": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "333": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "335": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "339": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "340": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "385": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "458": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "459": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "580": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "600": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "620": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "623": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "640": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "670": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "684": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "692": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "721": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "732": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "801": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "803": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "804": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "811": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "813": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "815": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "816": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "820": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "821": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "822": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "823": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "1001": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "1002": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "1003": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "1006": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "1007": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "1008": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "1010": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "1014": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "1017": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "1018": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "1020": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "1025": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "1026": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "1028": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "1038": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "1039": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "1043": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "1045": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "1052": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "1053": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "1054": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "1056": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "1057": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "1064": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "1066": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "1067": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "1069": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "1072": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "1076": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "1078": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "1080": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "1081": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "1082": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "1084": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "1085": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "1086": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "1100": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "1103": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "1107": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "1117": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "1127": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "1140": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "1150": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "1156": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "1159": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "1164": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "1172": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "1173": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "1183": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "1184": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "1186": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "1198": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "1907": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "1945": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "1962": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "2028": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "2299": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "2314": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "2510": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "2898": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "2899": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "2900": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "2931": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "3172": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "3245": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "3280": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "3362": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "3374": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "3375": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "3380": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "3381": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "3394": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "3416": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "3448": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "3628": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "5072": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "5116": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "5122": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "5433": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "5702": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "5714": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "5825": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "5836": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "5844": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "5845": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "5856": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "5906": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "5911": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "5916": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "5917": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "5926": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "6073": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "6132": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "6135": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "6154": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "6157": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "6161": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "6165": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "6166": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "6168": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "6170": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "6172": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "6175": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "6176": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "6179": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "6200": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "6208": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "6211": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "6213": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "6214": [
+      {"number": 1, "since": "1.0.0.4014", "what": "First recorded shape."}
+    ],
+    "6215": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "6224": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "6231": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "6232": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "6233": [
+      {"number": 1, "since": "1.0.0.4014", "what": "First recorded shape."}
+    ],
+    "6254": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "6255": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "6256": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "6257": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "6258": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "6267": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "6271": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "6274": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "6282": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "6291": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "6293": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "6298": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "6322": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "6324": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "6326": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "6333": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "6334": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "6336": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "6346": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "6351": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "6352": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "6353": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "6354": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "6356": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "6359": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "6361": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "6362": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "6391": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "6428": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "6550": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "6551": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ],
+    "6608": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "6609": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "6641": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "6644": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "6645": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "6646": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "6658": [
+      {"number": 1, "since": "1.0.0.3999", "what": "First recorded shape."}
+    ],
+    "6668": [
+      {"number": 1, "since": "1.0.0.4090", "what": "First recorded shape."}
+    ]
+  }
+}

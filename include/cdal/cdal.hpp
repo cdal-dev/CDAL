@@ -101,7 +101,8 @@ enum FileFlags : std::uint16_t {
     kFlagRuntime = 1u << 1,    // produced from an in-game report, not the CI pipeline
     kFlagCheckedIds = 1u << 2, // CHKD trailer present
     kFlagBsxChecked = 1u << 3, // BSX was checked in game on this build (build file `bsx_checked`)
-    kFlagHasAdapters = 1u << 4 // ADPT chunk present between Signatures and Strings
+    kFlagHasAdapters = 1u << 4, // ADPT chunk present between Signatures and Strings
+    kFlagHasContracts = 1u << 5 // CTRT chunk present at the end of Strings
 };
 
 inline const char* to_string(Kind k) {
@@ -2194,6 +2195,19 @@ struct Header {
     }
 };
 
+// The answer to "is this still contract N?" (C API 11, cdal_contract_state).
+enum class Contract : std::uint32_t {
+    Unproven = 0,  // nobody has proven the number on this build, or cdal.dll is older than C API 11
+    Same = 1,      // yes
+    Changed = 2,   // no: this build has another number
+};
+
+// The contract number of an ID ("335") or a structure layout ("layout:ItemInfo") on one build.
+struct ContractRef {
+    std::string_view subject;
+    std::uint32_t number = 0;
+};
+
 struct SignatureRef {
     std::string_view pattern;
     std::string_view recipe;
@@ -2470,6 +2484,22 @@ public:
                 db.adapters_.push_back(ad);
             }
         }
+        if (h->flags & kFlagHasContracts) {
+            const std::uint8_t* end = d + h->strings_offset + h->strings_size;
+            const std::uint32_t size = h->strings_size >= 16 ? detail::load<std::uint32_t>(end - 4) : 0;
+            if (!(h->flags & kFlagHasValues) || size < 16 || size > h->strings_size || (size - 16) % 8 ||
+                std::memcmp(end - size, "CTRT", 4) || detail::load<std::uint32_t>(end - size + 4) != 1 ||
+                detail::load<std::uint32_t>(end - size + 8) != (size - 16) / 8)
+                return fail("contract chunk");
+            for (const std::uint8_t* r = end - size + 12; r != end - 4; r += 8) {
+                ContractRef c;
+                c.number = detail::load<std::uint32_t>(r + 4);
+                if (!str(detail::load<std::uint32_t>(r), c.subject) || c.subject.empty() || !c.number ||
+                    (!db.contracts_.empty() && c.subject <= db.contracts_.back().subject))
+                    return fail("contract number");
+                db.contracts_.push_back(c);
+            }
+        }
         if (h->flags & kFlagCheckedIds) {
             const auto at = std::uint64_t(h->strings_offset) + h->strings_size;
             if (!(h->flags & 1) || at + 12 > n || std::memcmp(d + at, "CHKD", 4) ||
@@ -2499,6 +2529,12 @@ public:
     const std::vector<EntryView>& entries() const { return entries_; }
     bool checked(std::uint32_t id) const {
         return std::binary_search(checked_ids_.begin(), checked_ids_.end(), id);
+    }
+    // The contract number of "335" or "layout:ItemInfo" on this build, 0 when none is proven.
+    std::uint32_t contract(std::string_view subject) const {
+        auto it = std::lower_bound(contracts_.begin(), contracts_.end(), subject,
+                                   [](const ContractRef& c, std::string_view v) { return c.subject < v; });
+        return it != contracts_.end() && it->subject == subject ? it->number : 0;
     }
     const std::vector<AdapterRecord>& adapters() const { return adapters_; }
     const AdapterRecord* find_adapter(std::uint32_t id) const {
@@ -2540,6 +2576,7 @@ private:
     std::vector<SignatureRef> sigs_;
     std::vector<AdapterRecord> adapters_;
     std::vector<std::uint32_t> checked_ids_;
+    std::vector<ContractRef> contracts_;
     std::unordered_map<std::string_view, std::size_t> by_name_;
 };
 
@@ -2782,6 +2819,12 @@ public:
         return e && (e->status == Status::Resolved || e->status == Status::Verified) &&
             (!is_address(e->kind) || e->value < image_.size_of_image()) &&
             (!require_checked || db_->checked(id));
+    }
+    // Whether a contract still has `number` on this build. Stored data of an exact database only: never scans.
+    Contract check_contract(std::string_view subject, std::uint32_t number) const {
+        std::lock_guard<std::mutex> lock(mutex_);
+        const std::uint32_t now = exact_ && db_ && number ? db_->contract(subject) : 0;
+        return !now ? Contract::Unproven : now == number ? Contract::Same : Contract::Changed;
     }
     // Resolved/verified address entries known without scanning (exact database plus cached lookups).
     template <class F>
@@ -3864,7 +3907,39 @@ inline GetCrashContextFn find_get_crash_context() noexcept {
     static std::atomic<GetCrashContextFn> cached{nullptr};
     return find_export("cdal_get_crash_context", cached);
 }
+
+#ifdef CDAL_SHARED
+inline std::uint32_t shared_check_contract(const char* subject, std::uint32_t number) noexcept {
+#ifdef _WIN32
+    using Fn = std::uint32_t (*)(const char*, std::uint32_t);
+    static std::atomic<Fn> cached{nullptr};
+    const Fn fn = find_export("cdal_check_contract", cached);
+    return fn ? fn(subject, number) : 0;
+#else
+    return cdal_check_contract(subject, number);
+#endif
+}
+#endif
 }  // namespace detail
+
+// Is this function ID or structure layout still the one your mod was written for? `number` is the contract number
+// docs/reference/ids.md gave when you wrote it: a literal in your code, so that an update can't change it.
+//
+//   if (cdal::check_contract(cdal::ids::ClientRequest::SendPacket, 1) != cdal::Contract::Same) feature.off("...");
+//
+// A layout is "layout:<Name>". Only the database of this exact game build answers; everything else is Unproven, and
+// so is every question to a cdal.dll without C API 11. Call it after init().
+inline Contract check_contract(std::string_view subject, std::uint32_t number) {
+#ifdef CDAL_SHARED
+    const auto got = detail::shared_check_contract(std::string(subject).c_str(), number);
+    return got == 1 ? Contract::Same : got == 2 ? Contract::Changed : Contract::Unproven;
+#else
+    return instance().check_contract(subject, number);
+#endif
+}
+inline Contract check_contract(std::uint32_t id, std::uint32_t number) {
+    return check_contract(std::to_string(id), number);
+}
 
 // Thread-local crash context breadcrumb (C API 8; resolves via GetProcAddress when available,
 // so using it never requires a newer cdal.dll at load time).

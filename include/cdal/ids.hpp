@@ -355,6 +355,9 @@ namespace ActionChartPackage {
     // function: True function root for decoding action-chart metadata from a package stream buffer during binary load. Sole direct caller on 1.0.0.4014 is ActionChartPackage::LoadBinary (1184) at +0x5EC (0x229372C: call 0x2293AC0). Loops 10 times decoding sub-records into [rdi + (i*3 + 2)*8] and reads packed stream fields via [rbx+0x08]/[rbx+0x10]/[rbx+0x14]; the chained .pdata shrink-wrap block at +0x122 (0x2293BE2..0x22941FF, 1,565 bytes) is an interior continuation chunk of this routine, not a separate function. Read-only validation/identification site; complete callable prototype, stream ownership and thread safety are not established. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32).
     inline constexpr std::uint32_t DecodeActionMetadata = 6571;
     // function: Loads an action-chart package binary. The game's diagnostic names ActionChartPackage and the function constructs an actionchart/bin path, opens its bytes through a supplied file interface, then iterates entries and calls AnimationInfo::ReadBinary (1186). The 3479 path uses EnginePath::ConstructNormalized (1014); its file source and object lifetimes remain native requirements. This identifies the binary-loading routine, not a particular vehicle or speed policy. Static evidence only; no complete callable prototype or in-game validation.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t LoadBinary = 1184;
     // code: The setup of the 0x104-byte path buffer call after the archive vtable store in ActionChartPackage::LoadBinary. Used by Wyvern and Blackstar Boost (in-game hook seen by the lab collector on 1.0.0.2976, followed to 1.0.0.3576). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527 and 1.0.0.3576 from the signatures, and on 1.0.0.2976 the address where the lab saw the mod hook (kept so the compat pages count the lab runs); no other build is looked at. No in-game validation.
     inline constexpr std::uint32_t LoadBinary_PathBufferCall = 2262;
@@ -383,8 +386,14 @@ namespace ActionPointQueryResult {
 }  // namespace ActionPointQueryResult
 namespace ActionRestriction {
     // function: Computes effective duration in milliseconds for an ActionRestriction buff (called exclusively by ActionRestriction::ApplyBuff 0x239C5F0). ABI: uint64_t __fastcall(void* charCtrlSubB0_rcx, uint8_t restrictionType_dl, uint32_t orderKey_r8d, uint64_t baseDurationMs_r9). Returning 0 cleanly aborts restriction application; scaling the return value for restrictionType == 0 shortens hit-reaction durations. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3, u64 arg4); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t CalcDuration = 6255;
-    // function: Decides whether an ActionRestriction buff triggers a stagger/knockback/spin reaction ActionChart transition on both server and replicated client packet (+0x3C). ABI: uint8_t __fastcall(void* charCtrlSubB0_rcx, const uint16_t* orderIdx_rdx, void* ctx_r8, void* extra_r9). Double-deref (*subB0)->+0x08 yields CommonActor*. Returning 0 for _actionRestrictionType == 0 (DamagedActionRestriction) suppresses scripted reaction animations without touching BuffedActionRestriction (1). Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game.
+    // function: Decides whether an ActionRestriction buff triggers a stagger/knockback/spin reaction ActionChart transition on both server and replicated client packet (+0x3C). ABI: uint8_t __fastcall(void* charCtrlSubB0_rcx, const uint16_t* orderIdx_rdx, void* ctx_r8, void* extra_r9). On 1.0.0.3999 and 1.0.0.4090 it also reads a byte from a fifth argument at entry RSP+0x28, which its caller fills in; pass that one on too (found on 2026-12-22, not compared with 1.0.0.3850). Double-deref (*subB0)->+0x08 yields CommonActor*. Returning 0 for _actionRestrictionType == 0 (DamagedActionRestriction) suppresses scripted reaction animations without touching BuffedActionRestriction (1). Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3, u64 arg4, u64 arg5); stack arguments: 1; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t ShouldPlayReactionAnim = 6254;
 }  // namespace ActionRestriction
 namespace ActionRestrictionOrderInfo {
@@ -413,6 +422,9 @@ namespace Actor {
     // function: Win64: RCX = actor pointer, RDX = writable native scope storage of at least 0x20 bytes; returns that storage pointer in RAX. Reads actor+0x68 → components+0x108. If the party component is absent, constructs an invalid PartyAttacher scope with null pointer and cleared validity/bookkeeping fields. Otherwise calls component virtual +0x188 with RCX=component, RDX=output and R8=qword component+0x18. The output is a native reference-owning scope, not a bare party pointer or Boolean. Not established: safe calling thread, complete key encoding, blocking/reentrancy and permission to retain or copy the scope. Input actor/components are assumed valid. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.
     inline constexpr std::uint32_t AcquirePartyScope = 3636;
     // function: Descriptive name. RCX is the vehicle actor, RDX writable native scope storage, and R8B the seat index. Returns RDX in RAX. If components+0x48 is absent or its +0xEB byte is zero, constructs an invalid scope. Otherwise reads the u32 rider key at vehicle-component+0x48+4×index under a native read lock, then resolves it through a TLS-selected registry. The helper does not bounds-check the seat index. Not established: external scope construction protocol, registry selection, thread and lifetime; negative or excessive indices are unsafe. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t AcquireRiderBySeat = 3628;
     // code: Call to Actor::IsInBattle (3168) inside actor battle check 0x3C43F0 (0x3C44A6 on 1.0.0.3850). Checked offline by disassembly on 1.0.0.3850; no in-game validation. Used by Outfit Manager (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation.
     inline constexpr std::uint32_t BattleCheck_IsInBattleCall = 2524;
@@ -421,6 +433,9 @@ namespace Actor {
     // code: Call to StringStorage::Release (6113) inside actor battle/zone check 0x3C7970 (0x3C7FCB on 1.0.0.3850). Checked offline by disassembly on 1.0.0.3850; no in-game validation. Used by Outfit Manager (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation.
     inline constexpr std::uint32_t BattleZoneCheck_ReleaseStringCall = 2571;
     // function: Function start, 690 callers. rcx=object, rdx=value. Sets a local to 0, loads rax=[rcx+0x68], rcx=[rax+0x1A0], calls virtual slot 40 (+0x140) of that object with only rcx set, sets the local to 1, returns rdx unchanged (rax=rbx=rdx). Same body on 3663 at 0x199F840. Not established: the class, what slot 40 does, the thread. The shape suggests a thin 'notify' wrapper; that is not proven. Used by CD Friendly HUD, CD Friendly HUD 2.3.1 - Updated (Unofficial Fix) YOONFAL67's work (the mod finds it with a byte pattern in its files, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t CallTransformSyncSlot40 = 5714;
     // offset: Pointer member from an actor to its component table. Dereference once, then use ActorComponents::Equipment or ActorComponents::Status. The equipment path reads [RCX+offset] into RBX at RVAs 0x507D51 / 0x5BC641 / 0x5BCED1 on 2976 / 3392 / 3424 (checked); Inventory::GetHolder independently reads the same member. Value 0x68 on all three. This is a component-table pointer, not a source-actor pointer in a stat-event wrapper. ApplyStatDelta source paths independently check the component-table use on 2976/3392/3424/3446/3460 (source/owner -> +0x68 -> status +0x20 -> container +0x18); no stat-source actor offset is implied.
     inline constexpr std::uint32_t Components = 195;
@@ -453,6 +468,9 @@ namespace Actor {
     // function: The wanted-price (bounty) lookup ConditionData_CheckWantedPrice::Evaluate calls; also called by the AI arrest-target path. RCX is the actor, DX a 16-bit selector (a table row key the caller works out from the region). It turns the selector into a row, chooses an entry for the actor, takes the actor's read lock (ID 319) and searches the wanted component at [[actor+0x68]+0x120]: records at +0x30, u32 count at +0x38, stride 0x40. It returns the qword at record+0x30 of the record whose dword +0x28 matches, in RAX, or 0 when the selector, row or record is missing, so 0 alone does not tell no bounty from missing context. Read on 1.0.0.3576 (0x19417D0) and 1.0.0.3663 (0x19A7120); the record walk is the same on both (the faction-price wrapper in THEFT_DETECTION.md). The selector's meaning, the currency unit and the calling thread are not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. moved to 0x1A3DFD0 on 1.0.0.3840; body unchanged, table lookups are now by value with the manager in RCX
     inline constexpr std::uint32_t GetWantedPrice = 3451;
     // function: Checked by offline disassembly on 3576/3663; no in-game validation. The aggro test ConditionData_CheckAggroToPlayer::Evaluate (ID 3171) calls. RCX is the actor (the pointer the condition context holds at +0x828); RDX is an object whose dword at +0x60 is the key looked up (in the Evaluate, the object reached from the RDX+0x830 entity through +0xA0 and +0xD8). Returns AL 1 when found, 0 when not. Steps: with A = [[RCX+0x68]+0x90] (the actor's aggro table), it takes a read-lock scope (ID 319) on the lock handle at [[A+8]+8] (null A+8 gives a null handle), reads the dword at [RDX+0x60], calls ID 333 (GameClock::GetMilliseconds, result unused), and only if the qword at A+0x118 is -1 scans the array at A+0x108 (count dword at A+0x110, 12 bytes per entry) for an entry whose dword at +8 equals that key. It releases the scope before it returns. Also called by the map-icon update (ID 2295) and one other function at 0xB2406D. Not established: what the key and the entries are (the condition name says the target is the player), the thread, and whether the scope is safe to take twice. The name is inferred from the condition, not from a string in the function. Found from the game's code alone with `cdal_tools discover`; two independent research runs gave the same address and contract.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t HasAggroToTarget = 3172;
     // function: Checked by offline disassembly on 3576/3663; no in-game validation. The test ConditionData_HasUnknownKnowledge::Evaluate (ID 3194) calls. RCX is a player-kind actor (type byte 1, byte +0x96 nonzero) and RDX the actor whose knowledge is checked (the context's RDX+0x828 actor, or the scoped one). It reads the knowledge component at [[RCX+0x68]+0x150], takes its owner's read-lock scope (ID 319), has a helper fill a list of 16-bit knowledge indexes for RDX (using the dword at [[owner info]+0xB8]), and checks each against the table at [component+0x18] (24-byte entries, first dword). Returns AL 1 when any listed entry has a first dword below 1 (unknown), AL 0 when all are 1 or more, the list is empty or the component is null. The meaning of the dword at +0xB8 and the thread are not established; Evaluate calls it with the scope released. Found from the game's code alone with `cdal_tools discover`; two independent research runs gave the same address and contract.
     inline constexpr std::uint32_t HasUnknownKnowledge = 3195;
@@ -532,6 +550,8 @@ namespace ActorComponents {
 namespace ActorEquipment {
     // function: Checked by offline disassembly on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462 and 1.0.0.3479; no in-game verification of this helper. Actor-facing equipment request wrapper used by the inventory UI. int32_t* fn(actor RCX, int32_t* result RDX, const InventoryItemView* R8, uint16_t slot_tag R9W); returns result. The item view supplies row u16 +8 and inventory index u16 +0xCA; it is not a row-ID argument or a bare 0xC8-byte ItemRecord. Tag 0xFFFF asks the game to select a compatible slot. The client-actor branch obtains the holder, derives the bucket from the row, then calls ClientEquipment::Equip with the index and tag. Other actor types take a companion path. Request acceptance is not completion. Borrow a current, valid owned item view and run in the game execution context; allocation, lazy data loads and actor scopes make arbitrary worker-thread calls unsafe. See docs/research/calls/appearance.md.
     // Prototype: win64 ptr (ptr actor, out-pointer result, ptr item_view, u16 slot_tag); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t RequestEquipItem = 280;
     // function: A function (called from ActorEquipment::RequestEquipItem (5 callers in all)). Used by Outfit Manager (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation.
     inline constexpr std::uint32_t RequestEquipItem_Callee = 2366;
@@ -549,6 +569,8 @@ namespace ActorEquipment {
     inline constexpr std::uint32_t RequestEquipItem_Site2 = 2371;
     // function: Checked offline on 2976/3392/3424/3446/3460/3462/3479, following the inventory UI call and protected entry jump. int32_t* fn(actor RCX, int32_t* result RDX, uint16_t slot_tag R8W), returns result; no stack arguments. The actor type byte at [[actor+0x88]+1] selects the client branch (1), which forwards [[actor+0x68]+0x38], result and tag to ClientEquipment::Unequip. Other actor types take an owned companion path. Lua permits only the guarded controlled-client branch. Wrapper zero does not prove a send; observe SendPacket (335). The user-supplied 3460 live trace places ordinary equip/unequip and FRAME on MAIN; thread equivalence on the other builds remains inferred. See docs/research/REQUEST_PIPELINE.md#lua-equipment-requests and docs/research/calls/appearance.md.
     // Prototype: win64 ptr (ptr actor, out-pointer result, u16 slot_tag); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t RequestUnequipItem = 458;
 }  // namespace ActorEquipment
 namespace ActorGarbageCollection {
@@ -577,7 +599,9 @@ namespace ActorPossessionData {
 }  // namespace ActorPossessionData
 namespace ActorProperty {
     // function: The ID is the function body (starting mov [rsp+0x10],rbx; mov [rsp+0x18],rbp; mov [rsp+0x20],rsi; push rdi; sub rsp,0x20; mov ebx,r8d), not the lone E9 entry jump the native callers call (0x2362790 on 3663, 0x2364450 on 3732).
-    // Prototype: win64 u32 (ptr actor, ptr other_actor, u32 key); stack arguments: 0; result: EAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Prototype: win64 u32 (ptr actor, ptr other_actor, u32 key); stack arguments: 0; result: EAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.4090
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t RollScaledValue = 1080;
 }  // namespace ActorProperty
 namespace ActorRecordState {
@@ -596,6 +620,9 @@ namespace ActorRegistry {
 }  // namespace ActorRegistry
 namespace ActorScope {
     // function: Releases a reference-counted actor scope handle returned by ServerActorManager::FindCharacterScope (ID 339) or ClientActorManager lookups. ABI: void __fastcall(void* actor_scope_rcx). Must be called to avoid leaking actor scope references after reading or dispatching onto a scoped actor. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game. Same function as ClientActorScope::Release (305). Moved to 0x170F170 on 1.0.0.3999; still the same function as ID 305.
+    // Prototype: win64 u64 (u64 arg1); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t Release = 6213;
 }  // namespace ActorScope
 namespace ActorState {
@@ -686,6 +713,9 @@ namespace AnimPlayer {
     // function: Stops playback on an AnimPlayer layer with a blend-out duration. ABI: uint8_t __fastcall(void* ap_rcx, int8_t layerIdx_dl, float fadeOut_xmm2, uint8_t propagate_r9b). Checked offline on 1.0.0.3840 and 1.0.0.3850.
     inline constexpr std::uint32_t StopLayer = 6297;
     // function: Alternate layer stop helper on AnimPlayer taking a signed layer index and flag. ABI: uint8_t __fastcall(void* ap_rcx, int8_t layerIdx_dl, uint8_t flag_r8b). Checked offline on 1.0.0.3840 and 1.0.0.3850.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t StopLayerAlt = 6298;
     // function: Advances an AnimPlayer instance's active animation layers by dt seconds. ABI: void __fastcall(void* ap_rcx, float dt_xmm1, uint8_t cull_r8b). Checked offline on 1.0.0.3840 and 1.0.0.3850.
     inline constexpr std::uint32_t Update = 6318;
@@ -696,6 +726,9 @@ namespace AnimationBlend {
 }  // namespace AnimationBlend
 namespace AnimationInfo {
     // function: Reads one AnimationInfo record from a bounded binary cursor during ActionChartPackage::LoadBinary (1184). The native diagnostics identify AnimationInfo fields including animationSpeedInfoArray, moveSpeedInfoArray, onHitEventInfoArray and frameEventInstanceBuffer. The routine initializes output state, advances and bounds-checks cursor offsets, and returns a success or failure byte. The fixed initial block is 0x9C bytes on 2976 and 0xA8 on 3479; object and record layouts are build-dependent. This is not a vehicle-specific speed setter. Static evidence only; native buffer lifetimes and the full callable prototype are not established, and there is no in-game validation.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3, u64 arg4); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t ReadBinary = 1186;
     // code: The failure path of the _frameEventInstanceBuffer read in AnimationInfo::ReadBinary (ID 1186): the lea rax,[rsp+0x98] right after the jne to the success return (ID 2263), reached from the bounds checks of the count byte and its 20-byte entries; 0xD bytes later it loads the message 'AnimationInfo 바이너리 로드 실패 : _frameEventInstanceBuffer' and jumps to the shared error formatter. Used by Wyvern and Blackstar Boost (byte pattern). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation.
     inline constexpr std::uint32_t ReadBinary_SpeedTable = 2105;
@@ -706,6 +739,9 @@ namespace AnimationInfo {
 }  // namespace AnimationInfo
 namespace AnimationManager {
     // function: Requests loading a .paa animation clip by normalized path into a RefCountedHandle. ABI: RefHandle* __fastcall(void* animMgr_rcx, RefHandle* out_rdx, StringStorage* normPath_r8, uint8_t syncFlag_r9b, uint8_t stack20, uint8_t stack28). Checked offline on 1.0.0.3840 and 1.0.0.3850.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3, u64 arg4, u64 arg5, u64 arg6, u64 reserved_scratch); stack arguments: 3; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t LoadAnimationData = 6293;
     // data: Address of the global root pointer slot pointing to the subsystem array holding AnimationManager at *([*(AnimationManager::gInstance)+0x18]+0x1018). Dereference twice via the subsystem table to obtain AnimationManager*. Checked offline on 1.0.0.3840 and 1.0.0.3850.
     inline constexpr std::uint32_t gInstance = 6292;
@@ -713,6 +749,8 @@ namespace AnimationManager {
 namespace Appearance {
     // function: Equipment-batch operation, separate from retired Appearance::BatchEquip. Checked entries are 0x980A50 on 1.0.0.2976, 0xA81670 on 1.0.0.3392 and 0xA81E70 on 1.0.0.3424. Observed arguments on all three: rcx = equipment context, rdx = writable 32-bit result pointer returned in rax, r8 = old-entry list wrapper, r9 = new-entry list wrapper. It traverses 0xF0-byte entries, compares equipment slots and calls item-copy helpers; its checked stack allocation is 0x1480 bytes. The BatchEquip role and old/new labels are inferred from that traversal and the CrimsonDesertTools BatchEquip anchors, not an RTTI name. Mesh-loading effects and live hook behavior have not been tested in game.
     // Prototype: win64 ptr (ptr equipment_context, out-pointer result, ptr old_entries, ptr new_entries); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t ApplyEquipmentBatch = 179;
     // code: The argument register saves after the stack allocation in Appearance::ApplyEquipmentBatch. Inside ID 179 Appearance::ApplyEquipmentBatch at +0x25 on 1.0.0.3576. Used by Rumi's Female Armor Auto-Rules (byte pattern). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation.
     inline constexpr std::uint32_t ApplyEquipmentBatch_ArgumentSave = 2106;
@@ -748,6 +786,8 @@ namespace Appearance {
     inline constexpr std::uint32_t BatchEquip = 164;
     // function: Offline disassembly on 1.0.0.2976..1.0.0.3479 and verified on 1.0.0.3663, 1.0.0.3840, and 1.0.0.3850 (0xB00B40); no in-game validation. Appearance::VisualEquipChange (ID 138) and Appearance::ApplyEquipmentBatch (ID 179) call this function. RCX appearance context, RDX writable status, R8 list wrapper, R9B option, [RSP+0x28] ptr. Walks 0xE0-byte records and calls Appearance::BuildPartDescriptor (ID 218), returning RDX in RAX. On 1.0.0.3663 through 1.0.0.3850 the arguments and 0xE0 record stride are unchanged (inner branch checking +0x22/+0x28 was removed in 2.05, and CharacterInfo lookup passes u16 in EDX on 1.0.0.3850).
     // Prototype: win64 ptr (ptr appearance, out-pointer result, ptr list_wrapper, u8 option, ptr additional_list); stack arguments: 1; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t BuildEquipmentParts = 1053;
     // code: The instruction at +0x408 in Appearance::BuildEquipmentParts (ID 1053) on 1.0.0.3663: je 0xaba2ed. Used by Outfit Manager (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3663 (latest builds only). No in-game validation.
     inline constexpr std::uint32_t BuildEquipmentParts_Branch = 4984;
@@ -763,8 +803,13 @@ namespace Appearance {
     inline constexpr std::uint32_t BuildPartInOut_MergeField14 = 5939;
     // function: Equipment-slot appearance processing wrapper; Appearance is a descriptive label and the native method name is unknown. RCX is an object with an actor reference; RDX points to a writable four-byte status returned in RAX. The routine iterates eligible equipment slots, locates the slot's item in an array of 0xD0-byte records, constructs or copies a temporary usable item, and calls Appearance::BuildEquipmentParts (1053) for each selected slot. It uses UsableItem::Construct/Copy/Destroy (119/121/122) and ItemDye::Copy (137); on later builds it also calls EquipmentSlots::GetDefinition (281). The item-list member is at object+0x90 on 2976 and +0xA0 on the later checked builds. Native callers invoke the entry on 3479. Exact slot eligibility, ownership, output lifetime and thread assumptions are not established; this is not a safe generic equipment mutation API. Checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation.
     // Prototype: win64 ptr (ptr context, out-pointer result); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t BuildPartsForEquipmentSlots = 1140;
     // function: Removes a visibility-priority contribution for appearance-part keys. RCX is the assembly context, RDX points to a wrapper containing a u32-key array and count at +8, and R8B identifies a priority. It searches the same +0x58/+0x60 key/part records as SetPartVisibilityForKeys (1155); a nested helper clears that priority's presence bit in the part's +0x70 visibility-priority dword and can propagate changes to child parts. The descriptive name is not a recovered native method. Other flags, resulting visibility, resource lifetime and thread requirements are not established; clearing a priority is not a universal show or hide operation. Checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3, u64 arg4, u64 arg5); stack arguments: 1; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t ClearPartVisibilityPriorityForKeys = 1156;
     // code: The first `cmp dword ptr [r14+0x208],0` in Appearance::ClearPartVisibilityPriorityForKeys (+0x2A7), the one right after `test sil,sil; je` and followed by `jne`, `mov dl,1`, `mov rcx,r14` and a call; not the identical compare later at +0x2FD. Used by Outfit Manager (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation.
     inline constexpr std::uint32_t ClearPartVisibilityPriorityForKeys_Check = 2372;
@@ -774,6 +819,8 @@ namespace Appearance {
     inline constexpr std::uint32_t DetachTransitionProp = 6307;
     // function: Checked by offline disassembly and unique signature resolution on 2976/3392/3424/3446/3460; no in-game validation. Four-argument Win64 leaf: RCX = live part-visibility context, RDX = pointer to a u32 IndexedStringA part key, R8 = native PartInOut record, R9B = in/out selector. Returns f32 in XMM0: 0 or 1 for a decision, -1 for no opinion. Reads Visibility (+0x20); 3 or an entry in the context show list (+0x78/+0x80, 16-byte records) returns -1. Selector 0/1 interacts with visibility 0/1/2 and record +3; this byte is not a helmet category. This is the containing function of existing code ID 9, whose identity stays unchanged. Its caller publishes only non-negative results. A controlled-actor/name-filtered result override is a visual-only candidate, not a complete reversible hide-helmet API: missing transitions and cached state still require a proven native rebuild. Do not call from FRAME or retain arguments. See docs/research/APPEARANCE.md. Used by Gear Hider - Equipment Visibility Toggle for Armor Weapon Helmet and More (byte pattern; from CDAL's research records, commit d69c82d7).
     // Prototype: win64 f32 (ptr context, ptr part_key, ptr transition, u8 selector); stack arguments: 0; result: XMM0; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t EvaluatePartVisibility = 600;
     // function: Checked by offline disassembly and unique signature resolution on 2976/3392/3424/3446/3460; no in-game validation. Gear Hider PostfixEval anchor. Observed RCX = rule object and RDX = part assembly; scans assembly +0x58/+0x60 as 16-byte entries, matches rule metadata at +0x18, then reads each selected part priority dword at +0x70. BSR selects the highest present priority and tests its paired low bit before combining the rule result. Hair/beard rule interpretation comes from Gear Hider source, not a native helmet enum. The same evaluator serves non-player prefab work; never use a stack heuristic as proof of controlled ownership. No prototype metadata or safe mutation permission is supplied. See docs/research/APPEARANCE.md. Used by Gear Hider - Equipment Visibility Toggle for Armor Weapon Helmet and More (byte pattern; from CDAL's research records, commit d69c82d7).
     inline constexpr std::uint32_t EvaluatePostfixRule = 606;
@@ -787,14 +834,20 @@ namespace Appearance {
     inline constexpr std::uint32_t NaturalPipeline = 78;
     // function: Updates the context's part show list. Checked on 1.0.0.2976, 1.0.0.3392 and 1.0.0.3424: rcx = descriptor context, dl = bit index, r8 = pointer to a 32-bit part hash, xmm3 = first float, and entry [rsp+0x28] = second float. It searches 16-byte entries by hash through context +0x78/+0x80, uses dl with BTS and stores the low-byte mask at entry +0x0C. The two floats are stored in the selected entry's +0x04/+0x08 fields. The bit index is not a boolean transition flag. A complete visibility-mask bypass and event frequency are not established by these static checks.
     // Prototype: win64 void (ptr context, u8 bit, ptr hash, f32 first, f32 second); stack arguments: 1; result: none; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t PartAddShow = 163;
     // function: Merges an actor's part lists into its render container. fn(rcx = assembly node, rdx = container, r8 = destination container); it sizes the destination from the counts at rcx+0x60, rcx+0x48 and rdx+0x08. The node's +0x18 holds its appearance asset path (a StringInfo wrapper), which is how transmog mods tell which character the following Appearance::PrefabWrapperCopy calls belong to. tkhquang calls it PartListMerge (4 mods: Live Transmog, Rumi's Female Armor Auto-Rules, Visione Helmet Replacer and others). Checked on 2976/3392/3424/3446/3460: returns a u32 intermediate part count in EAX, saved before the final append pass; it is not a void function.
     // Prototype: win64 u32 (ptr node, ptr container, out-pointer destination); stack arguments: 0; result: EAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t PartListMerge = 165;
     // function: Function(this=rcx) -> al bool. r8 = [[rcx]+8]; table = [r8+0xB0] (0xD8 is substituted by cmove when r8==0), looks the record up with ID 5919 Unclassified::SortedKeyTable_FindValue (0x537ED0). Returns 0 if not found or byte [rec+0x92] != 0. Otherwise tests a bit chosen from the highest set bit of dword [rec+0x70] minus 16 and returns whether the resulting float (0 or 1.0) is >= 1.0. 4 callers incl. ID 2669 ClientEquipSlotActorComponent::SetHelmVisibility (+0x2FC) and ID 601 Appearance::BuildPartInOut (+0x236). Not established: the record class and the meaning of the tested bit. It is a separate function (own .pdata entry) 0xB0 after ID 2373 Appearance::ProcessPartTransition_Callee (0x3048240; 3663 0x3043CF0, same +0xB0), so it is not inside that ID's function. Used by Hex Appeal (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.
     inline constexpr std::uint32_t PartRecordFlagTest = 6109;
     // function: Move-constructs a 0x70-byte part prefab wrapper into fresh, distinct storage: rcx = destination, rdx = source; returns destination in rax. Checked on 1.0.0.2976, 1.0.0.3392 and 1.0.0.3424: it transfers the first qword and resets the source to a shared data sentinel (not a vtable), copies scalar fields, moves and clears source pointers at +0x10/+0x18, processes owned members at +0x20/+0x30, and transfers members at +0x48/+0x58/+0x60. Appearance::PartListMerge uses this operation on 0x70-byte elements. It is not a shallow copy; replacing its source requires preserving ownership and the moved-from state.
     // Prototype: win64 ptr (out-pointer destination, ptr source); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t PrefabWrapperCopy = 166;
     // code: The byte field copy (+0x08 on) in Appearance::PrefabWrapperCopy. Inside ID 166 Appearance::PrefabWrapperCopy at +0x2F on 1.0.0.3576. Used by Live Transmog - Simplified Chinese Translation, Rumi's Female Armor Auto-Rules (byte pattern). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): on 1.0.0.3840 the instruction is mov qword ptr [rdx],rbp (48 89 2A), still a 64-bit store; the earlier repair to 0x57862F was one byte late, inside the instruction.
     inline constexpr std::uint32_t PrefabWrapperCopy_ByteFieldsCopy = 2112;
@@ -812,15 +865,22 @@ namespace Appearance {
     inline constexpr std::uint32_t RequestCharacterTrimming = 4064;
     // function: Maps an item row to a slot-like 16-bit value used by Appearance::SetVisualEquipItem (ID 822) before Appearance::VisualEquipChange (ID 138). The input row is in DX on 3479; the function constructs and destroys an item value with IDs 145 and 122, tests an initial lookup and, if it yields 0xFFFF, queries character-dependent alternatives and takes the first 16-bit result when present. The caller checks the low word against 0xFFFF. The slot interpretation is inferred from those callers; output upper bits, alternative selection rules, lifetime and thread are not fully established. On 2976 the character definition path uses ID 53. The signature follows the checked direct call in ID 822 rather than assuming identical prologues. Static address and related call checks on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. The Win64 calling shape is RCX = appearance component, DX = item row; the returned low 16 bits in EAX are the resolved slot-like value or 0xFFFF. The component and native temporary-item lifetime must remain valid; safe calling thread and ownership are not established. Calling shape and native callers were checked on 2976/3392/3424/3446/3460/3462/3479; see docs/research/PROTOTYPE_REVIEW.md. On 1.0.0.3840 through 1.0.0.4090 the initial call is Equipment::FindEquippableSlotForItem (6680). That call takes an item pointer in RDX and exposes the result before the fallback.
     // Prototype: win64 u16 (ptr component, u16 item_row); stack arguments: 0; result: EAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t ResolveVisualSlotForItemRow = 1117;
     // function: Publishes a visibility-priority selection for a list of appearance-part keys. RCX appearance context, RDX u32-key wrapper (+0 data, +8 count), R8B visible, R9B priority (stack options follow). Binary-searches sorted 16-byte key/part records at context +0x58 with count at +0x60 and calls helper 0x30E87E0 toward AppearancePart::SetVisibilityPriority (608). Verified on 1.0.0.3663 and 1.0.0.3850 (0x30DAEE0): the +0x58 array and +0x60 count offsets of 16-byte key/part records remain unchanged.
     inline constexpr std::uint32_t SetPartVisibilityForKeys = 1155;
     // function: Sets the visual (appearance) item shown in one equipment slot. Its callers are slot 1 of pa::ClientFrameEventSetVisualEquipItem, slot 2 of pa::TrocTrAddVisualEquipItemAck, and one appearance function. Checked by offline disassembly and unique signature resolution on 2976/3392/3424/3446/3460/3462; no in-game validation. RCX = the appearance/equipment component; on 3462 it searches a vector at component+0x208. RDX = descriptor whose first u16 is the item row (0xFFFF = none); the body also reads a u16 at +0xC. R8 = item/context pointer, which it forwards to Appearance::VisualEquipChange (ID 138). On all seven builds through 3479, three direct callers construct a temporary item with ID 119, pass it with a stack descriptor and destroy the item with ID 122 after this call. It maps the row through a helper and Equipment::FindItemRowBySlotTag (ID 823) and takes a read scope (ID 319). The result, the descriptor's full layout and a safe external refresh contract are not established. Kaehotic Creations has byte patterns in it. See docs/research/INVENTORY_DYE.md and docs/research/calls/appearance.md. On 1.0.0.3840 through 1.0.0.4090 a matching row in the same slot skips insertion and refresh. From 1.0.0.3999 through 1.0.0.4090 a duplicate with byte +0xE clear can clear that byte on the existing descriptor. Removal (6679) cannot distinguish owners.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t SetVisualEquipItem = 822;
     // code: The first instruction after the prologue of Appearance::SetVisualEquipItem. Inside ID 822 Appearance::SetVisualEquipItem at +0x1C on 1.0.0.3576. Used by Live Transmog - Simplified Chinese Translation, Rumi's Female Armor Auto-Rules (byte pattern). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. On 1.0.0.3999 at 0xB3549C (verified against 0xB169AC via disasm-pair).
     inline constexpr std::uint32_t SetVisualEquipItem_AfterPrologue = 2113;
     // function: Checked by offline disassembly on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game verification. Unlinks appearance records matching a wrapper. rcx = parent/body, rdx = pointer to the identity wrapper, r8 and r9 = optional output vectors (null is accepted). Returns the number removed in eax. It searches the 16-byte records at parent+0x58 with count +0x60, compares the identity at record+0x40, removes matching entries and decreases the count. The optional outputs receive detached resources/records; their element ownership must be preserved. Appearance::NaturalPipeline calls it. Live Transmog uses it to remove a stale visual; the translation and armor-rule derivatives hook the same entry. The name follows that mod's UnlinkByWrapper primitive. Used by tkhquang/CrimsonDesertTools, Live Transmog - Runtime Armor Appearance Swap (BETA) (byte pattern; from CDAL's research records, commit 72454707).
     // Prototype: win64 u32 (ptr parent, ptr identity, out-pointer resources, out-pointer records); stack arguments: 0; result: EAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t UnlinkByWrapper = 220;
     // code: The epilogue after the scope release in the appearance special-mode update. Used by Super Glide - Free Flight Done Right (in-game hook seen by the lab collector on 1.0.0.2976, followed to 1.0.0.3576). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527 and 1.0.0.3576 from the signatures, and on 1.0.0.2976 the address where the lab saw the mod hook (kept so the compat pages count the lab runs); no other build is looked at. No in-game validation. registers/frame slot changed (lea rcx,[rbp-0x60]); site is the same epilogue lea r11,[rsp+0x5a8] after the second scope-release call
     inline constexpr std::uint32_t UpdateSpecialMode_Epilogue = 2265;
@@ -873,8 +933,14 @@ namespace ApproachMovementMethod {
 }  // namespace ApproachMovementMethod
 namespace AttackImpulse {
     // function: Relocated body of AttackImpulse::GetRequiredBreakLevel (target of 5-byte jmp stub 0x1A93230 on 1.0.0.3850), called by AttackImpulse::IsLevelBreakable (ID 3280) and its three destruction test callers (0x8D917D, 0x8D92FC, 0x25A60E1). ABI: uint8_t __fastcall(std::uintptr_t obj_rcx). Returns the required attack impulse level (1..10 for breakable objects, 0xB = 11 when non-breakable). Clean standard prolog suitable for FunctionHook. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game. moved on 1.0.0.3999
+    // Prototype: win64 u64 (u64 arg1); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t GetRequiredBreakLevel = 6200;
     // function: The test ConditionData_CheckBreakableAttackImpulseLevel::Evaluate calls (at 0x19F6F50 on 3663, 0x19917A0 on 3576). RCX is an object (in Evaluate, the component found through the Key128 registry lookup, ID 1072, for the tested actor), DL the attack impulse level; returns AL 1 when the level is breakable by that object and 0 when not. Read on both builds. It takes the read-lock scope (ID 319) on RCX+8 (the null-safe owner pointer) and releases it before returning. It returns 0 when the byte at RCX+0x183 is nonzero. It returns 1 when the byte at RCX+0x1DB is nonzero, when DL is 0 or 0x0B, or when the helper at 0x19F6C30 on 3663 (a jump into protected code; 0x1991490 on 3576) returns a value above DL and the byte at [entry+0xC] of the table entry from the lookup on RCX+0x118 is 0x0B or above DL (the lookup is 0x7AF960 on 3663 and 0x783370 on 3576; it takes a pointer to RCX+0x118 on 3663 and the word at RCX+0x118 on 3576). Otherwise it compares the byte at [entry+0xD] with DL plus the byte at RCX+0x181 and returns 1 when it is above. The exact meaning of the levels, the fields and the protected helper is not established. 3 callers on 3663: this Evaluate and two sites in function 0x89D460, which passes the byte at [[rbp+0x60]+0x4A4] as the level. Thread and whether it may be called without the lock are not established. The test reads the argument object only; the actor type 7 and context checks are made by Evaluate, not here. Found from the game's code alone with `cdal_tools discover`; two independent research runs gave the same address and contract. 1.0.0.3840: moved to 0x1A936A0; compiler changed the prologue/body so byte-guarded signatures no longer match; the lock scope and the [+0x183]/[+0x1DB] shortcuts are gone, it now looks up a record by word [+0x118] and compares levels with 0xB as before
+    // Prototype: win64 u64 (u64 arg1, u64 arg2); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t IsLevelBreakable = 3280;
 }  // namespace AttackImpulse
 namespace AudioCookieOwner {
@@ -1022,11 +1088,15 @@ namespace BinaryReader {
     inline constexpr std::uint32_t ReadQword = 2120;
     // function: Reads one length-prefixed string from a binary reader. Checked by offline disassembly and unique signature resolution on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. RCX = reader object, whose vtable slot at +0x08 on 2976 or +0x28 on 3392 and later is Read(buffer RDX, size R8D) returning AL. RDX = destination string slot. It reads a u32 length, then that many bytes (on 3392 and later, shorter than 0x800 through a stack buffer; on 2976 through a native allocation), terminates them, builds a reference-counted string object (count at +0x10) and stores it in [RDX], releasing the old one. Returns AL = 0 when a read fails. More than 400 call sites in about 280 functions: definition readers such as ItemInfo::ReadDefinition (ID 641) and InventoryInfo::ReadDefinition (ID 814), and the string-table (.paloc) and game-version-map loaders. See docs/research/INVENTORY_DYE.md. The destination is an initialized native string slot updated in place; its existing reference-counted object can be released. Ownership, cleanup and caller thread remain native requirements. The calling shape was also checked on 3479; see docs/research/PROTOTYPE_REVIEW.md. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19.
     // Prototype: win64 bool (ptr reader, out-pointer destination); stack arguments: 0; result: AL; checked: 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t ReadString = 813;
     // code: The first instruction after the prologue of BinaryReader::ReadString. Inside ID 813 BinaryReader::ReadString at +0x1B on 1.0.0.3576. Used by Kaehotic Creations - Chromatic Character (byte pattern). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation.
     inline constexpr std::uint32_t ReadString_AfterPrologue = 2121;
     // function: Reads a record of three eight-byte fields and one four-byte field through a reader object, checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. RCX is the reader and RDX a writable output of at least 0x1C bytes. Four virtual reads use sizes 8, 8, 8 and 4 at output offsets +0, +8, +0x10 and +0x18. The read vtable slot is +0x08 on 2976 and +0x28 on the later builds. AL is zero after a failed read and one after all four succeed. The record's semantic type and ownership are unknown; the name describes the observed operation. A failure may leave earlier output fields written. The calling shape was reviewed on each build listed in the prototype; see docs/research/PROTOTYPE_REVIEW.md. It does not establish a safe native or Lua call. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19.
     // Prototype: win64 bool (ptr reader, out-pointer record); stack arguments: 0; result: AL; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t ReadThreeQwordsAndDword = 1003;
 }  // namespace BinaryReader
 namespace BitmapPositionInfoManager {
@@ -1063,12 +1133,21 @@ namespace BreakableObjectInfoManager {
 }  // namespace BreakableObjectInfoManager
 namespace BreakableSceneObject {
     // function: Increments the gimmick attack-impulse hit counter matching tagHash in BreakableSceneObject+0x130 DynArray<{uint32 tagHash, uint32 hitCount}>. ABI: uint32_t __fastcall(void* obj_rcx, uint32_t tagHash_edx). Returns the updated hit count in eax; called on both client (0x1A93CC0) and server (0xD07B580) for multi-hit _attackImpulseCompleteData gimmicks. Clean prolog in .text suitable for FunctionHook. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t AddAttackImpulseCount = 6232;
     // function: Relocated body (target of 5-byte jmp stub 0x1A93620 on 1.0.0.3850) testing whether an attackLevel can break or chip a BreakableSceneObject during raycast/trace queries (called by 0x95C040, 0x96CA30, 0x973280, 0x144E6B0). ABI: uint8_t __fastcall(void* obj_rcx, uint8_t attackLevel_dl). Rejects attackLevel == 0 or 0xB before checking GetRequiredBreakLevel and BreakableObjectInfo+0x09/+0x0A. Clean prolog suitable for FunctionHook. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game.
     inline constexpr std::uint32_t CheckBreakableGimmick = 6234;
     // function: Relocated body (target of 5-byte jmp stub 0x1A933B0 on 1.0.0.3850) checking whether a BreakableSceneObject is unbreakable or blocked. ABI: uint8_t __fastcall(void* obj_rcx, uint8_t ignoreBlockBit0_dl). Returns 1 if force-unbreakable ([obj+0x1DB]), blocking flags ([obj+0x280]), parent manager flags, or BreakableObjectInfo::_breakingImpulseDamage (+0x09) == 0xB reject breaking. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t IsUnbreakableOrBlocked = 6233;
     // function: Relocated body (target of 5-byte jmp stub 0x1A93A40 on 1.0.0.3850) applying an attack impulse to a BreakableSceneObject on client (0x889910) and server (0xD0AF0D0). Exact 12-arg ABI: uint8_t __fastcall(void* obj_rcx, uint32_t arg1_edx, uint32_t arg2_r8d, uint8_t attackLevel_r9b, uint8_t breakMode_s20, const uint32_t* attackerIdPtr_s28, uint64_t ctxKey_s30, uint8_t allowAccum_s38, uint8_t subFlag_s40, uint8_t* outDidAccum_s48, const uint32_t* extraIdPtr_s50, uint8_t ignoreBlockBit0_s58). Args 6, 10, and 11 are unconditionally dereferenced pointers. Calls IsUnbreakableOrBlocked (ID 6233) then GetRequiredBreakLevel (ID 6200); breaks immediately when req <= attackLevel or accumulates uint8 attackLevel into [obj+0x181] until [obj+0x181] >= BreakableObjectInfo::_breakableHp (+0x0B). Clean standard prolog suitable for FunctionHook. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3, u64 arg4, u64 arg5, u64 arg6, u64 arg7, u64 arg8, u64 arg9, u64 arg10, u64 arg11, u64 arg12); stack arguments: 8; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t TryApplyAttackImpulse = 6231;
     // function: Relocated body (target of 5-byte jmp stub 0x1A93740 on 1.0.0.3850) breaking a BreakableSceneObject on physical impact when (impulse * mult) / divisor >= threshold. Exact 7-arg ABI: uint8_t __fastcall(void* obj_rcx, float divisor_xmm1, float threshold_xmm2, float impulse_xmm3, float mult_s20, const uint32_t* attackerIdPtr_s28, uint8_t flag_s30). Calls IsUnbreakableOrBlocked (ID 6233) before breaking. Clean standard prolog suitable for FunctionHook. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game.
     inline constexpr std::uint32_t TryApplyPhysicsBreak = 6235;
@@ -1110,6 +1189,8 @@ namespace BuffRecord {
     inline constexpr std::uint32_t Construct = 6143;
     // function: Resolves a data entry for a buff-related record; BuffRecord is an analysis label inferred from its callers, not recovered RTTI. RCX points to a record with selectors at +0xE8 and +0xEA, an index at +0x134 and a signed level at +0x144. CommonVaryStaticStatRateBuffProcessor::Apply (1041) and StatusRates::ApplyType61Difference (1040) call it. On 1.0.0.3663 the first lookup passed a pointer (`add rcx, 0xEA`). On 1.0.0.3840 and 1.0.0.3850 (verified on 0x250B4E0 on 1.0.0.3850): selectors +0xE8/+0xEA, index +0x134, and level +0x144 are unchanged; both lookups take selectors by value in EDX, and the second level table's array and count are at +0x30 and +0x20 (moved from +0x38/+0x24).
     // Prototype: win64 ptr (ptr record); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t ResolveDataEntry = 1150;
     // offset: Element size of the record array traversed by CheckBuffTag. This is a size constant, not a member offset. Not established: complete record layout, ownership of nested members and safe copying of anything beyond scalar snapshots. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds.
     inline constexpr std::uint32_t Stride = 4031;
@@ -1127,6 +1208,8 @@ namespace BuffState {
 namespace BufferedInput {
     // function: Checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. RCX is a buffer state and EDX is the requested byte count. When the selected remaining count is large enough, the function subtracts that count, advances a buffer pointer and returns the old pointer in RAX. Otherwise it allocates a temporary buffer, asks a helper to fill the requested count and returns that span on a full fill; on allocation or fill failure it returns null. Buffer ownership, returned-pointer lifetime and the data domain are unknown; BufferedInput is a descriptive name, not an RTTI identity.
     // Prototype: win64 ptr (ptr buffer_state, u32 byte_count); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t TakeBytes = 1056;
 }  // namespace BufferedInput
 namespace ButtonListUi {
@@ -1148,10 +1231,15 @@ namespace ButtonListUi {
 namespace ByteArray {
     // function: Generic engine helper that makes a byte array big enough for a new capacity. Character Creator 9.1.21 calls it GrowBytes, but it is not specific to appearance: it has more than 400 call sites across the game. Checked by offline disassembly and unique signature resolution on 2976/3392/3424/3446/3460/3462; no in-game validation. On 2976 the same function uses other registers (RSI instead of RBP for the capacity) and its allocator flag sits at TLS +0x1FD instead of +0x1FE, so it has a second signature. RCX = array {u8* data +0x00, u32 count +0x08, u32 capacity +0x0C}, EDX = requested capacity in bytes. When EDX is not above the current capacity it returns AL = 0 and changes nothing. Otherwise it allocates EDX bytes from the engine allocator (a thread-local flag picks which one), copies `count` bytes, frees the old block, stores the new data pointer and capacity, and returns AL = 1. See docs/research/CHARACTER_APPEARANCE.md.
     // Prototype: win64 bool (ptr array, u32 capacity); stack arguments: 0; result: AL; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t Reserve = 804;
 }  // namespace ByteArray
 namespace Camera {
     // function: Checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. RCX is a source object, RDX writable output and XMM2 a scalar input; RAX returns the output pointer. When the source count at +0x28 is zero the function writes defaults, otherwise it scans records referenced at +0x20 with stride 0x8C, compares and interpolates values, and writes output fields through byte +0x88. The camera role is inferred from direct callers in RTTI-backed PlayerCameraMode and other player-camera methods on the checked builds; the native source class, scalar units and individual output fields are not established. The writable output must cover the observed fields. Thread, lifetime and safe use for camera changes remain unverified.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, f32 arg3); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t BuildParameterSnapshot = 1066;
     // code [retired]: movss [r12+D8],xmm0 storing camera zoom/FOV. r12 = camera. Retired 2026-11-01 (no value on any build since 1.0.0.2976). Checked offline on 2976/3460/3462, 2026-11-01: the only movss [reg+0xD8] stores are to a stack frame and an unrelated structure, not a camera. For camera work use PlayerCameraComponent::AfterApply (186), PlayerCameraComponentScript (201, 202) and the ViewRenderer camera offsets (513, 514).
     inline constexpr std::uint32_t WriteZoomFov = 26;
@@ -1222,10 +1310,19 @@ namespace ChallengeEventData {
 }  // namespace ChallengeEventData
 namespace CharCtrlSub48 {
     // function: Builds a 32-byte HitstopWindow (+0x00 start_ms, +0x08 end_ms, +0x10 hold_end_ms, +0x18 min_speed) from a HitstopParam ({float hold_sec, float min_speed, float ramp_out_sec}). ABI: void* __fastcall(void* outWindow_rcx, const void* param_rdx, uint64_t nowMs_r8). Invoked at 4 sites (server/client attacker/target); zeroing or clearing when both player and NPC hitstop scales are 0 also clears target hit-shake timers. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t BuildHitstopWindow = 6267;
     // function: 5-byte jmp entry stub (relocated body 0xBC273F0 on 1.0.0.3850; use resolve_jmp_stub when hooking) constructing a 32-byte PushbackRecord on hit. ABI on 1.0.0.3850: 7 args uint8_t __fastcall(void* actor_rcx, const float* dir3_rdx, float strength_xmm2, float scale_xmm3, void* ctx_s20, uint8_t flag_s28, void* outRec_s30). From 1.0.0.3999 onward (verified on 1.0.0.3999 0x1A9E1D0 -> 0xB64E070 and 1.0.0.4014 0x1A9E2A0 -> 0xB49B170): 6 args (uint8_t flag_s28 removed, outRec moved to entry_rsp+0x30 / caller s28). Scaling strength_xmm2 or scale_xmm3 scales generated pushback magnitude. Checked offline by disassembly on 1.0.0.3850 (2026-12-04) and 1.0.0.4014 (2026-12-11).
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, f32 arg3, f32 arg4, u64 arg5, u64 arg6); stack arguments: 2; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t BuildPushback = 6256;
     // function: Advances and consumes an active PushbackRecord stored at [sub48+0x248] on both client (0x9D6EF0/0x9D7120) and server (0x30220B0). ABI: uint8_t __fastcall(void* sub48_rcx, uint64_t nowMs_rdx, float* outDisp3_r8, uint8_t* outActive_r9). CRITICAL: *(uintptr_t*)sub48 IS CommonActor* directly (single deref; (*sub48)->+0x08 is Actor::m_lock). Calls GetHitstopSpeedScale (ID 2302) internally. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3, u64 arg4); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t ConsumePushback = 6257;
 }  // namespace CharCtrlSub48
 namespace Character {
@@ -1291,10 +1388,15 @@ namespace CharacterCustomizationController {
     inline constexpr std::uint32_t EnsurePartIndexArray = 3367;
     // function: Entry the barber UI calls to turn a requested decoration value into the value SetDecoration (ID 800) stores. The ID's address is a 5-byte jmp rel32 thunk in .xtext that jumps to the protector-mutated body (0x86B540 -> jmp 0x942C670 on 1.0.0.3850). RCX = controller, EDX = decoration index, R8B = requested value (0xFF = use the default). On 1.0.0.3576 and earlier, decoration records had stride 0x98 with default/range bytes at +0x80..+0x82. From 1.0.0.3663 through 1.0.0.3850 (verified on 0x942C670), records are 0xB0 bytes (table at +0x130, overrides at +0x110) and the clamp/default bytes are at +0x7C/+0x7D/+0x7E. Character Creator 9.1.21 calls it. See docs/research/CHARACTER_APPEARANCE.md and docs/research/PROTOTYPE_REVIEW.md.
     // Prototype: win64 u8 (ptr controller, u32 decoration_index, u8 requested_value); stack arguments: 0; result: AL; checked: 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t NormalizeDecoration = 801;
     // function: Entry of the function that appends one pending mesh change to the customization controller's change list. Checked by offline disassembly and unique signature resolution on 3392/3424/3446/3460/3462; no in-game validation; not established on 2976 (see ID 800). Like ID 801, the address is a 5-byte `jmp rel32` thunk in .xtext. The body is in the protector-mutated .text region (0x91F2740 on 3462, 0x90C0BE0 on 3460, 0x917BA00 on 3446, 0x9239A00 on 3392) and has direct callers there as well. The signature finds the thunk through its call in the controller's set-mesh-part member. RCX = a growable array {data +0x00, u32 count +0x08, u32 capacity +0x0C} of 3-byte records; the caller passes controller+0xF8. RDX = pointer to one record {u8 part, u8 previous value, u8 new value}. When count has reached capacity the array grows by half (at least to 1); the record is copied to the end and the count goes up by one. No result is used. The caller then writes the new value into the per-part byte array at [controller+0xA0] and skips part 7. Character Creator 9.1.21 calls it. See docs/research/CHARACTER_APPEARANCE.md.
     inline constexpr std::uint32_t QueueMeshChange = 802;
     // function: Applies the customization controller's pending changes. Checked by offline disassembly and unique signature resolution on 3392/3424/3446/3460/3462; no in-game validation. Not established on 2976: a function there shares the prologue but reads other fields and has about forty callers, so it is not this one. RCX = controller. RDX = a second pointer: the barber UI reads it from the character through +0xB8 and +0x10 on 3462; its type is not established. It returns at once when all three pending lists are empty (counts at +0x98, +0xA8 and +0xB8), or when the object reached through +0x60 has nothing at +0xD8. Otherwise it builds the change set on its stack and hands it on. Callers: slot 20 of pa::uiCommonScript::UIGamePlayControlRootBarberShop (ID 85) and five other barber functions. Character Creator 9.1.21 calls it after SetDecoration (ID 800) and QueueMeshChange (ID 802). The complete contract is not established, so there is no prototype metadata. See docs/research/CHARACTER_APPEARANCE.md.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t Rebuild = 803;
     // function: Sets one decoration slot of the character customization (barber) controller. Checked by offline disassembly and unique signature resolution on 3392/3424/3446/3460/3462; no in-game validation. Not established on 2976: the barber code changed with the DLC and no matching function was found there. RCX = the controller, EDX = decoration index, R8B = value (0xFF = none), R9B = a flag the function keeps on its stack. The controller is the class of ID 84 (pa::CharacterCustomizationController::vftable): that vtable's slots 0, 1 and 83 sit in the same code block, and two of its slots use the decoration table at +0x130 too. The function first calls a readiness check and returns when it fails, then sets the dirty byte this+0xC0 to 1 and ignores an index at or above the table's count ([this+0x130]+0x50) or 0xFA. Decoration records are 0x98 bytes at [[this+0x130]+0x48]. The barber UI calls it right after NormalizeDecoration (ID 801), passing that function's AL as R8B; call Rebuild (ID 803) afterwards to apply the change. Its result and the flag's meaning are not established, so there is no prototype metadata. See docs/research/CHARACTER_APPEARANCE.md.
     inline constexpr std::uint32_t SetDecoration = 800;
@@ -1336,6 +1438,8 @@ namespace CharacterInfo {
     inline constexpr std::uint32_t GetByKey = 3050;
     // function: Character info row lookup. rcx points to a u16 row index, for an actor at [[actor+0x68]+0x20]+0x30; returns the row. The game has several look-alike lookups for other info tables. On 1.0.0.3392 this ID is a small adapter (movzx edx,word ptr [rcx]; jmp to a worker that takes the key by value in edx), which keeps the calling convention above. Calling it works as before; a hook here only sees the callers that go through the adapter, not the game's direct calls to the worker. On 1.0.0.3663 the adapter and the worker are one function, and a hook here sees every caller that calls it (3,109 call sites): RCX still points to the u16 row index, which it checks against the u32 at CharacterInfoManager (52) +0x28; it then reads the 0x18-byte entry at manager+0x20 and returns the row pointer at entry +0x08. When that pointer is null it first loads the row from the "characterinfo" table, and it returns CharacterInfoManager::sEmptyRow (96) when the index is out of range or the load fails. It doesn't test the manager pointer for null, so call it only once the world has loaded. Because of the load it is not proven read-only or safe off the game thread. The game also inlines the same lookup in a few places, which a hook here doesn't see. CharacterInfo::GetByKey (3050) has no value on 1.0.0.3663. Checked by offline disassembly on 1.0.0.3663; no in-game validation. Used by Boss Ammo (byte pattern; from CDAL's research records, commit bea23a53). On 1.0.0.3840 and 1.0.0.3850 the lookup takes the adapter/worker shape again (PF-006, PF-074): this ID resolves to the 41-byte const u16* wrapper at 0x3E5590 (24 callers), which calls the by-value worker 0x3EA690 (RCX = manager, EDX = row) and falls back to CharacterInfoManager::sEmptyRow (96) via cmovne; a hook here sees only wrapper callers, not direct calls to the worker. On 1.0.0.3999 at 0x3EBF20 (identical 41-byte wrapper forwarding to worker 0x3F10A0; 25 references on both builds).
     // Prototype: win64 ptr (ptr row); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t GetByRow = 53;
     // function: Gets a character info row's price list. RCX is the character info row; it returns in RAX the list the pointer at +0x2A8 points to, or a shared empty list when that pointer is null. The list has its entries at +0 and a u32 count at +8 (capacity +0xC); each entry is 0x18 bytes with the currency item row at +0 and the price qword at +8. The returned list belongs to the table. Same on 1.0.0.3576 and 1.0.0.3663. The calling thread is not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3999 moved to 0x22649D0 (was 0x2250110 on 1.0.0.3850); identical prologue and 0x9c table lookup.
     inline constexpr std::uint32_t GetPriceList = 3527;
@@ -1346,6 +1450,9 @@ namespace CharacterInfo {
     // offset: Byte offset of the 16-bit _mercenaryInfo row key inside a CharacterInfo row (moved from 0xA4 on 1.0.0.3840/1.0.0.3850 to 0xA6 on 1.0.0.3999 and 1.0.0.4014). Extracted from lea rdx, [rdi + disp32] before "CharacterInfo의 _mercenaryInfo를 읽어들이는데 실패했다." in CharacterInfo::ReadBinary (1107), and matched by movzx edx, word ptr [rcx + disp32] in Inventory::GetHolder (45). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).
     inline constexpr std::uint32_t MercenaryInfo = 6536;
     // function: Reads a CharacterInfo definition from a native binary reader into a native-owned output record. The game's read-failure messages identify CharacterInfo fields including _stringKey, _isBlocked, _equipInfo and _npcInfo. On 3479 the body calls BinaryReader::ReadString (813), reads a key and many fields, and is called by a definition-loading wrapper. The field order and reader vtable differ on 2976. RCX is the reader and RDX the destination; return details, destination ownership and calling thread are not fully established. Static disassembly and address checks on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. On 1.0.0.3840 the reader no longer reads a _stringKey first (PF-074): it reads the u32 _key into row+0, _staticInfoIndex into +4 and _isBlocked into +8. RCX is still the reader and RDX the destination. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t ReadBinary = 1107;
     // code: The read at +0x8AA in CharacterInfo::ReadBinary. Used by Spouse Overhaul (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): on 1.0.0.3840 the read of _isUnique is at [rdi+0x44] (rsi became rdi and rdi became rbx, as for 2399 to 2401); signature 1 (add 19) found a read in another reader there and was dropped.
     inline constexpr std::uint32_t ReadBinary_Read = 2398;
@@ -1420,6 +1527,9 @@ namespace CharacterMovement {
     // function: Mode-1 branch of the native character-movement dispatcher (sibling of CharacterMovement::SolveMode0, ID 1000). RCX = movement controller, RDX = pointer to float data (dt at +0, a second float at +4). Per-frame solver: copies byte +0x2F4 to +0x2F6, reads vectors from controller+0x2D0 (+0x90, +0x180, +0x1B0), calls CharacterMovement::SolveMotion (ID 216) three times, adds dt to +0x570. Returns void. Not established: what mode 1 means in gameplay terms (the dispatcher byte is only an observed value, like ID 634), threads, safe-to-call. Used by Fly Like A Wyvern (the mod hooks it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.
     inline constexpr std::uint32_t SolveMode1 = 5808;
     // function: Checked by offline disassembly on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game verification. Movement solver used by the lab flight and mobility mods. rcx = movement-controller owner, xmm1 = float time step, r8 = pointer to a three-float input vector, r9b = mode byte; entry [rsp+0x28] = writable movement-result pointer (writes through +0x3C), [rsp+0x30] and [rsp+0x38] = two byte flags. Preserve all seven arguments. It scales the input into the result, calls PhysicsBody::IntegratePosition and performs Havok collision queries (hknpAllHitsCollector RTTI). The CharacterMovement name and velocity interpretation of the input are inferred from those instructions and callers. The result record is not just float3; no useful scalar return contract is established. Crimson Menu, Super Glide, Trinity and Winged Kliff hook it.
+    // Prototype: win64 u64 (u64 arg1, f32 arg2, u64 arg3, u64 arg4, u64 arg5, u64 arg6, u64 arg7); stack arguments: 3; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t SolveMotion = 216;
     // code: At the start of the movement solver's physics-body position calculation. The seven-byte instruction is lea rbx,[rcx+0x2C0]: RCX is the movement-controller owner, R13 has just received that same owner, RDI points to the three-float input and XMM6 holds the time step. The following load reads the pointer in that owner slot into RAX; the body then reads its 16-byte position at +0x90 and a vector at +0x180. A mid hook can observe the owner before this lookup; changing the slot or its pointer changes the subsequent calculation. The controller is not proven to belong to the controlled player, and this is not a teleport contract. Checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. It is inside CharacterMovement::SolveMotion (ID 216). The CharacterMovement name, physics-body identity and position interpretation are inferred from the surrounding movement and integration calls. On 1.0.0.3663 the instruction is lea rbx,[rcx+0x2D0]: the movement-controller fields moved by 0x10 (checked offline). Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19.
     inline constexpr std::uint32_t SolveMotion_PhysicsBody = 1249;
@@ -1495,8 +1605,10 @@ namespace CharacterTransfer {
     inline constexpr std::uint32_t CheckCandidate_Callee_Site = 2406;
     // code: The store at +0x458 in a function (called from CharacterTransfer::CheckCandidate (3 callers in all)). Used by Character lock Bypass (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation.
     inline constexpr std::uint32_t CheckCandidate_Callee_Store = 2407;
-    // function: Requests a switch to another character. fn(void* roster, int* error, const u32* key, u16, const void* transform, bool, bool). Called by ClientFrameEventChangeFocusActor and ClientSequencerStage slot 47 (53 on 1.0.0.3392). On 1.0.0.3999 moved to 0x6261B0 with the same arguments (RCX roster, RDX error pointer, R8 key pointer, R9W selector) and body.
-    // Prototype: win64 ptr (ptr roster, out-pointer error, ptr key, u16 option, ptr transform, u8 flag1, u8 flag2); stack arguments: 3; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // function: Requests a switch to another character. fn(void* roster, int* error, const u32* key, u16, const void* transform, bool, bool, const u64* context). Called by ClientFrameEventChangeFocusActor and ClientSequencerStage slot 47 (53 on 1.0.0.3392). The eighth argument (entry RSP+0x40) came between 1.0.0.3576 and 1.0.0.3999: the function reads it without a null check, and four of its five direct callers pass the address of a zero. Builds up to 1.0.0.3576 take the first seven, and passing an eighth there does no harm. A hook or a call with seven arguments hands 1.0.0.3999 and later whatever lies in that stack slot (PF-225).
+    // Prototype: win64 ptr (ptr roster, out-pointer error, ptr key, u16 option, ptr transform, u8 flag1, u8 flag2, ptr context); stack arguments: 4; result: RAX; checked: 1.0.0.3999, 1.0.0.4014, 1.0.0.4090
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 2, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090. Since 1.0.0.3999: The function takes an eighth argument, a pointer it reads without a null check. Builds with number 1 take seven.
     inline constexpr std::uint32_t Request = 131;
     // code: The call at CharacterTransfer::Request+0x608 (+0x5FC on 1.0.0.3392), which sends the request. On 1.0.0.3840 the first argument is held in r13 (mov rcx,r13) and the result pointer in r12; call is at 0x60F4C0. On 1.0.0.3999 at 0x626845 (calls 0xD2C750 after QueueRequestOut); result pointer is saved in r15 instead of r12.
     inline constexpr std::uint32_t Request_Call = 132;
@@ -1532,6 +1644,8 @@ namespace ClientActorManager {
     inline constexpr std::uint32_t ControlledActor = 194;
     // function: Checked offline on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game validation. Scope* fn(ClientActorManager* rcx, Scope* rdx, uint32 key r8d); no stack arguments. Output is 0x20 bytes aligned to 8: +0 vptr, +8 actor, +0x10 valid, +0x11 mode, +0x18 state. Returns output in RAX. Acquires/releases manager read lock and takes an actor reference through vfunc+0xC0; a nonnull actor with valid=0 is unusable. Always pair the constructed scope with ClientActorScope::Release; do not copy it or retain it across world teardown. This reference does not lock actor fields.
     // Prototype: win64 ptr (ptr manager, out-pointer scope, u32 key); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t FindActorScope = 304;
     // data: Address of the unsigned 8-bit boolean value (+0x38 of gv_clientActorManager_LoginCompletePerFrameEnable, hash 0x93F97C5E, default 0). When non-zero, logging-in actors update every frame instead of on the frame-index schedule.
     inline constexpr std::uint32_t LoginCompletePerFrameEnable = 6604;
@@ -1561,6 +1675,8 @@ namespace ClientActorRegistry {
 namespace ClientActorScope {
     // function: Checked offline on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game validation. void fn(Scope* rcx); no other arguments and no usable return. Cleanup for the 0x20-byte scope returned by ClientActorManager::FindActorScope. Checks +0x10 valid and +0x11 mode, releases the native actor reference, may invoke actor destruction, then clears valid. Does not clear actor+8. Call exactly once per constructed scope, including failed lookups; never on fabricated, copied or already-destroyed storage. Same function as ActorScope::Release (6213).
     // Prototype: win64 void (ptr scope); stack arguments: 0; result: none; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t Release = 305;
     // code: The compare at +0x12 in ClientActorScope::Release. Used by Pack Leader, Pets and Mounts Looks Live (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation.
     inline constexpr std::uint32_t Release_Check = 2409;
@@ -1641,7 +1757,9 @@ namespace ClientEquipSlotActorComponent {
     // function: Equipment-component method matching the operation described by Trinity's intended equipped-item refresh. Unique primary RTTI vtable slot 22 (+0xB0) of pa::ClientEquipSlotActorComponent points to the stored entry jump; follow that jump to the checked body, not to the protector bytes after it. On 2976/3392/3424/3446/3460/3462/3479, the body saves component RCX and writable status RDX, gets the owner at component+8, and traverses the equipped-slot table at component+0x90 on 2976 or +0xA0 on later builds. It searches 0xD0-byte entries by the u16 slot tag at +0xC8, checks the row at +8 and amount at +0x10, and calls a per-item helper also reached by Appearance::ApplyEquipmentBatch (179). A second slot pass calls other native helpers; an owner-dependent branch reaches another component method. It writes zero to the status and returns its pointer. The refresh label and relationship to Trinity's source-era function are inferred from these operations; the old literal does not match the supplied images, and no in-game effect, removal, calling-thread or standalone-call safety is established. Do not replace native scopes or treat zero as proof of an applied effect. The two entries actually matched by Trinity's ambiguous literal are IDs 1336 and 1337, neither this method. See docs/research/TRINITY_PATTERN_REVIEW.md. On 1.0.0.3999, ClientEquipSlotActorComponent::RefreshEquippedItems resolved to 0xB1DCC0.
     inline constexpr std::uint32_t RefreshEquippedItems = 1338;
     // function: Checked by offline disassembly on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game verification of these call contracts. Client equipment component slot-41 removal body, followed through its vtable thunk. int32_t* fn(component RCX, int32_t* result RDX, uint16_t tag R8W, uint8_t update_visuals R9B). Returns result with zero after storage removal and related maintenance; nonzero is failure. The array compacts. With update_visuals nonzero it calls Appearance::VisualEquipChange. Snapshot removed scalars before calling and check tag absence afterward. This is an internal mutation/completion site, not the standalone unequip request; success does not prove asynchronous visuals or stats are ready. On 1.0.0.3840 slot 41 still jumps here and the prototype is unchanged (RCX component, RDX result, R8W tag, R9B update_visuals); the record size 0xD0 is now a protector-hidden constant and the tag is still compared at record +0xC8. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.
-    // Prototype: win64 ptr (ptr component, out-pointer result, u16 tag, u8 update_visuals); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Prototype: win64 ptr (ptr component, out-pointer result, u16 tag, u8 update_visuals); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.4090
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t RemoveSlot = 188;
     // code: Hook site immediately before mov word ptr [rbx+0x40],di. RBX points to the validated 0xD0-byte equipment record; DI contains new endurance; R15W contains its slot tag. EAX contains the previously loaded old u16 endurance. The native write lock is held, and row validity and positive quantity have already been checked. Not established: thread, record lifetime beyond this invocation, later notification success or server persistence. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds.
     inline constexpr std::uint32_t RepairWriteCurrent = 3849;
@@ -1659,6 +1777,8 @@ namespace ClientEquipSlotActorComponent {
 namespace ClientEquipment {
     // function: Checked by offline disassembly across all 13 builds (1.0.0.2976 through 1.0.0.3850); no in-game verification of these call contracts. Inventory equipment request. int32_t* fn(equipment_component RCX, int32_t* result RDX, uint16_t bucket R8W, uint16_t inventory_index R9W, uint16_t slot_tag at entry RSP+0x28, uint64_t reserved_scratch at entry RSP+0x30). Returns result; component is [[actor+0x68]+0x38]. Resolves the current item from the owner holder, rejects invalid rows/nonpositive amounts, validates and sends a native request. Arguments are inventory coordinates, not an item-row ID, ItemRecord pointer or request object. The inventory UI reaches this through ActorEquipment::RequestEquipItem. Uses actor scopes and owned temporary request data; arbitrary worker-thread calls are not established safe. Request acceptance is not slot, appearance or stat completion. Across every checked build from 1.0.0.2976 through 1.0.0.3850, the body passes the address of entry RSP+0x30 (lea rdx, [rbp+0x7F]) as an int32_t* scratch out-value to IndexedEntries::GroupByKey (1054) and its validation callee without reading any incoming value, while both native callers (35, 280) reserve 0x30 bytes of outgoing stack space (MSVC Win64 LTCG reuses the dead sixth stack parameter slot as scratch). Callers and hooks calling the original must pass a sixth dummy stack argument (declared as reserved_scratch in prototype) so their frame reserves entry RSP+0x30 (PF-039).
     // Prototype: win64 ptr (ptr equipment_component, out-pointer result, u16 bucket, u16 inventory_index, u16 slot_tag, u64 reserved_scratch); stack arguments: 2; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.3527, 1.0.0.3576, 1.0.0.3663, 1.0.0.3732, 1.0.0.3840, 1.0.0.3850
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t Equip = 34;
     // code: The compare at +0xAE in ClientEquipment::Equip. Used by Outfit Manager (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. the singleton getter call before the compare was inlined; site is still cmp [rdi+0x10],r12 / jle in Equip
     inline constexpr std::uint32_t Equip_Check = 2413;
@@ -1666,6 +1786,8 @@ namespace ClientEquipment {
     inline constexpr std::uint32_t Equip_Site = 2414;
     // function: Checked by offline disassembly on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game verification of these call contracts. Equipment slot-exchange request. int32_t* fn(equipment_component RCX, int32_t* result RDX, uint16_t tag_a R8W, uint16_t tag_b R9W); returns result, no stack arguments. Requires distinct tags and two records with valid rows and positive amounts. Calls Swap_Callee with tags and rows, then the native sender. Message ID is 0xB14 on 2976 and 0x84D on 3392/3424/3446/3460 (SwapMessage_Id). Whether this corresponds to the player combat active/drawn-weapon switch is unproven; do not equate slot exchange with that action. Acceptance is not completion.
     // Prototype: win64 ptr (ptr equipment_component, out-pointer result, u16 tag_a, u16 tag_b); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t Swap = 101;
     // offset: The message id of the equipment swap, 0xB14 on 2.03.02, read from the sender's code (id 104). A global u16 (0x6A7977C on 2.03.02) holds the same value but has no unique signature. On 1.0.0.3663 it is 0xC1A, read from ID 104's `mov ecx` by the same signature and its check of the bytes. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation. 1.0.0.3840: swap message id is 0xBF1 (was 0xC1A). On 1.0.0.3999 equipment swap message ID changed from 0xBF1 to 0x93F; existing signatures 0 and 1 already extract 0x93F.
     inline constexpr std::uint32_t SwapMessage_Id = 105;
@@ -1679,6 +1801,8 @@ namespace ClientEquipment {
     inline constexpr std::uint32_t Swap_Callee = 106;
     // function: Checked by offline disassembly on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game verification of these call contracts. Equipment removal request. int32_t* fn(equipment_component RCX, int32_t* result RDX, uint16_t slot_tag R8W); returns result, no stack arguments. Besides the ordinary removal sender, a slot-definition-controlled branch finds fallback equipment and calls ClientEquipment::Equip. Thus a successful request need not leave the tag empty. Use the native game context and correlate later slot changes; do not call RemoveSlot directly to bypass the request.
     // Prototype: win64 ptr (ptr equipment_component, out-pointer result, u16 slot_tag); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t Unequip = 35;
     // code: The branch at +0x19F in ClientEquipment::Unequip. Used by Outfit Manager (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. On 1.0.0.3840 the code after the branch changed (movzx edx,ax; mov rcx,[rip+..]; call) so the old tail patterns no longer match; the site is now at +0x1EF of Unequip (0xB0EA50). On 1.0.0.3999 moved to 0xB2D42F (+0x1EF in Unequip, was 0xB0EC3F); identical branch and movzx eax, word ptr [rbx+8].
     inline constexpr std::uint32_t Unequip_Branch = 2415;
@@ -1891,6 +2015,9 @@ namespace ClientRemoteCatchActorComponent {
     // function: Clears and resets one indexed traversal/catch lane inside ClientRemoteCatchActorComponent: void __fastcall(void* component RCX, int8_t lane DL, uint8_t flag8 R8B, uint8_t flag9 R9B). Computes lane state pointer component + 0x9C8 + int64(dl) * 0x1A0 (matching IndexedCatchStateStride 6478), conditionally notifies state when r9b != 0 and byte [component + lane*0x1A0 + 0xB61] != 0, acquires ReferencedLockScope::AcquireMode0 (1173), and calls IndexedCatchState::Clear (6560) on that lane sub-object. Called by ClientRemoteCatchActorComponent::UpdateTimedStates (1113) at +0x29D and 4 other catch-lifecycle callers on 1.0.0.4014. Calling thread and side-effect preconditions are not established. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32).
     inline constexpr std::uint32_t ClearTraversalLane = 6559;
     // function: Function start, slot 46 (+0x170) of pa::ClientRemoteCatchActorComponent::vftable (6327), and called directly from 9 sites including SurfaceCommit (6332). ABI: uint8_t fn(void* component rcx, uint8_t index_or_flag dl, void* out_transform r8). Copies a stack transform descriptor, calls an internal anchor helper (passing rcx, dl and local descriptor), unpacks packed coordinates, writes 0x28 bytes to [r8] and returns the helper's low byte in AL. Checked offline on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999 (240 B identical body shape); no in-game validation. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t CommitAnchor = 6333;
     // code: 7-byte lea rax, [rip+disp32] instruction inside the pa::ClientRemoteCatchActorComponent constructor at +0x70, followed by mov [rbx], rax storing pa::ClientRemoteCatchActorComponent::vftable (6327). Resides in a protected code section (.reloc/.sxdata/.trace). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#17).
     inline constexpr std::uint32_t Ctor_VptrInit = 6412;
@@ -1917,6 +2044,9 @@ namespace ClientRemoteCatchActorComponent {
     // offset: Byte offset (+0x08) of the owning Actor* back-pointer inside ClientRemoteCatchActorComponent (reached via Actor::Components 195 and ActorComponents::RemoteCatch 6572). Read in ClientRemoteCatchActorComponent::ClearTraversalLane (6559) via mov rcx, qword ptr [rsi+0x08] immediately before reading Actor::Key (306) at [rcx+0x60], and in UpdateSpatialState (1112) / UpdateTimedStates (1113) before taking the actor read lock. Read-only observation; lifetime and thread safety outside the component's owning actor lock are not established. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32).
     inline constexpr std::uint32_t Owner = 6573;
     // function: Function start. Called from 5 sites including slot 4 (+0x20) of pa::ClientRemoteCatchActorComponent::vftable (6327) with rcx = component. ABI: void fn(void* component rcx). Resets catch-state fields at component+0xF0..+0x15C (sets byte +0xF0 = 3, zeroes dword +0xF4 and xmm +0xF8, sets qword +0x108 = -1, sets default floats/vectors at +0x110..+0x15C and byte +0x140 = 2). Checked offline on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999 (205 B identical body shape); no in-game validation. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).
+    // Prototype: win64 u64 (u64 arg1); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t ResetCatchState = 6334;
     // function: Function start. Called from 2 native remote-catch routines (3840/3850 0x6AAD40+0x15F9 and 0x6ACA10+0x8C6; 3999 0x6C3D90+0x1603 and 0x6C5A70+0x8C6). ABI: void* fn(void* out rcx, const void* weak_ref rdx, const uint64_t* id_ptr r8, const void* src_obj r9, const uint32_t* key_ptr stack28, const float* vec3 stack30, uint64_t unused_stack38, const float* quat4 stack40), returning out in RAX. Writes a 0x4C-byte resolved world-target record (valid byte +0, dword +4, vec +8, qword +0x18, dword +0x20, vec/pos +0x24..+0x38, normalized quat +0x3C). Checked offline on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999 (2152 B identical body shape); no in-game validation. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).
     inline constexpr std::uint32_t ResolveBodyBackedWorldTargetOwner = 6335;
@@ -2004,8 +2134,10 @@ namespace ClientRequest {
     inline constexpr std::uint32_t InteractionPreemptionPacketKind = 6290;
     // function: Checked offline on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game validation of this mapping. Native discard request builder: void fn(Actor* rcx, uint32 reserved edx, const uint16* external_bucket r8, const uint16* inventory_index r9, const int64* amount [entry rsp+0x28], const NativeDiscardDescriptor* [+0x30]). No meaningful result is returned. Serializes the three scalars and a rich descriptor, obtains routing byte from actor vfunc+0x168, rejects 0xFF and uses SendPacket with index 4, flag 0, selector 0x10. The descriptor layout changes: the 2976 serializer reads byte +0xE0, while 3392/3424/3446/3460 read byte +0xDD with different nested fields. These are minimum observed extents, not complete object sizes or a common construction contract; a position vector or zeroed buffer is invalid. Inputs are copied synchronously, but native descriptor construction, actor/item lifetime, client calling thread and acknowledgement must be proven before exposing a drop helper. See docs/research/REQUEST_PIPELINE.md. This is a native research contract, not a callable BSX/Lua helper.
     inline constexpr std::uint32_t SendDiscardItem = 346;
-    // function: Checked offline on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game validation of this mapping. Shared client packet sender reached by native use/equip/unequip/swap/discard builders. int32_t* fn(Framework* rcx, int32_t* result rdx, uint32 session_index r8d, const byte* packet r9, uint16 byte_count [entry rsp+0x28], uint8 outer_flag [+0x30], uint16 selector [+0x38]); returns result. Checked builders pass index 4, flag 0, selector 0x10. Copies the complete typed packet into a native 0x8030-byte allocation and transfers that allocation to the framework queue; it does not retain packet or result pointers. Result 0 means queue acceptance, not server execution or mutation success. A valid initialized framework, session and readable bounded packet are required; copy occurs before the downstream capacity error path and session_index has no bounds check. Caller thread/reentrancy/unload safety is unproven; use the native validated action, not arbitrary packets. See docs/research/REQUEST_PIPELINE.md. This is a native research contract, not a callable BSX/Lua helper. The calling shape was also checked on 3462/3479; see docs/research/PROTOTYPE_REVIEW.md.
-    // Prototype: win64 ptr (ptr framework, out-pointer result, u32 session_index, ptr packet, u16 byte_count, u8 outer_flag, u16 selector); stack arguments: 3; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // function: Checked offline on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game validation of this mapping. Shared client packet sender reached by native use/equip/unequip/swap/discard builders. int32_t* fn(Framework* rcx, int32_t* result rdx, uint32 session_index r8d, const byte* packet r9, uint16 byte_count [entry rsp+0x28], uint8 outer_flag [+0x30], uint16 selector [+0x38], uint64 reserved_scratch [+0x40]); returns result. The body writes a zero to entry RSP+0x40 and never reads it from the caller, so a hook or a call has to pass that eighth argument (0 will do) to leave room for it (PF-224). Checked builders pass index 4, flag 0, selector 0x10. Copies the complete typed packet into a native 0x8030-byte allocation and transfers that allocation to the framework queue; it does not retain packet or result pointers. Result 0 means queue acceptance, not server execution or mutation success. A valid initialized framework, session and readable bounded packet are required; copy occurs before the downstream capacity error path and session_index has no bounds check. Caller thread/reentrancy/unload safety is unproven; use the native validated action, not arbitrary packets. See docs/research/REQUEST_PIPELINE.md. This is a native research contract, not a callable BSX/Lua helper. The calling shape was also checked on 3462/3479; see docs/research/PROTOTYPE_REVIEW.md.
+    // Prototype: win64 ptr (ptr framework, out-pointer result, u32 session_index, ptr packet, u16 byte_count, u8 outer_flag, u16 selector, u64 reserved_scratch); stack arguments: 4; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t SendPacket = 335;
     // code: The instruction at +0xD in ClientRequest::SendPacket. Used by Rest Anywhere (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation.
     inline constexpr std::uint32_t SendPacket_Site = 2428;
@@ -2049,6 +2181,8 @@ namespace ClientSelfQuestDialogActorComponent {
 namespace ClientSequencerStageManager {
     // function: Copies the cutscene handle (u64 at owner+0x2C0) of the client actor's owner object to an output slot, 1.0.0.3999 and later: u64* fn(ClientSequencerStageManager* owner (RCX), u64* out (RDX)); returns out. It takes no lock: the caller must hold the owner's read scope, as the game's only caller does (3999 0x9AB230: it gets a ref through 0x1A62E50 on [[this+8]+8], calls the ref object's slot 9 (+0x48) for the owner, takes the read scope with 0x3EB1E0 (locks [owner+8]), calls this through the owner's vtable slot 11 (+0x58), then releases the scope). Replaces ClientActor::GetCutsceneHandle (334), which took the actor and walked [[[actor+0x68]+0xA8]+0x18] itself; on 1.0.0.3999 that function and the actor vtable slots 139-142 around it were removed and this owner-level virtual was added as slot 11 of the owner's vtable (its later slots moved up by one) (PF-120). The owner's vtable is the one RTTI named pa::ClientSequencerStageManager on 1.0.0.3850. Found from the game's code alone on 1.0.0.3999; two independent runs agreed; no in-game validation.
     // Prototype: win64 ptr (ptr owner, ptr out); stack arguments: 0; result: RAX; checked: 1.0.0.3999
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t GetCutsceneHandle = 6324;
 }  // namespace ClientSequencerStageManager
 namespace ClientSequencerStage_StageChartProcessor {
@@ -2116,6 +2250,8 @@ namespace ClientTransformSyncActorComponent {
     inline constexpr std::uint32_t RequestPackedPosition = 1664;
     // function: Releases the 0x30-byte stage reference that pa::ClientTransformSyncActorComponent vtable slot 40 (+0x140) fills, as reached through Actor::CallTransformSyncSlot40 (5714): void fn(StageRef* ref (RCX)). Ref layout: +0x08 the world's stage object ([[WorldSystem+0xC8]]), +0x10 valid byte (the object's scope was taken), +0x20 a value slot 40 computed, +0x28 the transform-sync component. When +0x10 is set it calls the component's vtable slot 41 (+0x148), then ClientActorScope::Release (305) on the ref. The game calls it after every slot-40 reference, valid or not. Used to read a client actor's cutscene handle from 1.0.0.3999 on: 5714(actor, &ref); if ref+0x10 and ref+0x08 are set, the object's vtable slot 9 (+0x48) returns the ClientSequencerStageManager; take ReadLockScope::Acquire (319) on [manager+8], call ClientSequencerStageManager::GetCutsceneHandle (6324), release the lock through its vtable +0x20 with DL=1; then this function on the ref (PF-120). The same sequence and the same body exist on 1.0.0.3850. Found from the game's code alone; two independent runs agreed; no in-game validation.
     // Prototype: win64 void (ptr ref); stack arguments: 0; result: none; checked: 1.0.0.3850, 1.0.0.3999
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t StageRef_Release = 6326;
 }  // namespace ClientTransformSyncActorComponent
 namespace ClientUserActor {
@@ -2153,6 +2289,8 @@ namespace Cloth {
 namespace Combat {
     // function: Checked offline on 2976/3392/3424/3446/3460. Five-argument Win64 evaluator: RCX is the nearby ATTACKER combat object ([[attacker+0x68]+0x40]+0xC0), RDX points to the DEFENDER position (x +0, z +8), XMM2.low is defender extra radius, R9B is 1 guard or 0 evade, entry [RSP+0x28] is a writable byte/bool-out pointer. This corrects the earlier defender label for RCX. AL eligibility and bool-out timing are distinct. Timing is current > end-(end-start)*Combat::JustTimingFraction, after native interval/mode checks. On 2976 an action-mask match enables the later planar range test independently of row overlap: bool-out may be untouched with AL=1, or written before AL=0 from range failure; multiple matching rows overwrite it. On later builds a matching overlapping row must pass native range before bool-out is written and AL=1 returned; AL=0 leaves it untouched. The native caller initializes false for each call. Neither result alone proves an applied perfect guard/evade. Caller ClientTargetActorComponent::UpdateJustCandidates (590) supplies the defender through Owner (593), and later builds have a separate copied-record timing path. No safe millisecond conversion or complete one-site policy is established. Preserve all five arguments and native failures; never force AL/output true. See docs/research/COMBAT_MAPPING.md#perfect-guard-and-evade-window. The existing parry mods are research leads, not this restricted policy.
     // Prototype: win64 bool (ptr combat, ptr position, f32 range, u8 mode, out-pointer timing); stack arguments: 1; result: AL; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t EvaluateJustWindow = 156;
     // code: The instruction at +0x33B in Combat::EvaluateJustWindow (ID 156) on 1.0.0.3663: vmovss xmm1, dword ptr [rbx + 4]. Used by Easy Parry and Evade (in-game hook seen by the lab collector on 1.0.0.3663; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3663 (latest builds only). No in-game validation. on 1.0.0.3840 the instruction is at +0x33B of Combat::EvaluateJustWindow (0x9C5A50); the compare before it is now 'vcomiss xmm9,xmm8' with another register, not the old 'vcomiss xmm8,xmm7'
     inline constexpr std::uint32_t EvaluateJustWindow_Read = 5395;
@@ -2201,6 +2339,9 @@ namespace CommonBlockRegenerateStatBuffProcessor {
 }  // namespace CommonBlockRegenerateStatBuffProcessor
 namespace CommonCatchActorComponent {
     // function: Evaluates whether catcher_catch may initiate a synced catch/finisher/execution/assassination on target_actor. ABI: uint8_t __fastcall(void* catcherCatch_rcx, void* targetActor_rdx, uint32_t aiEventHash_r8d, float param_xmm3, uint32_t catchTagHash_s20, uint8_t singleTargetType_s28). Returning 0 cleanly falls through to normal attack damage without soft-locking Kliff (proven in 0x186B621..0x186B66C and 0x2CA989A..0x2CA98BE). Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game. Moved to 0x23C5D20 on 1.0.0.3999; prologue changed (frame 0x1F0), existing call-site signature 0 gives it; RTTI names are no longer present.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3, f32 arg4, u64 arg5, u64 arg6); stack arguments: 2; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t CanCatchTarget = 6258;
 }  // namespace CommonCatchActorComponent
 namespace CommonChangeWeatherBuffProcessor {
@@ -2240,10 +2381,15 @@ namespace CommonEquipSlotActorComponent {
     inline constexpr std::uint32_t ActiveSlotOccurrence = 3048;
     // function: Checked by offline disassembly on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game verification. uint16_t fn(equipment_component RCX, const uint32_t* name_key RDX, int32_t occurrence R8D). Uses the owner actor to choose its slot-definition group; compares definition +0x30 with *name_key and selects the zero-based occurrence, returning 0xFFFF if absent or out of range. May substitute definition +0x64 when the selected tag has no equipment record. This is a 32-bit name-key pointer, not a UTF-8 string, tag number, item row or inventory index. May allocate a temporary vector and lazily load definitions; no worker-thread safety is established. Names and tag associations depend on actor data.
     // Prototype: win64 u16 (ptr equipment_component, ptr name_key, i32 occurrence); stack arguments: 0; result: EAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t FindSlotByNameIndex = 282;
     // function: Checked by offline disassembly on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game verification of these call contracts. Equipment component slot-40 insertion body, followed through the client vtable thunk. int32_t* fn(component RCX, int32_t* result RDX, const ItemRecord* item R8, uint16_t tag R9W). Returns result; *result == 0 is success after storage insertion. Owner [RCX+8], storage at StorageOffset. Copies ownership-bearing item data into 0xD0-byte records and maintains related storage; a borrowed item pointer is not a row ID and must not be fabricated by shallow copy. Includes non-player/restoration changes. This is a completion observation site, not the inventory equip request; compare controlled ownership and before/after slot state.
     inline constexpr std::uint32_t InsertSlot = 187;
     // function: Checked by offline disassembly on 3576/3663; no in-game validation. The test ConditionData_WeaponOut::Evaluate calls. RCX is W = [[actor+0x68]+0x38], the object that holds the slot list that CommonEquipSlotActorComponent::FindSlotByNameIndex (ID 282) searches (it passes RCX+0xB0 as that call's receiver); returns AL 1 or 0. Reads: dword count at +0x50 and dword array at +0x48 (if any element is 0 it returns 0); otherwise, if the dword at +0xB0 is nonzero and ID 282 on RCX+0xB0 (with R8D = dword at +0xB8) returns a slot other than -1, it returns 1 when the dword at +0xB0 is nonzero, else 0. It takes no lock itself. 3 callers on 3663 (Evaluate, 0x22FC730, a jump from 0x199FEBC). The meaning of the array and the slot name are not established beyond the condition's name; the thread and the lock needed are not established. Found from the game's code alone with `cdal_tools discover`; two independent research runs gave the same address and contract.
+    // Prototype: win64 u64 (u64 arg1); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t IsWeaponOut = 3245;
     // offset: Checked by offline disassembly on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game verification of these call contracts. Offset of the equipment-storage pointer in the equip-slot actor component, read from the slot-40 insertion body: 0x90 on 2976, 0xA0 on 3392/3424/3446/3460. Storage has records pointer +8, u32 count +0x10 and capacity +0x14. EquipmentSlotRecord::Stride is 0xD0, SlotTag is u16 +0xC8, item row is u16 +8 and amount is signed64 +0x10. Copy scalars before mutation; owned records move on insertion/removal. Slot definitions are a separate 0x70-byte table.
     inline constexpr std::uint32_t StorageOffset = 192;
@@ -2345,8 +2491,13 @@ namespace CommonSubLevelActorComponent {
 namespace CommonTargetActorComponent {
     // function: Offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. RTTI places this body in pa::CommonTargetActorComponent and pa::ServerTargetActorComponent slot 43 on 2976 and slot 44 on the later checked builds. RCX is the component, RDX an actor, R8D a category and R9B a mode. It evaluates actor fields and category/mode branches, uses a native read scope and returns a byte in AL; one switch path forwards the stored status byte, so 0 or 1 is not guaranteed. Two observed nested status bytes are at +0x272/+0x273 on 2976 and +0x292/+0x293 on later builds. The predicate is not established as detection or assassination eligibility.
     // Prototype: win64 u8 (ptr component, ptr actor, u32 category, u8 mode); stack arguments: 0; result: AL; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t CheckActorCondition = 1043;
     // function: Offline research map from the deeper system review of 1.0.0.3479; addresses in this text are 3479 RVAs. 0x23E8E90 acquires the owner-derived native scope through 0x3E3330 and writes the EDX dword to target component+0x17C at 0x23E8EC1, followed by native release. Client paths at 0xB35B9E/0xB36B05 call it near 1044. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. The signature was written by cdal pack sign on 3479; the ID has values on 2976, 3392, 3424, 3446, 3460, 3462, 3479, 3527, 3576. No in-game validation.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t SetField17C = 1945;
     // function: Offline disassembly on 1.0.0.2976..1.0.0.3479 and verified on 1.0.0.3663 and 1.0.0.3850 (0x253CD50); no in-game validation. RTTI identifies slot 40 of pa::CommonTargetActorComponent on 3392 through 3850. RCX component, RDX writable status, R8D key, R9 descriptor*, [RSP+0x28]/[RSP+0x30] byte options, [RSP+0x38] byte ptr. On all checked builds through 1.0.0.3850 it stores the descriptor qword at component +0x170 and key at +0x178, returning RDX in RAX. On 1.0.0.3663 its character-row lookup passed a u16 pointer (`add rcx, 0x30`); on 1.0.0.3850 it passes the u16 value in EDX (`0x3EA690`).
     inline constexpr std::uint32_t UpdateTargetKey = 1044;
@@ -2354,6 +2505,8 @@ namespace CommonTargetActorComponent {
 namespace CommonTransformSyncActorComponent {
     // function: Checked offline on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game validation. PackedPosition* fn(component* rcx, PackedPosition* rdx); returns output in RAX, no stack args. Writes 16 bytes: float x/y/z at +0/+4/+8, signed int16 cellX/cellZ at +0xC/+0xE. Resolves the relative transform branch; world X=x+1000*cellX, Y=y, Z=z+1000*cellZ in checked builds. No own actor lock: native callers hold the actor read lock. Copy values, not component pointers, into script results.
     // Prototype: win64 ptr (ptr component, out-pointer position); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t GetPackedPosition = 310;
     // code: The read at +0x12 in CommonTransformSyncActorComponent::GetPackedPosition. Used by Pack Leader, Pets and Mounts Looks Live (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation.
     inline constexpr std::uint32_t GetPackedPosition_Read = 2431;
@@ -2410,6 +2563,9 @@ namespace CompareGimmickTarget {
 }  // namespace CompareGimmickTarget
 namespace Compression {
     // function: Checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. RCX points to input bytes, RDX to the output buffer, R8D gives input length and R9D output capacity. The code expands literal runs and back-references, with length extension bytes, into the output; EAX reports the decoded length on normal completion and a negative value on error. The LZ4-style name is inferred from the token nibbles, 0xFF length extensions and 16-bit backward offsets; exact format compatibility and library provenance have not been verified with test vectors.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3, u64 arg4); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t DecompressLZ4StyleBlock = 1057;
 }  // namespace Compression
 namespace Condition {
@@ -2419,6 +2575,8 @@ namespace Condition {
 namespace ConditionData {
     // function: A 25-byte thunk `mov [rsp+8],rcx; sub rsp,0x28; add rcx,0x808; add rsp,0x28; jmp <pointer-release helper>`: it passes rcx+0x808 (the address of a member) to the generic helper that releases the pointer stored there. It is the first of two byte-identical thunks 0x20 apart, and the game reaches it only through jmps from exception-unwind funclets.
     // Prototype: win64 void (ptr condition); stack arguments: 0; result: none; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t Destroy = 117;
 }  // namespace ConditionData
 namespace ConditionData_AITaskSetComplete {
@@ -4850,10 +5008,15 @@ namespace DetectSenseData {
 namespace Detection {
     // function: Checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. RCX is a context, RDX an object, R8 a candidate record and R9B a selector. A byte at entry RSP+0x28 and pointers at +0x30/+0x38/+0x40 are also used. The last pointer supplies a record with float values at +0x28/+0x2C/+0x30; the body subtracts corresponding candidate values at +0x0C/+0x10/+0x14, writes the square root of the sum of the squared +0x0C and +0x14 coordinate differences to that record, then makes conditional checks. On acceptance it copies a byte from the record to the +0x30 output and writes 1 through the +0x38 output; AL reports acceptance. Detection context is inferred from the path through RTTI-backed CommonDetectActorComponent slot 41 on every checked build. Exact policy, object identity, field meanings and thread are unestablished.
     // Prototype: win64 bool (ptr context, ptr object, ptr candidate, u8 selector, u8 option, out-pointer byte_out, out-pointer accepted_out, out-pointer distance_record); stack arguments: 4; result: AL; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t CheckSpatialCandidate = 1067;
     // function: Checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. RCX is a detection-related component, DL a selector and R8, R9 and the pointer at entry RSP+0x28 point to two-qword descriptors. The function copies the descriptors, obtains ID 333 clock time with a TLS-dependent adjustment, invokes the component virtual at +0x148 with the time, selector and copies, then builds three pointer/count records from the original descriptors and passes them to another helper. RTTI-backed CommonDetectActorComponent slot 42 calls this on all seven builds; the client detection component and FindDetectTargetTask also call it on 3462/3479. Detection is inferred from those callers; the descriptor contents, complete side effects, return and thread are unestablished.
     inline constexpr std::uint32_t DispatchTimedDescriptors = 1068;
     // function: Checked offline on 1.0.0.2976/3392/3424/3446/3460; no in-game validation. Descriptive name for the target-acquisition predicate hooked by Crimson Stealth Overhaul (2976 RVA 0x20B6D60). RCX is the observing detect component, whose owner is at +8; R8 is the candidate actor, not automatically the controlled player. EDX/R9 and several stack arguments participate; their complete contract is not supplied, so there is no prototype. Reads actor/component eligibility, status, native scopes, Wanted::EvaluateState and a relationship predicate; native virtual slots and status members differ between 2976 and later builds. A zero override suppresses wider target acquisition, not only witnessed theft, and does not remove existing awareness/target records. Observation anchor only; do not call from Lua, substitute a player pointer, skip native cleanup or infer FRAME affinity. See docs/research/THEFT_DETECTION.md. Used by Crimson Stealth Overhaul (byte pattern; from CDAL's research records, commit 06052f6b).
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3, u64 arg4, u64 arg5, u64 arg6, u64 arg7, u64 arg8); stack arguments: 4; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t EvaluateTarget = 721;
     // function: A candidate test called from the detection update and Detection::CheckSpatialCandidate. Used by Crimson Stealth Overhaul (in-game hook seen by the lab collector on 1.0.0.2976, followed to 1.0.0.3576). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527 and 1.0.0.3576 from the signatures, and on 1.0.0.2976 the address where the lab saw the mod hook (kept so the compat pages count the lab runs); no other build is looked at. No in-game validation. On 1.0.0.3999 at 0x23D1BD0 (verified against 0x23B6170 via disasm-pair).
     inline constexpr std::uint32_t TestCandidateVisibility = 2283;
@@ -4874,6 +5037,9 @@ namespace DialogVoiceInfoManager {
 }  // namespace DialogVoiceInfoManager
 namespace DirectShop {
     // function: Win64 function entry: int32_t* fn(void* ctx RCX, int32_t* outResult RDX, uint32_t R8D, uint16_t R9W, void* itemDesc entry_RSP+0x28, uint64_t entry_RSP+0x30, void* entry_RSP+0x38, uint16_t entry_RSP+0x40), returning outResult in RAX. Checks inventory buckets and slot count (ID 45, ID 459, ID 3497), executes direct purchase via DirectShop::ExecuteBuy (ID 6358), calls ServerGimmickActorComponent::Slot99_Callee (ID 2762), and updates stock via RetailShop::UpdateVendorStock (ID 6363). Sole caller is the TrocTrBuyStockFromStoreReq receipt dispatcher. On 1.0.0.3999 the body grew by 16 bytes (2835B -> 2851B) due to alignment padding and +0x10 field offset shifts (+0x7A/+0x7C/+0x7E -> +0x8A/+0x8C/+0x8E) on the subobject at [rdx+0x220]; the Win64 entry arguments, stack slots, and return value are unchanged across 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3, u64 arg4, u64 arg5, u64 arg6, u64 arg7, u64 arg8); stack arguments: 4; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t DispatchBuy = 6359;
     // code: 5-byte call rel32 instruction (E8) inside DirectShop::DispatchBuy (6359) at +0x6CB (1.0.0.3840, 1.0.0.3850) or +0x6DB (1.0.0.3999) invoking DirectShop::ExecuteBuy (6358). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).
     inline constexpr std::uint32_t DispatchBuy_ExecuteCall = 6467;
@@ -4892,6 +5058,9 @@ namespace DirectShop {
     // code: 5-byte call rel32 instruction (E8) inside DirectShop::ExecuteBuy (6358) at +0xCF invoking InventoryTransfer::PrepareInsertRecords (6165). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).
     inline constexpr std::uint32_t ExecuteBuy_PrepareCall = 6465;
     // function: Win64 function entry: int32_t* fn(void* ctx RCX, int32_t* outResult RDX, uint32_t R8D, uint16_t R9W, ...), reading stack arguments at entry RSP+0x28, +0x30, +0x38, and +0x40, and returning outResult in RAX. Appends checked item entries via ItemOperation::AppendCheckedEntries (ID 1055), prepares destination records via InventoryTransfer::PrepareInsertRecords (ID 6165), acquires lock via ReferencedLockScope::AcquireMode0 (ID 1173), and applies removal and insertion via InventoryOperation::RemoveSlotRecords (ID 1007) and InventoryTransfer::ApplyInsertRecords (ID 1962). Sole caller is DirectShop::DispatchReorder (ID 6357). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3, u64 arg4, u64 arg5, u64 arg6, u64 arg7, u64 arg8); stack arguments: 4; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t ExecuteReorder = 6356;
     // code: 5-byte call rel32 instruction (E8) inside DirectShop::ExecuteReorder (6356) at +0x73C invoking InventoryTransfer::ApplyInsertRecords (1962). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).
     inline constexpr std::uint32_t ExecuteReorder_DeliveryCall = 6463;
@@ -4901,6 +5070,8 @@ namespace DirectShop {
 namespace DisplayText {
     // function: Checked offline on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462 and 1.0.0.3479; no in-game validation. Builds text from an unidentified source object and may append a formatted " (%#/%#)" suffix. RCX is the source, RDX points to a writable 32-bit status and RAX returns that pointer; R8B selects a mode, R9D is a scalar, and the low dword at entry RSP+0x28 supplies another scalar. The pointers at entry RSP+0x30, +0x38 and +0x40 designate the text destination, a conditionally written 32-bit output and a classification byte used on some paths, respectively. When mode is 1, the signed fifth-argument dword is greater than 1 and source+0x45 is zero, the two scalar inputs feed the suffix formatter. The source class, output ownership, safe calling context and semantic meaning of the displayed numbers remain unconfirmed; the name describes the observed formatting. 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): signature 1 now checks the prologue (it landed 0x40 bytes in on 1.0.0.3840).
     // Prototype: win64 ptr (ptr source, out-pointer result, u8 mode, i32 first_scalar, i32 second_scalar, out-pointer text, out-pointer classification_out, ptr classification); stack arguments: 4; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t BuildTextWithFractionSuffix = 1038;
 }  // namespace DisplayText
 namespace DonationRecord {
@@ -5003,6 +5174,9 @@ namespace DyeingUI {
 }  // namespace DyeingUI
 namespace EaseTarget {
     // function: Offline research map from the follow-up review of 1.0.0.3479; addresses in this text are 3479 RVAs. 312C170 reads target ease fields +40/+44/+48/+4C/+50/+54 and updates the A0-stride entry storage at target+1D8/count+1E0, including per-entry +34/+38. Independent callers include 9488FF with +24 set and 3044FA5 on the alternate flag branch. No universal entry count is inferred. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. The signature was written by cdal pack sign on 3479; the ID has values on 2976, 3392, 3424, 3446, 3460, 3462, 3479, 3527, 3576. No in-game validation.
+    // Prototype: win64 u64 (u64 arg1, f32 arg2, f32 arg3); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t UpdateEntries = 2028;
 }  // namespace EaseTarget
 namespace EffectComponent {
@@ -5120,18 +5294,29 @@ namespace EngineConsoleCommandHandler {
 namespace EnginePath {
     // function: Checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. Descriptive name for a native path/string constructor, not a proven native class name. RCX points to output storage, RDX to a nullable NUL-terminated byte string and R8B supplies flags. It initializes the output, optionally prefixes a slash when bit 0 is set and the input does not start with a slash or backslash, normalizes a copy through a helper that converts backslashes to slashes, and stores reference-counted string storage. It returns the output pointer in RAX. Encoding, lifetime, ownership and safe calling context remain native contracts. The helper converts ASCII `A`–`Z` to lowercase and collapses consecutive slashes after converting backslashes to slashes. Output storage holds one native reference-counted string-storage pointer; use the native cleanup and do not infer a thread guarantee.
     // Prototype: win64 ptr (out-pointer output, ptr text, u8 flags); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t ConstructNormalized = 1014;
 }  // namespace EnginePath
 namespace EngineVariable {
     // function: Typed boolean engine-variable setter called by Renderer::SetLightingQuality: void fn(void* engineVar in RCX, const uint8_t* value in RDX). Compares *value with [RCX+0x38], writes on change, and invokes registered change callbacks.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t SetBool = 6608;
     // function: Typed float engine-variable setter called by Renderer::SetLightingQuality: void fn(void* engineVar in RCX, const float* value in RDX). Compares *value with [RCX+0x38], writes on change, and invokes registered change callbacks.
     inline constexpr std::uint32_t SetFloat = 6607;
     // function: Typed int32 engine-variable setter called by Renderer::SetLightingQuality: void fn(void* engineVar in RCX, const int32_t* value in RDX). Compares *value with [RCX+0x38], writes on change, and invokes registered change callbacks.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t SetInt32 = 6609;
 }  // namespace EngineVariable
 namespace EquipGroupInfo {
     // function: Win64 function entry: looks up an EquipGroupInfo definition row on 2.06+ builds (replaces EquipSlotInfo::GetByRow 3392). ABI: const void* __fastcall(const void* manager_rcx, uint32_t row_edx), where manager_rcx is dereferenced from EquipGroupInfoManager::sInstance (97) and row_edx is a zero-extended 32-bit row ordinal (value in 0..0xFFFF; entry bounds-checks full 32-bit EDX against [rcx+0x20]). Indexes 0x30-byte entries at [rcx+0x18] and returns the cached row pointer or null when out of range or unloaded. Thread safety outside game read contexts is unestablished. Checked offline by two independent disassembly runs on 1.0.0.3840 (0x567BE0), 1.0.0.3850 (0x567BE0), and 1.0.0.3999 (0x57E0A0); not yet hook-tested in game.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t Lookup = 6428;
 }  // namespace EquipGroupInfo
 namespace EquipGroupInfoManager {
@@ -5185,6 +5370,8 @@ namespace Equipment {
     inline constexpr std::uint32_t FindEquippableSlotForItem = 6680;
     // function: Finds the item row equipped in a slot. Checked by offline disassembly and unique signature resolution on 2976/3392/3424/3446/3460/3462; no in-game validation. RCX = a component whose equipped-item list sits at **+0xA0 on the DLC builds and +0x90 on 2976**: data at list+0x08, u32 count at list+0x10. Its records are 0xD0 bytes, a 0xC8-byte item value followed by a u16 slot tag at +0xC8. RDX = u16 output, returned in RAX. R8W = slot tag. R9B = nonzero for extra checks on the item (including the holder from Inventory::GetHolder, ID 45; their meaning is not established). It writes the matching record's item row (record+0x08) to [RDX], or 0xFFFF when there is none. It has 51 call sites in 42 functions, including Appearance::BuildPartInOut (ID 601) and Inventory::CommitTransaction (ID 147). The signature wildcards the list offset so that it matches all six builds. See docs/research/INVENTORY_DYE.md. The calling shape was also checked on 3479. The output points to writable two-byte storage; the extra-check byte is not classified as a Boolean. Component lifetime, ownership and caller thread are not established. See docs/research/PROTOTYPE_REVIEW.md.
     // Prototype: win64 ptr (ptr component, out-pointer result, u16 slot_tag, u8 extra_checks); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t FindItemRowBySlotTag = 823;
     // code: Beginning of the equipped-item search range in Equipment::FindItemRowBySlotTag (ID 823), checked offline on 2976/3392/3424/3446/3460/3462/3479. The 7-byte imul r10,rax,0xD0 multiplies the u32 record count in EAX by the 0xD0-byte record stride; the following add r10,rbx forms the end pointer. RBX is the first record, R8W is the requested slot tag, R9B selects additional checks, RDI is the u16 output pointer, and RBP is the equipment component. The loop compares R8W with each record's word at +0xC8. A mid hook here sees the count, base and search arguments before the multiply; patching the calculation changes the native iteration range. A match, output lifetime and caller ownership are not established by reaching this site. No in-game validation.
     inline constexpr std::uint32_t FindItemRowBySlotTag_SearchRange = 1279;
@@ -5198,6 +5385,8 @@ namespace EquipmentItemEffects {
 namespace EquipmentSelection {
     // function: Checked offline on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462 and 1.0.0.3479; no in-game validation. Checks slot-related requirements against equipment information. RCX is an equipment-related component; native callers on 2976 and 3479 obtain it through Actor::Components (ID 195) and ActorComponents::Equipment (ID 196). RDX points to writable 32-bit status and RAX returns that pointer; R8D is a selector compared to the name key in actor-selected slot definitions, and R9 points to a list with a data pointer at +0 and 32-bit count at +8 whose elements are 32-bit keys. It builds a list of 16-bit slot values, removes values matching the component list at +0x68/+0x70, then compares slot definitions and equipment records against the requested keys, including keys made from "any" and "empty". It writes zero on the all-matched path; other paths copy shared status codes. The equipment and requirement interpretation is supported by the actor slot-definition path and native callers; the exact component class, status meanings, ownership and safe independent calling context remain unconfirmed. This check is not an equip/unequip action.
     // Prototype: win64 ptr (ptr component, out-pointer result, u32 selector, ptr keys); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t CheckSlotRequirements = 1039;
     // code: The instruction at +0x3EE in EquipmentSelection::CheckSlotRequirements. Used by Combat Evolved (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. From 1.0.0.3663 on, use EquipmentSelection::CheckSlotRequirements_Site_Ptr (5669).
     inline constexpr std::uint32_t CheckSlotRequirements_Site = 2434;
@@ -5213,6 +5402,8 @@ namespace EquipmentSlotRecord {
 namespace EquipmentSlots {
     // function: Checked by offline disassembly on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game verification. Slot-definition lookup: const void* fn(const void* group RCX, int16_t tag DX). For -1 < tag < signed16(group+0x20), returns [group+0x18] + tag*0x70; otherwise returns a lazily initialized shared default definition, not null. The group is the actor-selected equipslotinfo row, not equipment storage or the manager singleton. Definition +0x12 is its u16 tag, +0x30 its u32 name key, +0x64 a fallback tag used by FindSlotByNameIndex. The numeric tag is group-relative; a universal head/body/weapon enum is not established. moved to 0x19B20D0 on 1.0.0.3840; layout of the function otherwise as before
     // Prototype: win64 ptr (ptr group, i16 tag); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t GetDefinition = 281;
 }  // namespace EquipmentSlots
 namespace ErrNo {
@@ -5448,6 +5639,8 @@ namespace FieldTime {
     inline constexpr std::uint32_t DecodeProgressMilliseconds = 320;
     // function: Checked by offline disassembly on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462 and 1.0.0.3479; no in-game verification. rcx = readable field-time snapshot (reads five uint32 fields through +0x10); returns uint64 progress milliseconds in rax. No other or stack arguments, writes, calls, globals or locks. Let T = ((hour*60+minute)*60+second)*1000+millisecond. Returns day*75,600,000 plus T/2 below 03:00, T-5,400,000 from 03:00 through before 21:00, or (T+64,800,000)/2 from 21:00. Division truncates. Does not read the speed or timestamp. This is not linear calendar milliseconds; validate normalized fields before use.
     // Prototype: win64 u64 (ptr field_time); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t EncodeProgressMilliseconds = 321;
     // code: Offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. In FieldTime::Tick (158), this 5-byte vaddss xmm0,xmm1,[rcx+0x2C] adds the incoming float delta in XMM1 to the field-time manager's event accumulator; RCX and RDI hold the manager. The next 5-byte vmovss stores XMM0 back to +0x2C. That accumulator is threshold-tested and reset around a UITimeOfDayEvent; it is not the stored calendar. The separate elapsed-clock path uses the timestamp at +0x48, so changing XMM1 here or patching the add/store does not establish a world-clock freeze or day-length scaling. A mid hook at the add sees the old accumulator and incoming delta before the result exists.
     inline constexpr std::uint32_t EventAccumulatorAdd = 1240;
@@ -5455,6 +5648,8 @@ namespace FieldTime {
     inline constexpr std::uint32_t ExtrapolationOperands = 1606;
     // function: Checked by offline disassembly on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game verification. rcx = live field/common-field object, rdx = writable 32-byte output; returns that output pointer in rax, no other incoming or stack arguments. Calls object vfunc+0x60 to get a uint16 field key; an enabled table override (+0x6A) supplies its snapshot at +0x48. Otherwise copies sServerTime or sClientTime according to TLS+0x1EC on 2976 or +0x1EB later. Unless object+0x17C disables extrapolation, it advances a local copy using GameClock::GetMilliseconds plus the client realm offset, uint16 speed at snapshot+0x16 and uint64 stamp at +0x18, through EncodeProgressMilliseconds/DecodeProgressMilliseconds. Output layout: uint32 day/hour/minute/second/millisecond at +0/+4/+8/+0xC/+0x10, uint8 weekday at +0x14, unknown byte +0x15, speed +0x16, stamp +0x18. Does not store the extrapolated result back to either global. Requires valid object/TLS/table lifetime; no snapshot synchronization or null safety is established. On 1.0.0.3840 the prototype is unchanged (RCX field object, RDX 32-byte output, returns RDX). Four layouts moved: the table override flag is the row byte +0x72 (was +0x6A) and its snapshot is at row +0x50 (was +0x48), read through the table lookup (PF-074); the server/client realm flag is TLS+0x1FB (was +0x1EB), and the object's no-extrapolation byte is +0x154 (was +0x17C). On 1.0.0.3999 the prototype, table offsets (+0x72/+0x50), and TLS offset (+0x1FB) stay the same, and the object's no-extrapolation byte moved from +0x154 to +0x164. Crimson FastLoad's time of day reads the TLS byte at +0x1EB itself and needs +0x1FB on this build. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.
     // Prototype: win64 ptr (ptr context, out-pointer result); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t GetTime = 136;
     // function: Native day-and-time request wrapper, distinct from FieldTime::RequestTimeOfDay (650). Checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. RCX is the field-time manager, DL is a day increment, R8B and R9B are the requested hour and minute, and the fifth ABI slot supplies a seconds byte. It gets the current snapshot through FieldTime::GetTime (136), uses GameClock::GetMilliseconds (333), updates the calendar and weekday, and calls FieldTime::RequestTimeChange (322). A zero day increment selects the next day when the requested time is not later than the current time. Additional stack slots are forwarded to the dispatcher; their complete meanings and the return contract are not established. Native ownership, thread, eligibility and safe invocation remain unproven; this is not a validated skip-time API.
     inline constexpr std::uint32_t RequestDayAndTime = 1210;
@@ -5464,6 +5659,8 @@ namespace FieldTime {
     inline constexpr std::uint32_t RequestTimeOfDay = 650;
     // function: Updates field-time state. Checked on 1.0.0.2976, 1.0.0.3392 and 1.0.0.3424: rcx = field-time manager, xmm1 = float delta added to +0x2C. That accumulator is threshold-tested and reset around a UITimeOfDayEvent; it is not the stored calendar. The function separately calls FieldTime::GetTime and has an elapsed-clock path using the timestamp at +0x48, independent of xmm1. Setting the delta to zero only stops additions to the event accumulator; it does not establish a world-clock freeze. Day-length scaling or freezing through this hook has not been validated in game.
     // Prototype: win64 void (ptr manager, f32 delta); stack arguments: 0; result: none; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t Tick = 158;
     // code: The instruction before the time accumulator add in FieldTime::Tick (three bytes before FieldTime::EventAccumulatorAdd). Inside ID 158 FieldTime::Tick at +0x1C on 1.0.0.3576. Used by Longer Days (byte pattern). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation.
     inline constexpr std::uint32_t Tick_AccumulateEntry = 2144;
@@ -5496,6 +5693,9 @@ namespace FilteredRecordCollector {
     // function: Virtual method at byte slot +0x28 of the non-RTTI table 0x6161278 (same slot as ID 1131 StoreLowest in its table). RCX = collector, RDX = pointer to a 0xA0-byte hit record. After filter helper 0x3D3A780 returns a byte other than 1: if the selector callback at +0x6E0 is set it calls it with &this+0x80; for a non-negative index it overwrites that array record with RDX's when its double at +0x30 is lower; otherwise it appends a copy to the array at +0x80 (grows via 0x3D50690) and sets this+0x88 and this+0xC to the new count. No return value. Record meaning and threading are not established. Used by Super Axiom Force (Updated) (the mod finds it with a byte pattern in its files, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.
     inline constexpr std::uint32_t AddRecord = 5913;
     // function: Constructor of the temporary collector object (hknpCollisionQueryCollector-derived, final non-RTTI table 0x6161278; sibling of the table at 0x6161210 whose +0x28 slot is ID 1131 StoreLowest). RCX = object (at least 0x6E8 bytes), DL = mode byte (2 = no selector, 3 = selector 0x3D3A440, 4 = selector 0x3D3A490, other = none). Returns RCX. Sets +0x70/+0x78 = 0, hit array at +0x80 (inline storage +0xA0, size +0x88, flags +0x8C = 0x8000000A), selector callback +0x6E0, or-s 0x40 into byte +8. Used by Super Axiom Force (Updated) (the mod finds it with a byte pattern in its files, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t Construct = 5911;
     // code: Code site inside 0x3D3AEE0 (+0x84), right after the hit array header at +0x80 is initialised. R8 = this, R9 = 0, DL = mode byte. Writes 0 to the selector callback this+0x6E0, or-s 0x40 into byte this+8, then switches on the mode (2: leave 0, 3: store 0x3D3A440, 4: store 0x3D3A490). Used by Super Axiom Force (Updated) (the mod finds it with a byte pattern in its files, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.
     inline constexpr std::uint32_t Construct_SelectorInit = 5912;
@@ -5627,6 +5827,8 @@ namespace FrameLoop {
     inline constexpr std::uint32_t TimerData = 325;
     // function: Checked by offline disassembly on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game verification. Runs the frame-owner update containing FrameTimer::Update and LoadingManager::Update. rcx = frame owner; no other incoming argument is consumed by the checked body. The same owner is passed to FrameTimer::Update. Its timer pointer is owner+0x60 on 2976 and +0x68 on the four later builds; consumers must not carry an old owner layout forward. The FrameLoop name is inferred from the call graph and loading-status strings, not a recovered C++ class name. This is a general update, not a world-ready or save-complete notification. Bow and arrow display bug fixed, Bulk Sell, Hidden waist lantern, Horseback Weapon Placement and Max All Skills hook it. Used by Bow and arrow display bug fixed, Bulk Sell And Donate, Hidden waist lantern, Horseback Weapon Placement, Max All Skills . Unrestricted Dispatch (hooked in game; from CDAL's research records, commit 72454707).
     // Prototype: win64 void (ptr frame_owner); stack arguments: 0; result: none; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t Update = 217;
     // code: The instructions after a call at +0x387 in FrameLoop::Update. Used by Horseback Weapon Placement (in-game hook seen by the lab collector on 1.0.0.2976, followed to 1.0.0.3576). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527 and 1.0.0.3576 from the signatures, and on 1.0.0.2976 the address where the lab saw the mod hook (kept so the compat pages count the lab runs); no other build is looked at. No in-game validation. From 1.0.0.3663 on, use FrameLoop::Update_ScopeReleaseJoin (5630).
     inline constexpr std::uint32_t Update_AfterCall = 2287;
@@ -5648,6 +5850,8 @@ namespace FrameLoop {
 namespace FrameTimer {
     // function: Offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. FrameTimer::Update (ID 140) calls this helper twice on each checked build. RCX is its timer, DL selects an array, and XMM2 supplies an increment added to the elapsed float in 0x14-byte interpolation records. The helper updates or clears records and returns a combined scalar in XMM0. Its use in timer scaling is inferred from ID 140; the value is not the complete pause or game-speed contract.
     // Prototype: win64 f32 (ptr timer, u8 array_index, f32 increment); stack arguments: 0; result: XMM0; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t AdvanceScaleCurve = 1045;
     // code: Checked offline on 2976/3392/3424/3446/3460. vsubss xmm0,xmm6,xmm12 after native menu interpolation, epsilon snap and small-value threshold. XMM6 low float is the effective menu multiplier; XMM8 is the second unsmoothed aggregate target, XMM12 is 1.0, RBX is the UI list owner and RDI the frame owner. Both equal-target and interpolation branches meet here. The following near-one comparison may skip multiplication of GameDelta; native gameplay scaling, timer modes and later overrides remain downstream. XMM7/R15B retain an independently sampled scale path and are not recomputed here. No selected-control provenance or player equality survives in this context. Replacing XMM6 alone cannot establish consistent instant pause or preserve independent UI contributions. Preserve all registers/flags/memory in an observer; no prototype or safe policy is implied. See docs/research/MENU_PAUSE.md. On 1.0.0.3840 the instruction is vsubss xmm0,xmm6,xmm9 (1.0 constant now in XMM9, target sample in XMM7). changed meaning on 1.0.0.3999: at 0xC8AA65 the instruction now subtracts xmm10 as the 1.0 constant (vsubss xmm0, xmm6, xmm10), not xmm9 from 1.0.0.3850 (and target sample moved to xmm8)
     inline constexpr std::uint32_t ApplyMenuTimeScale = 712;
@@ -5677,6 +5881,8 @@ namespace FrameTimer {
     inline constexpr std::uint32_t UnscaledDelta = 330;
     // function: Checked by offline disassembly on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game verification. rcx = frame owner, the same object used by FrameLoop::Update; no other incoming or stack arguments are consumed by the checked body. FrameLoop::TimerData selects the live timer pointer. Acquires or overrides elapsed seconds, stores RawDelta, then composes world scale, UiControlManager::GetMenuTimeScale, smoothing, gameplay scaling and Mode/Scale into GameDelta and UnscaledDelta. Mode 2 zeros both; mode 3 steps Scale/60 then returns to mode 2. Updates shared GameClock state. Existing consumers use different delta fields, so scaling only one field is not a complete slow-motion or pause implementation. Preserve native menu/gameplay composition and use the new timer offset IDs across the 2976/later layout change. No useful return or arbitrary-thread safety is established. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19. Used by Instant Menu Pause, XeTrinityz/Trinity (byte pattern; from CDAL's research records, commit 05b82969). 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): on 1.0.0.3840 the body moved 0xD bytes further from the anchor; signature 2 now checks the prologue.
     // Prototype: win64 void (ptr timer_owner); stack arguments: 0; result: none; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t Update = 140;
     // code: FrameTimer::Update (ID 140, 0xC16A00 / 0xC15FB0) +0x563: after 'test r15b,r15b; je' that skips 'xmm7 *= xmm1' (and after [[rdi+0x68]+0x6C] was multiplied by xmm1 and [rbx+0xCFC] stored), the code reloads rax=[rdi+0x68] and tests byte [rax+0x58]==1, then reads float [rax+0x5C]. Not established: meaning of the byte at +0x58. Used by Focused Shot Auto Marking - Auto Volley (the mod finds it with a byte pattern in its files, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.
     inline constexpr std::uint32_t Update_AfterOptionalScale = 5941;
@@ -5767,7 +5973,9 @@ namespace GameClock {
     // data: Direct storage (not a pointer slot) of the client frame clock's base value, read next to ID 333. Multiplayer Together and Waypoint Route read it; one branch interprets it as milliseconds. Not a universal time or synchronization contract. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. Checked offline with cdal resolve on all eight builds; no in-game validation. Used by Multiplayer Together, Waypoint Route (byte pattern; from CDAL's research records, commit 27037c21).
     inline constexpr std::uint32_t ClientFrameBaseMillisecondsStorage = 1916;
     // function: Checked by offline disassembly on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game verification. No incoming or stack arguments; returns the realm-sensitive uint64 clock stamp used by FieldTime::GetTime in rax. Depending on a global mode byte, TLS realm and a base value, returns base+accumulated_microseconds/1000 or tail-calls the elapsed-clock reader. The frame timer maintains those globals. FieldTime::GetTime adds a separate client realm offset before comparing with snapshot+0x18. Not UTC, not a calendar value, and not an unconditional real-time clock. The GameClock name and desired execution thread are inferred from callers; preserve their TLS context. Calling shape, native callers and the tail target were also checked on 3462/3479; see docs/research/PROTOTYPE_REVIEW.md.
-    // Prototype: win64 u64 (); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Prototype: win64 u64 (); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.4090
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t GetMilliseconds = 333;
 }  // namespace GameClock
 namespace GameDataLoadUi {
@@ -5947,6 +6155,8 @@ namespace GameStartInfoManager {
 namespace GameTime {
     // function: No-argument clock (TLS-guarded one-time init of a start time, then returns (now - start) / 1000000 as a signed 64-bit value in RAX). GameClock::GetMilliseconds (ID 333) tail-jumps to it as its fallback. On 1.0.0.3576, 3663 and 3732 the null-source HP path calls ID 333, not this function.
     // Prototype: win64 i64 (); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t Now = 250;
 }  // namespace GameTime
 namespace GameVersionDataInfo {
@@ -6131,6 +6341,9 @@ namespace GimmickGroupInfoManager {
 }  // namespace GimmickGroupInfoManager
 namespace GimmickInfo {
     // function: Looks up (and lazily loads if needed) a GimmickInfo row by zero-based row index from GimmickInfoManager (ID 1900). ABI: const void* __fastcall(void* gimmick_mgr_rcx, uint32_t row_edx). Returns nullptr when out of range; callers substitute *(const void**)GimmickInfo::sEmptyRow (ID 6272). GimmickInfo fields: +0x08 uint32_t gimmick_key, +0x10 uint8_t isBlocked, +0x18 const char** prefabPath (double deref), +0x284 float bodyMass, +0x2CC float initScale, +0x2DA uint16_t breakableObjectInfo (0xFFFF = not breakable). Checked offline by disassembly on 1.0.0.3850 (2026-12-05); not checked in game.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t GetByRow = 6271;
     // function: Win64 function entry for loading interactive-object data, including housing and capture settings. RCX is the binary reader and RDX is the writable destination. AL returns 1 on a successful decode and 0 on a read failure. The loader passes the addresses of _sealData at out+0x1A8 to their decoders on both builds. In 3663 the decoder destinations for _allyGroupInfo, _applyFurnitureObstacleInHousing, and _additionalHeightOnCatched are out+0x2E2, out+0x336, and out+0x38C. In 3576 these are out+0x2D2, out+0x326, and out+0x37C. The total size, field lifetime, and runtime effects are unconfirmed. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation.
     inline constexpr std::uint32_t ReadBinary = 4221;
@@ -6290,6 +6503,8 @@ namespace HandlerChain {
 namespace Hash {
     // function: Checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. Descriptive name for a native 32-bit byte-hashing helper; no exact algorithm name is asserted. RCX addresses the bytes and RDX is their length. The code processes 12-byte blocks with rotate/xor/add mixing, uses length-dependent tail paths and returns a 32-bit result in EAX. Alignment affects the read path: an aligned three-byte tail reads a four-byte word and masks off its high byte, so a buffer with only three readable bytes can fault. Input validity, portability, ownership and calling context remain unverified. The calling shape was reviewed on each build listed in the prototype; see docs/research/PROTOTYPE_REVIEW.md. It does not establish a safe native or Lua call.
     // Prototype: win64 u32 (ptr bytes, u64 length); stack arguments: 0; result: EAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t Bytes32 = 1020;
     // function: Function(str=rcx, NUL-terminated char*) -> eax u32. Returns 0 for null or empty. Otherwise copies the string into a StringStorage buffer (0x1646B20 StringStorage::Allocate, strncpy_s), lowercases the copy in place with _strlwr and returns Hash::Bytes32 (ID 1020, 0x1588060) over the lowercased bytes and their length, releasing the temporary buffers. A case-insensitive string hash. Not established: the algorithm inside Hash::Bytes32 beyond that ID. Used by Loud and Clear - No Helmet Muffle (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.
     inline constexpr std::uint32_t LowercasedStringHash = 6106;
@@ -6324,7 +6539,9 @@ namespace HousingRoomData {
 }  // namespace HousingRoomData
 namespace Hud {
     // function: Swaps the HUD's battle-state style classes when the player enters or leaves combat. fn(void* hud rcx, bool in_battle dl). The engine calls it on each change, so a function hook that records dl tracks whether the player is in combat (tkhquang's combat-state research). It replaces the retired ids 3 and 4.
-    // Prototype: win64 void (ptr hud, u8 in_battle); stack arguments: 0; result: none; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Prototype: win64 void (ptr hud, u8 in_battle); stack arguments: 0; result: none; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.4090
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t SetBattleStateClass = 80;
 }  // namespace Hud
 namespace ICamera {
@@ -6343,6 +6560,9 @@ namespace ICamera {
     // function: RCX is the camera; RDX is a writable 16-byte output. Copies camera +0x5C..+0x6B to the output and returns RDX in RAX. This is the rotation float4 within the camera’s own transform record. It does not compose an attached node’s transform. Not established: quaternion convention, normalization, synchronization and receiver lifetime. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds.
     inline constexpr std::uint32_t GetLocalRotation = 3973;
     // function: TransformRecord* fn(ICamera* this RCX, TransformRecord* out RDX), returns RDX in RAX. It writes the identity record to out (the layout ICamera::SetTransform takes), replaces it with the attached node's transform when this+0xE8 holds a node (same test as SetTransform), then composes it with the camera's own record at this+0x50 and stores the result in out. It only reads the camera. 45 direct callers, among them the PhotoCamera and FreeCamCamera vtable wrappers in slots 87, 97, 98 and 99. Not established: the coordinate convention and thread rules. Found by the mod watch's AI review (issues #311, #313, #314, #316, #339, #342, #343, #345, #346, #347, #349, #351, #357, #359). Checked offline on 1.0.0.3576 and 1.0.0.3663 by two independent research runs that agree on the address on both builds; no in-game validation. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t GetTransform = 3416;
     // function: RCX is the camera; RDX points to three input floats. Updates the position portion of the camera’s own transform at +0x50: X/Z are split into signed 16-bit cells and float remainders using 1000.0f; Y is stored directly. Tail-calls a helper that normalizes the cell/remainder representation. No meaningful return is established. Not established: safe input range, parent-space interpretation, notification requirements, thread and mutation safety. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds.
     inline constexpr std::uint32_t SetLocalPosition = 3974;
@@ -6364,6 +6584,8 @@ namespace IndexedCatchState {
 namespace IndexedEntries {
     // function: Offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. RCX is a context, RDX writable result storage, R8 an object and R9 a vector of 0x28-byte records. The body groups those records by the word at +0x10 into temporary 0x18-byte groups, searches the context array at +0x18/+0x20 and passes each group to another helper. It returns the result pointer in RAX and forwards an opaque pointer and two bytes from entry stack slots +0x28/+0x30/+0x38 to a downstream helper. The entry/key domain, ownership and final effects are not established; an inventory association is inferred from related code.
     // Prototype: win64 ptr (ptr context, out-pointer result, ptr object, ptr records, out-pointer auxiliary, u8 option_a, u8 option_b); stack arguments: 3; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t GroupByKey = 1054;
     // code: The first instruction after the prologue of IndexedEntries::GroupByKey. Inside ID 1054 IndexedEntries::GroupByKey at +0x27 on 1.0.0.3576. Used by Player Status Modifier (Updated) (byte pattern). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation.
     inline constexpr std::uint32_t GroupByKey_AfterPrologue = 2151;
@@ -6403,6 +6625,8 @@ namespace IndexedItemArray {
 namespace IndexedValueTable {
     // function: Offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. RCX points to a table owner, RDX to a u16 index, and R8D holds a signed threshold. Under a native read scope, the body reads the signed dword at the table pointer in owner +0x18 plus index times 0x18, compares it with R8D using signed SETGE and returns the result in AL. The table identity and index domain are unknown; the checked body has no bounds check.
     // Prototype: win64 bool (ptr table_owner, ptr index, i32 threshold); stack arguments: 0; result: AL; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t IsAtLeast = 1052;
     // code: The read at +0x42 in IndexedValueTable::IsAtLeast. Used by Combat Evolved (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation.
     inline constexpr std::uint32_t IsAtLeast_Read = 2438;
@@ -6440,11 +6664,15 @@ namespace InputMap {
 namespace InputMapContext {
     // function: Derived layered InputContext virtual method (vtable 0x61091A8 slot 19, +0x98 on 1.0.0.3999 and 1.0.0.4014; distinct from base InputContext::vftable 414 slot 19 at 0x328F650 on 1.0.0.4014): void(InputMapContext* context RCX, InputLayer* layer RDX), two register arguments, no stack arguments. Searches the raw layer pointer array at context+0x3F8 (count at +0x400, capacity at +0x404) for layer and returns early if already present. Otherwise calls its group-activation helper (0x32989C0 -> 0xE660410 on 1.0.0.4014), which increments each referenced group's count at group+0x24, marks layer+0x30 = 1 and inserts/Shell-sorts newly active groups into context+0x3E8 by int32(group+0x20), then appends layer to context+0x3F8 and sets dirty byte context+0x419 = 1. Takes no lock and does not null-check context or layer; native input/UI thread only, and layer must stay alive until detached. Note that initial BaseGroup registration (0x32A8590) and BaseGroup reload (slot 21, 0x32A5C30) inline this body and call the helper directly, so hooking AttachLayer observes virtual slot +0x98 callers only. Checked offline by disassembly on 1.0.0.3999 and 1.0.0.4014 (and verified across 1.0.0.2976 and 1.0.0.3576); no in-game validation. Used by Gamepad Zoom Remake (byte pattern; requested in cdal-dev/CDAL#27).
     // Prototype: win64 void (ptr context, ptr layer); stack arguments: 0; result: none; checked: 1.0.0.3999, 1.0.0.4014
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t AttachLayer = 6550;
     // code: Instruction `cmp byte ptr [rsi + 0x1c], 0` (4 bytes, followed by 3-byte `cmovne ebx, eax`, 7 bytes displaced by a 5-byte MidHook, no interior branch targets) at +0x34A inside derived layered InputMapContext::Update (vtable 0x61091A8 slot 6, +0x30, existing ID 5125 Unclassified::KeepTwoHandedWeaponSelectedFunctionD). Inside the priority-sorted active InputGroup loop over context+0x3E8 (count at +0x3F0), tests InputGroup::BlockLowLayer ([rsi+0x1C], populated from XML attribute BlockLowLayer by slot 17 0x32A17C0 and InputGroup constructor 0x3297340, vtable 0x6109288) and raises running blockingPriority EBX (persisted at [rbp+0x1F8]) to group->layerPriority EAX ([rsi+0x20]) when nonzero. At entry: RSI is InputGroup* (+0x18 name hash, +0x1C blockLowLayer, +0x1D isInitDisable, +0x20 layerPriority, +0x28/+0x30 0x80-byte actions/count); EAX is group->layerPriority; EBX is blockingPriority (initialized to 0); R12 is InputMapContext*; R15 is the InputGroup** iterator; CL / [rbp+0x1F0] is the context suppress flag (context+0x150 == 0 && AcceptEvents 411 == 0); R13B is (EAX < EBX) and R14B is (R13B || CL), both already computed for the current group before this site; XMM6 is delta time. Raising EBX here suppresses lower-priority groups in subsequent iterations and terminates the later event-dispatch loop at +0x6A4 (0x32A8DC4 on 1.0.0.4014). Native input/UI thread only; takes no lock. Checked offline by disassembly on 1.0.0.3999 and 1.0.0.4014 (and verified across 1.0.0.3392 through 1.0.0.3576; 1.0.0.2976 used EDI instead of EBX and fails closed); no in-game validation. Used by Gamepad Zoom Remake (byte pattern; requested in cdal-dev/CDAL#30).
     inline constexpr std::uint32_t BlockLowLayerCheck = 6552;
     // function: Derived layered InputContext virtual method (vtable 0x61091A8 slot 20, +0xA0 on 1.0.0.3999 and 1.0.0.4014; distinct from base InputContext::vftable 414 slot 20 at 0x328F810 on 1.0.0.4014): void(InputMapContext* context RCX, InputLayer* layer RDX), two register arguments, no stack arguments. Called by InputLayer destructors (vtable 0x6109188, dtor 0x3297960 on 1.0.0.4014) and layer-detach paths. Searches context+0x3F8 (count at +0x400) for layer; when found, decrements each referenced group's count at group+0x24 from layer+0x40 (count at +0x48), resets every 0x80-byte action entry in group+0x28 (count at +0x30) via 0x3290680 and 0x3290A50 when a group count hits zero, clears layer+0x30 = 0, removes the inactive group from context+0x3E8 preserving sorted order, and swap-removes layer from context+0x3F8. Unconditionally sets dirty byte context+0x419 = 1 before returning even when layer is absent or the list is empty. Takes no lock and does not null-check context; native input/UI thread only. Checked offline by disassembly on 1.0.0.3999 and 1.0.0.4014 (and verified across 1.0.0.2976 and 1.0.0.3576); no in-game validation. Used by Gamepad Zoom Remake (byte pattern; requested in cdal-dev/CDAL#28).
     // Prototype: win64 void (ptr context, ptr layer); stack arguments: 0; result: none; checked: 1.0.0.3999, 1.0.0.4014
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t DetachLayer = 6551;
 }  // namespace InputMapContext
 namespace InspectAction {
@@ -6506,6 +6734,7 @@ namespace Inventory {
     inline constexpr std::uint32_t AdjustBucketExpansionUnscoped = 3605;
     // function: Checked by disassembly on 2976/3392/3424/3446/3460. int32_t* fn(holder RCX, int32_t* result RDX, const TrItemValue* plannedItem R8, int16_t slot R9W); four arguments, returns result. Selects the bucket using the item definition and holder context, then calls the bucket writer; zero result is success. This is the four-argument placement entry, not legacy ID 147. The entry is ordinary native code but the bucket writer jumps into protected code. It consumes a record produced by the insertion planner; it is not a proven standalone add-N primitive. Requires live holder/item ownership, correct game realm/allocator scope and serialized inventory access; thread, paired client/server publication and rollback remain unproven.
     // Prototype: win64 ptr (ptr holder, out-pointer result, ptr planned_item, i16 slot); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.3460. Unproven on 1.0.0.3732.
     inline constexpr std::uint32_t ApplyPlannedItem = 260;
     // code: Offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. In Inventory::ApplyPlannedItem (260), this 4-byte movzx r9d,r14w begins setup for the selected bucket writer call. R14W holds the slot, RBX the selected bucket, RBP the planned item, RDI the status output, and AL the preceding actor-dependent helper's byte result. The following instructions place AL in the fifth argument, copy RBP/RDI/RBX into R8/RDX/RCX, and call the writer through its jump stub (body 816). A mid hook here runs before argument setup: changing R9 alone will be overwritten by this instruction; changing R14W changes the forwarded slot. The helper byte's meaning, ownership, thread, publication and rollback are not established; the call is not a complete insertion transaction. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19.
     inline constexpr std::uint32_t BucketWriteArguments = 1236;
@@ -6519,6 +6748,8 @@ namespace Inventory {
     inline constexpr std::uint32_t CollectBucketUsableItems_Call_ArgSetup = 5959;
     // function: Checked by disassembly on 2976/3392/3424/3446/3460. Legacy name retained for compatibility: this is the operation called by pa::TrocTrExtractEnchantedInventoryItemReq, not the four-argument placement apply (ID 260). int32_t* fn(holder RCX, int32_t* result RDX, uint16_t selector R8W, int16_t slot R9W, uint16_t extraSelector at entry RSP+0x28). Returns result; selector 0xFF invokes a special lookup path. The full meaning of the fifth selector and extraction side effects is not established. Do not pass a TrItemValue* in R8 or treat this as a general transaction commit. ApplyPlannedItem has a separate ID (260). The complete prototype shape, including the forwarded signed slot and fifth stack word, was rechecked on 2976/3392/3424/3446/3460/3462/3479. The output is writable four-byte status; ownership and a safe calling context are not established. On 1.0.0.3663 and 1.0.0.3732 selector 0xFF goes straight to a status write of 0x982103B7 and returns RDX. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19 by three independent runs that agree. Used by XeTrinityz/Trinity (byte pattern; from CDAL's research records, commit 05b82969).
     // Prototype: win64 ptr (ptr holder, out-pointer result, u16 selector, i16 slot, u16 extra_selector); stack arguments: 1; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t CommitTransaction = 147;
     // function: RCX=inventory holder to count, RDX=actor used for bucket selection, R8W=item-table row, R9W=enchantment-level bit pattern. Returns the 64-bit count in RAX. Locks the owner at holder +0x08. Selects a bucket using the actor’s holder-specific mapping when the item row’s +0x1B8 pointer is nonzero, falling back to item WORD +0x248 if needed. Searches the supplied holder’s bucket-pointer array +0x18, count +0x20, matching bucket WORD +0x10. Returns zero for the explicit missing-holder/bucket cases. The bucket worker excludes listed item rows, requires matching item key and enchantment level, and sums positive stack quantities. Not established: the gameplay purpose of the exclusion list, lifetime and lock ordering for independently supplied holder/actor pairs, and overflow behavior. This counts one selected bucket, not necessarily every inventory. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. on 1.0.0.3840 same signature (RCX holder, RDX actor, R8W item row, R9W enchant); the R8W spill to the stack at the start is gone and the body is reordered
     inline constexpr std::uint32_t CountConditionItem = 3785;
@@ -6533,17 +6764,26 @@ namespace Inventory {
     // function: Function start. rdx = out array (set to the empty default and returned in rax), r8w = u16 item key, r9b = bool (not read in the part seen), rcx = caller object (saved only). Takes two lookups from [WorldSystem::sInstance (ID 1) +0x30] (callees ID 2849 and ID 2985); when either is absent it returns the empty result. Otherwise: inventory holder (ID 45 Inventory::GetHolder), ReadLockScope (ID 319), builds a filter {item key, ItemInfo row field +0x248 via ID 95, 0xFFFF, 1, 0x1B0000} and calls ID 1054 IndexedEntries::GroupByKey to collect the matching inventory entries (0xE0 bytes each) into *rdx; frees the temporaries. Which inventory and the meaning of r9b are not established; the name describes visible behaviour only. Used by Palmar Pill - Revive Cooldown (the mod hooks it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. On 1.0.0.3840 the prologue no longer spills r9b. On 1.0.0.3840 the function no longer reads the byte argument in R9B (1.0.0.3732 stored it at entry): the arguments it reads are RCX, RDX and R8W. A hook that reads R9B here sees whatever the caller left in it.
     inline constexpr std::uint32_t FindEntriesByItemKey = 5806;
     // function: A function with no other CDAL ID. Used by Outfit Manager (byte pattern in its files, scanned on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address. Function (MS x64): rcx = item holder (Inventory::GetHolder result, 45), rdx = owner object, r8 = pointer to a u32 item key (read as *r8), r9w = u16 (stored into a 0x28-byte record at +0x20), [rsp+0x20] = i64 (-1 at every caller seen). Returns AX = u16 slot index, 0xFFFF if none. It resolves the key through ItemInfo::GetByRow (95, FUN_1403DB320), builds a one-element array of 0x28-byte records, calls FUN_142369A60 (a search over the holder) and returns the u16 at [found+0xD8] when that returned 0 and a non-empty result; frees temporaries. 26 direct callers (REA). It sits 0xF0 after Inventory::GetItem (46). Not established: what the search matches, thread, side effects. On 3576 the function exists at 0x22F80D0 (call target of the 3576 sites) but its prologue differs (r9w saved to stack), so the contract is not established there. Address-only: the name follows the mod; no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3, u64 arg4, u64 arg5); stack arguments: 1; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t FindFirstItemSlotByKey = 5702;
     // function: Checked by disassembly on 2976/3392/3424/3446/3460. Legacy name retained: void fn(vector* RCX) destroys elements with 0xD8 stride, then frees data unless it equals inline storage at vector+0x10. Data is at +0 and uint32 count at +8. This is NOT compatible with the 0xE0-byte placements emitted by InsertIntoHolder (146) on these five builds. Do not use it to free that planner output; use FreePlannedItems (263) for a native-owned heap placement vector. Earlier mod-derived association with the insertion planner was incorrect. Keep the existing address/signatures for the distinct legacy container.
-    // Prototype: win64 void (ptr vector); stack arguments: 0; result: none; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Prototype: win64 void (ptr vector); stack arguments: 0; result: none; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.4090
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t FreePlacements = 161;
     // function: Checked by disassembly on 2976/3392/3424/3446/3460. void fn(vector* RCX), where vector is {pointer data, uint32_t count, uint32_t capacity}. Destroys count elements with 0xE0 stride via UsableItem::Destroy (122), frees non-null data through the game allocator, and zeros pointer/count/capacity. This is the heap-vector cleanup compatible with the insertion planner record layout; unlike legacy FreePlacements (161), it does not use 0xD8 stride or recognize inline storage. Pass only a valid native-owned heap vector or an empty zero vector, in its owning allocator scope. Do not pass a stack/inline buffer. No live lifecycle validation is implied.
     // Prototype: win64 void (ptr vector); stack arguments: 0; result: none; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t FreePlannedItems = 263;
     // function: Native body reached by the placement cleanup call in an insertion-planner/apply caller; the caller first calls a jump thunk. This address is distinct from FreePlannedItems (263), whose separately located helper has the same observed vector contract; they are different hook sites. RCX points to a native-owned heap vector with data at +0 and u32 count at +8; the body destroys each 0xE0-byte placement with UsableItem::Destroy (122), frees the buffer in the native allocator realm, and clears the vector. Do not pass borrowed, shallow-copied or inline storage. The older Trinity pattern describes 0xD8-byte placements and does not match these builds. Checked offline on 2976/3392/3424/3446/3460/3462/3479, without in-game validation; ownership, thread and realm requirements still apply.
     inline constexpr std::uint32_t FreePlannedItems_NativeBody = 1327;
     // function: Checked offline on 2976/3392/3424/3446/3460, following the call from ActorEquipment::RequestEquipItem and the protected entry jump. uint16_t* fn(holder RCX, uint16_t* out RDX, uint16_t item_row R8W, uint8_t selector R9B), returns out; no stack arguments. The checked equip wrapper passes selector 0. Acquires/releases an owner actor scope, may choose an existing special bucket, otherwise obtains the external bucket from ItemInfo (2976 +0x428, later +0x240 indexed by selector*2, falling back to selector 0 for 0xFFFF). Output is an external bucket tag, not an ordinal in InventoryHolder::Buckets. Use only selector 0 for the checked equip path; a resolved address does not establish other selectors or threads. Lua checks this result against the requested bucket before constructing its owned item copy. See docs/research/REQUEST_PIPELINE.md#lua-equipment-requests. Same function as UsableItem::ItemBank (129). On 1.0.0.3840 the equip path calls this body directly (no protected jmp entry): same prototype (RCX holder, RDX u16 out, R8W item row, R9B selector), the item row through the table lookup and the bucket word at [ItemInfo+0x248+2*selector]. UsableItem::ItemBank (129) resolves to a separate protected entry at 0x24468E0 there, with one caller, so the two are no longer one address on this build. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.
     // Prototype: win64 ptr (ptr holder, out-pointer out, u16 item_row, u8 selector); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t GetBucketForItemRow = 459;
     // function: Checked by offline disassembly on 3576/3663; no in-game validation. The count test ConditionData_GetInventoryFishCount::Evaluate calls. RCX is the inventory holder returned by Inventory::GetHolder (ID 45); returns RAX a signed 64-bit total. It returns 0 when the dword at RCX+0x20 is 0 or the first pointer of the array at RCX+0x18 is null. Otherwise, with B that first pointer and N the word at B+0x14, it loops slot index 0 to N-1, gets each item with InventoryBucket::GetItemUnlessExcluded (ID 1031, RCX = B, DX = index) and, when the item exists, its word at +8 is not 0xFFFF and its qword at +0x10 (the count) is above 0, looks the item up with ItemInfo::GetByRow (ID 95, RCX = item+8) and adds the count when the byte at ItemInfo+0x37 equals 0x10. That the value 0x10 means fish is taken from the condition's name and description only; the code does not name it. 5 callers on 3663. Whether it may be called outside the actor's read-lock scope, and from which thread, is not established. Found from the game's code alone with `cdal_tools discover`; two independent research runs gave the same address and contract. On 1.0.0.3999, Inventory::GetFishCount resolves to 0x2463DC0 with identical 20-instruction prologue and unchanged contract.
     inline constexpr std::uint32_t GetFishCount = 3257;
@@ -6551,17 +6791,25 @@ namespace Inventory {
     inline constexpr std::uint32_t GetFreeSlotCountForActor = 3498;
     // function: Checked by disassembly on 2976/3392/3424/3446/3460. void* fn(actor RCX). Returns the actor inventory holder, possibly redirecting through an owner according to character class. Reads actor+0x68 and ultimately the component table Inventory offset (205); RCX is an actor, not an already resolved holder. Requires a live actor and component lifetime; a nonzero return alone does not identify the controlled player. On 1.0.0.3840 the prototype is unchanged (RCX actor, returns the holder); the character row is read through the table lookup and its holder selector is at row +0xA4 (was +0xA6, PF-074). Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation. entry unchanged; the actor class-info read moved from +0xA4 to +0xA6 and the globals moved
     // Prototype: win64 ptr (ptr actor); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t GetHolder = 45;
     // function: Offline disassembly checked on 1.0.0.2976/3392/3424/3446/3460/3462/3479; no in-game validation. RCX is the holder used by Inventory::ApplyPlannedItem (260). That caller follows a jump stub to this body and passes its AL result as the fifth byte to InventoryBucket::WriteOrMergeItem (816). The body reads the actor at holder+8 and actor kind at [actor+0x88]+1. For kinds 1, 3-6 and 8-9 it looks up a definition through actor+0x68; the u16 link is +0xBE and returned byte is +0x24 on 2976, versus +0xA6 and +0x2A on later builds. Other kinds or the 0xFFFF link return zero. Actor policy is a descriptive label inferred from the caller; the byte meaning, ownership and calling thread are unproven. The return is a raw byte, not a proven Boolean. The switch targets and native callers were checked on all seven builds; the actor-policy meaning and safe calling thread remain unknown. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19. function moved; now starts with push rbx; same actor-kind switch and u8 result on 1.0.0.3840
-    // Prototype: win64 u8 (ptr holder); stack arguments: 0; result: AL; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Prototype: win64 u8 (ptr holder); stack arguments: 0; result: AL; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.4090
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t GetHolderActorPolicyByte = 1078;
     // code: The read of the actor info and its +0x20 character row in Inventory::GetHolder. Inside ID 45 Inventory::GetHolder. Loads the character row from actor info at RAX plus 0x20 into RCX. The next instruction takes the 16-bit key at row offset 0x30. Found again from the game's code alone on 1.0.0.3663 and 1.0.0.3732 by three independent runs that agree (2026-11-19); values on earlier builds were withdrawn. Address-only: no prototype, calling thread or safe use is established. No in-game validation. On 1.0.0.3840 the instruction is mov rdx,[rax+0x20] (RDX, not RCX), followed by movzx edx,word [rdx+0x30]. On 1.0.0.3999 moved to 0x2454694 (+0x14 in GetHolder, was 0x2437884); identical mov rdx, [rax+0x20]; movzx edx, word ptr [rdx+0x30]; call.
     inline constexpr std::uint32_t GetHolder_ActorInfoRead = 2162;
     // function: Checked by disassembly on 2976/3392/3424/3446/3460. const TrItemValue* fn(holder RCX, uint16_t storage DX, int16_t slot R8W). Finds the bucket by its +0x10 storage selector and checks the signed slot before returning a borrowed 0xC8-byte item. Missing/invalid lookup can return the shared empty-item sentinel rather than null; inspect row and amount. The 2976 access limit differs from the count traversal limit, so use the dedicated layout IDs for traversal. No lifetime or lock is acquired.
     // Prototype: win64 ptr (ptr holder, u16 storage, i16 slot); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t GetItem = 46;
     // function: Checked by disassembly on 2976/3392/3424/3446/3460. int64_t fn(actor RCX, uint16_t rowIndex DX). Resolves GetHolder, looks up ItemInfo, chooses storage dynamically or from the definition default, and counts using definition-key grouping; returns zero for no holder/bucket. RCX is an actor and DX a compact ItemInfo row ordinal, not a uint32 external key. It can redirect ownership and differs from an exact physical-row sum. Definition lookup can lazily load; standalone worker-thread safety is not established. BSX Lua inventory.count intentionally performs guarded exact-row traversal instead. On 1.0.0.3840 the function is at 0x1A34C50.
     // Prototype: win64 i64 (ptr actor, u16 row_index); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t GetItemCount = 168;
     // code: The compare at +0x52 in Inventory::GetItem. Used by Outfit Manager (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation.
     inline constexpr std::uint32_t GetItem_Check = 2439;
@@ -6591,14 +6839,20 @@ namespace Inventory {
     inline constexpr std::uint32_t HolderSelection = 1221;
     // function: Checked by disassembly on 2976/3392/3424/3446/3460. Insertion planner, nine arguments: int32_t* fn(bucket RCX, int32_t* result RDX, actor R8, const ItemVector* input R9, int16_t extraSlots at entry RSP+0x28, PlacementVector* output +0x30, uint8_t includeEquipped +0x38, uint8_t limitPlacements +0x40, uint8_t expandedMode +0x48). Returns result. Input is {data, uint32 count, uint32 capacity}, 0xC8-byte owned items. Clones input/bucket state and appends deep-copied 0xE0-byte output placements, slot at +0xD8; this is planning, not proof of committed inventory. Flag names are descriptive: +0x38 includes equipment in an ownership-limit check; +0x40 limits output to 40 placements; +0x48 changes the slot/capacity path and uses the signed extraSlots allowance. Failure can leave partial output. Preserve all flags when hooking. Native heap output cleanup is FreePlannedItems (263), not legacy FreePlacements (161). Calling standalone still requires game ownership/allocator scope and verified publication/rollback. Used by XeTrinityz/Trinity, Crimson Desert Enhanced - DLC - Inventory Editor - Trainer - V11 (byte pattern; from CDAL's research records, commit 05b82969). On 1.0.0.3840 the prototype is unchanged (nine arguments, the stack flags at entry RSP+0x28 to +0x48), reached from the same inventory caller. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.
     // Prototype: win64 ptr (ptr bucket, out-pointer result, ptr actor, ptr input, i16 extra_slots, out-pointer output, u8 include_equipped, u8 limit_placements, u8 expanded_mode); stack arguments: 5; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t InsertIntoHolder = 146;
     // function: Win64 function entry: resolves item rows, groups input items by destination bucket and generates insertion records into matching sub-holders. RCX is Inventory* this ([RCX+8] Actor*, [RCX+0x18] InventoryHolder* span), RDX is int32_t* outResult (returned in RAX; 0 on success), R8 is UsableItemSpan* (0xC8-byte elements), R9 is output insert-record list, [RSP+0x28] is u8 modeFlag, [RSP+0x30] is unused scratch overwritten locally, [RSP+0x38] is bool flag, and [RSP+0x40] is u16 targetBucket. Looks up item rows via ItemInfoManager::sInstance (ID 92) and sEmptyRow (ID 94), routes buckets with Inventory::GetBucketForItemRow (ID 459) and calls Inventory::InsertIntoHolder (ID 146). Called by Inventory::ScanMatchingItems (ID 1048), ConditionData_CheckTargetSealable::Evaluate (ID 4789), InventoryTransfer::PrepareInsertRecords (ID 6165) and 6 other callers. Not established: safety of calling without holding the actor/inventory lock. Checked offline on 1.0.0.3850 by two independent blind REA 6.9.0 runs; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#3). Checked offline on 1.0.0.3663, 1.0.0.3732, 1.0.0.3840, and 1.0.0.3999 (entry ABI preserved; 1.0.0.3663/1.0.0.3732 use the u16* ItemInfo lookup internally).
     inline constexpr std::uint32_t PlanAndInsertItems = 6164;
     // function: Checked by disassembly on 2976/3392/3424/3446/3460. int32_t* fn(holder RCX, int32_t* result RDX, uint16_t storage R8W, int16_t slot R9W, int64_t amount at entry RSP+0x28). Returns result, with zero on success. The entry jumps to a readable but partly obfuscated native body: selects storage, checks slot and existing quantity, subtracts amount through a protected helper, clears an emptied record and adjusts bucket occupancy. No positive-amount validation was observed: callers must require 0 < amount <= current quantity. This is not an item-row lookup or an atomic multi-slot transaction. Game thread/realm, item lifetime, mirror synchronization and rollback need live validation.
     // Prototype: win64 ptr (ptr holder, out-pointer result, u16 storage, i16 slot, i64 amount); stack arguments: 1; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t RemoveAtSlot = 261;
     // function: Protected native body reached by the Inventory::RemoveAtSlot entry jump (ID 261), published separately because mods locate and hook the body itself. This is the body of the same native function as ID 261, which points to its entry jump. Use 261 to observe calls through that entry; use 1100 to observe the body reached through the entry and any direct-body paths. Hooking both can observe the same call twice. On the checked builds RCX is the inventory holder, RDX writable four-byte status, R8W the bucket tag, R9W the signed slot index, and entry RSP+0x28 the amount. The code selects a bucket, checks a 0xC8-byte item and its amount, subtracts through ItemValue::AdjustAmount (ID 1103), directly or through its jump entry, clears an empty item and updates bucket occupancy. The bucket index limit is at +0xC on 2976 and +8 on later checked builds. See ID 261 for the incomplete positive-amount, ownership and synchronization contract. The code is in the protector's region; a mod-specific instruction patch belongs in its site pack. Offline review on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. The complete prototype shape was rechecked on all seven builds: the fifth argument is a signed 64-bit amount at entry RSP+0x28, and all returns carry the writable four-byte status pointer in RAX. The mutation, ownership and synchronization limitations still apply. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19. function moved; saves rdi instead of r14, same bucket scan on 1.0.0.3840
     // Prototype: win64 ptr (ptr holder, out-pointer result, u16 storage, i16 slot, i64 amount); stack arguments: 1; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t RemoveAtSlotBody = 1100;
     // code: The stack count subtract (+0x12) in Inventory::RemoveAtSlotBody. Inside ID 1100 Inventory::RemoveAtSlotBody. Subtracts R12W from the 16-bit stack count at RSI plus 0x12. Found again from the game's code alone on 1.0.0.3663 and 1.0.0.3732 by four independent runs that agree (2026-11-19); values on earlier builds were withdrawn. Address-only: no prototype, calling thread or safe use is established. No in-game validation. On 1.0.0.3840 the instruction is sub word ptr [rbx+0x12], r15w (count at RBX, subtrahend R15W).
     inline constexpr std::uint32_t RemoveAtSlotBody_CountSubtract = 2163;
@@ -6614,6 +6868,8 @@ namespace Inventory {
     inline constexpr std::uint32_t ScanMatchingItems_Call4 = 5541;
     // function: Sets how many extra slots a storage has, the way the game does when the expansion changes. int* fn(rcx = holder, rdx = int* error out, r8w = storage (InventoryType, matched against bucket +0x10), r9w = expansion count). It writes the count to the bucket's +0x16 and +0x1A (_varyExpandSlotCount) and sets the slot cap at +0x14 to the InventoryInfo row's default slot count (+0x48 on 1.0.0.2976, +0x10 on 1.0.0.3392) plus the count, not clamped to the row's maximum; error 0 on success, a not-found code when no bucket matches. Returns rdx. Trinity calls and hooks it as the slot-expansion setter. On 1.0.0.3840 the function is at 0x2446190; registers allocated differently (rbp no longer saved).
     // Prototype: win64 ptr (ptr holder, out-pointer result, u16 storage, u16 count); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t SetExpandSlots = 169;
     // data: Address of a signed 32-bit integer (no dereference), 30 on 1.0.0.3576 and 1.0.0.3663. When the level 3 test fails, Inventory::GetWeightLevel (ID 3181) converts it to float and returns weight level 2 when the inventory's average fullness reaches it; below it the level is 1 or 0. What writes it at run time and what else a change affects are not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds.
     inline constexpr std::uint32_t WeightLevel2Threshold = 3503;
@@ -6623,6 +6879,7 @@ namespace Inventory {
 namespace InventoryBucket {
     // function: Adjusts several inventory-bucket limit fields, checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. RCX is the bucket, RDX points to a writable four-byte result, and R8W is sign-extended as a 16-bit adjustment. It obtains an InventoryInfo row, compares the bucket word at +0x14 to a row limit, adds the adjustment to bucket +0x16, and changes the words at +0x14 and +0x18 by a bounded amount; it writes zero to [RDX] and returns RDX in RAX. The row operands are +0x48/+0x4A on 2976 and +0x10/+0x14 on later builds. Calling this an expansion adjustment is inferred from the bucket and definition context; ownership, synchronization and safe mutation are unverified. The calling shape was reviewed on each build listed in the prototype; see docs/research/PROTOTYPE_REVIEW.md. It does not establish a safe native or Lua call. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19. 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): on 1.0.0.3840 three of its four old callers inlined it; the one left calls it from 0x2438E0A.
     // Prototype: win64 ptr (ptr bucket, out-pointer result, i16 adjustment); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.3479. Unproven on 1.0.0.4090: it may hand on a fourth argument.
     inline constexpr std::uint32_t AdjustExpansion = 1005;
     // offset: Two-byte logical capacity field at bucket+0x14. Free-slot arithmetic and weight averaging treat it as signed i16; the capacity getter returns its raw word in AX. It differs from the allocated/traversed slot length at +0x08 and from the InventoryInfo maximum, which happens to have the same numerical offset in a different object. Not established: lifetime, required synchronization and safe resizing or direct mutation. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.
     inline constexpr std::uint32_t Capacity = 3608;
@@ -6632,6 +6889,8 @@ namespace InventoryBucket {
     inline constexpr std::uint32_t ItemAcceptance = 1222;
     // function: Offline disassembly checked on 1.0.0.2976..1.0.0.3479 and verified on 1.0.0.3663 and 1.0.0.3850 (0x275A3F0); no in-game validation. RCX bucket object, RDX writable u32 status returned in RAX, R8 opaque context, R9 array of 0x28-byte entries, [RSP+0x28] collected-record array, [RSP+0x30]/[RSP+0x38] byte options. Walks 0xC8-byte bucket slots against 0x28-byte requested entries (cap 0x29 collected records when enforced) and reads item rows through ItemInfoManager lookup (by value in EDX on 1.0.0.3850); unchanged in 0xC8/0x28 strides and stack options from 1.0.0.3663 through 1.0.0.3850 (inner +0xF0 field check removed in 2.05).
     // Prototype: win64 ptr (ptr bucket, out-pointer result, ptr actor_context, ptr entries, out-pointer collected_records, u8 limit_option, u8 item_option); stack arguments: 3; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t ProcessItemEntries = 1081;
     // code: The advance to the next entry (stride 0x28) in InventoryBucket::ProcessItemEntries. Inside ID 1081 InventoryBucket::ProcessItemEntries at +0x45D on 1.0.0.3576. Used by Player Status Modifier (Updated) (byte pattern). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. On 1.0.0.3840 the register is r15 and the loop bound is [rsp+0x50]; same stride-0x28 advance.
     inline constexpr std::uint32_t ProcessItemEntries_NextEntry = 2164;
@@ -6645,6 +6904,8 @@ namespace InventoryBucket {
     inline constexpr std::uint32_t UsedSlotCount = 3609;
     // function: Places one item value into a slot of an inventory bucket, merging into a matching occupied slot or copying into an empty one. Checked by offline disassembly and unique signature resolution on 2976/3392/3424/3446/3460/3462; no in-game validation. Inventory::ApplyPlannedItem (ID 260) reaches it through a 5-byte jump stub; the body is in the protector's .text region with mutated constants. The first signature follows that call and the stub's jump; the second matches the body's prologue. Arguments: RCX = bucket: 0xC8-byte item values at +0x00, u16 slot capacity at +0x08, u16 InventoryInfo index at +0x10, u16 used count at +0x12. RDX = int32 status output, returned in RAX: 0 on success, or a refusal code. R8 = item value: u16 row at +0x08, amount at +0x10, a per-unit value at +0x18. R9W = signed 16-bit slot. Entry RSP+0x28 = a byte from the actor-dependent helper ApplyPlannedItem calls first. Behaviour: it grows the bucket when the slot is past its capacity, then asks InventoryInfo::AcceptsItem (ID 815) and stores a refusal code when that fails. For an occupied slot it adds the amount (the +0x18 value becomes the amount-weighted average); otherwise it copies the item value in. It updates the used count at +0x12. Player Status Modifier, among other mods, has byte patterns in it. This is the native bucket writer, not a whole inventory transaction: ownership, game thread, publication and rollback are not established, so call ApplyPlannedItem (ID 260) instead of this. See docs/research/INVENTORY_DYE.md. The slot is sign-extended from R9W and used in signed comparisons; do not treat negative slots as validated inputs. The calling shape was also checked on 3479. See docs/research/PROTOTYPE_REVIEW.md. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19. Used by Player Status Modifier (Updated) (byte pattern; from CDAL's research records, commit e0e3b354). Same arguments on 1.0.0.3840; register allocation changed (out in R14, count sign-extended in EDI).
     // Prototype: win64 ptr (ptr bucket, out-pointer result, ptr item, i16 slot, u8 policy_byte); stack arguments: 1; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t WriteOrMergeItem = 816;
     // code: The stack count add (+0x12) in InventoryBucket::WriteOrMergeItem. Inside ID 816 InventoryBucket::WriteOrMergeItem. Adds CX to the 16-bit stack count at RSI plus 0x12 on the merge path. Found again from the game's code alone on 1.0.0.3663 and 1.0.0.3732 by four independent runs that agree (2026-11-19); values on earlier builds were withdrawn. Address-only: no prototype, calling thread or safe use is established. No in-game validation. On 1.0.0.3840 the r12 reload sits between the setne and the add; same count add.
     inline constexpr std::uint32_t WriteOrMergeItem_CountAdd = 2165;
@@ -6660,12 +6921,17 @@ namespace InventoryHolder {
 namespace InventoryInfo {
     // function: Says whether an inventory definition accepts an item. Checked by offline disassembly and unique signature resolution on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. The 2976 and later signatures are alternatives, and each accepted result agrees with the checked entry. It lives in the protector's .text region. RCX = an InventoryInfo row (u16 key at +0x00 on 2976 or +0x08 later; a byte at +0x9C on 2976 or +0x0C later skips the key test when set; two lists of 4-byte entries at +0x18/+0x20 and +0x28/+0x30). RDX = pointer to the item's u16 row. The checks run in order and are not alternatives. Unless the skip byte is set, the item's own inventory key (ItemInfo +0x428 on 2976 or +0x240 later) or, when present, its alternative key (ItemInfo +0x270 on 2976 or +0x1B0 later, mapped through the InventoryInfo table of ID 110) must equal the row's key, or it returns AL = 0. A match in the first (excluded) list then returns AL = 0. Finally it returns AL = 1 when the second (allowed) list is empty or has a matching element; an element can match on the item's category byte (ItemInfo +0xA3 on 2976 or +0x37 later) or an additional item/type test in the loop. Its caller on 3462 is InventoryBucket::WriteOrMergeItem (ID 816), which refuses the placement when AL is 0. That is a policy override, not a native API. See docs/research/INVENTORY_DYE.md. The calling shape was also checked on 3479. The inventory definition and item-row pointer must remain valid through the native lookups; ownership and caller thread are not established. See docs/research/PROTOTYPE_REVIEW.md. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19. On 1.0.0.3840 the flag byte that skips the key test is at row+0x0A (was +0x0C); the key u16 is at +0x00 (was +0x08); the key tests now go through lookup helpers (0x3EA540/0x5B1C00).
     // Prototype: win64 bool (ptr inventory_definition, ptr item_row); stack arguments: 0; result: AL; checked: 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t AcceptsItem = 815;
     // code: Four-byte cmp dword [rsi+0x20], 0 in AcceptsItem. RSI is the InventoryInfo definition row and RDI points to the item's u16 row. This tests the first category-list count; if nonzero the following branch enters list processing, while a zero count leads to a separate check of the second list count at +0x30. The earlier inventory-key check and subsequent list tests also affect acceptance, so this one comparison is not a general accept-any-item switch. A mid hook can observe this point; no safe override or calling context is established. Checked offline on 3392/3424/3446/3460/3462/3479; no matching 2976 site was established and no in-game validation was done. On 1.0.0.3840 the zero-count branch compares the second count with an obfuscated constant instead of a plain cmp [rsi+0x30],0. On 1.0.0.3999 moved to 0xB9BA883 (+0xF3 in function, was +0xE4); identical cmp dword ptr [rsi+0x20], 0 and branch. Moved to 0xB8C21C4 (+0xE4 in AcceptsItem at 0xB8C20E0) on 1.0.0.4090; identical cmp dword ptr [rsi+0x20], 0, with the zero-count branch comparing [rsi+0x30] against an obfuscated zero constant.
     inline constexpr std::uint32_t AcceptsItem_FirstCategoryCountCheck = 1264;
     // offset: Signed 16-bit default slot count read from the InventoryInfo row by InventoryBucket::AdjustExpansion (1005). Offset +0x48 on 2976 and +0x10 on the six later checked builds. The lookup feeding this read is a capacity-bounded cache of borrowed row pointers; an offset does not establish row lifetime, ownership or atomic mutation. Checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19. The default slot count is read at InventoryInfo row +0xE (was +0x10) in the relocated body of the adjust-expansion function (thunk 0x275AB20 jumps to 0xD6C5AB0): movsx ebx, word ptr [rcx+0xE].
     inline constexpr std::uint32_t DefaultSlotCount = 1541;
     // function: InventoryInfo row lookup by pointer: InventoryInfo* fn(const u16* row RCX), returns the borrowed row (or the table's empty row when the ordinal is past the end, as ItemInfo::GetByRow, ID 95, does). It may load a missing row on first use. On 1.0.0.3576 this is a small adapter (movzx edx, word ptr [rcx]; jmp InventoryInfo::GetByRowValue, which takes the ordinal by value in EDX); on 1.0.0.3663 the adapter and the worker are one function, which reads the manager's row count at +0x28 and 24-byte entries at +0x20. Calling it works the same way on every build that has a value. Its by-value worker is what KC - Live Character Editor (Chromatic Edition) calls on 1.0.0.3576 (byte pattern); this ID is the lookup to use on 1.0.0.3663. Found from the game's code alone; the two research runs agree on the 1.0.0.3663 address. On 1.0.0.3840 and 1.0.0.3850 the lookup takes the adapter/worker shape (PF-006, PF-074): this ID resolves to the 41-byte const u16* wrapper at 0x5AA2D0 (5 callers), which calls the by-value worker 0x5B1C00 (RCX = manager, EDX = row) and falls back to the empty row via cmovne; a hook here sees only wrapper callers.
+    // Prototype: win64 u64 (u64 arg1); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t GetByRow = 3394;
     // function: InventoryInfo row lookup by value on 1.0.0.3576: InventoryInfo* fn(u32 row EDX; RCX is not used), returns the borrowed row or the table's empty row when row is past the count at manager+0x08; the cached rows are at manager+0x58, and a missing row is loaded on first use. Callers on 1.0.0.3576 zero-extend a u16 ordinal into EDX; InventoryInfo::GetByRow (ID 3394) is the pointer adapter in front of it. Changed meaning on 1.0.0.3663: the game folded it into the pointer lookup (RCX = const u16*), so a caller written for EDX would break; use InventoryInfo::GetByRow (ID 3394) there. Used by KC - Live Character Editor (Chromatic Edition) (byte pattern; its 1.0.0.3576 address, which this signature matches). The signature expects this function's own prologue, so it can't land on the new lookup. From 1.0.0.3663 on, use InventoryInfo::GetByRow (3394).
     inline constexpr std::uint32_t GetByRowValue = 3408;
@@ -6721,6 +6987,8 @@ namespace InventoryLocation {
     inline constexpr std::uint32_t Decode = 3131;
     // function: Win64 function entry encoding an actor and uint16 inventory_type into wire/storage location fields (location_kind, sub_kind, owner_id). Companion to InventoryLocation::Decode (3131). Called by Inventory::InsertIntoHolder (146, +0xA0), InventoryBucket::ProcessItemEntries (1081, +0x1A2 and +0x3CC), InventoryOperation::ProcessActorSlot (1063, +0xB4), ServerInventoryActorComponent::LoadExpandInventorySlot (4623), and ServerInventory::RepairItemEndurance (5709). ABI: int32_t* fn(int32_t* out_error RCX, ServerActor* actor RDX, uint16_t inventory_type R8W, uint16_t* out_location_kind R9, uint16_t* out_sub_kind [RSP+0x28], uint64_t* out_owner_id [RSP+0x30]); returns out_error in RAX, storing 0 on success or an error code from a global when inventory_type does not match any known selector. Selects StatDefinitions::ClientRoot (252) or StatDefinitions::ServerRoot (253) via TLS, walks [[root]+8]+0x220 (+0x240 on 1.0.0.2976), compares R8W against known inventory type slots (starting at +0x70 on 1.0.0.3840 and 1.0.0.3850, +0x78 on 1.0.0.3732, +0xA0 on 1.0.0.2976), writes *out_location_kind (and *out_sub_kind = 0/1/2 when *out_location_kind == 0x1A), and writes *out_owner_id from [[actor+0x68]+0x20] -> [[status+0x90]] (or a default global key when null). Safe standalone calling outside native inventory paths and thread requirements are not established; observe or hook on native invocation only. Checked offline by disassembly on 1.0.0.2976 through 1.0.0.3850 (two independent blind runs agreed on 1.0.0.3840 and 1.0.0.3850); not hooked in game yet. Used by Camp Happens - Ultimate Survival and Camping (byte pattern; checked against alexowl98/Camp-Happens@e87b32c).
     // Prototype: win64 ptr (out-pointer out_error, ptr actor, u16 inventory_type, out-pointer out_location_kind, out-pointer out_sub_kind, out-pointer out_owner_id); stack arguments: 2; result: RAX; checked: 1.0.0.3840, 1.0.0.3850
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t Encode = 6157;
 }  // namespace InventoryLocation
 namespace InventoryMoveData {
@@ -6740,9 +7008,13 @@ namespace InventoryOperation {
     inline constexpr std::uint32_t ProcessActorSlot = 1063;
     // function: Checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. RCX is an operation context, RDX a writable dword status, R8W a selector and R9 an item-value pointer. At entry RSP+0x28 is a copied u16 word and +0x30 a word used in a signed comparison. RSP+0x38 is a writable native list descriptor (pointer, count and capacity) to which a 0x28-byte record can be appended; +0x40 points to a 16-byte input descriptor. Their precise meanings and ownership are not established. It rejects the empty-item sentinel, row 0xFFFF at item+8 and a nonpositive quantity at item+0x10, builds temporary item descriptors, uses native read scopes and destroys temporary items with ID 122. It returns the status pointer in RAX. ID 147 calls it on all seven builds. The inventory role is inferred from that caller and the item fields; exact mutation, ownership, list, success and thread semantics remain unestablished. Preserve all inputs and native lifecycle; this is not a confirmed standalone add-item operation.
     // Prototype: win64 ptr (ptr operation, out-pointer status, u16 selector, ptr item, u16 selector_word, i16 comparison_word, out-pointer record_list, ptr input_descriptor); stack arguments: 4; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t ProcessItemValue = 1064;
     // function: Walks slot records and calls the native inventory removal routine, checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. RCX is an operation object and RDX a writable four-byte result returned in RAX. It gets an actor's holder through ID 45, walks the array at object +0x18 with count at +0x20 and stride 0xE0, maps each record's +0xDA word through InventoryInfoManager (110), and calls Inventory::RemoveAtSlot (261) with the slot at record +0xD8 and amount at +0x10. It stops on the first nonzero result; an empty list or absent holder writes zero. The namespace is descriptive; the native operation class is unidentified. Rollback, transaction atomicity, ownership and calling thread are unproven. The calling shape was reviewed on each build listed in the prototype; see docs/research/PROTOTYPE_REVIEW.md. It does not establish a safe native or Lua call. function moved; prologue now has a changed stack frame size
     // Prototype: win64 ptr (ptr operation, out-pointer result); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t RemoveSlotRecords = 1007;
     // code: The advance to the next key in InventoryOperation::RemoveSlotRecords. Inside ID 1007 InventoryOperation::RemoveSlotRecords at +0x10E on 1.0.0.3576. Used by Player Status Modifier (Updated) (byte pattern). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. On 1.0.0.3999 at 0x2B959AE inside InventoryOperation::RemoveSlotRecords (0x2B95890): lea rax, [r8+6]; test rax, rax; je 0x2b95954; cmp word ptr [rax], r15w; movzx r8d, r15w; cmovne r8w, word ptr [rax] (same registers and +6 entry layout as 1.0.0.3850 0x2B729D8).
     inline constexpr std::uint32_t RemoveSlotRecords_NextKey = 2166;
@@ -6761,6 +7033,9 @@ namespace InventoryReceipt {
     // offset: Byte offset (+0x38) of the ItemPopInventory pointer inside an InventoryReceipt object. Loaded by InventoryReceipt::PrepareCheckedTransaction (6352) via mov rcx, qword ptr [rcx+0x38] before InventoryReceipt::PrepareCheckedTransaction_RemovePlanCall (6451). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).
     inline constexpr std::uint32_t PopOperation = 6443;
     // function: Win64 function entry: int32_t* fn(void* receipt RCX, int32_t* outResult RDX). Prepares and validates every sub-operation on a transaction receipt before commit, returning outResult in RAX (0 on success, nonzero error code on failure). Calls InventoryTransfer::PrepareInsertRecords (ID 6165) on [RCX+0x30], PushFriendlyBehavior::BuildPushList (ID 6030) on [RCX+0x140], and sub-helpers on [RCX+0x38], [RCX+0x150], [RCX+0x40], [RCX+0xB0], [RCX+0x160], [RCX+0x168], and [RCX+0x170]. Called by RetailShop::SubmitPurchase (ID 6361), LootCatch::ProcessCatchReceipt (ID 6353), Shop::ProcessReorderReceipt (ID 6354), Shop::ProcessBuyReceipt (ID 6355), and 39 other callers. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).
+    // Prototype: win64 u64 (u64 arg1, u64 arg2); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t PrepareCheckedTransaction = 6352;
     // code: 5-byte call rel32 instruction (E8) inside InventoryReceipt::PrepareCheckedTransaction (6352) at +0x40 invoking InventoryTransfer::PrepareInsertRecords (6165). Immediately before the call, rcx receives [rdi+0x30] and rdx receives lea [rsp+0x70]. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#16).
     inline constexpr std::uint32_t PrepareCheckedTransaction_PlanCall = 6398;
@@ -6771,6 +7046,9 @@ namespace InventoryReceipt {
 }  // namespace InventoryReceipt
 namespace InventoryTransfer {
     // function: Offline research map from the deeper system review of 1.0.0.3479; addresses in this text are 3479 RVAs. 0x29E6BA0 constructs/passes operation records to entry 0x25F7F60, whose unconditional jump reaches existing ID 816 body at 0xD97D8B0; that body calls existing 815 at 0xD97D91F. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. The signature was written by cdal pack sign on 3479; the ID has values on 3460, 3462, 3479, 3527, 3576. No in-game validation.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t ApplyInsertRecords = 1962;
     // function: Offline research map from the deeper system review of 1.0.0.3479; addresses in this text are 3479 RVAs. 0x2DE9FF0 reaches existing ID 1007 at 0x2DEB598, which calls 261 at 0x29E8CA6; it conditionally calls 0x29E6BA0 at 0x2DEB5B2. A later nonzero operation result calls 0x22220D0 at 0x2DEBB2F. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. The signature was written by cdal pack sign on 3479; the ID has values on 3392, 3424, 3446, 3460, 3462, 3479, 3527, 3576. No in-game validation.
     inline constexpr std::uint32_t ApplyNonType2Branch = 1960;
@@ -6829,10 +7107,16 @@ namespace InventoryTransfer {
     // code: Store site inside InventoryTransfer::ClientMoveItem (1908) (`mov [rsp+0x20], r14` at 0xB4A7BB on 1.0.0.3850). Checked offline by disassembly on 1.0.0.3850; no in-game validation. Used by Outfit Manager (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): moved on 1.0.0.3840.
     inline constexpr std::uint32_t ClientMoveItem_Store = 2588;
     // function: Win64 function entry: orchestrates storage item moves between source and destination actors. RCX is the storage move context ([RCX+0x30] removal sub-object, [RCX+0x98] insertion sub-object), RDX is int32_t* outResult (returned in RAX; 0 on success), R8 is source Actor*, R9 is destination Actor*, [RSP+0x28] is u16 targetBucket, [RSP+0x30] is entry span ({ptr, u32 count}, 0x28-byte stride), [RSP+0x38] is u8 flag, and [RSP+0x40] is u64 timestamp/context. Rejects moves where any entry already matches targetBucket, stages removals via ItemOperation::AppendCheckedEntries (ID 1055) under ReferencedLockScope::AcquireMode0 (ID 1173), checks stacking via Inventory::CanStackForActor (ID 1032), locks the destination actor and prepares destination inserts via InventoryTransfer::PrepareInsertRecords (ID 6165). Called by InventoryTransfer::ApplyNonType2Branch (ID 1960) and one commit wrapper. Not established: safety of calling directly or while already holding actor locks. Checked offline on 1.0.0.3850 by two independent blind REA 6.9.0 runs; not yet hook-tested in game. Used by Player Status Modifier (Updated) (in-game hook; requested in cdal-dev/CDAL#3).
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3, u64 arg4, u64 arg5, u64 arg6, u64 arg7, u64 arg8, u64 reserved_scratch); stack arguments: 5; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t DispatchStorageItemMove = 6166;
     // code: 5-byte call rel32 instruction (E8) inside InventoryTransfer::DispatchStorageItemMove (6166) at +0x328 invoking InventoryTransfer::PrepareInsertRecords (6165). Immediately before the call, rdx receives lea [rbp+0x80] and rcx receives rbx. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#16).
     inline constexpr std::uint32_t DispatchStorageItemMove_PlanCall = 6401;
     // function: Win64 function entry: prepares destination inventory insert records for an inventory transfer. RCX is the transfer insert sub-state ([RCX+0x10] destination actor, [RCX+0x48]/[RCX+0x50] 0x18-byte bucket-item span array, [RCX+0x58] output insert-record list, [RCX+0x68] u16 operation type, [RCX+0x7A] u8 flag), and RDX is int32_t* outResult (returned in RAX; 0 on success). Returns 0 immediately when [RCX+0x50] is 0; otherwise looks up the destination holder via Inventory::GetHolder (ID 45), loops each bucket span into Inventory::PlanAndInsertItems (ID 6164), and triggers the post-prepare helper when [RCX+0x60] is nonzero. Called by InventoryTransfer::ApplyNonType2Branch (ID 1960), InventoryTransfer::DispatchStorageItemMove (ID 6166) and 13 other transfer paths; records are later committed by InventoryTransfer::ApplyInsertRecords (ID 1962). Not established: safety of calling without holding the destination actor lock. Checked offline on 1.0.0.3850 by two independent blind REA 6.9.0 runs; not yet hook-tested in game. Used by Player Status Modifier (Updated) (in-game hook; requested in cdal-dev/CDAL#3).
+    // Prototype: win64 u64 (u64 arg1, u64 arg2); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t PrepareInsertRecords = 6165;
 }  // namespace InventoryTransfer
 namespace InventoryUi {
@@ -6886,6 +7170,8 @@ namespace ItemDurability {
 namespace ItemDye {
     // function: Applies the dye list the server acknowledged for equipped items: the handler body that slot 2 of pa::TrocTrDyeItemListByEquipSlotAck calls. Checked by offline disassembly and unique signature resolution on 2976/3392/3424/3446/3460/3462; no in-game validation. RCX = the receiving component (its actor at +0x08), RDX = int32 status output (returned in RAX), R8 = the acknowledgement payload. It looks up the equipped item for each slot in the component's equipped-item list (the list Equipment::FindItemRowBySlotTag, ID 823, scans) and writes each dye record with TrItemValue::UpsertDye (ID 160); it also uses UsableItem::Destroy (ID 122) and WorldSystem::sInstance (ID 1). Kaehotic Creations and two Trinity builds have byte patterns in it. The payload layout and whether calling it without a real acknowledgement is safe are not established. See docs/research/INVENTORY_DYE.md. The complete prototype shape was rechecked on 2976/3392/3424/3446/3460/3462/3479; the output is a writable four-byte status. The payload layout, ownership and safe calling thread remain unestablished.
     // Prototype: win64 ptr (ptr component, out-pointer result, ptr acknowledgement); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t ApplyDyeListByEquipSlot = 821;
     // code: The actor info +0x110 read in ItemDye::ApplyDyeListByEquipSlot. Inside ID 821 ItemDye::ApplyDyeListByEquipSlot at +0x86 on 1.0.0.3576. Used by Kaehotic Creations - Chromatic Character (byte pattern). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation.
     inline constexpr std::uint32_t ApplyDyeListByEquipSlot_ActorInfo110Read = 2168;
@@ -6901,6 +7187,8 @@ namespace ItemDye {
     inline constexpr std::uint32_t ApplyDyeListByEquipSlot_RecordSwap = 2171;
     // function: Whole item-value copy construction, despite the historical ItemDye name. Checked on 1.0.0.2976, 1.0.0.3392 and 1.0.0.3424: rcx = fresh destination storage for a 0xC8-byte item value, rdx = source; returns the destination in rax. Copies the instance ID at +0x00, type ID at +0x08, quantity at +0x10 and fields through the qword at +0xC0, initializing and copying owned members. The dye list is at +0x78; the owned member at +0x60 is separate. Do not treat this as a dye-only record copy or a raw memcpy over an already-owned destination.
     // Prototype: win64 ptr (out-pointer destination, ptr source); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t Copy = 137;
     // code: The copy of the byte at +0x70 in ItemDye::Copy. Inside ID 137 ItemDye::Copy. Loads the source byte at RSI plus 0x70 into EAX. The following store writes AL to RDI plus 0x10, which is destination plus 0x70. Found again from the game's code alone on 1.0.0.3663 and 1.0.0.3732 by four independent runs that agree (2026-11-19); values on earlier builds were withdrawn. Address-only: no prototype, calling thread or safe use is established. No in-game validation.
     inline constexpr std::uint32_t Copy_Byte70Copy = 2172;
@@ -6948,11 +7236,14 @@ namespace ItemInfo {
     inline constexpr std::uint32_t FindRepairRecipe = 3909;
     // function: Checked by disassembly on 2976/3392/3424/3446/3460. ItemInfo* fn(const uint16_t* rowIndex RCX). Looks up a compact row ordinal on ItemInfoManager and returns a borrowed row or [ItemInfoManager::sEmptyRow] (94), not null as a universal failure signal. It may lazily load a missing cached row, so it is not proven read-only or worker-thread safe. The index is not the serialized uint32 _key. On 3392 and later this ID is a small adapter loading DX and jumping to the by-value worker; a hook only observes adapter callers. Use the existing item-specific manager/lookup rather than the unrelated ObjectRefList/DataTable registry. On 1.0.0.3663 the lookup is inlined into this entry: RCX still points to the u16 row ordinal; the bound is the u32 at manager+0x28, the cache is an array of 0x18-byte entries at manager+0x20 with the row pointer at +8, and ItemInfoManager::sEmptyRow is returned on failure (checked offline). On 1.0.0.3663 the adapter and the by-value worker are one function (it reads the row count at manager+0x28 and 24-byte entries at manager+0x20), so a hook there sees every lookup; the by-value worker on 1.0.0.3576 is ItemInfo::GetByRowValue (ID 3400). From 1.0.0.3840 on, use ItemInfo::Lookup (6341).
     // Prototype: win64 ptr (ptr row_index); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.3460. Unproven on 1.0.0.3732.
     inline constexpr std::uint32_t GetByRow = 95;
     // function: ItemInfo row lookup by value on 1.0.0.3576: ItemInfo* fn(u32 row EDX; RCX is not used), returns the borrowed row or the table's empty row when row is past the count at manager+0x08; the cached rows are at manager+0x58, and a missing row is loaded on first use. Callers on 1.0.0.3576 zero-extend a u16 ordinal into EDX; ItemInfo::GetByRow (ID 95) is the pointer adapter in front of it. Changed meaning on 1.0.0.3663: the game folded it into the pointer lookup (RCX = const u16*), so a caller written for EDX would break; use ItemInfo::GetByRow (ID 95) there. Used by KC - Live Character Editor (Chromatic Edition) (byte pattern; its 1.0.0.3576 address, which this signature matches). The signature expects this function's own prologue, so it can't land on the new lookup. From 1.0.0.3663 on, use ItemInfo::GetByRow (95).
     inline constexpr std::uint32_t GetByRowValue = 3400;
     // function: Checked offline on 1.0.0.2976/3392/3424/3446/3460; no in-game validation. int64 fn(const ItemInfo* row RCX, uint8 holderMode DL), result RAX, no stack arguments. The published address is the native entry jump; its checked destination reads signed MaxStackCount (267). If the base exceeds one or holderMode is zero, it returns the base. Otherwise a TLS-selected definition-root comparison against row+0x428 on 2976 or +0x240 later, together with a 0xFFFF member at +0x42/+0x4A, can select a sign-extended native int32 limit. Preserve this special native policy and all caller-live registers; do not force normally unstackable definitions to stack. This is NOT a universal stack-limit getter: insertion planning, internal-move chunking and cross-storage transfer also read 267 directly. Callers use the result for signed division and occupied-slot accounting as well as vendor capacity. Hooking only this function gives inconsistent limits; no controlled-player context, safe FRAME call, reset or persistence contract is established. Observe only through a native invocation; docs/research/STACK_LIMITS.md records the five-build consumers and unavailable Lua multiplier design. On 1.0.0.3840 the entry jmp thunk is 0x2766550, jumping to 0xD6F3800 (same body: row+0x10 compare, row+0x248 word, TLS check). On 1.0.0.3999 moved to 0x2786830 (was 0x2766440 on 1.0.0.3850); E9 entry thunk jumps to 0xD65F9C0.
     // Prototype: win64 i64 (ptr row, u8 holder_mode); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t GetEffectiveMaxStackCount = 640;
     // function: RCX is ItemInfo*. RAX returns a non-null borrowed vector-header pointer: the pointer stored at ItemInfo+0x230 when present, otherwise a shared empty header. Header +0x0 is the record-buffer pointer, +0x8 is u32 count, and +0xC is u32 capacity; records have stride 0x10. The function includes lazy static initialization for the fallback. Not established: external calling/thread requirements, definition lifetime or permission to modify either returned header. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.
     inline constexpr std::uint32_t GetRepairDataList = 3910;
@@ -7092,6 +7383,8 @@ namespace ItemUseInfoManager {
 namespace ItemValue {
     // function: Adds a signed 64-bit delta in R8 to a value at RCX+0x10 after checking range/error cases. RDX points to writable four-byte status returned in RAX; on the observed success path it stores the changed qword and writes status zero, while failure paths write an error. The signed minimum input has a special refusal. ItemValue and Amount are inferred from the caller context: Inventory::RemoveAtSlotBody (1100) subtracts from a 0xC8-byte item and InventoryBucket::WriteOrMergeItem (816) calls this body on later builds. A jump entry also reaches the body; this ID names the body in protected code. Ownership, limits and safe mutation are not established. Offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. The complete prototype shape was rechecked on all seven builds: signed tests consume the 64-bit delta and each return carries the writable four-byte status pointer in RAX. This does not establish safe item mutation.
     // Prototype: win64 ptr (ptr item, out-pointer result, i64 delta); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t AdjustAmount = 1103;
     // code: The four-byte mov [rbx+0x10],rdx on the status-zero store path of ItemValue::AdjustAmount (1103). RBX is the value object, [RBX+0x10] is its previous signed 64-bit value, RDX is the resulting value to write, and R11 is the writable status pointer; the following instructions return that pointer in RAX and store zero through it. Item amount is inferred from inventory callers, not proof that every caller is an inventory operation. A mid hook here observes or changes the pending store on this path; nonzero-error return paths bypass it; a failed range check also reaches it with RDX zero if its error code is zero and does not establish safe mutation, ownership or transaction completion. Checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. On 1.0.0.3850 the protector hides the zero store (mov ebx,imm32; add ebx,[rip+disp32]; mov [r11],ebx), which still writes zero (checked offline 2026-11-30); a mid hook here still displaces only the first two instructions (7 bytes).
     inline constexpr std::uint32_t AdjustAmountStore = 1362;
@@ -7111,6 +7404,8 @@ namespace JobInfoManager {
 namespace Key128Registry {
     // function: Locked lookup by a 16-byte key; Key128Registry is a descriptive name, not an identified native class. RCX is the registry, RDX is writable scope storage, and R8 points to the key. The helper hashes 16 bytes and compares four dwords, initializes a 0x20-byte scope, and the wrapper returns RDX in RAX. ServerTransformSyncActorComponent::TeleportWithDescriptor (ID 318) calls it, checks scope+0x10 and releases the scope with ID 305; this suggests an actor-related registry, but the key identity and owner remain unknown. The registry read lock has unbounded contention retries; this is not a safe raw-pointer or Lua read API. Checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19.
     // Prototype: win64 ptr (ptr registry, out-pointer scope, ptr key); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t FindScope = 1072;
 }  // namespace Key128Registry
 namespace KeyFlagQueue {
@@ -7150,6 +7445,8 @@ namespace KeyedInstanceMap {
 namespace KeyedPointerMap {
     // function: Finds a pointer by a 32-bit key in an unidentified map-like object, checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. RCX is the object, EDX the key, and RAX is the stored pointer or zero. The code checks count at +0x64 and divisor at +0x60, selects a 0x100-byte bucket through +0x70, compares keys and checks an entry in the pointer array at +0x78 before loading its +0x08 pointer. The namespace describes the operation and is not a recovered native class name. Pointer lifetime, synchronization and consumers are unknown. The calling shape was reviewed on each build listed in the prototype; see docs/research/PROTOTYPE_REVIEW.md. It does not establish a safe native or Lua call.
     // Prototype: win64 ptr (ptr map, u32 key); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t Find = 1008;
 }  // namespace KeyedPointerMap
 namespace KnowledgeChange {
@@ -7237,6 +7534,8 @@ namespace LevelGimmickDrop {
 namespace LevelGimmickSceneNode {
     // function: Checked offline on 2976/3392/3424/3446/3460; no in-game validation. Native scene-node transform copy/composition: RCX is a live node record; RDX is a writable 0x28-byte transform output; returns output in RAX. The local transform is node+0x68 on 2976 and +0x58 later; the inline relative transform is +0x90/+0x80. The identity path copies 0x28 bytes; the other path composes native transform data. Output comprises scale float3, quaternion float4 and position float3, not merely XYZ and not the actor packed-cell snapshot. The map validates the scene/node index before using it. No unlock test, ownership acquisition, loaded-cell check or thread guarantee is supplied. Preserve native composition; do not pass a fabricated node or call on stale cached rows. Research only; docs/research/TRAVEL.md. On 1.0.0.3663 the local transform is node+0x48 and the inline relative transform +0x70 (checked offline).
     // Prototype: win64 ptr (ptr node, out-pointer output_transform); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t CopyTravelTransform = 684;
 }  // namespace LevelGimmickSceneNode
 namespace LevelGimmickSceneObjectInfo {
@@ -7280,6 +7579,8 @@ namespace Lighting {
 namespace LipSync {
     // function: Builds the lip sync file path for a voice line. void* fn(void* out, const char* folder, const char* line). Character Creator and Heroine of Pywel both hook its start.
     // Prototype: win64 ptr (out-pointer destination, ptr folder, ptr line); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t BuildPath = 50;
 }  // namespace LipSync
 namespace LoadingManager {
@@ -7295,6 +7596,8 @@ namespace LoadingManager {
     inline constexpr std::uint32_t CompletionPropertyValue = 395;
     // function: Explicit loading finish path. void fn(LoadingManager* manager in RCX, uint8_t result in DL). Sets progress to 0x18, invokes and clears manager+0x70 callbacks with the supplied result, then sets CompletionProperty true even when result is zero. The zero-result path also cleans actor gameplay state. Not evidence of successful or playable loading; caller meanings and thread require tracing. Checked on 2976/3392/3424/3446/3460. On 1.0.0.3663 Finish writes 0x19 (not 0x18) to progress at +0x24C, drains the callbacks at +0x130 and reads +0x1C0 and +0x1A8 (checked offline); 0x18 is an intermediate state there. On 1.0.0.3999 the contract holds (RCX manager, DL result) but the manager is kept in RBX inside, the progress byte is at +0x254 and the callback array/count at +0x138/+0x140 (the LoadingManager grew by 8 from +0x130 on), and LoadingManager::Update no longer writes the terminal state itself: it calls Finish(manager, 1), so a hook here also sees Update's normal completion. Two independent runs agreed on 0x8DE220 (PF-120).
     // Prototype: win64 void (ptr manager, u8 result); stack arguments: 0; result: none; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t Finish = 245;
     // code: Code ID, 1.0.0.3999 and later: mov rax, qword ptr [rbx + 0x1c8] inside LoadingManager::Finish (245, 6 callers) immediately after the CompletionProperty=1 broadcast call (0x8DE285) and test bpl, bpl guard (0x8DE292), preceding cmp byte ptr [rax+0x30], 4 and the [rbx+0x178] callback drain. Replaces LoadingManager::AfterCompletionBroadcast (247) on 1.0.0.3999 with RBX holding LoadingManager* and +0x1C8 instead of +0x1C0. Checked offline by two independent runs (REA MCP 6.9.0 and cdal disasm / capstone) on 1.0.0.3999 (0x8DE297); not yet hook-tested in game.
     inline constexpr std::uint32_t Finish_AfterCompletionBroadcast = 6431;
@@ -7308,9 +7611,12 @@ namespace LoadingManager {
     inline constexpr std::uint32_t Progress = 248;
     // function: Queues a loading stage transfer. void fn(LoadingManager* manager, const Request* request). Request byte +0x18 is the stage selector: 3 and 4 travel, 5 and 7 character, cutscene or retry, 6 title, 8 active world. The manager's current selector is at +0x1DD. On 1.0.0.3663 the manager's selector is at +0x18: QueueRequest copies request fields to the same offsets in the manager, and initializes progress at +0x24C to 1.
     // Prototype: win64 void (ptr manager, ptr request); stack arguments: 0; result: none; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090 (an adapter turns them into those of LoadingManager::QueueRequestOut (6322)).
     inline constexpr std::uint32_t QueueRequest = 39;
     // function: Queues a loading stage transfer, with the three-argument contract of 1.0.0.3999 and later: u32* fn(LoadingManager* manager (RCX), u32* result_out (RDX), const Request* request (R8)); returns result_out. An early check can store a nonzero error code in *result_out and return without queuing. Otherwise it copies the request into the manager at the same offsets as LoadingManager::QueueRequest did (request byte +0x18 is the stage selector, rewritten 3 -> 4), and sets the progress byte, now at manager+0x254 (+0x24C on 1.0.0.3850). Replaces LoadingManager::QueueRequest (39), whose two-argument contract changed meaning on 1.0.0.3999 (PF-120). Found from the game's code alone on 1.0.0.3999; two independent research runs agreed on the address and contract; no in-game validation.
     // Prototype: win64 ptr (ptr manager, ptr result_out, ptr request); stack arguments: 0; result: RAX; checked: 1.0.0.3999
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t QueueRequestOut = 6322;
     // offset: Signed 32-bit active loading sequence ID at LoadingManager+offset (-1 when no loading sequence is active; 0x26C on 1.0.0.3999/4014/4084, 0x264 on 1.0.0.3663-3850). Read directly from LoadingManager.
     inline constexpr std::uint32_t SequenceId = 6589;
@@ -7322,6 +7628,8 @@ namespace LoadingManager {
     inline constexpr std::uint32_t TerminalState = 775;
     // function: Loading-state update. void fn(LoadingManager* manager in RCX, float delta in XMM1). Observe after return: the terminal-state byte LoadingManager::Progress (248) equals LoadingManager::TerminalState (775) and the loading-block count LoadingManager::BlockingActorCount (249) is 0, which includes the cleanup after the terminal-state write. Local actor is [[manager+LoadingManager::ActorManager (776)]+0x50]. Those offsets move between builds: up to 1.0.0.3576 they are +0x15C, 0x18, +0x230 and +0xB8; on 1.0.0.3663 and 1.0.0.3732 +0x24C, 0x19, +0x288 and +0x1A8 (read the IDs, not these numbers). Checked by disassembly on 2976, 3392 and 3424; playable-world semantics require separate save-origin, field, UI, input and camera witnesses and an in-game trace. On 1.0.0.3732 at 0x882CD0 (two independent offline runs, 2026-11-20): same body as 1.0.0.3663's 0x8825B0, a 0x1A0-byte frame and the manager in R13. On 1.0.0.3999 the progress/terminal/blocking/actor offsets are +0x254, 0x19, +0x290, and +0x1B0, and Update calls LoadingManager::Finish(rdi, 1) (0x8DAE64) instead of broadcasting CompletionProperty itself.
     // Prototype: win64 void (ptr manager, f32 delta); stack arguments: 0; result: none; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t Update = 180;
     // code: The 2-byte jae rel8 instruction (73 ...) inside LoadingManager::Update stage 10 that passes the wait when LoadingManager::SequencePhase >= 2 (when SequenceId != -1). RCX holds LoadingManager*.
     inline constexpr std::uint32_t Update_Stage10SequenceWait = 6592;
@@ -7371,6 +7679,8 @@ namespace Localization {
 namespace LocalizationStringBase {
     // function: Returns the text of a localised string in the current language as a char*. rcx = the string object, whose u32 at +0x18 is an offset into the global text pool (the manager's +0x58 is the pool, +0x60 its size); an offset past the size returns an empty string. A 0x1C-byte leaf at slot 1 of the vtables of pa::LocalizationStringBase and pa::DialogStringBase. Inventory editors and item spawners read item names through it (for example Trinity, Kaehotic Creations and CD Enhanced).
     // Prototype: win64 ptr (ptr string); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t GetText = 159;
 }  // namespace LocalizationStringBase
 namespace LootAreaSweep {
@@ -7379,6 +7689,9 @@ namespace LootAreaSweep {
 }  // namespace LootAreaSweep
 namespace LootCatch {
     // function: Win64 function entry: int32_t* fn(void* catchCtx RCX, int32_t* outResult RDX, ... R8, void* R9, ...), reading additional stack arguments at entry RSP+0x28, +0x30, and +0x38, and returning outResult in RAX. Processes a creature/loot catch transaction: resolves character static status, processes dead-body drops via Looting::ProcessDeadBodyDrop (ID 2293) and TrItemValue::Construct (ID 145), validates via InventoryReceipt::PrepareCheckedTransaction (ID 6352), checks crime/wanted state via Wanted::CheckCrimeTarget (ID 720), dispatches actor updates (ID 1130), and commits via RetailShop::CommitPurchase (ID 6362). Called by TrocTrPushCharacterToInventoryOnceTimer::Execute (ID 665 at +0x95) and 6 other callers. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3, u64 arg4, u64 arg5, u64 arg6, u64 arg7); stack arguments: 3; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t ProcessCatchReceipt = 6353;
     // code: 5-byte call rel32 instruction (E8) inside LootCatch::ProcessCatchReceipt (6353) at +0xE55 invoking InventoryReceipt::PrepareCheckedTransaction (6352). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).
     inline constexpr std::uint32_t ProcessCatchReceipt_CheckedReceiptCall = 6452;
@@ -7418,6 +7731,8 @@ namespace Map {
     inline constexpr std::uint32_t ApplyWaypoint_Write = 5;
     // function: Moves the map's destination marker. bool fn(rcx = the marker controller, rdx = float3* position). If the position differs from the stored one (+0xE0, +0xE4, +0xE8) by more than a small tolerance, it stores it, sets the changed flag at +0x1EF and updates the marker; returns al = 0 when nothing changed. On 1.0.0.2976, 21 direct call sites in 10 functions, including the world-map UI. Trinity hooks it to read the marker for its map-marker teleport (destination-marker-setter).
     // Prototype: win64 bool (ptr controller, ptr position); stack arguments: 0; result: AL; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t SetDestinationMarker = 172;
     // code: The changed-position path of Map::SetDestinationMarker, after its tolerance checks and before it copies the requested position. The five-byte instruction is cmp qword ptr [rcx+0x28],0: RCX is the marker controller and RDX points to the requested three floats. The following instructions copy the first two floats to controller+0xE0, the third to +0xE8 and set its changed byte; the comparison flags feed a later branch. A mid hook here observes only calls taking the changed path and can observe the incoming position before the copy; patching the compare affects the later branch, not the tolerance checks. This is not a player-identity or teleport contract. Checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation.
     inline constexpr std::uint32_t SetDestinationMarker_Changed = 1248;
@@ -7499,6 +7814,8 @@ namespace MercenaryAccompanyData {
 namespace MercenaryClan {
     // function: Offline disassembly checked on 1.0.0.2976/3392/3424/3446/3460/3462/3479; no in-game validation. RCX is a clan-like object, RDX a writable four-byte result returned in RAX, and R8 a full 64-bit key. The body calls GameClock::GetMilliseconds (333) and OwnedMercenaryMap::FindByMercenaryNo (732) on RCX+0x18, then checks the returned row and 0x28-byte records at +0x88/+0x90 against clock-related values before writing a status. The definition-row key read from the owned record is at +0x20 on 2976 and +0x24 on later images. Clan/member identity is inferred from ID 732 and its callers; exact status codes, the kind of restriction, realm, ownership and thread requirements remain unproven.
     // Prototype: win64 ptr (ptr clan, out-pointer result, u64 member_key); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t CheckMemberTimedStatus = 1085;
     // function: Win64: RCX = clan component, DX = u16 MercenaryKey; returns u32 in EAX. Key 0xFFFF returns 0. MercenaryInfo+0x50 is _defaultLimitHireCount; if it is 0xFFFFFFFF, returns that sentinel immediately. Otherwise finds the matching u16 key in clan’s 0x10-byte records at +0xF8, count +0x100. The qword at record+8 supplies the expansion contribution, or zero when absent. Returns min_unsigned32(default + low32(contribution), maximum), where maximum is MercenaryInfo+0x54. The addition is 32-bit arithmetic. Not established: thread, synchronization, external-call safety and effects of changing limits during existing operations. The reported address is the stable entry thunk, not the relocated protected body. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. on 1.0.0.3840 the function is at 0x24656E0 (found from the game code). On 1.0.0.3999 moved to 0x2482550 (was 0x24655D0 on 1.0.0.3850); E9 thunk jumps to 0xCA46A00 and existing sig[1] also resolves.
     inline constexpr std::uint32_t ComputeHireLimit = 3637;
@@ -7561,6 +7878,9 @@ namespace MercenaryTimedProgress {
 }  // namespace MercenaryTimedProgress
 namespace MeshComponent {
     // function: Returns the active MeshData* for a MeshComponent (breakable override [rcx+0x168]-0x28->[+0x90]-0x28 when *[rcx+0x160] is non-empty, else [rcx+0xE0]-0x28; may return nullptr). ABI: void* __fastcall(void* mesh_comp_rcx). Fracture geometry fields on MeshData: +0x3F8 void* BreakableMesh (non-null only when fracture geometry is loaded; dereferenced unconditionally by Destruction::TriggerBreak ID 6226), +0x503 uint8_t _isBreakable, +0x504 uint8_t _isPartialBreakable. Checked offline by disassembly on 1.0.0.3850 (2026-12-05); not checked in game.
+    // Prototype: win64 u64 (u64 arg1); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t GetActiveMeshData = 6274;
 }  // namespace MeshComponent
 namespace MiniGameBan {
@@ -7713,11 +8033,16 @@ namespace MoveItemBehavior_InventoryToOtherInventory {
 }  // namespace MoveItemBehavior_InventoryToOtherInventory
 namespace Movement {
     // function: Sets a pending rotation quaternion on a character movement component. ABI: void __fastcall(void* movement_rcx, const float* quat4_rdx, uint8_t priority_r8b, uint8_t flag_r9b). Checked offline by disassembly on 1.0.0.3840 and 1.0.0.3850.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3, u64 arg4); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t SetPendingRotation = 6291;
 }  // namespace Movement
 namespace Movie {
     // function: Opens a movie through Media Foundation and writes its bytes to an IMFByteStream (Movie::Open_WriteCall). Checked ABI on 2976 / 3392 / 3424 at RVAs 0x314A630 / 0x33F6A90 / 0x33F8030: bool fn(void* movie_state in RCX, const char* path in RDX). RCX is a mutable movie-state object (checked member accesses, concrete class name inferred), not a filename or the byte-stream pointer. RDX is a null-terminated narrow path (checked forwarding to a helper that copies narrow characters and handles slash separators); exact character encoding is not established. Both native callers supply these two arguments and test AL; no additional incoming arguments are read (checked). The function builds stream/reader state and returns false on failure; it is not a playback-completion notification. Crimson FastLoad swaps startup-logo bytes at the separate write-call ID. On 1.0.0.3840 the prototype is unchanged (bool fn(movie_state RCX, const char* path RDX), both kept in R13 and R15); the movie state's first member it reads moved from +0x20 to +0x30. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.
-    // Prototype: win64 bool (ptr movie, ptr path); stack arguments: 0; result: AL; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Prototype: win64 bool (ptr movie, ptr path); stack arguments: 0; result: AL; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.4090
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t Open = 58;
     // code: Checked offline on 2976/3392/3424/3446/3460/3462/3479. The test eax,eax immediately after Movie::Open calls imported MFCreateMFByteStreamOnStream; it is the return address used to identify that factory call. The preceding RCX is the source IStream pointer and RDX points to the output IMFByteStream pointer in the caller frame; EAX holds HRESULT on return. The successful path writes bytes through the stream vtable at Movie::Open_WriteCall (59), 0x26 bytes after this return site on the checked images. No-Intro-Splash 0.6 matches this factory-call context, filters by its return address, then observes and redirects the selected stream class Write. This is an instruction/caller identity, not a function entry, stream lifetime or startup timing guarantee. See docs/research/calls/ui.md. Used by No-Intro-Splash (Skip Startup - Splash Videos) (byte pattern; from CDAL's research records, commit 7c6bdc01).
     inline constexpr std::uint32_t Open_ByteStreamFactoryReturn = 1503;
@@ -7789,6 +8114,8 @@ namespace NamedObject {
 namespace NativeByteBuffer {
     // function: Resizes or reuses a native byte buffer and writes two zero bytes at offsets length and length+1. On 2976/3392/3424/3446/3460/3462/3479, RCX addresses a buffer containing data at +0, u32 capacity at +8 and u32 length at +0xC; EDX supplies the length. On the growth path, R8's nullness selects which stack-local metadata record is passed to the same native allocator; no other use of R8 was established. If capacity is insufficient, the body obtains new storage, releases the old storage and installs the replacement without copying old bytes; otherwise it reuses the pointer and updates the length. If that allocator returns null, the body has no local null check before the two terminator writes; whether the allocator instead terminates or raises on failure is unverified. It returns the data pointer in RAX, or zero on the observed invalid existing-buffer path. The 32-bit length+2 calculation can wrap and the ownership and thread contracts are not established. Offline only; no in-game validation. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19.
     // Prototype: win64 ptr (out-pointer buffer, u32 length, ptr allocation_hint); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t AllocateOrReuseTerminated = 1028;
 }  // namespace NativeByteBuffer
 namespace NativeRecord {
@@ -7857,6 +8184,9 @@ namespace NpcStoreModal {
 }  // namespace NpcStoreModal
 namespace ObjectRefList {
     // function: bool fn(owner in RCX, uint32 table id in EDX, const 16-byte key* in R8, uint8 *out in R9). Looks up the table and finds its entry whose key equals the input; if none, returns false and leaves *out alone. Before 1.0.0.3663: table getter took id* on 2976 or EDX from 3392; entry stride 0xD8 (2976) / 0xD0 (later), positions +0x84/+0x88/+0x8C (2976) / +0x74/+0x78/+0x7C (later), shared u16 +0x10. On 1.0.0.3663 (2.05): entry stride 0xC0, shared u16 at +0xB8, positions at +0x64/+0x68/+0x6C, table entries/count at +0x58/+0x60, radius float at +0x34. On 1.0.0.3840 and 1.0.0.3850 (verified against 0x1A18560 on 1.0.0.3850): entry stride is 0xC0, table entries/count moved to +0x50/+0x58, squared radius reads float +0x30 (was +0x34), positions remain +0x64/+0x68/+0x6C, shared u16 remains +0xB8, and owner reference list remains +0x38/+0x40 (stride 0x30). Crimson FastLoad replaces it with an indexed version returning the same results.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3, u64 arg4); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t FindOrNearby = 226;
 }  // namespace ObjectRefList
 namespace ObjectState {
@@ -7866,6 +8196,8 @@ namespace ObjectState {
 namespace OwnedMercenaryMap {
     // function: Checked by offline disassembly on 1.0.0.2976/3392/3424/3446/3460; no in-game validation. Borrowed-record lookup: pointer fn(map RCX, uint64 mercenary_number RDX), no stack arguments. Native callers pass clan component +0x18 while holding its owner actor's read lock. Checks map +0x14, divides the low 32 bits by bucket count +0x10, scans 0x100-byte buckets at +0x20, indexes pointer storage +0x28, and compares the full 64-bit key at node +8 before returning the pointer stored at node +0x10. Miss returns null. No ownership, locking, player check, safe iteration or allocation bound is provided by this function. The map can contain mounts and other mercenaries; a hit does not prove pet kind, current summon state, persistent identity or controlled-player ownership. Never pass a 32-bit Actor::Key as the mercenary number or retain the result across callbacks/mutations. See docs/research/PETS_MOUNTS.md. This is a research/observation contract, not permission to call from Lua or FRAME.
     // Prototype: win64 ptr (ptr owned_map, u64 mercenary_number); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t FindByMercenaryNo = 732;
     // code: The empty-map check at the start of OwnedMercenaryMap::FindByMercenaryNo. Inside ID 732 OwnedMercenaryMap::FindByMercenaryNo at +0x5 on 1.0.0.3576. Used by Kaehotic Creations - Chromatic Character (byte pattern). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation.
     inline constexpr std::uint32_t FindByMercenaryNo_CountCheck = 2198;
@@ -7955,6 +8287,8 @@ namespace PartPrefabDyeSlotInfo {
     inline constexpr std::uint32_t ReadDefinition = 819;
     // function: Reads the _subMeshList field of a PartPrefabDyeSlotInfo definition: the game's read-failure message for that field follows this call in ID 819. Checked by offline disassembly and unique signature resolution on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. The 2976 and later signatures are alternatives, and each accepted result agrees with the checked entry. RCX = reader, RDX = destination vector (definition+0x18 on 2976 or +0x10 later). It reads a u32 count through the reader's Read (vtable +0x08 on 2976 or +0x28 later), grows the vector and constructs each 0x38-byte sub-mesh record; returns AL. The signatures find ID 819 and follow its guarded call sequence at +0x64 on 2976 or +0x89 later. Kaehotic Creations has byte patterns at its element loop. See docs/research/INVENTORY_DYE.md. The destination is an initialized native vector and is modified in place; its elements and allocations retain native ownership/cleanup requirements. Caller thread and safe external use are not established. The calling shape was also checked on 3479; see docs/research/PROTOTYPE_REVIEW.md. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19. Used by Kaehotic Creations - Chromatic Character (byte pattern; from CDAL's research records, commit e0e3b354).
     // Prototype: win64 bool (ptr reader, out-pointer destination); stack arguments: 0; result: AL; checked: 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t ReadSubMeshList = 820;
     // code: Offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. In the _subMeshList reader, this 3-byte mov loads the vector's current element count after the capacity check: mov eax,[rsi+8] on 2976 and mov eax,[rbx+8] later. RSI on 2976 or RBX later is the destination vector, whose backing array is at +0 and count at +8. The next instructions multiply that count by 0x38, address the element in the backing array, pass a temporary record at RBP-9 on 2976 or RBP-0x40 later to the native copy/construct helper, and then increment the count. The 2976 reader is reached by the caller whose following failure text names PartPrefabDyeSlotInfo._subMeshList; on later builds this is ReadSubMeshList (820). A mid hook sees one append before it happens, not a completed list or an equipped item. Preserve native allocation, ownership and cleanup. See docs/research/INVENTORY_DYE.md. On 2976 this is the corresponding reader mapped by ID 820; the destination vector is definition+0x18.
     inline constexpr std::uint32_t SubMeshAppend = 1235;
@@ -8113,6 +8447,9 @@ namespace PhysicsQuery {
     // function: Shape-query dispatch, labelled TtCastShape in the game; PhysicsQuery is a descriptive name, not a confirmed native class. RCX, RDX and R8 point to native objects; R9 is an opaque forwarded qword. The body also reads entry stack arguments at RSP+0x28, +0x30, +0x38 and +0x40. It copies and transforms vector/matrix data from the R8 object and other supplied objects before dispatching the query. Full argument types, hit-result ownership, thread and return contracts are unknown. Checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19.
     inline constexpr std::uint32_t CastShape = 1071;
     // function: Physics query helper with 16 callers. RCX = context, RDX = query descriptor, R8B = mode 0..4 (picks the collector constructor: 0/1 = FUN_143d3a9f0 (1 also sets a different vtable and flag bit 0), 2/3/4 = FUN_143d3aee0(collector, mode)), R9 = pointer to the output hit-array handle. Builds a 0x6F0-byte collector on the stack, runs RunQueryFromDescriptor (ID 5830 call), grows the output array by the hit count via 0x3DA9E40, converts each hit (stride 0xA0) with HitToRecord (ID 5831 call) into 0x58-byte records. Returns AL = hit count > 0. Not established: caller-side types, thread. Used by Super Axiom Force (Updated) (the mod finds it with a byte pattern in its files, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3, u64 arg4); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t CollectHitsByMode = 5916;
     // code: The `call 0x3D7C490` at +0x1C5 in 0x3D7D830, inside the loop over collector hits (EBX = index, RDI = collector entry, stride 0xA0). RCX = result block (rbp+0x20), RDX = collector entry, R8 = output hit record = [RSI] + (index+base)*0x58, R9B = 1. The callee converts a collector hit into a 0x58-byte record (distance/fraction floats, position split into 1000-unit cells, ids). Not established: full record layout, thread. Used by Super Axiom Force (Updated) (the mod hooks it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.
     inline constexpr std::uint32_t CollectHitsByMode_HitRecordCall = 5831;
@@ -8121,12 +8458,18 @@ namespace PhysicsQuery {
     // function: A collision-query helper called three times by the same native caller on 1.0.0.3479. It constructs a query and an RTTI-identified CollisionQueryHitCollectorCustomFilter, invokes the query, and compares a float at +0x04 in each returned 0x58-byte hit record with a game threshold. After a successful query it returns 1 when the comparison is at or below the threshold or unordered; otherwise it returns 0. RDX supplies 12 bytes and R8 supplies 16 bytes copied into the query; R9 points to an object pointer used to configure the filter. The collision-query association follows the native filter type; the geometry, threshold units, caller's broader role, ownership, complete argument list and thread are not established. PhysicsQuery is a descriptive namespace, not a recovered native class. Offline review on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. On 1.0.0.3840 the function is at 0x3B5E560 with an identical prologue; the existing caller-anchored signature (index 1) resolves it and disasm-pair agrees.
     inline constexpr std::uint32_t HasHitAtOrBelowThreshold = 1160;
     // function: Function start (target of the jump thunk called by PhysicsQuery::HitRecordArray_ResizeInner (5960) at +0x3D and over 2800 other callers, plus 116+ direct callers). ABI: void fn(void* array rcx, const void* inline_buf rdx, uint32_t new_min_cap r8d, uint32_t elem_size r9d). Preserves Win64 entry ABI across 1.0.0.3840 (353 B), 1.0.0.3850 (347 B) and 1.0.0.3999 (358 B): the +11 B size difference on 1.0.0.3999 reflects a plain mov r14d, 0x20E TLS index load (-8 B vs obfuscated load+xor) and an OOM-error/protector global update (+19 B) with identical arguments, frame and capacity growth logic (max(2*cap+1, new_min_cap), allocates aligned buffer, copies count*elem_size bytes, frees old heap buffer if [rcx]!=rdx, stores ptr/cap). No in-game validation. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3, u64 arg4); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t HitRecordArray_Grow = 6336;
     // code: 3-byte mov rbx, rcx instruction at the capacity growth check block inside PhysicsQuery::HitRecordArray_Grow (6336) at +0x31 (1.0.0.3840, 1.0.0.3850) or +0x29 (1.0.0.3999). Resides in a protected code section (.reloc on 1.0.0.3840, .sxdata on 1.0.0.3850, .trace on 1.0.0.3999). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#19).
     inline constexpr std::uint32_t HitRecordArray_Grow_CapacityCheck = 6500;
     // code: 3-byte mov rbp, qword ptr [rbx] instruction at the previous-buffer release block inside PhysicsQuery::HitRecordArray_Grow (6336) at +0x117 (1.0.0.3840), +0x111 (1.0.0.3850) or +0x11C (1.0.0.3999). Resides in a protected code section (.reloc/.sxdata/.trace). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#19).
     inline constexpr std::uint32_t HitRecordArray_Grow_PrevBufferRelease = 6501;
     // function: Resizes the hit-record array to a new count. RCX = array handle ([RCX] must be 0 for this path, [RCX+8] = header: data ptr at +0, count u32 at +8), EDX = new count. If [RCX] != 0 it jumps to 0x14114C0 (other storage path). Otherwise grows (FUN_140533000), initialises each new 0x58-byte element (float 1.0 at +0, ids -1 at +0x30/+0x38/+0x3C/+0x40/+0x48/+0x4C, pointer 0 at +0x50) and stores the count; count 0 just clears. 10 callers, all in physics query code. Not established: container type name. Used by Super Axiom Force (Updated) (the mod finds it with a byte pattern in its files, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t HitRecordArray_Resize = 5917;
     // function: Function start. Resizes an array of 0x58-byte hit records in the object at rcx (data ptr [rcx], count u32 [rcx+8], capacity u32 [rcx+0xC], grow helper called with rdx=rcx+0x10, r9d=0x58); edx = new count. Shrinking only stores the count; growing calls the helper then initialises each new element (float 1.0 at +0, -1/0xFFFF id fields, 0 pointer at +0x50). Called from ID 5917 PhysicsQuery::HitRecordArray_Resize at +0x17 when [rcx]!=0, and from 0x13EDCF0+0x2F4 and 0x141E430+0x332. Not established: container class name, thread. Used by Super Axiom Force (Updated) (the mod finds it with a byte pattern in its files, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.
     inline constexpr std::uint32_t HitRecordArray_ResizeInner = 5960;
@@ -8135,6 +8478,9 @@ namespace PhysicsQuery {
     // function: Physics world query launcher. RDX = query descriptor (reads +1 kind byte, +2, +4 u16, +8 u32, +0xC, +0x18, floats +0x28..+0x3C = two points, +0x40 flags byte), R8 = collector/result object (writes [R8+0x78]=descriptor, [R8+0x70]=descriptor+0x18), R9 = query record (filled: filter bits at +0x14, from/to vectors, direction, length). Ends by tail-jumping through the physics world function table (DAT_146f1a290 +0x1E8) with (table, R9, R8). 14 call sites incl. CollectHitsByMode (ID 5830 is the call). Not established: descriptor struct type, ray vs shape, thread. Used by Super Axiom Force (Updated) (the mod finds it with a byte pattern in its files, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.
     inline constexpr std::uint32_t RunQueryFromDescriptor = 5914;
     // function: A physics query with 62 callers that builds an hknp shape buffer. Used by Focused Shot Auto Mark - Balanced Volley (in-game hook seen by the lab collector on 1.0.0.2976, followed to 1.0.0.3576). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527 and 1.0.0.3576 from the signatures, and on 1.0.0.2976 the address where the lab saw the mod hook (kept so the compat pages count the lab runs); no other build is looked at. No in-game validation.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3, u64 arg4); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t ShapeBufferQuery = 2299;
     // function: Enclosing function of Telemetry's world ray-cast witness (TtWorldCastRay label and the ray/shape table pairs). Distinct from lower-level ID 1070 and the shape wrapper ID 1200. No general physics API is implied. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. Checked offline with cdal resolve on all eight builds; no in-game validation. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19. Used by CrimsonDesertTelemetry (byte pattern; from CDAL's research records, commit 27037c21).
     inline constexpr std::uint32_t WorldCastRay = 1919;
@@ -8200,6 +8546,8 @@ namespace PlayerCameraComponent {
 namespace PlayerCameraComponentScript {
     // function: Slot 5 of the PlayerCameraComponentScript vtable (+0x28), a leaf getter with no calls and no exception-table entry. uint8_t fn(camera script in RCX): if dword [RCX+0x1B0] != 0 and the object at [[RCX+0x1A8]] has a non-null [+8], returns byte [[+8]+0xC2], otherwise 5 (offsets from 1.0.0.3446). Only this vtable holds it. Outfit Loadouts (OutfitCamera) swaps the slot briefly to read the camera script from RCX. Used by Outfit Loadouts (byte pattern; from CDAL's research records, commit fe7ba815).
     // Prototype: win64 u8 (ptr camera); stack arguments: 0; result: AL; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t Slot5 = 202;
     // function: Per-frame step of the player camera script (vtable ID 201): RCX = PlayerCameraComponentScript, XMM1 and XMM2 = two floats from the caller's frame block (+8, +0xC; XMM1 is the frame time), R9 = a local state block, one stack argument (a qword from the frame block). Clamps pitch to about +-1.569 rad, wraps yaw and clamps distance, then writes the pose. The name is a cautious one: the game's code doesn't name it. Used by KC - Live Character Editor (Chromatic Edition) (byte pattern; its 1.0.0.3576 address, which these signatures match). Found on 1.0.0.3663 from the game's code alone by two independent runs that agree.
     inline constexpr std::uint32_t UpdateCameraPose = 3368;
@@ -8426,6 +8774,9 @@ namespace RagdollPresetDataSet {
     // function: Relocated body of RagdollPresetDataSet::ApplyPreset (target of 5-byte jmp stub 0x36E9990 on 1.0.0.3850, called by RagdollController::ApplyPresetImmediate 0x38ED7B0 at 0x38EDAE3). ABI: void __fastcall(RagdollPresetDataSet* rcx, const pa::String* const* presetName_rdx, hknpRagdollStateManager* r8, float transitionTime_xmm3, uint8_t arg4_stack20, uint8_t arg5_stack28). Looks up presetName in [rcx+0x50], builds state specs via 0x36E9CB0, writes transitionTime (xmm3) to [hknpRagdollStateAutoTransitionTimed+0x30] for transition presets, and activates the state via hknpRagdollStateManager::setState (0x3E0EE20). Clean standard prolog suitable for FunctionHook. Calling thread is the ragdoll physics update thread. Checked offline by disassembly on 1.0.0.3850 (2026-12-03); not checked in game.
     inline constexpr std::uint32_t ApplyPreset = 6183;
     // function: Builds Havok ragdoll state specification entries for a preset inside RagdollPresetDataSet::ApplyPreset (ID 6183). ABI: void __fastcall(std::uintptr_t dataset_rcx, std::uintptr_t preset_data_rdx, std::uintptr_t state_mgr_r8, uint8_t arg3_r9b, uint8_t arg4_stack20, std::uintptr_t out_spec_stack28). StateDesc* = [preset+0x18] (stride 0x28, count [preset+0x20]) stores hknpRagdollState::StateId at [desc+0x10] (NOT PARagdollState 0..16): CreateStateMgr populates only singleton slots [0, 1, 2, 3, 4, 6, 14, 15] (KEYFRAMED, DYNAMIC, PULSE, SPRING, DIE, MIXED_STATE, FREEZING, KEYFRAMED_NO_BODIES) in [state_mgr + slot*8 + 0x2C0]; slots 7..13 are always null, and partial-body presets use MIXED_STATE (slot 6, [preset+0x20] > 1) with 22-bit BoneGroup bitmasks at [preset + 0x38 + slot*4] and transient CUSTOM_STATE0..2 slots 8..10. Clean standard prolog suitable for FunctionHook. Checked offline by disassembly on 1.0.0.3850 (2026-12-05).
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3, u64 arg4, u64 arg5, u64 arg6); stack arguments: 2; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t BuildStateSpecs = 6208;
 }  // namespace RagdollPresetDataSet
 namespace RawShareValueString {
@@ -8435,6 +8786,8 @@ namespace RawShareValueString {
 namespace ReadLockScope {
     // function: Checked offline on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game validation. LockScope* fn(LockScope* rcx, lock* rdx); output is one eight-byte lock pointer, returned in RAX; no stack args. Native read acquisition including conditional contention handling and lock vfunc+0x18 with DL=1. Actor callers pass the pointer at actor+8; manager callers use embedded manager+0x10. Release once on the same thread via lock vfunc+0x20 with RCX=lock and DL=1, as native callers do. Do not reacquire a held lock or let a scope cross yields, Lua calls, actor release or world teardown. Thread affinity/reentrancy need live validation.
     // Prototype: win64 ptr (out-pointer lock_scope, ptr lock); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t Acquire = 319;
     // code: The instruction at +0x12 in ReadLockScope::Acquire. Used by Pack Leader, Pets and Mounts Looks Live (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation.
     inline constexpr std::uint32_t Acquire_Site = 2480;
@@ -8451,11 +8804,16 @@ namespace RefCountedHandle {
     // function: Handle** fn(Handle** dst RCX, Handle** src RDX), returns RCX. Does nothing when the slots are the same or hold the same pointer. Otherwise it releases the old object in *dst as RefCountedHandle::Release (ID 1183) does (count at +0x10, atomic when byte +0x14 is set, first virtual with DL = 1 at zero), copies *src into *dst, increments the new object's count the same way and writes 1 to the byte at new object+0x16. A null new pointer skips the increment and the write. 36 callers on both builds. Not established: what the byte at +0x16 means. Used by Meditate Anywhere (2.05.00) (byte pattern). Found by the mod watch's AI review (issue #321). Checked offline on 1.0.0.3576 and 1.0.0.3663 by two independent research runs that agree on the address on both builds; no in-game validation.
     inline constexpr std::uint32_t AssignAndMark = 3446;
     // function: Releases an engine reference-counted handle. RCX points to a slot holding an object pointer; a non-null pointer is cleared from the slot. The body decrements the count at object+0x10 atomically when object+0x14 is nonzero and otherwise with an ordinary decrement. When the resulting count is zero it invokes the object first virtual function with DL=1; EAX holds the remaining count on the checked paths, and a null slot returns zero. This widely called helper is distinct from the actor scope release (ID 305). RefCountedHandle is descriptive; valid object types, ownership, synchronization and calling context are not established. Offline disassembly, including chained ranges, compared on 2976/3392/3424/3446/3460/3462/3479; no in-game validation.
+    // Prototype: win64 u64 (u64 arg1); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t Release = 1183;
 }  // namespace RefCountedHandle
 namespace ReferencedLockScope {
     // function: Constructs a lock scope with an optional reference, checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. RCX points to writable scope storage, RDX to a non-null lock object and R8B is copied to scope+8. The object pointer is stored at scope+0. When R8B is 1 the body atomically increments object+8, tests object+0xC and may call virtual +0x30 or increment object+0xC. It always calls object virtual +0x18 with DL=0 and returns the scope pointer in RAX. Native callers release through virtual +0x20 with DL=0 and conditionally undo the reference; 3479 callers include LoadingManager::QueueRequest (39) and ClientStatusActorComponent::Revive (391). ReferencedLockScope is descriptive; the meanings of mode 0 and the reference flags, storage lifetime, locking order and calling-thread requirements are not fully established. This does not authorize native calls from scripts. The prototype records the checked byte flag, not a Boolean promise. Scope storage receives a pointer at +0 and a byte at +8; callers must use the native scope lifetime and cleanup.
     // Prototype: win64 ptr (out-pointer scope, ptr lock_object, u8 retain_flag); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t AcquireMode0 = 1173;
 }  // namespace ReferencedLockScope
 namespace ReflectObjectDispatch {
@@ -8514,11 +8872,16 @@ namespace RenderDevice {
     // function: D3D12 compute pipeline state object creation wrapper: uint64_t fn(void* self in RCX, ...). Loads ID3D12Device from [[rcx+8]]+0x918.
     inline constexpr std::uint32_t CreateComputePipelineState = 6640;
     // function: D3D12 graphics pipeline state object creation wrapper: uint64_t fn(void* self in RCX, ...). Loads ID3D12Device from [[rcx+8]]+0x920 and calls COM slot +0x178.
+    // Prototype: win64 u64 (u64 arg1); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t CreateGraphicsPipelineState = 6641;
     // function: D3D12 swapchain Present wrapper: uint64_t fn(void* self in RCX, uint64_t a2, uint64_t a3).
     inline constexpr std::uint32_t Present = 6642;
     // function: void fn(RenderDevice* self, float scale). If the scale differs from the one stored at +0x38, it stores it and resizes every render target in the +0x330 array (count at +0x338; +0x338 and +0x340 on 1.0.0.3392) to the scaled size, rounded and at least 32 pixels.
     // Prototype: win64 void (ptr device, f32 scale); stack arguments: 0; result: none; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t SetResolutionScale = 56;
     // function: Per-frame AMD Anti-Lag 2 driver update (D3D12 RenderDevice vtable slot +0x2A0, called from FrameLoop::Update_AntiLagCall): void fn(void* device in RCX). Returns immediately if [rcx+0xAA8] is zero.
     inline constexpr std::uint32_t UpdateAntiLag = 6639;
@@ -8532,8 +8895,10 @@ namespace RenderResource {
     inline constexpr std::uint32_t Release = 2213;
 }  // namespace RenderResource
 namespace RenderScale {
-    // function: Calls RenderScale::Calculate with mode 0 and turns the result into the scaled render size. void fn(void* self, void* view, void* arg, u8 flag). It gets the render device from the view's vtable slot 5 (+0x28) and keeps it in r15 across the call.
-    // Prototype: win64 void (ptr state, ptr view, ptr arguments, u8 flag); stack arguments: 0; result: none; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // function: Calls RenderScale::Calculate with mode 0 and turns the result into the scaled render size. void fn(void* self, void* view, void* arg, u8 flag, u64 reserved_scratch). It uses entry RSP+0x28 as its own storage and no caller sets it, so a hook or a call has to pass that fifth argument (0 will do) to leave room for it (PF-224). It gets the render device from the view's vtable slot 5 (+0x28) and keeps it in r15 across the call.
+    // Prototype: win64 void (ptr state, ptr view, ptr arguments, u8 flag, u64 reserved_scratch); stack arguments: 1; result: none; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4090.
     inline constexpr std::uint32_t Apply = 54;
     // code: The call to RenderScale::Calculate inside RenderScale::Apply. Its return address (this + 5) identifies the one caller that holds the render device in r15. Crimson FastLoad's loading render budget acts only on calls from here.
     inline constexpr std::uint32_t Apply_CalculateCall = 55;
@@ -8629,11 +8994,14 @@ namespace ReserveSlot {
     inline constexpr std::uint32_t FindItem = 2306;
     // function: Offline disassembly checked on 1.0.0.2976/3392/3424/3446/3460/3462/3479; no in-game validation. RCX is a slot-operation context, RDX a writable four-byte status returned in RAX, R8D a key and R9 an input record pointer. A fifth pointer at entry RSP+0x28 is read as a byte. The routine uses ReserveSlotInfoManager::sInstance (107) to map the key to a u16 slot, constructs native usable-item temporaries, checks the slot and updates or clears it through native helpers, and performs the original scope and temporary cleanup. Its callback sees old and new values. Slot-update naming follows those instructions and ID 107; the full input format, status codes, ownership, thread and safe mutation contract are not established. On 1.0.0.3999 at 0x2F4FB00 (identical contract loading ReserveSlotInfoManager::sInstance 0x70A70D0, manager fields +0x48/+0x4C/+0x58 shifted +0x10 to +0x58/+0x5C/+0x68).
     // Prototype: win64 ptr (ptr context, out-pointer result, u32 key, ptr item_record, ptr option); stack arguments: 1; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t UpdateItemByKey = 1086;
 }  // namespace ReserveSlot
 namespace ReserveSlotInfo {
     // function: Reserve slot definition lookup. A jmp stub into virtualized code, found through a unique call site. The signature keeps a jump table's address, which may move on a new build. On 1.0.0.3392 this ID is a small adapter (movzx edx,word ptr [rcx]; jmp to a worker that takes the key by value in edx), which keeps the calling convention above. Calling it works as before; a hook here only sees the callers that go through the adapter, not the game's direct calls to the worker.
     // Prototype: win64 ptr (ptr row); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.3460. Unproven on 1.0.0.3732.
     inline constexpr std::uint32_t GetByRow = 109;
 }  // namespace ReserveSlotInfo
 namespace ReserveSlotInfoManager {
@@ -8659,6 +9027,8 @@ namespace ResourceLoader {
     inline constexpr std::uint32_t FindMatchingChildIndex = 1077;
     // function: Checked by offline disassembly on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game verification. Tries the registered resource loaders in order. rcx = loader chain, rdx = output handle address, r8 = resource-name/request handle, r9d = flags. It passes r8 and r9d to slot 2 of each child, writes the first non-null returned handle to [rdx], or writes null after all children fail; returns rdx in rax. The chain array is +0x10 and count +0x18. This function is slot 3 of pa::ResourceLoader and pa::BasicsResourceLoader on all checked builds. Its failure path contains Quiet/Normal/Verbose logging strings. Broomy and Speeder Bike hook it. Handle ownership and safe calling threads still require the game's resource lifecycle; this ID does not make arbitrary runtime loading safe. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19. Used by Broomy, Speeder Bike (byte pattern; from CDAL's research records, commit 72454707).
     // Prototype: win64 ptr (ptr loader_chain, out-pointer output_handle, ptr request_handle, u32 flags); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t Load = 222;
     // function: Checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. This is slot 8 of the RTTI-identified pa::ResourceLoader and pa::BasicsResourceLoader. RCX is the loader and RDX the resource name/request passed to ResourceLoader::Load (222). R8 and R9 are forwarded to a virtual method of the loaded handle's +0x20 member along with two stack arguments; a third stack argument supplies Load's flags. A null handle or null +0x20 member gives AL zero; otherwise AL comes from that virtual call. The handle is released before return. The forwarded arguments, ownership and safe calling context are not established.
     inline constexpr std::uint32_t LoadAndDispatch = 1061;
@@ -8670,6 +9040,8 @@ namespace ResourceLoader {
 namespace ResourceReferencePath_Prefab {
     // function: Constructs a prefab resource-reference path in RCX from a source wrapper at RDX, returning the destination in RAX. The base constructor copies the wrapper reference; the body installs the RTTI-identified pa::ResourceReferencePath_Prefab vtable, examines the path for .prefab.xml and .prefab_xml suffixes and removes the last four characters on the matching path. Checked offline on 2976/3392/3424/3446/3460/3462/3479. Wrapper ownership, cleanup and safe calling context are not established; no in-game validation. The writable destination includes fields through +0x68; its complete size and native lifetime remain unestablished. The wrapper reference is retained by the base constructor.
     // Prototype: win64 ptr (out-pointer destination, ptr source_wrapper); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t Construct = 1026;
 }  // namespace ResourceReferencePath_Prefab
 namespace ResourceTask {
@@ -8686,6 +9058,9 @@ namespace ResultList {
 }  // namespace ResultList
 namespace RetailShop {
     // function: Win64 function entry: int32_t* fn(void* receipt RCX, int32_t* outResult RDX), returning outResult in RAX. Runs pre-commit check, removes source slots via InventoryOperation::RemoveSlotRecords (ID 1007) on [RCX+0x38], applies destination inserts via InventoryTransfer::ApplyInsertRecords (ID 1962) on [RCX+0x30] when [sub+0x60] is nonzero, decodes progress via FieldTime::DecodeProgressMilliseconds (ID 320), and runs post-commit updates. Called by RetailShop::SubmitPurchase (ID 6361), LootCatch::ProcessCatchReceipt (ID 6353), Shop::ProcessReorderReceipt (ID 6354), Shop::ProcessBuyReceipt (ID 6355), ID 5208, and 38 other callers. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).
+    // Prototype: win64 u64 (u64 arg1, u64 arg2); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t CommitPurchase = 6362;
     // code: 5-byte call rel32 instruction (E8) inside RetailShop::CommitPurchase (6362) at +0x38 invoking InventoryOperation::RemoveSlotRecords (1007). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).
     inline constexpr std::uint32_t CommitPurchase_DebitCall = 6455;
@@ -8698,6 +9073,9 @@ namespace RetailShop {
     // code: 5-byte call rel32 instruction (E8) inside RetailShop::ExecuteBuy (6360) at +0x60D invoking RetailShop::UpdateVendorStock (6363). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).
     inline constexpr std::uint32_t ExecuteBuy_VendorStockCall = 6458;
     // function: Win64 function entry: int32_t* fn(void* receipt RCX, int32_t* outResult RDX, void* actorContext R8, ...), reading stack arguments from entry RSP+0x28 through +0x90 and returning outResult in RAX. Acquires read lock (ID 319), validates the receipt via InventoryReceipt::PrepareCheckedTransaction (ID 6352), dispatches actor updates (ID 1130), acquires lock mode 0 (ID 1173), and commits via RetailShop::CommitPurchase (ID 6362). Called by pa::ServerGimmickActorComponent::Slot99_Callee (ID 2762 at +0xD1), RetailShop::ExecuteBuy (ID 6360), ID 5208, and 51 other callers. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3, u64 arg4, u64 arg5, u64 arg6, u64 arg7, u64 arg8, u64 arg9, u64 arg10, u64 arg11, u64 arg12, u64 arg13, u64 arg14, u64 arg15, u64 arg16, u64 arg17, u64 arg18); stack arguments: 14; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t SubmitPurchase = 6361;
     // code: 5-byte call rel32 instruction (E8) inside RetailShop::SubmitPurchase (6361) at +0x12F invoking InventoryReceipt::PrepareCheckedTransaction (6352). Immediately before the call, rdx receives lea [rsp+0xF8] and rcx receives rbp. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#16).
     inline constexpr std::uint32_t SubmitPurchase_CheckedReceiptCall = 6404;
@@ -8717,9 +9095,13 @@ namespace RootTitle {
     inline constexpr std::uint32_t InitializeControls_GlobalTableIndex = 2216;
     // function: Title-screen menu action handler (RootTitle vtable slot 113 on 1.0.0.2976, 115 on 1.0.0.3392). void fn(RootTitle* self, void* source, void* button, u8 event).
     // Prototype: win64 void (ptr title, ptr source, ptr button, u8 event); stack arguments: 0; result: none; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t OnAction = 38;
     // function: Title-screen tick (RootTitle vtable slot 35 on 1.0.0.2976, 36 on 1.0.0.3392). void fn(RootTitle* self, float delta).
-    // Prototype: win64 void (ptr title, f32 delta); stack arguments: 0; result: none; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Prototype: win64 void (ptr title, f32 delta); stack arguments: 0; result: none; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.4090
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t Tick = 37;
     // data: A byte the title screen reads to choose its menu layout. Crimson FastLoad reads it to find the Play entry of RootTitle. RootTitle::OnAction compares it.
     inline constexpr std::uint32_t sMode = 66;
@@ -8803,6 +9185,8 @@ namespace SaveGame {
     inline constexpr std::uint32_t LoadLatest_LoadSlotCall = 42;
     // function: Loads a save slot. u32* fn(void* sender, u32* result, const u64* key, u32 argument). On 1.0.0.2976 this address is a 5-byte jmp to the body; hook it here so every caller is covered. SaveGame::LoadSlot moved to 0xA39750 on 1.0.0.3999. On 1.0.0.4014, 0xA39750 remains the five-byte E9 JMP thunk to the SaveGame::LoadSlot body (0x93E1840) with the same four logical arguments and RDX return value. As on 1.0.0.3999, MSVC Win64 LTCG reuses entry RSP+0x28 ([rbp+0x100]) as a scratch u32* result_out slot for LoadingManager::QueueRequestOut without reading an incoming value; native callers reserve at least 0x30 bytes of outgoing stack space, and hooks calling the original must pass a fifth dummy stack argument (declared as reserved_scratch in prototype, PF-039; handled by bsx/src/after_events.cpp).
     // Prototype: win64 ptr (ptr sender, out-pointer result, ptr key, u32 argument, u64 reserved_scratch); stack arguments: 1; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3999, 1.0.0.4014
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t LoadSlot = 41;
     // code: Instruction immediately after the save-specific LoadingManager::QueueRequest call returns. RCX is about to be restored from RBX (SaveGame); [RBX+0x58] is the loading manager, RSP+0x50 is the queued Request. Save key u64 is [RBX+0xC90], effective argument u32 [RBX+0xCA4]. Correlate with that exact queue invocation; this is not load success. Checked on 2976, 3392 and 3424. On 1.0.0.3999 SaveGame::LoadSlot calls QueueRequestOut (6323) and this site is mov rcx, rbx on the *result_out == 0 branch with [RBX+0x58], RSP+0x50, [RBX+0xC90], and [RBX+0xCA4] intact (6323 + 5 at 0x94A1358 is mov eax, [rbp+0x100]).
     inline constexpr std::uint32_t LoadSlot_AfterQueueCall = 181;
@@ -8820,6 +9204,8 @@ namespace SaveGame {
 namespace SaveLoad {
     // function: Native save-load wrapper, checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. RCX is an unidentified wrapper whose +8 pointer supplies the load context, RDX points to a writable 32-bit status, R8 points to an eight-byte value compared against a locked collection, and R9D is forwarded as the slot argument to SaveCatalogue::LoadSlotData (ID 1073). The body acquires ReadLockScope::Acquire (319), searches collection records, releases the scope, conditionally calls ID 1073 and another helper, writes a status through RDX, and returns that pointer in RAX. SaveLoad is descriptive, not a recovered native class. The ID identifies the native body reached through a protector jump thunk, not the thunk; protection may relocate or rewrite it. The key and collection identities, all error conditions, hook coverage, calling thread and gameplay completion are not established.
     // Prototype: win64 ptr (ptr wrapper, out-pointer result, ptr key, u32 slot_number); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t LoadSlotDataWithEntryCheck = 1172;
     // code: The first instruction after the prologue of SaveLoad::LoadSlotDataWithEntryCheck. Inside ID 1172 SaveLoad::LoadSlotDataWithEntryCheck at +0x16 on 1.0.0.3576. Used by Quick Save and Reload (byte pattern). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation.
     inline constexpr std::uint32_t LoadSlotDataWithEntryCheck_AfterPrologue = 2217;
@@ -8841,6 +9227,8 @@ namespace SaveRecord {
 namespace SaveRequest {
     // function: Native validation and guarded write path reached by the RTTI-identified TrocTrSaveToFileCurrentPlayerReq receiver on 3479. RCX is the actor-like receiver, RDX points to a 32-bit result, R8 points to a slot number and R9 to NUL-terminated 16-bit text. The function accepts slot 3 or 100 through 108, compares a context pointer against RCX and checks a maximum text length of 30 code units, takes ReadLockScope::Acquire (ID 319) on the valid path, passes the text through a native helper and calls SaveRequest::WriteSlotGuarded (ID 1010) through an entry jump. It returns the result pointer. The text's persistence and purpose, all error meanings, ownership and calling thread remain unconfirmed; reaching the guarded writer is not proof of durable save completion. SaveRequest is descriptive. Offline review on 2976/3392/3424/3446/3460/3462/3479; no in-game validation.
     // Prototype: win64 ptr (ptr receiver, out-pointer result, ptr slot_number, ptr text); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t ValidateCurrentPlayerSlot = 1164;
     // code: The call at +0x1C6 in SaveRequest::ValidateCurrentPlayerSlot. Used by Outfit Manager (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation.
     inline constexpr std::uint32_t ValidateCurrentPlayerSlot_Call = 2484;
@@ -8848,6 +9236,8 @@ namespace SaveRequest {
     inline constexpr std::uint32_t ValidateCurrentPlayerSlot_SlotRangeCheck = 2220;
     // function: Checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. RCX is the actor forwarded to SaveCatalogue::WriteSlot, RDX points to a 32-bit result, R8D is forwarded as the slot, and R9 is forwarded as the native options pointer. The entry tests RootTitle::sMode; when zero it writes zero to the result without calling the writer. Otherwise it performs a precheck, uses the catalogue +0x60 busy guard and, if allowed, calls SaveCatalogue::WriteSlot before clearing that guard. It returns the result pointer in RAX. A zero result alone does not prove a save or durable completion; thread, ownership and safe calling context are not established. The calling shape was reviewed on each build listed in the prototype; see docs/research/PROTOTYPE_REVIEW.md. It does not establish a safe native or Lua call. `SaveRequest` is a descriptive grouping; a native class with that name is not established here. The first argument is the actor, not a `SaveRequest` object. On 1.0.0.3999 at 0xE243230 (not suggestion 0xB73C0D0, which is SaveCatalogue::WriteSlot inner helper; 0xE243230 is the RootTitle::sMode guard wrapper reached via slot 77 thunk 0x2D243C0).
     // Prototype: win64 ptr (ptr actor, out-pointer result, u32 slot, ptr options); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t WriteSlotGuarded = 1010;
 }  // namespace SaveRequest
 namespace SaveSerializer {
@@ -8953,22 +9343,31 @@ namespace SequencerStageTrackChangeData_Character {
 namespace ServerActor {
     // function: Checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. RCX points to destination storage and RDX is forwarded unchanged to a base initializer. This constructor initializes fields through +0xCA, installs the RTTI-identified pa::ServerActor vtable and returns the destination in RAX. The allocator, the meaning of RDX, object lifetime and safe thread are not established; the address alone does not make it safe to construct an actor. The calling shape was reviewed on each build listed in the prototype; see docs/research/PROTOTYPE_REVIEW.md. It does not establish a safe native or Lua call. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19.
     // Prototype: win64 ptr (out-pointer destination, ptr base_context); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t Construct = 1018;
     // function: Shared vtable slot +0x110 of non-player ServerActor subclasses (ServerActor 0x60F3138, ServerNormalInGameActor 0x60F2708, ServerChildOnlyInGameActor 0x60F2C20; ServerUserActor uses separate 0x2EB5920). Universal server logout funnel called both by ServerActor::Logout (ID 6214) and by 203 inlined Logout sites across 145 functions including ActorGarbageCollection::Run (ID 6152). ABI: int32_t* __fastcall(void* server_actor_rcx, int32_t* out_err_rdx). Reads logout reason at [actor+0x9C]; callers write prev_state to [actor+0x5C] and call SetLoggingOut (vt[+0x80] 0x0EA18200, saving [actor+0x5E] into [actor+0xC8] and setting [actor+0x5E] = 0x20) immediately prior. To suppress a logout cleanly, restore [actor+0x5E] from [actor+0x5C] (or [actor+0xC8]), write *out_err = 0, and return out_err. Clean standard prolog suitable for FunctionHook. Checked offline by disassembly on 1.0.0.3850 (2026-12-06); not checked in game.
     inline constexpr std::uint32_t DoLogout = 6278;
     // function: Checked by offline disassembly on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game verification. Tests three state counters reached through [[rcx+0x68]+0x40]+0xD0. rcx = ServerActor, dl = selector; returns bool in al. Selector 0 tests whether any counter is nonzero; 1 tests dword +4, 2 tests dword +0, 3 tests dword +8; other selectors return false. Slot 71 (+0x238) is shared by pa::ServerActor, pa::ServerNormalInGameActor and pa::ServerChildOnlyInGameActor on every checked build. It acquires/releases an actor scope, so it is not a lock-free field getter. The counter meanings are not identified; do not interpret this as a player-only or general invulnerability predicate. Be Hungry, Player Status Modifier and Ultra Parry and Dodge hook it. Used by Be Hungry - Simple Survival System (2.05.01) DLC OK, Player Status Modifier (Updated), Ultra Parry and Dodge (hooked in game; from CDAL's research records, commit 72454707).
     // Prototype: win64 bool (ptr actor, u8 selector); stack arguments: 0; result: AL; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t HasStateCounter = 215;
     // code: The actor info read in ServerActor::HasStateCounter. Inside ID 215 ServerActor::HasStateCounter at +0xA on 1.0.0.3576. Used by Be Hungry - Simple Survival System (2.04.05) DLC OK, Player Status Modifier (Updated), Ultra Parry and Dodge, Ultra Parry and Dodge continued (byte pattern). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation.
     inline constexpr std::uint32_t HasStateCounter_ActorInfoRead = 2224;
     // function: Offline research map from the follow-up review of 1.0.0.3479; addresses in this text are 3479 RVAs. CA187A0 follows actor+88 -> descriptor+8 -> manager+38 installer, calls each non-null component initializer, and appends pointer/u16-index records to actor+78/count+80 only on a returned status pointer whose dword is zero. A null status pointer is not the success contract. The logical body continues past its first PDATA fragment. Reviewer 2D07030 supplies the selected descriptor-to-manager equality. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. The signature was written by cdal pack sign on 3479; the ID has values on 2976, 3392, 3424, 3446, 3460, 3462, 3479, 3527, 3576. No in-game validation.
     inline constexpr std::uint32_t InitializeComponentListenerSnapshot = 2019;
     // function: Logs out and despawns a server-side actor (used for summoned actor cleanup in ServerFrameEventSummonActor::Slot1, ID 5800, with reason 0x29). ABI: uint64_t __fastcall(void* server_actor_rcx, int32_t* out_err_rdx, uint8_t reason_r8b, uint32_t error_code_r9d). Calling thread is the server thread while holding no conflicting exclusive lock on the actor list. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3, u64 arg4); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t Logout = 6214;
     // code: An instruction with no other CDAL ID. Used by CrimsonMeditation (in-game hook seen by the lab collector: 0X28F2C70 on 1.0.0.2976). Two independent research runs followed it to 1.0.0.3663 from the game's code (callers, strings, RTTI) and agreed on the address; the name comes from their reading and is not reviewed site by site. Address-only: no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.2976, 1.0.0.3576, 1.0.0.3663. No in-game validation. On 1.0.0.3999 RTTI is stripped; ServerActor::Construct (0x2D19250, ID 1018) stores vtable 0x60D5940 whose slot 16 (+0x80) at 0x2D19AC0 is still a 5-byte E9 jmp stub (jmp 0xE212430).
     inline constexpr std::uint32_t Slot16 = 5586;
     // function: Slot 49 of the ServerChildOnlyInGameActor vtable (+0x188), a leaf bool predicate with no calls and no exception-table entry. bool fn(actor in RCX, uint8_t mode in DL): reads [RCX+0x88] (byte +1 compared with 7), [[RCX+0x68]+0x40], [[RCX+0x68]+0x1A0]+0x3DC and dword [RCX+0x90], and branches on DL == 5 (offsets from 1.0.0.3446). A base-class implementation shared at slot 49 by ServerActor, ServerNormalInGameActor and ServerChildOnlyInGameActor, so a FunctionHook here sees all three; to change only one class, swap that vtable's slot. Outfit Loadouts (OutfitPlayerFrame) swaps it in the ServerChildOnlyInGameActor vtable. Used by Outfit Loadouts (byte pattern; from CDAL's research records, commit fe7ba815).
     // Prototype: win64 bool (ptr actor, u8 mode); stack arguments: 0; result: AL; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t Slot49 = 204;
     // code: MOV RBX,[RAX+0x40] inside ServerActor::HasStateCounter (215). Immediately before this site RAX is [RCX+0x68], with RCX the server actor, and DL is its selector. Ultra Parry and Dodge continued uses this shared predicate site for actor/status capture; it does not prove the actor is the currently controlled player. This site can run for other actors and its pointer is borrowed. Do not cache it past native lifetime or use it to establish FRAME affinity. Checked on all seven offline images; see docs/research/calls/audio-combat.md.
     inline constexpr std::uint32_t StateCounterSourceLoad = 1683;
@@ -8988,6 +9387,8 @@ namespace ServerActorManager {
     inline constexpr std::uint32_t CreateNormalAndRegister = 1932;
     // function: Checked offline on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game validation of this mapping. Scope* fn(Manager* rcx, Scope* uninitialized_out rdx, uint32 full_actor_key r8d); no stack arguments, returns out. Output is 0x20 bytes aligned to 8: vptr+0, actor+8, valid byte+0x10, mode+0x11, state+0x18. Holds manager+0x68 read lock during hash lookup, masks low 20 bits for indexing, checks the character predicate, then passes the original full key to actor vfunc+0xB8 with selectors 4 and 0x10 to acquire a reference. Unlocks manager before return. Require valid and nonnull actor; even an invalid scope must be released with existing ClientActorScope::Release (ID 305). A reference does not lock actor fields: take ReadLockScope::Acquire separately and copy values before releasing both scopes. Controlled-client/server-key correspondence and safe caller thread remain live probes. See docs/research/REQUEST_PIPELINE.md. This is a native research contract, not a callable BSX/Lua helper. The complete prototype shape was rechecked on 2976/3392/3424/3446/3460/3462/3479; scope ownership, required release and thread restrictions above still apply.
     // Prototype: win64 ptr (ptr manager, out-pointer scope, u32 actor_key); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t FindCharacterScope = 339;
     // function: Sibling lookup helper to ServerActorManager::FindCharacterScope (339); resolves an actor key and constructs a `pa::ScopeAttacher<pa::ServerUserActor>` wrapper. Checked offline by disassembly on 1.0.0.3850; no in-game validation. Used by Wacatac the Trojan Horse - Now with A Custom Music Track (in-game hook seen by the lab collector on 1.0.0.3663; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3663 (latest builds only). No in-game validation.
     inline constexpr std::uint32_t FindUserActorScope = 5574;
@@ -8998,6 +9399,9 @@ namespace ServerActorManager {
 }  // namespace ServerActorManager
 namespace ServerActorSpawn {
     // function: Prepares a context used by server actor creation and summon paths. RCX points to a pre-existing context, RDX to writable 32-bit status returned in RAX, and R9 to a name string passed to NamedObject::ResolveByString (1092). The function copies data into an object reached through context+0x18, invokes a status-producing helper, and conditionally passes a transform-like record to Transform::NormalizeAndForward (1087). Slot 1 of RTTI-identified ServerFrameEventSummonActor calls this entry on all seven checked builds, as does ServerActorSpawn::SubmitRecord (1158). The spawn association and method name are inferred from these callers; the context's native class, remaining arguments, ownership, status meanings, completion and safe thread are unproven. No in-game validation.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3, u64 arg4, u64 arg5, u64 arg6, u64 arg7, u64 arg8, u64 arg9); stack arguments: 5; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t PrepareContext = 1159;
     // function: Prepares and submits a record through a server actor creation path. RCX is a context, RDX is a record and R8D/R9D are options whose meaning is unknown. On 3479 it looks up the key at record+0x384 in a native registry, refuses a 0xFFFF lookup result, builds temporary context, calls ServerActorSpawn::PrepareContext (1159), then on the successful path dispatches through a context vtable and returns a success-like value in AL. The corresponding key is at +0x1C0 on 2976. The spawn association is inferred from the shared preparation path and its RTTI-identified ServerFrameEventSummonActor caller, not a recovered method name. Record identity, status semantics, ownership, completion and safe thread are unproven. Checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. A fifth argument is read as a byte at entry RSP+0x28 when R9D is nonzero and copied into the temporary context; its meaning is unknown. The full calling shape is not established.
     inline constexpr std::uint32_t SubmitRecord = 1158;
@@ -9077,6 +9481,8 @@ namespace ServerNormalInGameActor {
 namespace ServerRequest {
     // function: Checked offline on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game validation of this mapping. Native received-packet dispatcher: int32_t* fn(Dispatcher* rcx, int32_t* result rdx, Session* r8, const byte* packet r9, uint16 byte_count [entry rsp+0x28], uint8 outer_flag [+0x30]); returns result. Validates packet routing, finds the registered Troc descriptor, acquires native context scopes. Descriptor+0x1C==1 normally copies bytes into an owned native event and queues dispatcher+0x38; the allocation-failure branch falls through to immediate execution. Other modes execute through Troc::Execute (ID 176). Result is dispatch/parsing status, not gameplay acknowledgement. Requires native server session/TLS/lifetime context; never call this from FRAME as a server-thread shortcut. See docs/research/REQUEST_PIPELINE.md. This is a native research contract, not a callable BSX/Lua helper. The calling shape was also checked on 3462/3479; see docs/research/PROTOTYPE_REVIEW.md.
     // Prototype: win64 ptr (ptr dispatcher, out-pointer result, ptr session, ptr packet, u16 byte_count, u8 outer_flag); stack arguments: 2; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t DispatchPacket = 340;
     // code: The `lea rbp,[rsp-0x17]` at +0x1A in ServerRequest::DispatchPacket, straight after its seven register pushes (rbp, rsi, rdi, r12-r15) and just before the stack allocation `sub rsp,0xB0`. Used by Pack Leader, Pets and Mounts Looks Live (in-game hook seen by the lab collector on 1.0.0.2976, followed to 1.0.0.3576). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527 and 1.0.0.3576 from the signatures, and on 1.0.0.2976 the address where the lab saw the mod hook (kept so the compat pages count the lab runs); no other build is looked at. No in-game validation.
     inline constexpr std::uint32_t DispatchPacket_AfterPrologue = 2309;
@@ -9092,6 +9498,7 @@ namespace ServerRequest {
 namespace ServerSequencerStage_StageChartProcessor {
     // function: Win64 function entry: the stage-chart command that exchanges trade goods, slot 79 (+0x278) of the vtable of pa::ServerSequencerStage_StageChartProcessor; the game's data calls the command set_exchangeTradeItem (that name is not in the exe). RCX is the processor: its stage object is at [RCX+0x10], and the u32 at stage object+0x78 selects the stage row. RDX is an execution context: the actor A at ctx+0x10, and ctx+0x48, which goes to the target resolver. R8 is the command, a pa::StageChart_Function_ExchangeTradeItem (the class its reader fills): the address cmd+0x20 is the target selector, the u16 at cmd+0x30 the currency item handle and the u16 at cmd+0x32 the InventoryType of the goods. R9 and stack arguments are not read; RAX holds no result. The post handle: the stage row's first u32 (row from StageInfoManager::sInstance, ID 4266) is looked up in a hash map under the server or client stat root (IDs 253 and 252, chosen by a thread-local flag); a match gives the u16 at node+8, no match 0xFFFF. Paths, in order: the resolver yields no target: return. The target actor T is the first one only. The post is read from A's royal object [[A+0x68]+0x168]; when that fails (post 0xFFFF; no element or nothing left, by the reader's checks) it returns without exchange or event. Under ReadLockScope::Acquire (ID 319) on T+8 it finds T's inventory whose u16 at +0x10 equals cmd+0x32 and walks as many slots as a u16 global gives (not the inventory's own size), taking stacks of the post's item until the post's remaining amount is covered, as 16-byte entries {i16 slot +0, i64 amount +8}; with no such inventory the list stays empty and the exchange still runs. When Inventory::GetHolder (ID 45) returns null for A it returns. Otherwise it calls Inventory::ExchangeTradeItem (ID 6150) with RCX = A's holder, R8 = T, R9W = cmd+0x32, the currency cmd+0x30, no store NPC, the post handle and the entry list. Only on status 0 it raises game event 0x46 on A through ID 5476, with the royal supply key, the item key and an amount that is the sum of the list it built, not a figure returned by the exchange. Not established: which actors the resolver yields, what the exchange does with an empty list, the dispatcher and the thread, and what handles event 0x46. Found from the game's code alone; a second, blind run given only the name and this contract found the same address on both builds. Checked offline on 1.0.0.3840 and 1.0.0.3850, where the function is instruction-identical apart from relocated addresses; not yet confirmed in game: none of the royal IDs 6171-6178 has been hooked or read in a running game.
     // Prototype: win64 void (ptr processor, ptr context, ptr command); stack arguments: 0; result: none; checked: 1.0.0.3840, 1.0.0.3850
+    // Arguments last checked on 1.0.0.3850. Unproven on 1.0.0.4090: it may hand on a fourth argument.
     inline constexpr std::uint32_t ExchangeTradeItem = 6174;
 }  // namespace ServerSequencerStage_StageChartProcessor
 namespace ServerSkillActorComponent {
@@ -9103,6 +9510,8 @@ namespace ServerSkillActorComponent {
 namespace ServerStatusActorComponent {
     // function: Win64 function entry testing whether a server actor's status component is eligible for actor garbage collection. Sole caller in the image is ActorGarbageCollection::Run (6152) at +0x26A (passing RCX = [[RSI+0x68]+0x20], pa::ServerStatusActorComponent*). Returns bool in AL (1 = eligible for GC, 0 = keep actor). Switches on owner actor type byte [[owner+0x88]+1] (owner at [RCX+8]), checks status component bytes +0x293 and +0x290 (+0x273 on 1.0.0.2976), acquires ReadLockScope::Acquire (319) to verify [[components+0x170]+0x18] == 0 and [[components+0x1C0]+0x18] == 0, and checks CharacterInfo byte +0x44 == 0. Safe standalone calling outside ActorGarbageCollection::Run and thread requirements are not established; hook on native invocation only. Checked offline by disassembly on 1.0.0.2976 through 1.0.0.3850 (two independent blind runs agreed on 1.0.0.3840 and 1.0.0.3850); not hooked in game yet. Used by Crimson Carnage - Ultimate Blood System 1.6 (byte pattern; checked against alexowl98/Crimson-Carnage@602de57).
     // Prototype: win64 bool (ptr status_component); stack arguments: 0; result: AL; checked: 1.0.0.3840, 1.0.0.3850
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t IsGarbageCollectionEligible = 6154;
     // function: Checked offline on 2976/3392/3424/3446/3460; no in-game validation. Seven-argument callback: rcx victim status, rdx nonnull source actor, r8b opaque reason, r9 native time, stack RSP+0x28 byte flag-a, +0x30 byte flag-b, +0x38 native record pointer. Void return inferred. ServerStatusActorComponent vfunc+0x300 on 2976, +0x2F8 later; called by HandleDead only with a source. Resolves another actor scope and conditionally substitutes its actor before attribution follow-ups. Ultimate killer/owner credit is inferred, not proven. Multiple side effects; observe only, do not synthesize kill notifications. See docs/research/COMBAT_MAPPING.md for per-build witnesses, scope/thread requirements and live probes. Observation anchor only; do not call from Lua. Prologue unchanged; body after it differs on 1.0.0.3840.
     inline constexpr std::uint32_t NotifyAttributedDeath = 388;
@@ -9125,6 +9534,9 @@ namespace ServerTransformSyncActorComponent {
     // function: Server transform-sync move wrapper reached from the RTTI-identified TrocTrMoveActorReq handler on 3479. RCX is the component, RDX points to a four-byte status returned in RAX, R8 points to a native descriptor, and R9B is forwarded to a downstream operation. It uses read and reference-owning lock scopes (IDs 319 and 1173) and obtains the current packed position with ID 310. The descriptor's compared XYZ is at +0/+4/+8 on 2976 and +0xC0/+0xC4/+0xC8 on later checked builds. One distance branch passes component+0x98 and descriptor+0xC on 2976 or +0xB0 later to a helper; the other calls a wrapper that reaches TeleportWithDescriptor (ID 318). MoveWithDescriptor is a descriptive name, not a recovered native method name. Branch meaning, descriptor construction, statuses, ownership and calling thread are incomplete; ID 318's restrictions also apply. Checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation or complete prototype.
     inline constexpr std::uint32_t MoveWithDescriptor = 1169;
     // function: Transitions a living server actor into CommonFalling (param[+0x05]==0) or CommonCliffFall (param[+0x05]==1) using native dynamic ragdoll simulation and AI stand-up recovery. ABI: uint8_t __fastcall(std::uintptr_t comp_rcx, const void* fall_param_38_rdx). Acquires the server actor lock internally; safe only when the caller does not already hold that actor lock. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game. moved on 1.0.0.3999
+    // Prototype: win64 u64 (u64 arg1, u64 arg2); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t ProcessFall = 6211;
     // function: Server-side RequestFall virtual slot +0x200 of pa::ServerTransformSyncActorComponent. ABI: uint8_t __fastcall(std::uintptr_t comp_rcx, const void* fall_param_38_rdx). Invokes ServerTransformSyncActorComponent::ProcessFall (ID 6211) and dispatches a failure notification on rejection. Calling thread is the server simulation context. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game.
     inline constexpr std::uint32_t RequestFall = 6210;
@@ -9132,6 +9544,8 @@ namespace ServerTransformSyncActorComponent {
     inline constexpr std::uint32_t Teleport = 6223;
     // function: Checked offline on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game validation. int32* fn(serverTransform* rcx, int32* errorOut rdx, descriptor* r8, uint8 notify r9b, uint8 flag5 [entry rsp+0x28], uint8 flag6 [entry rsp+0x30]); returns errorOut in RAX. Native server teleport core validates and updates transforms/movement/notifications. Requires native server/TLS context and a correctly constructed >=0xE0 descriptor. Descriptor layout changes after 2976 (position +0 -> +0xC0, quaternion +0xC -> +0xB0); auxiliary ownership, constructors, flag meanings and error codes are incomplete. Mapping anchor ONLY: do not call with a fabricated xyz buffer or expose as a ready script teleport API. Gameplay and cleanup semantics need a live trace. On 1.0.0.3840 the prototype is unchanged (RCX, RDX error out, R8 descriptor, R9B notify, two stack flags); only the frame grew (0x330 instead of 0x310). Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.
     // Prototype: win64 ptr (ptr server_transform, out-pointer error_out, ptr descriptor, u8 notify, u8 flag5, u8 flag6); stack arguments: 2; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t TeleportWithDescriptor = 318;
 }  // namespace ServerTransformSyncActorComponent
 namespace ServerUserActor {
@@ -9148,10 +9562,19 @@ namespace ShaderReflection {
     // function: Extracts the 16-byte DXBC 'HASH' chunk digest into [self+0x40]: uint8_t fn(void* self in RCX, void* dxcUtils in RDX, const void* dxcBuffer in R8).
     inline constexpr std::uint32_t ExtractDxbcHash = 6647;
     // function: Copies reflection metadata from an ID3D12LibraryReflection COM object into the engine output structure (4 arguments: self, ID3D12LibraryReflection*, out1, out2).
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3, u64 arg4); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t ExtractLibrary = 6645;
     // function: Copies reflection metadata from an ID3D12ShaderReflection COM object into the engine output structure (5 arguments: self, ID3D12ShaderReflection*, shaderDesc, out1, out2).
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3, u64 arg4, u64 arg5); stack arguments: 1; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t ExtractShader = 6644;
     // function: Returns the calling thread's lazily initialized IDxcUtils* COM interface: void* fn().
+    // Prototype: win64 u64 (); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t GetThreadDxcUtils = 6646;
     // function: DXIL shader and library reflection entry point: uint64_t fn(void* self in RCX, void* blobDesc in RDX, void* out1 in R8, void* out2 in R9). Obtains thread-local IDxcUtils, extracts DXBC hash, calls IDxcUtils::CreateReflection, and extracts shader or library reflection data.
     inline constexpr std::uint32_t Reflect = 6643;
@@ -9174,6 +9597,9 @@ namespace Shop {
     // code: 5-byte call rel32 instruction (E8) inside Shop::ProcessBuyReceipt (6355) at +0x660 invoking InventoryReceipt::PrepareCheckedTransaction (6352). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).
     inline constexpr std::uint32_t ProcessBuyReceipt_CheckedReceiptCall = 6454;
     // function: Win64 function entry: int32_t* fn(void* ctx RCX, int32_t* outResult RDX, uint32_t R8D, uint16_t R9W, const uint16_t* gimmickKeyPtr entry_RSP+0x28, ... entry_RSP+0x30), returning outResult in RAX. Checks gimmick state via GimmickInfo::GetByRow (ID 6271), prepares the receipt via InventoryReceipt::PrepareCheckedTransaction (ID 6352), dispatches actor updates (ID 1130), and commits via RetailShop::CommitPurchase (ID 6362). Sole caller is DirectShop::DispatchReorder (ID 6357). On 1.0.0.3999 the body shrank by 32 bytes (3340B -> 3308B) because the early GimmickInfo+0x32F / GimmickGroupInfo check was replaced by cmp word ptr [rcx+0x2EC], 0xFFFF; the Win64 entry arguments, stack slots, and return value are unchanged across 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3, u64 arg4, u64 arg5, u64 arg6); stack arguments: 2; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t ProcessReorderReceipt = 6354;
     // code: 5-byte call rel32 instruction (E8) inside Shop::ProcessReorderReceipt (6354) at +0x4F6 (1.0.0.3840, 1.0.0.3850) or +0x4D6 (1.0.0.3999) invoking InventoryReceipt::PrepareCheckedTransaction (6352). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).
     inline constexpr std::uint32_t ProcessReorderReceipt_CheckedReceiptCall = 6453;
@@ -9240,6 +9666,9 @@ namespace SkinnedDecal {
 }  // namespace SkinnedDecal
 namespace SkinnedDecalList {
     // function: Native skinned-decal insertion, checked offline on 2976/3392/3424/3446/3460. Analysis-assigned list name; allocated element has RTTI pa::GameSkinnedDecalElement. RCX is the owner component embedded list (+0xF8 in the checked caller), RDX the owner component, R8 a borrowed 0x78-byte descriptor and R9 a writable native byte output. AL reports insertion; capacity checks can refuse. Copies descriptor u64 +0x40 to element +0x80, with separate owner and resource bookkeeping. Crimson Carnage substitutes an extended lifetime in a descriptor copy at this call; that does not identify a damaged actor, HP change, blood-only resource or controlled player. Preserve all arguments, outputs, allocation, capacity, references and cleanup. No complete callable construction/thread contract or prototype metadata is supplied. Never call from Lua or use this as HIT evidence. See docs/research/DAMAGE_HEALTH.md; no in-game validation. Used by Crimson Carnage - Ultimate Blood System 1.6 (byte pattern; from CDAL's research records, commit c7a67eb6).
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3, u64 arg4); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t TryCreateElement = 692;
     // function: Native skinned-decal list update/removal, checked offline on 2976/3392/3424/3446/3460. RCX is a list, XMM1 the incoming float step, R8 the borrowed owner actor; preserve R9 and the fifth byte at entry RSP+0x28 as native inputs even though their full semantics are unresolved. Advances element floats +0xBC/+0xC0, compares +0xBC against u64 lifetime +0x80 divided by 1000, calls the colour/material updater and moves expired elements through native removal/reference cleanup. Both pending/live lists and renderer records participate. Crimson Carnage wraps this path for swim washing and separately intercepts two colour calls; it is not a single read-only damage-number site. No full prototype, safe calling thread, player-only filter or Lua policy is established. Do not retain list/actor/element pointers or fabricate calls. See docs/research/DAMAGE_HEALTH.md; checked offline only. Used by Crimson Carnage - Ultimate Blood System 1.6 (byte pattern; from CDAL's research records, commit c7a67eb6).
     inline constexpr std::uint32_t Update = 693;
@@ -9284,6 +9713,9 @@ namespace SoundEngine {
 }  // namespace SoundEngine
 namespace SpawnActorResults {
     // function: Releases the heap-allocated spawned-actor results array populated by Unclassified::SpawnActorFromServerEvent (ID 5825). ABI: void __fastcall(void* results_0x18_rcx). Must be called after reading the spawned actor entries from results[0..count-1] to avoid leaking memory and scope references. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game.
+    // Prototype: win64 u64 (u64 arg1); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t Free = 6215;
 }  // namespace SpawnActorResults
 namespace SpawningPoolAutoSpawnInfoManager {
@@ -9438,6 +9870,9 @@ namespace StartupTelemetry {
 }  // namespace StartupTelemetry
 namespace StatChange {
     // function: A function that looks up a stat by key and calls StatusComponent::ApplyStatDelta. Used by KukuVacuum (in-game hook seen by the lab collector on 1.0.0.2976, followed to 1.0.0.3576). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527 and 1.0.0.3576 from the signatures, and on 1.0.0.2976 the address where the lab saw the mod hook (kept so the compat pages count the lab runs); no other build is looked at. No in-game validation.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3, u64 arg4); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t ApplyByKey = 2314;
     // code: 5-byte call rel32 instruction (E8) at +0x5BD inside StatChange::ApplyByKey (2314) on its terminal per-stat regeneration loop path, invoking StatusComponent::ApplyStatDelta (10) with rcx = [r12] (StatContainer at [component+0x18]), edx = word ptr [r15] (status key), r8 = timestamp ([rbp+0x80]), r9 = scaled delta (rbx), [rsp+0x20] = owner actor ([component+0x08]), and reason byte [rsp+0x38] = 0x0E (distinct from the earlier call to ApplyStatDelta at +0x2E9 using reason byte 0x06 on the StaminaSelector path). Followed immediately by jmp to the loop tail. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, 1.0.0.3999 and 1.0.0.4014; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#20).
     inline constexpr std::uint32_t ApplyByKey_TerminalApplyStatDeltaCall = 6511;
@@ -9465,6 +9900,8 @@ namespace StatDefinitions {
 namespace StatEntry {
     // function: Checked by offline disassembly on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game verification. Native entry that applies a signed delta to one stat entry. rcx = StatEntry, rdx = timestamp, r8 = signed 64-bit delta; returns bool in al. It obtains the time-adjusted value and 16-bit remainder through StatEntry::GetValueAt, clamps the delta result to the floor at +0x28 or maximum +0x18 plus +0x20, and calls the SetCurrent implementation with that remainder. Zero or already-clamped changes can return false. It also maintains the delay deadline at +0x40. This ID points to native code in the protected region, not the separate jump thunk (0x17B3E10 on 2976). Player Status Modifier and WayPoint Teleport hook the native entry. It is distinct from container-level StatusComponent::ApplyStatDelta and the rate-delta function ApplyStaminaNet. Used by Player Status Modifier (Updated), WayPoint Teleport (hooked in game; from CDAL's research records, commit 72454707).
     // Prototype: win64 bool (ptr entry, u64 time, i64 delta); stack arguments: 0; result: AL; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t ApplyDelta = 223;
     // code: movzx edx, word ptr [rsi] instruction inside StatEntry::ApplyDelta (223) at +0x97 immediately after call StatEntry::SetCurrentBody (1001). Resides in a protected code section (.reloc on 1.0.0.3840, .sxdata on 1.0.0.3850, .trace on 1.0.0.3999); rsi holds StatEntry* and rbp/rdi carries the proposed value across the setter return. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#16).
     inline constexpr std::uint32_t ApplyDelta_AfterSetCurrent = 6407;
@@ -9482,6 +9919,8 @@ namespace StatEntry {
     inline constexpr std::uint32_t Floor = 3574;
     // function: Works out a stat entry's value at a given time: the stored value plus what it regenerated or drained since its last update, clamped. int64* fn(StatEntry* rcx, int64* out rdx, uint64 time r8, uint16* remainder r9), returns rdx. It writes current (+0x08) unchanged when the entry does not change over time, is held (+0x53), or time is not past its last update (+0x38); otherwise it adds the elapsed time times the rate at +0x10 (x1000 fixed point), clamps the result to the floor at +0x28 and to the maximum (+0x18 plus +0x20), and stores the sub-unit remainder in [r9]. StatEntry::SetCurrent calls it before it writes. Survival and stamina mods hook it to change regeneration (4 mods: CrimsonSurvival, Max All Skills, Super Glide, Player Status Modifier). Checked on 2976/3392/3424/3446/3460: time comparisons use unsigned branches; preserve the unsigned 64-bit argument. This does not establish its units. Used by CrimsonSurvival, Max All Skills . Unrestricted Dispatch, Super Glide - Free Flight Done Right, Player Status Modifier (Updated) (byte pattern; from CDAL's research records, commit 5ead8feb). On 1.0.0.3840 the prototype is unchanged (RCX entry, RDX out, R8 time, R9 remainder); the StatusInfo row is read through the table lookup with the entry's u16 at +0, and the type byte it tests is at row +0x16 (was +0x1A, PF-074). Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.
     // Prototype: win64 ptr (ptr entry, out-pointer value, u64 time, out-pointer remainder); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t GetValueAt = 157;
     // code: The result store and register restores at the end of StatEntry::GetValueAt. Used by CrimsonSurvival (in-game hook seen by the lab collector on 1.0.0.2976, followed to 1.0.0.3576). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527 and 1.0.0.3576 from the signatures, and on 1.0.0.2976 the address where the lab saw the mod hook (kept so the compat pages count the lab runs); no other build is looked at. No in-game validation.
     inline constexpr std::uint32_t GetValueAt_Epilogue = 2315;
@@ -9501,6 +9940,8 @@ namespace StatEntry {
     inline constexpr std::uint32_t RateDivisor = 299;
     // function: Checked on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460 by offline disassembly; gameplay/thread safety is unvalidated. void fn(StatEntry* RCX, u64 gameTime RDX). Two arguments, no stack arguments. Resolves to the published JMP thunk; body updates +0x40 using definition blockRegenOnMinStatTick (+0x20 on 2976, +0x48 later), current/floor/rate and native time arithmetic. For nonnegative rate it can clear the deadline; active floor delay can leave it unchanged. No owner scope, notifications or lifetime checks: internal primitive, not a standalone regen setter. See docs/research/STAT_SYSTEM.md. 1.0.0.3840: published JMP thunk at 0x19E7CE0 to the same refresh function (0xB5173B0); definition lookup is now through globals and the blockRegenOnMinStatTick field is read at +0x40 of the definition. On 1.0.0.4014, published JMP thunk is 0x1A13CD0 (body 0xB21B5F0) with unchanged contract; tightened sig[1] to check the preceding CC alignment byte so it no longer false-matches protector padding at 0x1A13CF9.
     // Prototype: win64 void (ptr entry, u64 game_time); stack arguments: 0; result: none; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t RefreshRegenDeadline = 298;
     // offset: Offset 0x40 of the u64 game time until which a stat at or below its floor does not regenerate. When the stored value is at or below StatEntry::Floor (ID 3574) and the time asked for is at or before this deadline, StatEntry::GetValueAt (ID 157) returns the stored value; when the deadline falls between the last update and the time asked for, it counts the regeneration from the floor at the deadline. It is a time, not a duration. 0x40 on 1.0.0.3576 and 1.0.0.3663. The game time's units and origin and whether a mod may change it are not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds.
     inline constexpr std::uint32_t RegenDelayDeadline = 3575;
@@ -9510,8 +9951,13 @@ namespace StatEntry {
     inline constexpr std::uint32_t RegenRate = 3572;
     // function: Sets a stat entry's current value. Checked on 1.0.0.2976, 1.0.0.3392 and 1.0.0.3424: rcx = StatEntry, rdx = timestamp, r8 = new fixed-point value, r9w = 16-bit remainder, not flags. The implementation clamps the value, writes the timestamp at +0x38, the remainder at +0x50 and the current value at +0x08. Its callers pass the remainder produced by StatEntry::GetValueAt. On all three builds the published entry is a rel32 jump to native machine code in the protected region; hook the published entry. It replaces write-site id 13.
     // Prototype: win64 void (ptr entry, u64 time, i64 value, u16 remainder); stack arguments: 0; result: none; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t SetCurrent = 79;
     // function: Native body reached by the StatEntry::SetCurrent jump entry (79), checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. RCX is the entry, RDX is the time value, R8 is the signed new value and R9W is the 16-bit remainder. The body clamps the value, updates threshold/excess bookkeeping and stores current at +0x08, time at +0x38 and remainder at +0x50. It is a distinct hook location from ID 79: on 3392 and later some native calls reach this body directly. Hooking both can observe a call twice; the two hook chains do not merge automatically. Do not infer owner, lifetime, thread or a complete setter protocol from this primitive. No prototype is supplied because the complete return and caller contract have not been rechecked here.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3, u64 arg4); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t SetCurrentBody = 1001;
     // code: The instruction after the register saves at +0xB in StatEntry::SetCurrentBody. Used by CrimsonSurvival (in-game hook seen by the lab collector on 1.0.0.2976, followed to 1.0.0.3576). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527 and 1.0.0.3576 from the signatures, and on 1.0.0.2976 the address where the lab saw the mod hook (kept so the compat pages count the lab runs); no other build is looked at. No in-game validation.
     inline constexpr std::uint32_t SetCurrentBody_AfterSaves = 2316;
@@ -9543,18 +9989,28 @@ namespace StatusComponent {
     inline constexpr std::uint32_t AddMaterialCriticalRate = 3965;
     // function: Checked on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460 by offline disassembly; gameplay/thread safety is unvalidated. void fn(StatusComponent* RCX, u16 DX, u64 gameTime R8, const i64* flatDelta R9, bool preserveRatio [entry RSP+0x28]). Adds *flatDelta to StatEntry+0x70, then rebuilds bounds/current using the old fill ratio when requested. Owns an actor scope and publishes native change callbacks; requires a live owner and game-thread context. R9 is a pointer, not a scalar. No stable return value is consumed. Overflow, lifetime and reentrancy require helper-side limits and live validation; see docs/research/STAT_SYSTEM.md.
     // Prototype: win64 void (ptr component, u16 key, u64 game_time, ptr flat_delta, bool preserve_ratio); stack arguments: 1; result: none; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t AddMaxFlat = 293;
     // function: Checked on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460 by offline disassembly; gameplay/thread safety is unvalidated. void fn(StatusComponent* RCX, u16 DX, u64 gameTime R8, i64 rateDelta R9, bool preserveRatio [entry RSP+0x28]). Adds to StatEntry+0x78 (proportional maximum contribution in millionths), changing values <= -1000000 to -990000, then rebuilds bounds/current. This changes the maximum, not regeneration. Owns an actor scope and publishes native callbacks; requires a live owner, bounded input and validated game-thread context. No stable return value is consumed. See docs/research/STAT_SYSTEM.md.
     // Prototype: win64 void (ptr component, u16 key, u64 game_time, i64 rate_delta, bool preserve_ratio); stack arguments: 1; result: none; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t AddMaxRate = 294;
     // function: Checked on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460 by offline disassembly; gameplay/thread safety is unvalidated. void fn(StatusComponent* RCX, u16 DX, u64 gameTime R8, const i64* minimumDelta R9). Four arguments, no stack arguments. Adds *minimumDelta to StatEntry+0x68 and rebuilds the floor/current through the native path, with owner scope and change callbacks. R9 is a pointer. This is a minimum contribution, not current value or maximum. Requires live actor state, bounded input and validated game-thread context; see docs/research/STAT_SYSTEM.md.
     // Prototype: win64 void (ptr component, u16 key, u64 game_time, ptr minimum_delta); stack arguments: 0; result: none; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t AddMinFlat = 295;
     // function: Checked on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460 by offline disassembly; gameplay/thread safety is unvalidated. void fn(StatusComponent* RCX, bool acquire DL, u16 key R8W). Three arguments; no stack arguments and no caller timestamp. Uses the native clock/TLS adjustment, owner scope and snapshot notifications; materializes elapsed regeneration as required and increments/decrements signed byte StatEntry+0x53. Calls must balance; native arithmetic does not prevent underflow/overflow. Not a Boolean setter and not safe to release after actor replacement. See docs/research/STAT_SYSTEM.md.
     // Prototype: win64 void (ptr component, bool acquire, u16 key); stack arguments: 0; result: none; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t AdjustRegenHold = 297;
     // function: Checked offline on 2976/3392/3424/3446/3460; no in-game validation. uint8 fn(stat-container rcx, uint64 native-time rdx, int64 requested-delta r8, nullable actor r9, uint8 f0, uint8 f1, uint8 f2, uint8 f3, uint8 f4, uint8 f5, int64* out-hp). Six flags at entry RSP+0x28..0x50, output at +0x58: eleven arguments. ID 10 HP branch calls it; other callers can bypass ID 10. AL is native update result; output first receives queried HP and may be replaced with resulting HP on an update; it is not damage. Uses native actor locks/definitions and handles incapacitation/death: word status+0x272 (2976) / +0x292 (later) may become 1 or 0x100. Stat container is not the status actor component. No standalone mutation safety or complete hit identity established. See docs/research/COMBAT_MAPPING.md for per-build witnesses, scope/thread requirements and live probes. Observation anchor only; do not call from Lua. The calling shape was also checked on 3462/3479; see docs/research/PROTOTYPE_REVIEW.md.
     // Prototype: win64 u8 (ptr stat_container, u64 native_time, i64 delta, ptr source_actor, u8 flag0, u8 flag1, u8 flag2, u8 flag3, u8 flag4, u8 flag5, out-pointer out_hp); stack arguments: 7; result: AL; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t ApplyHpDelta = 385;
     // code: mov byte ptr [rsp+0x51], al instruction inside StatusComponent::ApplyHpDelta (385) at +0x2E4 (1.0.0.3840, 1.0.0.3850) or +0x2EA (1.0.0.3999) immediately after the call to the StatusComponent::ApplySpiritDelta (6342) tail thunk. Stores the returned apply flag into the stack frame before checking zero. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#16).
     inline constexpr std::uint32_t ApplyHpDelta_AfterMutationCall = 6410;
@@ -9564,18 +10020,26 @@ namespace StatusComponent {
     inline constexpr std::uint32_t ApplyHpDelta_Read = 2491;
     // function: Applies a delta through a status container's keyed stat path, checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. RCX is the status container, DX a compact status ordinal, R8 a native time value and R9 a signed 64-bit delta. Entry [RSP+0x28] is a nullable pointer forwarded to owner callbacks and, on one path, read at +0x60; its native identity is not established. The function looks up the status definition, updates a mapped static-stat array or delegates a regenerating-stat path, and notifies the owner after an accepted change. AL is a status/change result; its complete semantic range is not established. Scope, thread, actor ownership and safe external calls are not established. The calling shape was reviewed on each build listed in the prototype; see docs/research/PROTOTYPE_REVIEW.md. It does not establish a safe native or Lua call. 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): same arguments on 1.0.0.3840; signature 1 now checks the prologue.
     // Prototype: win64 u8 (ptr stat_container, u16 status_ordinal, u64 time, i64 delta, ptr source_context); stack arguments: 1; result: AL; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t ApplyKeyedDelta = 1002;
     // code: Four-byte mov rax,[r14+0x38] in the mapped static-stat branch of ApplyKeyedDelta (1002). R14 is the status container, RSI is the mapped physical index, RDI is the signed incoming delta, and R15 points to the selected 0x20-byte stat entry. The instruction loads an indexed-accumulator array base; the next instruction adds RDI to [rax+rsi*8], then native code uses the delta in its subsequent bounded stat calculation. A mid hook can observe the input before this update; altering the delta affects both calculations and does not establish an accepted final value. This site does not cover the regenerating-stat branch or prove actor identity, thread safety or a complete stat-change event. Checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation.
     inline constexpr std::uint32_t ApplyKeyedDelta_AccumulatorLoad = 1352;
     // code: 5-byte call rel32 instruction (E8) inside StatusComponent::ApplyKeyedDelta (1002) at +0x315 invoking a tail thunk to StatusComponent::ApplySpiritDelta (6342). Followed immediately by movzx r15d, al and mov rdi, [rbp+0x1F]. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#16).
     inline constexpr std::uint32_t ApplyKeyedDelta_ApplySpiritCall = 6411;
     // function: Win64 function entry: applies or removes skill resource costs for both the skill owner list (SkillInfo+0xA0) and driver list (SkillInfo+0xC0). RCX is the skill-owner wrapper (Actor* at [RCX+8]), RDX is uint32_t* outResult (returned in RAX; 0 on success), R8 is const u16* skillSelector, R9B is u8 applyFlag, and [RSP+0x28] is bool enabledFlag. Resolves the skill row, calls StatusComponent::ApplySkillResources (670) twice (+0xA0 and +0xC0), and processes secondary skill effects. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3, u64 arg4, u64 arg5, u64 arg6); stack arguments: 2; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t ApplySkillOwnerAndDriverResources = 6346;
     // code: 5-byte call rel32 instruction (E8) inside StatusComponent::ApplySkillOwnerAndDriverResources (6346) at +0x16F on all three checked builds, invoking StatusComponent::ApplySkillResources (670) for the driver resource list (r8 = SkillInfo + 0xC0, rcx = rbx StatusComponent*, rdx = rdi skill selector pointer, r9d = zero-extended r14b apply flag). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).
     inline constexpr std::uint32_t ApplySkillOwnerAndDriverResources_DriverCall = 6389;
     // code: 5-byte call rel32 instruction (E8) inside StatusComponent::ApplySkillOwnerAndDriverResources (6346) at +0x7D on all three checked builds, invoking StatusComponent::ApplySkillResources (670) for the skill-owner resource list (r8 = SkillInfo + 0xA0, rcx = rbx StatusComponent*, rdx = rdi skill selector pointer, r9d = zero-extended r14b apply flag). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).
     inline constexpr std::uint32_t ApplySkillOwnerAndDriverResources_OwnerCall = 6388;
     // function: Checked offline on 1.0.0.2976/3392/3424/3446/3460; no in-game validation. Native skill-resource consumer, shared by the skill owner list (671) and the separately resolved driver list (672). Observed inputs: stat container in RCX, pointer to native u16 skill selector in RDX, native resource-vector header in R8, apply/remove byte in R9B. The container is reached through actor components 195/197/198; it is not the actor or status component itself. The function copies 0x18-byte UseResourceStat records, processes native effect overrides and branches on 674. Non-regenerating entries are applied only on the apply path after native amount/modifier calculation; 2976 calls ApplyStatDelta (10), while later builds inline its HP selection and call the ordinary mutator directly. Regenerating entries reach a native contribution ledger and ApplyStaminaNet (77); later builds first aggregate them. No complete public prototype, controlled-player equality, caller thread, all-action coverage or safe FRAME invocation is established. Observation anchor only: do not mutate shared definitions, replace its vector, call it from Lua, or scale both rate installation and removal with a changing current factor. Removal matches the stored contribution amount; reset can otherwise leave an unmatched contribution. Keep game.rules.stamina_cost_scale unavailable. docs/research/STAMINA.md records the exact five-build calls, ledger and live acceptance requirements.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3, u64 arg4); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t ApplySkillResources = 670;
     // function: Win64 function entry: enclosing function of StatusComponent::ApplySpiritDelta_Call (16), residing in a protected code section (.reloc on 1.0.0.3840, .sxdata on 1.0.0.3850, .trace on 1.0.0.3999) with a .pdata entry. RCX is StatusComponent* this, DX is u16 spirit selector, R8 is int64_t minOrContext, R9 is int64_t signedDelta, and [RSP+0x28] is void* outSnapshot. Resolves the stat entry, invokes ApplySpiritDelta_Call (16) at +0x31, copies stat snapshot fields to [outSnapshot] on success, and returns bool AL (1 if applied). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).
     inline constexpr std::uint32_t ApplySpiritDelta = 6342;
@@ -9585,6 +10049,8 @@ namespace StatusComponent {
     inline constexpr std::uint32_t ApplySpiritDelta_CostArguments = 6382;
     // function: Adds to a stat's regeneration rate; the stamina-specific name is historical. Checked offline on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460: RCX = StatusComponent, DX = u16 key, R8 = native timestamp, R9 = signed i64 rate delta, entry [RSP+0x28] = required writable Snapshot pointer covering at least 0x58 bytes. Returns bool in AL. It materializes current through GetValueAt/SetCurrent when needed, adds delta to entry +0x10/+0x88, refreshes the deadline and fills the snapshot. False for failed eligibility or zero delta. It does not acquire an owner scope or deliver owner callbacks itself. See docs/research/STAT_SYSTEM.md for the snapshot layout and surrounding protocol; thread/lifetime safety needs a live probe. Forward all five arguments; ID 17 is the site after its GetStatEntry call. Used by blizz3010/CrimsonDesertCoop, Orcax-1399/CrimsonDesert-player-status-modifier (byte pattern; from CDAL's research records, commit ed969f2f).
     // Prototype: win64 bool (ptr component, u16 key, u64 timestamp, i64 rate_delta, out-pointer snapshot); stack arguments: 1; result: AL; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t ApplyStaminaNet = 77;
     // code: Right after the stamina entry lookup. rax = stamina stat entry, rbx = net stamina delta for this tick.
     inline constexpr std::uint32_t ApplyStaminaNet_Hook = 17;
@@ -9592,6 +10058,8 @@ namespace StatusComponent {
     inline constexpr std::uint32_t ApplyStaminaNet_RateAdd = 3597;
     // function: Applies a signed 64-bit stat delta. Checked on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460: RCX = stat container; DX = u16 stat id (the HP-special branch compares it with the runtime definition); R8 = opaque 64-bit time argument (timestamp meaning inferred from callers); R9 = signed delta, zero returns without writing the output; entry [RSP+0x28] = nullable source ACTOR pointer, not a context containing an actor at +0x68. Direct callers pass null, a status component owner, a resolved actor or a forwarded actor argument. In the checked CommonActor paths, +0x68 is Actor::Components (195), a component-table pointer, not a source-actor decode. Forwarded argument roles are inferred from the native consumer; concrete runtime subclasses are not proven by static callers. No context variant or context tag was found in the checked callers. A conservative observer can recognize primary actor vptrs via IDs 6/62/83/203 and report other non-null pointers as unknown; never dereference source+0x68 to obtain an actor. [RSP+0x30], [RSP+0x38], [RSP+0x40], [RSP+0x48], [RSP+0x50] are five byte-sized flags/selectors (not all bools); [RSP+0x58] is a writable u64 result pointer. All eleven arguments must be forwarded untouched. Before-call observations do not establish an applied change or a valid output value. Offline disassembly only.
     // Prototype: win64 u8 (ptr stat_container, u16 stat_id, u64 time, i64 delta, ptr source_actor, u8 flag1, u8 flag2, u8 flag3, u8 flag4, u8 flag5, out-pointer result); stack arguments: 7; result: AL; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t ApplyStatDelta = 10;
     // code: 5-byte call rel32 instruction (E8) inside StatusComponent::ApplyStatDelta (10) at +0xBF (1.0.0.3840, 1.0.0.3850) or +0xC2 (1.0.0.3999) invoking StatusComponent::ApplyHpDelta (385). Followed immediately by jmp to the function return tail. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#16).
     inline constexpr std::uint32_t ApplyStatDelta_ApplyHpCall = 6406;
@@ -9602,9 +10070,14 @@ namespace StatusComponent {
     // code: The TLS read (gs:[0x58]) after the null test in StatusComponent::ApplyStatDelta. Used by Tailwind (their byte patterns or in-game hooks, matched by the mod scan and the lab). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527 and 1.0.0.3576 from the signatures, and on 1.0.0.2976 the address where the lab saw the mod hook (kept so the compat pages count the lab runs); no other build is looked at. No in-game validation.
     inline constexpr std::uint32_t ApplyStatDelta_TlsRead = 2318;
     // function: Sibling batch stat-apply path on the StatusComponent stat table (12 callers, including the batch loop at 0x019E512A right after StatusComponent::ApplyHpDelta ID 385 at 0x019E5056). ABI: void __fastcall(void* statTable_rcx, uint8_t flag_dl, uint16_t statId_r8w, void* srcCtx_r9, ...). Dereferences [rcx+0x00] to obtain CommonStatusActorComponent*, calls status->vtable[+0x1A8] (GetDamageCtx), checks byte [dmg_ctx+0x4F] == 0 at 0x019E3144 when HP drops to <= 0 with positive fatal HP, and writes word [status+0x292] = 1 at 0x019E3164 to enter downed fatal bleed-out. Clean standard prolog suitable for FunctionHook. Checked offline by disassembly on 1.0.0.3850 (2026-12-06); not checked in game.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3, u64 arg4, u64 arg5, u64 arg6, u64 arg7, u64 arg8, u64 arg9, u64 arg10); stack arguments: 6; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t ApplyStatValue = 6282;
     // function: Checked on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460 by offline disassembly; gameplay/thread safety is unvalidated. bool fn(StatusComponent* RCX, u16 DX): AL reports nonzero definition regenerateType and an existing actor stat-group mapping. No stack arguments. Does not validate arbitrary pointers or authorize a call: owner and lazy tables must already be usable. It checks group entry count and mapping != -1; it does not establish object lifetime or lock ownership. Definition fields differ on 2976. See docs/research/STAT_SYSTEM.md. 1.0.0.3840: same function at 0x19E3840 (found by its existing caller signature); the game now fetches the definition and mapping tables through globals, definition field is +0x16 and group mapping lookup index is +0x28 of the second table; still returns mapping != -1.
     // Prototype: win64 bool (ptr component, u16 key); stack arguments: 0; result: AL; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t CanChangeStat = 292;
     // offset: Dword accumulator in the separate stat container, reached through actor+0x68 -> +0x20 -> +0x18. The combo-damage processor subtracts removed contributions and adds new ones under native owner scopes. Not established: final damage formula, display scale, snapshot synchronization or safe direct writes. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds.
     inline constexpr std::uint32_t ComboDamageBonus = 3966;
@@ -9614,6 +10087,8 @@ namespace StatusComponent {
     inline constexpr std::uint32_t GetClampedStatByKeyWithDelta = 5822;
     // function: Returns a stat entry of a status component. rcx = status component, dx = stat id; returns the entry. Ids 11 and 12 are a site inside it; Boss Ammo hooks its start. On 1.0.0.3840 the prototype is unchanged (RCX status component, DX stat id); the CharacterInfo and status-group row lookups are inlined calls to the new table lookups (PF-074), and the entry is still array base plus slot times 0x90. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.
     // Prototype: win64 ptr (ptr component, u16 stat); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t GetStatEntry = 47;
     // code: In StatusComponent::GetStatEntry (+0x6F), the start of the stat entry address computation: lea rax,[rdx+rdx*8]; shl rax,4; add rax,[rsi+0x58]. rdx = stat index, rsi = status component; entries are 0x90 bytes apart. StatusComponent::GetStatEntry_Hook is 12 bytes later, after the add. Replaced by StatusComponent::GetStatEntry_IndexAccess (750) from 1.0.0.3392: later builds hold the index in rcx (lea rax,[rcx+rcx*8]), so a hook here reading rdx would get the wrong value. Used by blizz3010/CrimsonDesertCoop, Orcax-1399/CrimsonDesert-player-status-modifier (byte pattern; from CDAL's research records, commit 05b82969).
     inline constexpr std::uint32_t GetStatEntry_Access = 139;
@@ -9625,6 +10100,8 @@ namespace StatusComponent {
     inline constexpr std::uint32_t GetStatEntry_SlotIndexRead = 2229;
     // function: Checked by offline disassembly on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game verification. int64_t* fn(stat_container RCX, int64_t* out RDX, uint16_t status_row R8W, int64_t time R9); returns out. No stack arguments. Uses a statusinfo row, not a physical array index: static rows map through the actor-specific definition to 0x20-byte entries at container+0x18 and copy entry+0; regenerating rows use GetStatEntry and StatEntry::GetValueAt with time. Missing/unsupported rows write the game fallback scalar, with no separate success flag. The stat container is reached through Actor::Components, ActorComponents::Status, CommonStatusActorComponent::StatContainer. Attack/defense row identities, display scaling and complete gear contribution timing remain unproven; do not assume HP/stamina indices or sum raw item bonuses. May lazily load definitions; use guarded object checks and the native game context. moved to 0x19E07F0 on 1.0.0.3840; layout of the function otherwise as before
     // Prototype: win64 ptr (ptr stat_container, out-pointer out, u16 status_row, i64 time); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t GetValueByKey = 283;
     // code: lea r9, [rsp+0x50] instruction inside StatusComponent::GetValueByKey (283), at +0x13D on 3840 and 3850 and +0x140 on 3999. Runs immediately after call StatusComponent::GetStatEntry (47, returning StatEntry* in rax), passing the stack remainder output pointer in r9 alongside r8=r14 (time), rdx=rdi (out*), and rcx=rax before call StatEntry::GetValueAt (157). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).
     inline constexpr std::uint32_t GetValueByKey_HealthQuery = 6376;
@@ -9638,6 +10115,8 @@ namespace StatusComponent {
     inline constexpr std::uint32_t MaterializeRegeneration = 3599;
     // function: Checked on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460 by offline disassembly; gameplay/thread safety is unvalidated. void fn(StatusComponent* RCX, u16 DX, u64 gameTime R8, const i64* proposedOvercap R9). Four arguments. Acts only when *proposedOvercap exceeds StatEntry+0x20, raises that field and applies an effective-cap-sized delta through the entry path. It can fill normal nonnegative stat bounds but is not a general restore-full or set-max API, and does not lower overcap. Owns an actor scope and emits change callbacks. Requires live owner/state and bounded input. See docs/research/STAT_SYSTEM.md.
     // Prototype: win64 void (ptr component, u16 key, u64 game_time, ptr proposed_overcap); stack arguments: 0; result: none; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t RaiseOvercapAndFill = 296;
     // offset: Offset of the stat entry array pointer inside a status component.
     inline constexpr std::uint32_t StatEntries = 12;
@@ -9719,6 +10198,8 @@ namespace StoreInfoManager {
 namespace String {
     // function: Constructs a string-like output from a source, with a normalization pass on a temporary copy. RCX points to output storage and RDX to the source wrapper; the function returns RCX in RAX. The checked helper changes ASCII uppercase to lowercase, backslash to slash and collapses repeated slashes; interpreting this as path normalization is an inference, and the native string type and other preprocessing remain unknown. It retains the original source on the unchanged path and constructs from the temporary on the changed path. Output storage holds one native reference-counted string-storage pointer. Ownership, cleanup and safe thread are not established. Checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation.
     // Prototype: win64 ptr (out-pointer output, ptr source_wrapper); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t ConstructNormalizedPath = 1076;
 }  // namespace String
 namespace StringHandleArray {
@@ -9728,6 +10209,8 @@ namespace StringHandleArray {
 namespace StringInfo {
     // function: Wrapper function around the StringInfo lookup body (ID 5684) that takes rcx = pointer to a u16 key and returns the StringInfo row pointer (or sEmptyRow on failure). Before 1.0.0.3840 it was a 5-byte jmp rel32 thunk into ID 5684; on 1.0.0.3840 and 1.0.0.3850 (0x3E5270) it is a 41-byte wrapper loading the global manager, calling 0x3EABD0 with EDX = *rcx, and substituting sEmptyRow when null. The game's code calls this wrapper from only a handful of sites (7 callers on 1.0.0.3850); direct callers of the body use 0x3EABD0.
     // Prototype: win64 ptr (ptr row); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t GetByRow = 112;
     // function: StringInfo row lookup by value on 1.0.0.3576: StringInfo* fn(u32 row EDX; RCX is not used), returns the borrowed row or the table's empty row when row is past the count at manager+0x08; the cached rows are at manager+0x58, and a missing row is loaded on first use. Callers on 1.0.0.3576 zero-extend a u16 ordinal into EDX; StringInfo::GetByRow (ID 112) is the pointer adapter in front of it. Changed meaning on 1.0.0.3663: the game folded it into the pointer lookup (RCX = const u16*), so a caller written for EDX would break; use StringInfo::GetByRow (ID 112) there. Used by KC - Live Character Editor (Chromatic Edition) (byte pattern; its 1.0.0.3576 address, which this signature matches). The signature expects this function's own prologue, so it can't land on the new lookup. From 1.0.0.3663 on, use StringInfo::GetByRow_Body (5684).
     inline constexpr std::uint32_t GetByRowValue = 3402;
@@ -9749,13 +10232,20 @@ namespace StringKeyedMap {
 namespace StringStorage {
     // function: Checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. Descriptive name for a native reference-counted byte-string storage allocator. ECX supplies a 32-bit length; the code requests length+0x19 bytes, sets the returned record pointer to its inline buffer at +0x18, stores the length at +8, initializes the dword at +0x10 to 1 and clears the byte at +0x14. RAX returns the storage record. The path constructor and other callers use this storage with a reference count. Allocation failure, ownership and deallocation are native contracts; do not fabricate a record. The calling shape was reviewed on each build listed in the prototype; see docs/research/PROTOTYPE_REVIEW.md. It does not establish a safe native or Lua call.
     // Prototype: win64 ptr (u32 length); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t Allocate = 1017;
     // function: void** fn(void** dst RCX, void** src RDX), returns RCX. Copy-assigns a slot that holds a ref-counted string storage record (the layout of StringStorage::Allocate, ID 1017: count at +0x10). It stores *src in *dst and increments the new record's count with lock inc, then decrements the old record's count with lock xadd and frees it when it reaches 0; the shared empty record and records with a negative count are never counted. Taking the new reference first makes self-assignment safe. 1,780 callers on 1.0.0.3663. Not established: the thread rules. Used by Meditate Anywhere (2.05.00) (byte pattern). Found by the mod watch's AI review (issue #321). Checked offline on 1.0.0.3576 and 1.0.0.3663 by two independent research runs that agree on the address on both builds; no in-game validation.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t AssignHandle = 3448;
     // function: A function that hashes 32 bytes and allocates string storage. Used by Desert Tooling - Autoloot - Gather - Dispatch Rates (in-game hook seen by the lab collector on 1.0.0.2976, followed to 1.0.0.3576). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527 and 1.0.0.3576 from the signatures, and on 1.0.0.2976 the address where the lab saw the mod hook (kept so the compat pages count the lab runs); no other build is looked at. No in-game validation. On 1.0.0.3840 the function starts at 0x3E7730 (previous 0x3DCC00); same body (size 0x3A0 allocation, 0xA0000002 failure), new prologue and register use.
     inline constexpr std::uint32_t FindOrAdd = 2319;
     // function: Creates a reference-counted string-storage record from a nullable NUL-terminated byte string in RCX. Offline disassembly checked on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. For nonempty input it counts bytes to NUL, calls StringStorage::Allocate (ID 1017), copies the bytes including the terminator into the allocated record's buffer and returns the record in RAX. Null or empty input returns the shared empty-storage sentinel. StringStorage is a descriptive name; character encoding, failure handling, ownership and lifetime remain native contracts. Native callers include several separate string-using paths.
     // Prototype: win64 ptr (ptr text); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t FromNulTerminated = 1127;
     // code: The length loop of StringStorage::FromNulTerminated. Inside ID 1127 StringStorage::FromNulTerminated at +0x13 on 1.0.0.3576. Used by Live Transmog - Simplified Chinese Translation, Rumi's Female Armor Auto-Rules (byte pattern). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation.
     inline constexpr std::uint32_t FromNulTerminated_StrlenLoop = 2231;
@@ -9830,6 +10320,9 @@ namespace SystemPointerBlock {
 }  // namespace SystemPointerBlock
 namespace Targeting {
     // function: Checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. RCX is an actor-associated component, RDX points to a list descriptor containing a record pointer and a dword count, and R8B/R9B are byte inputs. The function acquires native read scopes and, on an eligible path, passes a copy of the descriptor to a helper; if R9B differs from 9 it can walk the 0x14-byte records, resolve actor scopes and pass derived records to other components. ID 305 releases a scope on that path. RTTI-backed CommonTargetActorComponent slot 40 calls it on 3392/3424/3446/3460/3462/3479; 2976 has the matching body and actor-component path. Targeting is inferred from these callers; record meanings, complete side effects, return and thread remain unknown.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3, u64 arg4); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t PropagateTargetRecords = 1069;
     // function: Offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. RCX is the component, DL controls the operation, R8D is the key, R9W is a stored value, and entry [RSP+0x28] is the selected bucket byte. Under a native scope the function maintains four arrays of eight-byte records. For nonzero DL, insert the key/value only if the selected bucket does not already contain the key, and remove at most one matching entry from each other bucket. For zero DL, scan each bucket and remove matches by replacing the matched entry with the last one; the loop advances after removal, so it can skip a matching entry moved into that position. A selector outside 0–3 selects no bucket. It tail-calls a virtual method after releasing the scope; the vtable byte offset is 0x190 on 2976 and 0x198 on later checked builds. The targeting association is inferred from a target-component caller; key and return semantics are not established.
     inline constexpr std::uint32_t UpdateKeyBuckets = 1042;
@@ -9839,6 +10332,8 @@ namespace Targeting {
 namespace TaskManager {
     // function: Computes the total parallel task-pool worker count on 1.0.0.3999 and later: int __fastcall fn() (no arguments, returns count in EAX). Returns the minimum global (default 4) when physical cores <= 6, otherwise clamps int(max(5, logical_processors - 2) * 0.6) - 1 (when the flag at 0x700F318 is nonzero, default true) to [min=4, max=12] (7 on 8 cores / 16 threads). Called once by the HelperWorker pool initializer (0x16D2120) during TaskManager::Initialize (460), which allocates max(count - 2, phys_cores < 6 ? 1 : 2) HelperWorker threads alongside 2 fixed ParallelTaskWorker threads. Successor of TaskManager::WorkerCountOverride (461) on 1.0.0.3999. Found from the game's code alone on 1.0.0.3999.
     // Prototype: win64 i32 (); stack arguments: 0; result: EAX; checked: 1.0.0.3999
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t ComputeWorkerCount = 6391;
     // function: Initialises the engine's parallel task pool (the job system shader/pipeline initialisation and loading use). Before 1.0.0.3999 it reads TaskManager::WorkerCountOverride (ID 461): when 0, the worker count is automatic, 4 if the machine has at most 6 physical cores, otherwise about 60% of (logical processors - 2), clamped to the minimum and maximum globals (defaults 4 and 12); 7 on 8 cores / 16 threads. Then creates the workers (0x15E0C30 on 1.0.0.3460). Runs once, about 0.6 s after process start. Crimson FastLoad sets the override at this function's entry. On 1.0.0.3999 TaskManager::Initialize computes the worker count via 0x16D2120 and TaskManager::ComputeWorkerCount (6391) from CPU cores and the min/max globals without reading ID 461.
     inline constexpr std::uint32_t Initialize = 460;
@@ -9847,6 +10342,9 @@ namespace TaskManager {
 }  // namespace TaskManager
 namespace TeleportInfo {
     // function: Default constructor initializing the 0xF0-byte descriptor passed to ServerTransformSyncActorComponent::Teleport (ID 6223). ABI: void* __fastcall(void* block_0xF0_rcx). Must be called immediately before writing the target rotation, position, and mode flags and invoking ID 6223. Same function as pa::TrocTrStartActionAck::Slot2_Callee (2780). Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game.
+    // Prototype: win64 u64 (u64 arg1); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t DefaultCtor = 6224;
 }  // namespace TeleportInfo
 namespace TerrainCollision {
@@ -9855,6 +10353,9 @@ namespace TerrainCollision {
     // data: Address of the u32 interned type-tag global for 'Ptr<HeightFieldPhysicsGeometry>' compared against bundle element 1 tag (+0x18) inside TerrainCollisionManager::OnProcessingUpdateSceneReadback.
     inline constexpr std::uint32_t HeightFieldGeometryPtrTag = 6661;
     // function: Atomically increments the reference count on a terrain Jolt physics shape wrapper: void fn(void* shape in RCX). Checks [rcx+8] != 0 then lock xadd.
+    // Prototype: win64 u64 (u64 arg1); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t ShapeAddRef = 6658;
     // function: Atomically decrements the reference count on a terrain Jolt physics shape wrapper and destroys it on zero: void fn(void* shape in RCX).
     inline constexpr std::uint32_t ShapeRelease = 6659;
@@ -9893,6 +10394,9 @@ namespace TextureD3D12 {
 }  // namespace TextureD3D12
 namespace TextureHeaderCollection {
     // function: bool fn(TextureHeaderCollection* RCX, const char** path RDX, NativeByteBuffer* out R8): normalises the path (EnginePath::ConstructNormalized, ID 1014, skipped when it starts with '/'), hashes it, binary-searches the collection's sorted hash table and copies the matching texture header into out. Returns 1 when found. The only function that uses the string TextureHeaderCollection on both builds. Used by KC - Live Character Editor (Chromatic Edition) (byte pattern; its 1.0.0.3576 address, which these signatures match). Found on 1.0.0.3663 from the game's code alone by two independent runs that agree.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t LookupByPath = 3374;
 }  // namespace TextureHeaderCollection
 namespace TextureReferenceTarget {
@@ -9918,6 +10422,8 @@ namespace TimeScaleRegistry {
 namespace TimeWrap {
     // function: Checked by offline disassembly on 1.0.0.2976/3392/3424/3446/3460; no in-game validation. bool fn(void* component RCX), result in AL, no other or stack arguments and no caller-owned output. The LET ME SLEEP lead (2976 RVA 0x17E6A60) is a cooldown predicate, not an enum of all sleep refusals. Calls a field-time helper on [[component+8]+0x68]->+0x1A0; false from that helper returns false even though it fills a 32-byte snapshot. Otherwise takes the owning actor's native read lock and compares unsigned calendar seconds against component+0x1A8 on 2976, +0x1F8 on 3392-3460. Below deadline returns false; equality or above returns true; both paths release the lock. The two false causes are indistinguishable in AL. No combat, quest, location or controlled-player identity check occurs in this body. Its three checked callers include a condition evaluator and client/server cooldown bookkeeping. Never force every false result true, call it from Lua/FRAME or infer thread safety from this prototype. Use CooldownDecision and the restricted design in docs/research/SLEEP.md; runtime policy remains unproven. Used by LET ME SLEEP (byte pattern; from CDAL's research records, commit c74b1ed7). On 1.0.0.3840 the core check has the same shape and size: the field-time helper on [[component+8]+0x68]->+0x1A0, the actor read lock, and cmp rdx, [rbx+0x218] (the deadline moved from +0x1F8, TimeWrap::CooldownSeconds, 772) at +0x92, with the decision at +0x99. Prototype unchanged: bool fn(component RCX). Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.
     // Prototype: win64 bool (ptr component); stack arguments: 0; result: AL; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t CheckCanTimeWrapCore = 580;
     // code: Checked offline on 1.0.0.2976/3392/3424/3446/3460. Continuation immediately after ConditionData_CheckCanTimeWrap vtable slot 21 calls CheckCanTimeWrapCore: movzx ebx,al; xor bl,1. A caller-identity marker, not a callable function or a generic success override. The evaluator obtains a native controlled-character scope through context+0x828, root+0xA0, user actor+0xD0, checks scope+0x10, and supplies [[scope.actor+0x68]+0x168]. It releases that scope after the call. It returns byte 0 for core true, 1 for either core false cause, or 2 for invalid scope; 1 does not uniquely mean recent sleep. This proves the native scoped controlled-character route, not current local-client identity, a sleep-only action or FRAME affinity. Use only with CooldownDecision and the additional fail-closed policy gates in docs/research/SLEEP.md. Other core callers update/receive cooldown requests and must remain unchanged in the proposed condition-only policy.
     inline constexpr std::uint32_t ConditionCheckReturn = 582;
@@ -9947,11 +10453,15 @@ namespace TrBufferPoolValue {
 namespace TrItemValue {
     // function: Checked by disassembly on 2976/3392/3424/3446/3460. TrItemValue* fn(uninitialized writable item RCX, const uint16_t* rowIndex RDX, int64_t quantity R8); three arguments, returns item. Constructs a 0xC8-byte owned value: instance ID +0 becomes -1, row +8 and amount +0x10 are copied, enchant +0x0A and durability +0x40 come from ItemInfo defaults, and owned members are initialized. Does not allocate a unique instance ID or publish an inventory change. Requires initialized definition/allocator state and a valid row. Pair with UsableItem::Destroy (122); do not shallow-copy, construct over a live slot, or free with a host allocator. Live thread/realm and unique-ID allocation remain prerequisites for an add helper.
     // Prototype: win64 ptr (out-pointer item, ptr row_index, i64 quantity); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t Construct = 145;
     // code: The instruction at +0x2F1 in TrItemValue::Construct (ID 145) on 1.0.0.3663: call 0x2678350. Used by Weapon's Pot (Storage) (in-game hook seen by the lab collector on 1.0.0.3663; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3663 (latest builds only). No in-game validation. On 1.0.0.3840 the call is at +0x3B3 of Construct (0x275BDB0), 0x275C163.
     inline constexpr std::uint32_t Construct_Call = 5547;
     // function: Writes one dye record into an item value. void fn(TrItemValue* rcx, const record* rdx); a record is 16 bytes and its channel is the byte at +6. It looks through the item's dye list (data at +0x78, count at +0x80) for a record with the same channel and overwrites it; otherwise, while the list holds fewer than 12 records, it appends one. Dye mods call it so a dye stays on the item (for example Trinity, Kaehotic Creations and CD Enhanced).
     // Prototype: win64 void (ptr item, ptr dye); stack arguments: 0; result: none; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t UpsertDye = 160;
     // function: Writes one indexed six-byte subrecord in the owned item-value member at +0x60; the item-value identity is inferred from the row at +8 and the layout shared with ID 137. RCX item-like value, RDX writable 32-bit status returned in RAX, R8B index, R9W first u16, entry RSP+0x28 second u16. Checks +0x68/+0x70 and writes at [RCX+0x60]+6*index on all checked builds through 1.0.0.3850 (0x2760950). Its item definition lookup took a u16 value in EDX on 3392..3576, a u16 pointer on 2976 and 1.0.0.3663 (`add rcx, 8`), and takes u16 by value in EDX again on 1.0.0.3850 (`0x3EA540`).
     inline constexpr std::uint32_t WriteIndexedSubrecord = 1099;
@@ -9973,6 +10483,8 @@ namespace TransferActorKey {
 namespace Transform {
     // function: out* fn(const void* src rcx, void* out rdx), returning out in RAX; no stack arguments. Checked on 2976/3392/3424/3446/3460: writes 0x28 bytes (scale/quaternion plus world xyz at +0x1C/+0x20/+0x24), not 0x2C. Reads the packed transform and relative-frame state starting at src+0x38; native callers copy a full 0x78-byte snapshot from CommonTransformSyncActorComponent::TransformSnapshot under actor read lock. Signed cell indices at src+0x28/+0x2A contribute 1000 units to world X/Z. Do not pass only a 0x2C-byte source or expose rotation ordering without further validation.
     // Prototype: win64 ptr (ptr src, out-pointer out); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t Get = 134;
     // function: Offline disassembly checked on 1.0.0.2976/3392/3424/3446/3460/3462/3479; no in-game validation. RCX is an object, RDX points to a 0x2C-byte transform-like record, and R8B/R9B are separate mode bytes. It passes the record through a helper, computes the squared length of four floats in the derived local record and normalizes them when needed, then forwards both the derived record and a copy of the input to another helper with the mode bytes. On 3462 that helper copies the derived record into object+0x1D0. Transform is a descriptive inference; native object type, coordinate convention, result, synchronization and mutation safety are unproven.
     inline constexpr std::uint32_t NormalizeAndForward = 1087;
@@ -10050,9 +10562,13 @@ namespace TriggerRegionInfoManager {
 namespace Troc {
     // function: Checked by offline disassembly on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game verification. Dispatches an event immediately or routes it to a queue according to the descriptor and thread context. rcx = dispatcher, rdx = event record (owned payload at +0x38), r8 = descriptor (routing mode dword at +0x1C), r9b = dispatch flag. The checked immediate path forwards rcx/rdx/r8 to its execution helper and replaces r9 with a pointer to a local byte. The queued path uses dispatcher+0x38 and event+0x58. Payload cleanup is owned by this call; callers must not treat the event as retained afterwards. Dispatch/queue naming is inferred from this branch structure and the mods' enqueue patterns; exact timing needs a runtime trace. Autoloot and pet-loot mods hook the entry. This is distinct from Troc::Execute (176). Used by Desert Tooling - Autoloot - Gather - Dispatch Rates, Enhanced Pets - Hunting and Looting, KukuVacuum, Master Looter (hooked in game; from CDAL's research records, commit 72454707).
     // Prototype: win64 void (ptr dispatcher, ptr event, ptr descriptor, u8 flag); stack arguments: 0; result: none; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t DispatchEvent = 219;
     // function: Runs a request (a pa::Troc, such as the pa::TrocTr...Req classes): int* fn(rcx = int* error out, rdx = the request, r8 = the required execution context). It clears the error, calls the request's virtual function at slot 2 (+0x10), passing r8 on unchanged, and copies the returned error code into the original error-out pointer, which it returns. Request dispatchers call this wrapper. Outfit Loadouts hooks it (its RequestWrapper), and CrimsonMeditation.
     // Prototype: win64 ptr (out-pointer result, ptr request, ptr context); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t Execute = 176;
     // code: The body of Troc::Execute after its register setup. Used by Outfit Loadouts (in-game hook seen by the lab collector on 1.0.0.2976, followed to 1.0.0.3576). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527 and 1.0.0.3576 from the signatures, and on 1.0.0.2976 the address where the lab saw the mod hook (kept so the compat pages count the lab runs); no other build is looked at. No in-game validation.
     inline constexpr std::uint32_t Execute_Body = 2321;
@@ -10304,9 +10820,12 @@ namespace TrocTrRotateActorReq {
 namespace TrocTrRoyalSupplyDataListAck {
     // function: Win64 function entry: the client's handler of the royal supply update message, slot 2 (+0x10) of the vtable of pa::TrocTrRoyalSupplyDataListAck (message 0x0B6E on 1.0.0.3840 and 1.0.0.3850; message numbers change between patches). u32* fn(message RCX, u32* result RDX, context R8); RAX returns RDX. The context holds the raw message at [ctx+0x18] (u16 payload length at +3, payload from +5), the u16 total size at ctx+0x10, which must equal the payload length + 5, and a byte at ctx+0x38; when that byte is 0 the payload may be at most 0x7FC1 bytes. Those size checks run first; a size error stores a game error number in *result and returns even when message+0x21 is set. Once they pass, if the byte at message+0x21 is set it stores 0 in *result and returns without parsing. A parse error stores a game error number in *result and returns. The payload is one byte (not used here), a u32 actor id and records of 22 bytes, each copied to a 24-byte entry: u16 +0, u32 +4, 8 bytes +8, u32 +0x10, u32 +0x14 (the server's sender, TrocTrRoyalSupplyDataListAck::Send, ID 6175, fills them with the royal supply key, item key, remaining amount, quest key and mission key). A nonzero actor id that is found, but whose u16 at actor+0x5E is not 0x10 or whose byte at actor+0xCF is 0, rejects the message. That check is skipped for an id with (id & 0x30000000) == 0x10000000 and for an id that is not found. It then looks the actor up by id and, when found, writes it to [ctx+0]. Whenever [ctx+0] is non-null after that (the actor found, or whatever the context already held when the lookup failed), it stores the records into that actor's royal object [[actor+0x68]+0x168] under ReferencedLockScope::AcquireMode0 (ID 1173) on the object at [[royal object+8]+8] (an exclusive lock, by inference; on the server, royal object+8 is the owner actor, so this is [actor+8]): each record's u16 key is mapped through the royal supply table to a post handle, and the element for that post is found or inserted in the map at royal object+0x18 and filled from the record; an unknown key or a handle of 0xFFFF stops the store, later records are ignored, and records stored before it stay stored. A store failure is only logged with the function's own failure string: *result is 0 after the store step whether it succeeded, failed or did not run. The map it writes is the one UIGamePlayControlWorldmapFactionNodeTooltip::FillRoyalSupplyList (ID 6171) reads. Not established: the thread, the context object beyond these offsets, whether the client's royal object is the same class as the server's of IDs 6147 to 6150 (the offsets agree), and whether it runs on every weekly open. Found from the game's code alone; a second, blind run given only the name and this contract found the same address on both builds. Checked offline on 1.0.0.3840 and 1.0.0.3850, where the function is instruction-identical apart from relocated addresses; not yet confirmed in game: none of the royal IDs 6171-6178 has been hooked or read in a running game.
     // Prototype: win64 ptr (ptr message, out-pointer result, ptr context); stack arguments: 0; result: RAX; checked: 1.0.0.3840, 1.0.0.3850
+    // Arguments last checked on 1.0.0.3850. Unproven on 1.0.0.4090: it may hand on a fourth argument.
     inline constexpr std::uint32_t Execute = 6173;
     // function: Win64 function entry: the server's sender of royal supply records, message 0x0B6E (the kind of pa::TrocTrRoyalSupplyDataListAck on 1.0.0.3840 and 1.0.0.3850; message numbers change between patches). void fn(actor RCX or null, recipient set RDX, span R8); R9 and the stack are not read; RAX holds no result; no lock is taken. RDX is an object whose vtable slot 1 (+8) fills a thread-local recipient list; when that list is empty, nothing is sent. R8 points to {records +0, u32 count +8}; records are 24 bytes, of which 22 are sent: u16 +0, u32 +4, 8 bytes +8, u32 +0x10, u32 +0x14 (RoyalSupply::Deliver, ID 6149, fills them with the royal supply key, item key, remaining amount after the delivery, quest key and mission key). A test on the recipient set chooses one of two paths. The stream path writes a byte 4, the u32 at actor+0x60 (0 for a null actor) and the records into one stream and commits it. The packet path builds pooled packets of at most 0x7FC1 payload bytes, each with the header u16 0x0B6E, byte 0xFF and u16 length; the first payload byte is the fragment code (1 first, 2 middle, 3 last, 4 single), and the actor id is repeated in every packet. A packet goes through the recipient's vtable +0x48 when there is one recipient and through a shared send when there are more. On that second path a span with count 0 still sends one message without records. Three direct callers on both builds: RoyalSupply::Deliver (ID 6149, one record), RoyalSupply::RefreshOrders (ID 6147, only when a change is queued) and a large function reached from the protected code section. The callers get the recipient set from a game function given the actor; a mod calling this one needs such an object. Not established: the recipient object, what the two paths mean (local or network), the thread, and whether a mod may call it. Found from the game's code alone; a second, blind run given only the name and this contract found the same address on both builds. Checked offline on 1.0.0.3840 and 1.0.0.3850, where the function is instruction-identical apart from relocated addresses; not yet confirmed in game: none of the royal IDs 6171-6178 has been hooked or read in a running game. On 1.0.0.3999 moved to 0x2E49040 (was 0x2E2A8A0 on 1.0.0.3850); identical prologue.
     // Prototype: win64 void (ptr actor, ptr recipients, ptr records); stack arguments: 0; result: none; checked: 1.0.0.3840, 1.0.0.3850
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4090.
     inline constexpr std::uint32_t Send = 6175;
 }  // namespace TrocTrRoyalSupplyDataListAck
 namespace TrocTrSaveAutoReq {
@@ -10414,6 +10933,8 @@ namespace TrocTrVaryStatCheatReq {
 namespace UI {
     // function: Offline disassembly checked on 1.0.0.2976/3392/3424/3446/3460/3462/3479; no in-game validation. RCX is a UI search context and RDX a NUL-terminated byte string. The function prefixes a dot to the string, passes it and the context to a selector helper, and returns the first result in RAX or null if there are none. Calling sites supply strings such as cpp-item-slot-lock-layer; a UI class selector is inferred from the dot and those names, not established as the native class name. The returned object type, ownership, lifetime, exact selector scope and thread are unproven.
     // Prototype: win64 ptr (ptr search_context, ptr name); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t FindFirstClassMatch = 1082;
 }  // namespace UI
 namespace UIBaseData_UIPropertyConditionData {
@@ -10422,18 +10943,30 @@ namespace UIBaseData_UIPropertyConditionData {
 }  // namespace UIBaseData_UIPropertyConditionData
 namespace UIClassList {
     // function: Adds one class to a UI element's class list unless it is already there. RCX = the list {u32* items at +0, u32 count at +8, u32 capacity at +0xC}, RDX = pointer to the u32 class index (from ID 1101 pa::IndexedStringA::Intern). It grows the list when it is full. Remove is ID 3362, Sort 2900; 2898 applies the change. Formerly named pa::uiCommonScript::UIGamePlayControlQuestDescription::Slot168_Callee4, a name generated from one caller. Checked by disassembly on 1.0.0.3576; same first 16 bytes on 1.0.0.3663. No prototype or in-game check. Used by Kaehotic Creations - Gilded Compass Purpose, Outfit Manager (byte pattern; KC's addresses from its author's report).
+    // Prototype: win64 u64 (u64 arg1, u64 arg2); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t Add = 2899;
     // function: Removes one class from a UI element's class list (the same address as the code ID 3127, as a function). RCX = the list {u32* items at +0, u32 count at +8}, RDX = pointer to the u32 class index to remove (from ID 1101 pa::IndexedStringA::Intern). It finds the index, moves the later entries down by one and lowers the count; it returns -1 in EAX when the class wasn't in the list. Add is ID 2899, Sort 2900, and 2898 applies the changed classes. Checked by disassembly on 1.0.0.3576; same first 16 bytes on 1.0.0.3663. No in-game check. Used by Kaehotic Creations - Gilded Compass Purpose, Outfit Manager (byte pattern; KC's addresses from its author's report). Same function as UIClassList::Remove_EntrySite (3127).
+    // Prototype: win64 u64 (u64 arg1, u64 arg2); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t Remove = 3362;
     // code: The start of the function UIClassList::Remove, kept as a code ID: call or hook ID 3362 instead, which is the same address as a function (an ID's kind never changes). An instruction. Used by Outfit Manager (byte pattern; name generated from the surrounding code, not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. Same function as UIClassList::Remove (3362).
     inline constexpr std::uint32_t Remove_EntrySite = 3127;
     // function: Sorts a UI element's class list (RCX = the list {u32* items at +0, u32 count at +8}), comparing the classes through the interned string table ID 51 pa::IndexedStringA::sTable. Called after ID 2899 UIClassList::Add or 3362 UIClassList::Remove. Formerly named pa::uiCommonScript::UIGamePlayControlQuestDescription::Slot168_Callee5, a name generated from one caller. Checked by disassembly on 1.0.0.3576; same first 16 bytes on 1.0.0.3663. No prototype or in-game check. Used by Kaehotic Creations - Gilded Compass Purpose, Outfit Manager (byte pattern; KC's addresses from its author's report).
+    // Prototype: win64 u64 (u64 arg1); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t Sort = 2900;
 }  // namespace UIClassList
 namespace UIElement {
     // function: Function start. RCX = the style state object (the same kind as ID 2898's RCX: [RCX] is the element, [RCX+0x30] must be non-null); RDX = pointer to a one-byte key; R8B = a byte flag (spilled, not used by the code read). Returns nothing the code shows. Returns early if [[RCX]+0xA0] and its [+8] are both non-null, if [RCX+0x30] is null, or if the element test (3460 0x3803100 / 3732 0x3885950) returns 0. Then calls a helper (3460 0x38938F0 / 3732 0x3917320) with the key; key '.' recurses with '/','0','1','2'; key '4' recurses with '5','6','7','8'; keys 'J', 'K'-'M' and 'E'-'I' store a vector constant into the 4x16-byte blocks at [[RCX]+0x50] and +0x40..+0x70. The name is a guess from this shape: what the key means in the UI is not established. Not established: threads, lifetime, what R8B does. Used by NativeGrid (the mod uses it, seen on 1.0.0.3460). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.
     inline constexpr std::uint32_t ApplyStyleKey = 6035;
     // function: Applies a UI element's changed class list to its style (called after ID 2899 UIClassList::Add or 3362 UIClassList::Remove). RCX = the element's style state: it reads [RCX] and the object at [RCX+0x28], clears dword [RCX+0x18] and rebuilds from there. Formerly named pa::uiCommonScript::UIGamePlayControlQuestDescription::Slot168_Callee3, a name generated from one caller. Checked by disassembly on 1.0.0.3576; same first 16 bytes on 1.0.0.3663. No prototype or in-game check. Used by Kaehotic Creations - Gilded Compass Purpose, Camp Happens Enhanced 0.9.9, Outfit Manager (byte pattern; KC's addresses from its author's report).
+    // Prototype: win64 u64 (u64 arg1); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t RefreshClassStyle = 2898;
     // code: Function `UIElement::RemoveClassAndRefresh` (0x3A76ED0 on 1.0.0.3850): removes class name `*param_2` from `param_1[1]` and calls UIElement::RefreshClassStyle (2898). Checked offline by disassembly on 1.0.0.3850; no in-game validation. Used by Camp Happens Enhanced 0.9.10 (byte pattern; name generated from the surrounding code, not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation.
     inline constexpr std::uint32_t RemoveClassAndRefresh = 3132;
@@ -10509,9 +11042,12 @@ namespace UIGamePlayControlRootStatusGauge {
 namespace UIGamePlayControlWorldmapFactionNodeTooltip {
     // function: Win64 function entry: fills the royal supply tab of the world-map faction node tooltip (pa::uiCommonScript::UIGamePlayControlWorldmapFactionNodeTooltip) for one post. bool fn(tooltip RCX, actor RDX, u16 post handle R8W); no stack arguments. AL returns 0 or 1; its only caller ignores it. Paths, in order: R8W = 0xFFFF returns 0 at once (the caller never passes it). A handle built on the stack from a global manager is checked next; when its valid byte (+0x10) is 0 it returns 0 without touching the UI. Otherwise, under ReadLockScope::Acquire (ID 319) on the object at [actor+8], released through that object's vtable +0x20 after the lookup (a null actor crashes), it reads the post's row of the royal supply table (the default row when there is none) and searches for the row's first u16, the royal supply key, in the map at royal object+0x18, where the royal object is the qword at [[actor+0x68]+0x168] (the object IDs 6147 to 6150 take): u32 node count at royal object+0x1C, bucket count +0x18, 256-byte buckets at +0x28, node pointers at +0x30. The first node whose u16 at node+4 equals the key is taken; its element is node+8. When the i64 amount at element+0x10 is above 0 (signed), the item is the u16 at element+0xA and the amount that i64; otherwise (no node, no match or amount 0 or less) the item is 0xFFFF and the amount 0. It then calls UIGamePlayControlWorldmapFactionNodeTooltip::SyncListRows (ID 6172) for the list element at [[tooltip+0x3C0]+8] with the row pool at tooltip+0x3E0 and a row count of 1 when the item is not 0xFFFF, else 0. With no item it shows the close text element at [tooltip+0x3C8] and returns 1. With an item it hides that element and fills every row of the list with the same item, amount and price. The row script object is [child+0xE0] or, when that is null, the object a helper returns for [[child+0xA0]+0x70]; it is not checked for null before the writes. The price is the amount of the camp-funds entry (item Money_Camp_Money) in the item row's own 24-byte list at item row+0x198 (u32 count +0x1A0), 0 when there is none, times the signed 32-bit value Inventory::ExchangeTradeItemPriceMultiplier (ID 6177); it does not come from the royal element. The amount goes into the row's count text, and the item's counts in the inventories of two other actors into two more texts (the actors' ids are the u32 at +0x50 of records in the component at [[actor+0x68]+0x110]; which actors these are is not established). The row script object's fields +0x100 to +0x120 and +0x9E8 are written with -1 and 0xFFFF constants, except the byte at +0x11A, which is set to 0; none comes from the element. The icon's quantity is a constant 1. When a row's selector lookup fails, the rest of that row is skipped after its icon was set. Returns 1. Its only caller is the tooltip's royal tab refresh, which slot 168 (+0x540) of the class's vtable calls when the node is a royal post; that caller maps the node to the post handle and skips 0xFFFF. Not established: the thread (UI, by its callers), whether the actor is always the local player, what the early-exit handle stands for, and whether a mod may call it outside that path. Found from the game's code alone; a second, blind run given only the name and this contract found the same address on both builds. Checked offline on 1.0.0.3840 and 1.0.0.3850, where the function is instruction-identical apart from relocated addresses; not yet confirmed in game: none of the royal IDs 6171-6178 has been hooked or read in a running game.
     // Prototype: win64 bool (ptr tooltip, ptr actor, u16 post_handle); stack arguments: 0; result: AL; checked: 1.0.0.3840, 1.0.0.3850
+    // Arguments last checked on 1.0.0.3850. Unproven on 1.0.0.4090: it may hand on a fourth argument.
     inline constexpr std::uint32_t FillRoyalSupplyList = 6171;
     // function: Win64 function entry: sets the number of row elements in a list of the world-map faction node tooltip. void fn(tooltip RCX, list element RDX, row pool R8, parked data R9, row data [RSP+0x28], u32 count [RSP+0x30], template id pointer [RSP+0x38], component id pointer [RSP+0x40], u8 keep data [RSP+0x48]) (stack offsets at entry). The list element's child count is the u32 at list+0x48 and its child pointers are at list+0x40; an object at list+0xA0, when present, adjusts that count (0 when its +8 is set, one less when its +0x70 is set). The pool is a vector of 8-byte element pointers (data +0, u32 count +8). Fewer children than count: it first creates as many new elements as the pool cannot supply, from the two u32 indices the template and component id pointers point to (entries of a global 16-byte table), through the object the tooltip's vtable +0x118 call returns, then takes the rest from the end of the pool; each is appended to the list. More children than count: from the last child down it removes the surplus and parks each in the pool (a child whose byte +0x15 is set is parked as null). Equal: it returns at once. Parked data and row data are vectors of 64-byte records (data +0, u32 count +8, u32 capacity +0xC), used only when keep data is nonzero, when one record moves in step with each row. The count is compared unsigned and not clamped, and the function writes the count's own stack slot when it shrinks the list (and passes that slot's address to 0x11706C0 when growing with keep data nonzero), so a caller must not rely on it afterwards. RAX holds no result. Three direct callers, all in the tooltip's code: UIGamePlayControlWorldmapFactionNodeTooltip::FillRoyalSupplyList (ID 6171; pool tooltip+0x3E0, count 0 or 1, no data vectors, keep data 0) and the store tab twice (pools tooltip+0x360 and +0x390, data vectors at +0x370/+0x380 and +0x3A0/+0x3B0, keep data 1). It is not virtual; the class in its name is its callers'. Not established: the thread, the pooled elements' lifetime, what a new 64-byte record holds, whether a count above what the view can lay out is safe, and what happens when parked data holds fewer records than the pool holds rows (with keep data set, a parked record is taken at index count-1 without a check of the parked-data count). Found from the game's code alone; a second, blind run given only the name and this contract found the same address on both builds. Checked offline on 1.0.0.3840 and 1.0.0.3850, where the function is instruction-identical apart from relocated addresses; not yet confirmed in game: none of the royal IDs 6171-6178 has been hooked or read in a running game.
     // Prototype: win64 void (ptr tooltip, ptr list, ptr pool, ptr parked_data, ptr row_data, u32 count, ptr template_id, ptr component_id, u8 keep_data); stack arguments: 5; result: none; checked: 1.0.0.3840, 1.0.0.3850
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t SyncListRows = 6172;
 }  // namespace UIGamePlayControlWorldmapFactionNodeTooltip
 namespace UIMapTextureInfo {
@@ -10557,6 +11093,8 @@ namespace UiCommandQueue {
 namespace UiControl {
     // function: Win64 function entry that reads a UI control's text and appends it as UTF-8 to a caller-supplied C buffer. void fn(UiControl* control RCX, char* out_buffer RDX, uint32_t max_chars R8D): walks control or its child array ([+0x40], u32 count [+0x48]) to locate the first active text node ([+0xA0]->[+0x10] with nonzero dword at +8), reads the UTF-16 text at **([node]+0x30), converts UTF-16 to UTF-8 in a 0x800-byte stack/heap buffer, and appends up to max_chars bytes onto out_buffer via api-ms-win-crt-string-l1-1-0.dll!strncat(out_buffer, utf8, max_chars) before freeing any heap conversion buffer. Caller must initialize out_buffer with a NUL-terminated string and reserve strlen(out_buffer) + max_chars + 1 bytes; returns void. Thread safety and standalone calls off the UI/main thread are not established. Checked offline by disassembly and Ghidra decompilation across 1.0.0.3576 through 1.0.0.3850 (signatures resolve across 1.0.0.3479 through 1.0.0.3850); not hooked in game yet. Successive clean alias for UiControl::SetText_Callee (2510, PF-051). Same function as UiControl::SetText_Callee (2510).
     // Prototype: win64 void (ptr control, out-pointer out_buffer, u32 max_chars); stack arguments: 0; result: none; checked: 1.0.0.3479, 1.0.0.3527, 1.0.0.3576, 1.0.0.3663, 1.0.0.3732, 1.0.0.3840, 1.0.0.3850
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t AppendTextUtf8 = 6170;
     // offset: Checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479: displacement of the descriptor pointer in the object reached through a UI control's +0xA0 member. The getter at ID 323 reads it at +0x10 on 2976 and +0x28 on the six later images, then tests the descriptor phase and speed. This is a layout witness, not a UI ownership or lifetime guarantee. No in-game validation.
     inline constexpr std::uint32_t DescriptorLink = 1887;
@@ -10586,13 +11124,19 @@ namespace UiControl {
     inline constexpr std::uint32_t RemoveFromParent = 5810;
     // function: Sets the text of a UI control. fn(rcx = the control, rdx = char* text, r8b = a flag, 0 in sampled callers on 1.0.0.2976); it returns at once when rdx is null. On 1.0.0.2976 it has a 0x10C8-byte frame and 863 direct call sites in 474 functions. Quick Save and Reload calls it to rename save rows (SetControlText); Open Storage Anywhere and Expanded Vendor Inventory hook it. From 1.0.0.3840 on, use UiControl::SetTextWithMode (6161).
     // Prototype: win64 void (ptr control, ptr text, u8 flag); stack arguments: 0; result: none; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090 (an adapter turns them into those of UiControl::SetTextWithMode (6161)).
     inline constexpr std::uint32_t SetText = 177;
     // function: Win64 function entry: four-argument successor to UiControl::SetText (ID 177, which changed meaning when the 4th byte parameter was added). RCX is UiControl* this, RDX is const char* text (returns at once when null), R8B is a boolean flag controlling property notification when [RCX+0x8A] != -1, and R9B is a u8 mode/style byte (value 6 selects the style-key path instead of the default text property path). Returns void. Reads current text via UiControl::SetText_Callee (ID 2510), skips unchanged text, normalizes "<br>" tags to newlines, updates control text/style, and contains existing sites 2509, 2511 and 2512 (over 900 call sites across the UI). Not established: thread safety outside the UI update thread. Checked offline on 1.0.0.3850 by two independent blind REA 6.9.0 runs; not yet hook-tested in game. Used by KC - UI EDITION (byte pattern; requested in cdal-dev/CDAL#1).
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3, u64 arg4); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t SetTextWithMode = 6161;
     // code: The call at +0x589 in UiControl::SetText. Used by Outfit Manager (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation.
     inline constexpr std::uint32_t SetText_Call = 2509;
     // function: Reads a UI control's text and appends it as UTF-8 to a caller-supplied C buffer (misnamed SetText_Callee when generated from surrounding code; kept so existing mods do not break, see UiControl::AppendTextUtf8, ID 6170, PF-051). void fn(UiControl* control RCX, char* out_buffer RDX, uint32_t max_chars R8D): walks control or its child list ([+0x40], count [+0x48]) to find the first text node ([+0xA0]->[+0x10] with nonzero dword at +8), reads the UTF-16 string at **([node]+0x30), converts UTF-16 to UTF-8 on a 0x800-byte stack/heap buffer, and calls api-ms-win-crt-string-l1-1-0.dll!strncat(out_buffer, utf8, max_chars), freeing any heap buffer afterwards. Caller must NUL-terminate out_buffer before calling and provide space for strlen(out_buffer) + max_chars + 1 bytes; returns void (no return value). Checked offline by disassembly and Ghidra decompilation across 1.0.0.3576 through 1.0.0.3850 (values on 1.0.0.3479 through 1.0.0.3850). No in-game validation. Used by Outfit Manager (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site); KC - UI EDITION's compass core also calls it as fn(control, buf, size). Same function as UiControl::AppendTextUtf8 (6170).
     // Prototype: win64 void (ptr control, out-pointer out_buffer, u32 max_chars); stack arguments: 0; result: none; checked: 1.0.0.3479, 1.0.0.3527, 1.0.0.3576, 1.0.0.3663, 1.0.0.3732, 1.0.0.3840, 1.0.0.3850
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t SetText_Callee = 2510;
     // code: The read at +0x117 in UiControl::SetText. Used by Outfit Manager (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. On 1.0.0.3840 SetText is 0x43C9570; the read is mov r8d,[rbp+0x7A0] at +0x120 (offset was 0x790).
     inline constexpr std::uint32_t SetText_Read = 2511;
@@ -10606,9 +11150,13 @@ namespace UiControlDescriptor {
 namespace UiControlManager {
     // function: Checked by offline disassembly on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game verification. Finds a UI control by its case-sensitive, zero-terminated narrow name. rcx = control-list owner, rdx = const char* name; returns the matching control pointer in rax or null. The checked owner holds its pointer array at +0x30EB8 and count at +0x30EC0. It resolves each control's name then compares bytes through the terminator. One cached name member changed from control+0xF8 on 2976 to +0x100 on later builds. The manager name is inferred from UI callers and the lookup body, not RTTI. PrivateStorageAnywherePLUS, PrivateStoragePlus and Quick Menu Hotkeys hook this lookup to find UI roots; it does not open them by itself. Used by PrivateStorageAnywherePLUS, PrivateStoragePlus 2.0 - Community Maintained, Quick Menu Hotkeys (hooked in game; from CDAL's research records, commit 72454707). On 1.0.0.3840 the body no longer reads the control+0x100 name cache: it calls the name getter for each control and compares, with the same arguments and result.
     // Prototype: win64 ptr (ptr control_list_owner, ptr name); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t FindByName = 221;
     // function: Checked by offline disassembly on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462 and 1.0.0.3479; no in-game verification. rcx = live UI control-list owner; returns float in xmm0; no other incoming or stack arguments. Walks the list behind owner+0x38 (pointer array at +0, uint32 count at +8) in order, selects the first eligible sample unequal to 1.0 (including NaN), then reacquires and reevaluates that control before returning its current speed, or 1.0. The selected script can therefore run twice per call; a later state refusal returns 1.0 without resuming the list. See docs/research/MENU_PAUSE.md. Eligibility uses the control descriptor state byte: only 0/1 pass. A non-1.0 script virtual result takes precedence over the descriptor speed. On 2976 the descriptor is [[control+0xA0]+0x10], state +0x26F, speed +0x23C, script vfunc +0x168; later builds use +0x28, +0x281, +0x24C and +0x178. Descriptor script pointer stays +0x118. Calls script code and assumes valid owner/list/descriptors; not a pure or null-safe read. A 1.0 result does not prove no menu is open, and this is not a cutscene predicate. UiControlManager name is inferred from UI callers.
     // Prototype: win64 f32 (ptr control_list_owner); stack arguments: 0; result: XMM0; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t GetMenuTimeScale = 323;
     // code: Checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479: common GetMenuTimeScale return path, before mov rbx,[rsp+0x40]. The low float lane XMM0 is the final result. When a control supplied a non-neutral result, RBP holds its freshly reacquired descriptor until the next instruction restores RBP. The native no-selection or failed-state path returns 1.0; do not assume its RBP identifies a descriptor. No in-game validation.
     inline constexpr std::uint32_t MenuTimeScaleResult = 1600;
@@ -10623,6 +11171,9 @@ namespace UiInputContext {
 }  // namespace UiInputContext
 namespace UiNameList {
     // function: Adds a nonzero 32-bit indexed name pointed to by RDX to a native owner's name list when absent, sorts the list by strings from pa::IndexedStringA::sTable (ID 51), then invokes a refresh helper. The list is reached through owner+8; the call is refused when the object reached through owner+0 has a non-null +0xA0 member whose +8 is non-null. A 3479 caller is a virtual method of the RTTI-identified UIGamePlayControlQuestDescription. UiNameList describes the observed UI use and list behavior, not a recovered class or a proven meaning for the indexed names. The complete argument/return contract, ownership and UI-thread requirements are unknown. Offline only; no in-game validation.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t AddAndRefresh = 1198;
 }  // namespace UiNameList
 namespace UiPanelManager {
@@ -10670,6 +11221,8 @@ namespace UiPhaseManager {
     inline constexpr std::uint32_t QueueCount = 6584;
     // function: Checked offline on 1.0.0.2976/3392/3424/3446/3460; no live validation. void fn(manager RCX, uint8 screen DL, uint8 enable R8B), no stack arguments or usable result. Acquires the manager's native scope, allocates a 16-byte native request, stores screen at +8 and enable at +9, and transfers it into manager+0x68 on 2976 or +0x78 later. Releases any untransferred request and the scope. A nonzero enable also locks the object at manager+0x10 and writes its +0xA0 byte. This is a menu-phase request, not a storage authorization or ClientRequest::SendPacket builder. Checked phase-name mapping associates screen 0x0E with subtitle, alert and ingamemenu on all five images; it is not a storage-kind enum. Neither this call nor its return proves a warehouse controller, owned storage, range, successful opening or a transfer. OwnerRoot/OwnerMember identify its native acquisition route; do not cache that borrowed manager. Calling thread, phase/lifetime and ordinary storage action remain unverified. Do not call from Lua/FRAME or turn this into a one-site eligibility override; docs/research/STORAGE_UI.md records the refusal and next probes. Used by Private Storage Master (byte pattern; from CDAL's research records, commit 5f775433).
     // Prototype: win64 void (ptr manager, u8 screen, u8 enable); stack arguments: 0; result: none; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t RequestMenu = 620;
 }  // namespace UiPhaseManager
 namespace UiStage {
@@ -11178,6 +11731,9 @@ namespace Unclassified {
     // code: An instruction at +0xAB in a function with no CDAL ID: mov dword ptr [rcx + rax], 0xffbec01f. Used by EEA - HUD Resizer (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3663 and 1.0.0.3576 (latest builds only; the 1.0.0.3576 value is where a mod's own 1.0.0.3576 scan or lab run found it). No in-game validation.
     inline constexpr std::uint32_t EEASiteA = 5363;
     // function: Default constructor: rcx=this (size >=0x1E0), returns this. Zeroes qwords at +0..+0x30, sets +0x38=0xFF00, +0x3C=1, +0x40=1, +0x44=0, +0x60=1.0f, calls ID 5906 (ReflectObjectDerivedDefaultConstructorA) on this+0x88, then sets +0x1A4=1.0f, +0x1D8=0x100FF00 and zeroes the rest to +0x1DC. It is the structure that 0xC01190 fills. Not established: the structure's game name. Used by Action Skill Combat Collection (ASCC) (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.
+    // Prototype: win64 u64 (u64 arg1); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t EffectDisplayParamsConstruct = 6073;
     // function: Per-frame update of one effect instance (REA pseudo-code FUN_14340cfc0(longlong inst, float dt, float* pos, ...)). rcx = instance: u32 flags [+0x88] (bit 4 = return at once; bits 0/1/6/8/0x800 steer the phases), byte flags [+0x20] (8, 0x20, 0x40, 0x80), double elapsed time [+0x170] (advanced by dt at the end), float end time [+0x78], distance to the reference point [+0x154] (computed from pos = r8 (float[3]) against [+0xFC..+0x104]) compared with [+0x158]/[+0x15C], sub-entries of 0x310 bytes at [+0x2B8] with count u32 [+0x2C0] (each updated through 0x1432DD610). xmm1 = dt (float, kept in xmm7), r8 = float* position. Calls 0x340BBD0, 0x340D5F0, 0x340D850, 0x340CC20, 0x340C270, 0x340E330, 0x340EAE0. Callers: 0x32E1340+0x67 and 0x32EFBF0+0x15E (the latter is next to the render builder 0x32EFEA0). No return value. Which effect system it is (particles, decals) is not established. Used by Bullet-time or Slow-motion mod (the mod hooks it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.
     inline constexpr std::uint32_t EffectInstance_Update = 5886;
@@ -11202,6 +11758,9 @@ namespace Unclassified {
     // function: rcx = holder object; its array of list pointers is at +0x20 with u32 count at +0x28 (each element points to a {data ptr, count} pair); rdx = pointer to a u32 key (0 = not found). For each list it binary-searches the sorted 16-byte records by the u32 at +0x28 of the object each record points to and returns a pointer to the record when found and both of its qwords are non-null; otherwise it returns &DAT_1471E1E80 (a static empty record). rax = record pointer. Not established: the game class and what the keys are. Used by Female Kliff Longsword Animation Fix (the mod finds it with a byte pattern in its files, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.
     inline constexpr std::uint32_t FindEntryByKeyInSortedLists = 5904;
     // function: A function with no other CDAL ID. Used by Flight Freedom (in-game hook seen by the lab collector on 1.0.0.3663; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3663 (latest builds only). No in-game validation.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3, u64 arg4); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t FlightFreedomFunctionA = 5072;
     // function: A function with no other CDAL ID. Used by Focused Shot Auto Marking - Auto Volley (in-game hook seen by the lab collector on 1.0.0.3663; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3663 (latest builds only). No in-game validation. On 1.0.0.2976 the address 0XA33920 is where the mod lab saw Focused Shot Auto Mark - Balanced Volley hook it (kept so the compat pages count that run); two independent research runs followed it to this ID's 1.0.0.3663 value.
     inline constexpr std::uint32_t FocusedShotAutoMarkingFunctionA = 5367;
@@ -11266,6 +11825,9 @@ namespace Unclassified {
     // function: void** fn(void* RCX, void** out RDX, u8 R8B, stack: u8, u8, qword) returns RDX: takes the texture factory singleton under its lock, allocates an object from its pool, constructs it (the constructor reaches Unclassified::GfxTexture_Create), installs the final vtable and stores a counted reference in *out. Used by KC - Live Character Editor (Chromatic Edition) (byte pattern; its 1.0.0.3576 address, which these signatures match). Found on 1.0.0.3663 from the game's code alone by two independent runs that agree.
     inline constexpr std::uint32_t GfxResourceFactory_CreateTexture = 3382;
     // function: bool fn(void* texture RCX, const void* desc RDX, const void* init R8 (null: zeroed default), void* R9, u16 usage [rsp+0x28]): drops the texture's previous backing object (+0x30), derives its format and state bytes (+0xB4 and nearby) from the description and creates the GPU resource. Returns 1 on success. Used by KC - Live Character Editor (Chromatic Edition) (byte pattern; its 1.0.0.3576 address, which these signatures match). Found on 1.0.0.3663 from the game's code alone by two independent runs that agree.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3, u64 arg4, u64 arg5); stack arguments: 1; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t GfxTexture_Create = 3381;
     // code: Code site 0xEB bytes into function 0x20E2AC0 (3663: 0x20E0EA0, no CDAL ID; callers include ID 3693 ConditionData_CheckFriendlyItemReward::Evaluate and ID 3258 ConditionData_ExistGiftableItemToTarget::Evaluate). Instruction start: 'lea r9,[rbp-0x78]' (4C 8D 4D 88), directly after 'call ID 319 ReadLockScope::Acquire' (0x20E2BA5) and a nop. At this point r14 = inventory holder (ID 45 Inventory::GetHolder result, non-null), bx = word from the stat-definitions root (+0x220 -> +0x7a), [rsp+0x58] = the read-lock scope; next: r9=&out [rbp-0x78], r8b=1, edx=bx, rcx=r14, call ID 5544 (0x2373780). Not established: the semantic of the item filter. Used by Weapon's Pot (Storage) (the mod finds it with a byte pattern in its files, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. On 1.0.0.3840 the site is 0x21928F9 in 0x2192800; the out slot is [rsp+0x78] (was [rbp-0x78]), the holder is in r15 (was r14) and the stat-definition word is read at +0x72 (was +0x7A). Check these against the description before use. On 1.0.0.3999 existing sig[0] resolves to 0x21A61CC (`lea r9,[rsp+0x78]; mov r8b,1; movzx edx,bx; mov rcx,r15; call 0x24652C0` right after ReadLockScope::Acquire).
     inline constexpr std::uint32_t GiftableItemCollect_AfterLockAcquire = 5965;
@@ -11380,8 +11942,14 @@ namespace Unclassified {
     // function: A function with no other CDAL ID. Used by I've Been There - Colored Map Markers (in-game hook seen by the lab collector on 1.0.0.3663; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3663 (latest builds only). No in-game validation. moved on 1.0.0.3840 to 0x101C5E0; function matched by callers and body
     inline constexpr std::uint32_t IveBeenThereFunctionB = 5211;
     // function: A function with no other CDAL ID. Used by KC - Live Character Editor (Chromatic Edition) (in-game hook seen by the lab collector on 1.0.0.3663; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3663 (latest builds only). No in-game validation.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3, u64 arg4); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t KCFunctionC = 5116;
     // function: A function with no other CDAL ID. Used by Keep Two-Handed Weapon Selected (in-game hook seen by the lab collector on 1.0.0.3663; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3663 (latest builds only). No in-game validation.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3, u64 arg4, u64 arg5); stack arguments: 1; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t KeepTwoHandedWeaponSelectedFunctionA = 5122;
     // function: A function with no other CDAL ID. Used by Keep Two-Handed Weapon Selected (in-game hook seen by the lab collector on 1.0.0.3663; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3663 (latest builds only). No in-game validation.
     inline constexpr std::uint32_t KeepTwoHandedWeaponSelectedFunctionC = 5124;
@@ -11442,6 +12010,9 @@ namespace Unclassified {
     // function: Function, RCX = object holding a current pair (dwords +0x38, +0x3C) and the last-notified pair (+0x40, +0x44); RDX = context whose +0x10 is an owner with a listener object at +0xD8. If +0x38 is non-zero and either pair differs, it builds a small event record (vtable 0x5990278, +0x38 value, +0x3C value, byte 0) and calls 0x3045A30(owner+0xD8, &event), then copies the pair to +0x40/+0x44. No return value. Pointed to twice from the code-pointer table at 0x6103430 (entries 2000, 2001). What the pair and the event mean is not established. Used by Ring Of Body Changer (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.
     inline constexpr std::uint32_t NotifyIfPairChanged = 5990;
     // function: void fn(void* RCX, const float* RDX): setter of a reflected float property named _opacity stored at +0xF4: when the value differs it stores it, interns the name once (IndexedStringA) and tells the owner that the property changed through its vtable (+0x210, +0x218, +0x248). Many byte-identical setters differ only in the property name, so the signature goes through a caller. Used by KC - Live Character Editor (Chromatic Edition) (byte pattern; its 1.0.0.3576 address, which these signatures match). Found on 1.0.0.3663 from the game's code alone by two independent runs that agree.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t OpacityProperty_Set = 3375;
     // code: Instruction start: the 'call 0x40AF810' (E8 B7 39 08 03) = existing ID 2891 pa::uiCommonScript::UIGamePlayControlKnowledgeDescription::Slot1_Callee (3663: 0x40AB320), at function+0x1F4 of the shared helper 0x102BC60 (3663: 0x102A1B0; no CDAL ID, 34 callers on both builds, including NpcStoreModal::UpdateMessage and UiControl::PrepareTextEditModal). At the call: rcx=[r13+0x312c0] (UI system object from [[this+8]+0x58]), rdx=lea [rbp+0x98] (output view pointer), r8="ModalMessage" (0x5A9D9B8; 3663 0x5A986F8), r9=r15 (the helper's 3rd argument), [rsp+0x20]=[[this+0x158]+0x20]+0x28 or 0, byte [rsp+0x28]=1. Right after it the helper reads [out+0xE0] and activates the ModalMessage view. Not established: the meaning of ID 2891's other args; the helper's own name. Used by Spouse Overhaul (the mod hooks it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.
     inline constexpr std::uint32_t OpenModalMessage_UiOpenCall = 5958;
@@ -11916,6 +12487,9 @@ namespace Unclassified {
     // function: Function start. rcx = array {T** data at +0, u32 count at +8, u32 capacity at +0xC}; rdx = pointer to the element pointer to append. When count >= capacity it grows to max(1, (cap*3+1)>>1, count) through 0x51C770 (allocates capacity*8, moves the pointers, frees the old block). Stores *rdx at data[count]; when the object is not the shared sentinel at 0x6F2FF48 (pointed to from 18,894 places) and the int at +0x10 is >= 0, does `lock inc [obj+0x10]` (refcount, negative = immortal). Then count++. No return value. Element type is not established (the sentinel is probably the empty string object, only suggested by its reference count). Used by Actions Remapped (Formerly Carry and Light) (the mod hooks it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.
     inline constexpr std::uint32_t RefCountedStringPtrArrayPushBack = 5805;
     // function: Default constructor: rcx=this. Writes the vtable chain pa::ReflectObject (0x59816F8), pa::ReflectObjectElement (0x5B3A020), pa::ReflectObjectExtension (0x5B39D80), then 0x5FE1100, 0x5FE1398 and the final 0x5FE0E60 (no RTTI name found for the last three); [this+8]=-1, [+0x18]=0xFFFF, name-like pointers [+0x28]/[+0x30]=PTR_DAT_146F2FF48, float defaults (1.0, 0.0078125) and a flags word 0x353 at +0x108. Do not rely on rax at return. This is the 'spawn info' struct that each caller fills with 0x593F90 (item 0X593F90). The final vtable is also written by 0x32B9090 and 0x32B91F0. Not established: the game's class name. Used by Easy Flight, Phase Mod (Local Teleportation) (the mod finds it with a byte pattern in its files, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.
+    // Prototype: win64 u64 (u64 arg1); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t ReflectObjectDerivedDefaultConstructorA = 5906;
     // function: void fn(void* RCX): frees two heap arrays, {ptr +0x10, size +0x18} then {ptr +0, size +8}, and zeroes both pairs. A generic container clear; the owning class is not known. A byte-identical copy with few callers exists (0x4108110 on 1.0.0.3576, 0x41854E0 on 1.0.0.3663); this ID is the one with about 230 callers. Used by KC - Live Character Editor (Chromatic Edition) (byte pattern; its 1.0.0.3576 address, which these signatures match). Found on 1.0.0.3663 from the game's code alone by two independent runs that agree.
     inline constexpr std::uint32_t ReleaseBufferPair = 3364;
@@ -11932,8 +12506,14 @@ namespace Unclassified {
     // function: void* fn(void* RCX, const void* src RDX) returns RCX: copy constructor of a 0x58-byte resource reference path object without RTTI (a sibling of pa::ResourceReferencePath_*): copies the base, the counted resource handle at +0x30, the path string at +0x38 and the flags at +0x48 to +0x50. Its vtable's slot 0 reaches pa::ResourceReferencePath::DeletingDestructor_NativeBody. Used by KC - Live Character Editor (Chromatic Edition) (byte pattern; its 1.0.0.3576 address, which these signatures match). Found on 1.0.0.3663 from the game's code alone by two independent runs that agree.
     inline constexpr std::uint32_t ResourceReferencePath_CopyConstruct = 3379;
     // function: u32 fn(void* RCX): follows the handle at +0x30 to its resource; when the resource is loaded (+0xAE) it locks it, finds the first entry (0x50 bytes each at +0xE8, count +0xF0) whose byte +0x18 matches bit 1 of RCX+0x4C, and returns the u32 for that entry; 0xFFFFFFFF when unresolved. Used by KC - Live Character Editor (Chromatic Edition) (byte pattern; its 1.0.0.3576 address, which these signatures match). Found on 1.0.0.3663 from the game's code alone by two independent runs that agree.
+    // Prototype: win64 u64 (u64 arg1); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t ResourceReferencePath_GetResolvedIndex = 3380;
     // function: Function entry that Broomy and Speeder Bike both resolve (one from the entry bytes, one from the body minus 0x13), with three direct native callers on each build. The mods forward twelve argument slots and observe an error result; argument meanings and owner are unknown. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. Checked offline with cdal resolve on all eight builds; no in-game validation. Used by Broomy, Speeder Bike (byte pattern; from CDAL's research records, commit 27037c21). Exact place, read on 1.0.0.3663 and 1.0.0.3732 on 2026-11-24 (where the text above says otherwise, this holds): Function entry at 0x2593A00 that tests two stack bool args then calls virtual +0x310 on the rider/this object (rcx) with r13=stack arg [rbp+0xa8]; has three direct callers in each build.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3, u64 arg4, u64 arg5, u64 arg6, u64 arg7, u64 arg8, u64 arg9, u64 arg10); stack arguments: 6; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t RiderBranchCheck = 1907;
     // code: The instruction at +0x13 in Unclassified::RiderBranchCheck. Used by Speeder Bike (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation.
     inline constexpr std::uint32_t RiderBranchCheck_Site = 2655;
@@ -11978,7 +12558,9 @@ namespace Unclassified {
     // code: The exact item address 0x3D1BCC0 IS an instruction start (mov r8d,r14d), right after mov rax,[rsi] at 0x3D1BCBD, inside function 0x3D1BC40 (exception-table start; 3663 0x3D176F0; the item is function+0x80 on both builds). Function: if rdx != 0, flag the object at [rcx+0x10] when its class depth matches 0x30ECD30's result, then call vtable offset 0x2E0 of rcx with (rcx, rdx, r8d). At the item: rax=[rsi] (vtable), rsi=this, rbp=rdx argument, r14d=third argument dword; the next instructions load rdx=rbp, rcx=rsi and call [rax+0x2e0]. 28 callers, none through a vtable. Not established: class. Used by CD Friendly HUD, CD Friendly HUD 2.3.1 - Updated (Unofficial Fix) YOONFAL67's work (the mod finds it with a byte pattern in its files, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.
     inline constexpr std::uint32_t SetObjectVTableCallB_Site = 5995;
     // function: Win64 function entry: parses a text with {...} tags and applies the result to a UI target. bool fn(descriptor RCX, char* text RDX, target R8, u8 flag R9B, unused [RSP+0x28], u8 [RSP+0x30], float [RSP+0x38]) (stack offsets at entry). It sets up a vector with inline room for 8 elements of 0x28 bytes and calls the tag parser (it splits the text at "{}", splits a tag at '#' and classifies tag names such as key, player and emoji) with RDX = the text and R9 = the target as the parser's context; a null text makes the parser fail. When the parser fails, AL = 0 and the second step is not called, so the target is left as it was. On success it passes RCX, {elements, count}, the target in R8, the flag in R9B, a constant byte 0 and the two stack values to a second step, which works on the target (it reads target+0x20) and whose AL this function returns. The vector is released on both paths; no lock is taken. RCX is a caller-built descriptor that both callees receive unchanged, not the target: the inspect page passes a stack block of four strings (KeyGuide, KeyGuideButtonSmallParser, Currency, InspectRightRowCoin) and a byte 0, with flag 0, byte 0 and float 0.0. 202 call sites in 139 functions on both builds, all calls, 10 of them in the protected code section (modal messages, store and housing confirmations and tooltips, by inference from their texts). The tag parser has other callers that do not go through this function, among them the inspect page's path for an empty text. Not established: what the second step builds, the flag and the two stack values, what the descriptor is used for, and the thread (UI, by its callers). Found from the game's code alone; a second, blind run given only the name and this contract found the same address on both builds. Checked offline on 1.0.0.3840 and 1.0.0.3850, where the function is instruction-identical apart from relocated addresses; not yet hooked in a running game.
-    // Prototype: win64 bool (ptr descriptor, ptr text, ptr target, u8 flag, u64 unused, u8 option, f32 value); stack arguments: 3; result: AL; checked: 1.0.0.3840, 1.0.0.3850
+    // Prototype: win64 bool (ptr descriptor, ptr text, ptr target, u8 flag, u64 unused, u8 option, f32 value); stack arguments: 3; result: AL; checked: 1.0.0.3840, 1.0.0.3850, 1.0.0.4090
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t SetTaggedText = 6179;
     // function: A function with no other CDAL ID. Used by Share House in CD - export your housing (in-game hook seen by the lab collector on 1.0.0.3663; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3663 (latest builds only). No in-game validation.
     inline constexpr std::uint32_t ShareHouseInCDFunctionB = 5193;
@@ -12057,10 +12639,16 @@ namespace Unclassified {
     // function: Binary search: RCX = table object (array pointer at +0x58, element count at +0x60), RDX = pointer to a u32 key. The array has 16-byte elements whose first u32 is the key, sorted ascending; returns the u64 at element+8 on an exact match, else 0. No locking, no side effects. 74 callers. Not established: which game tables use it (a generic container routine) and what the value is per caller. Used by Female Kliff Longsword Animation Fix (the mod finds it with a byte pattern in its files, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.
     inline constexpr std::uint32_t SortedKeyTable_FindValue = 5919;
     // function: Function start (leaf, no prologue, ret). rcx = container whose data pointer is at +0x88 and element count (int32) at +0x90; edx = 32-bit key (zero-extended to r11). The data is an array of 8-byte entries {u32 value at +0, u32 key at +4}, sorted ascending by key. It binary-searches by key (mid=(lo+hi)/2, compares with the key at entry+4) and returns eax = the entry's u32 at +0 on an exact match, or 0xFFFFFFFF when not found or the table is empty. Read-only, no side effects. Not established: what the container class, keys and values mean (callers such as ID 1187 PoseModifierAimIK::Update call it with rcx = [ctx+0x70]+0x20 and edx = [this+0x60] and cache the result in [this+0x64], treating a negative result as failure), thread safety. 247 direct callers on both builds, no vtable or data pointers to it. Used by Two Reasons - Ultimate Full-body Physics (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t SortedPairTableLookup = 6135;
     // code: An instruction at +0x2E in a function with no CDAL ID: call 0x82c0c0. Used by Spa Day (in-game hook seen by the lab collector on 1.0.0.3663; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3663 (latest builds only). No in-game validation.
     inline constexpr std::uint32_t SpaDaySiteA = 5174;
     // function: Large server-side function (frame 0x10C8; rcx, rdx, r8, r9 spilled). Called from pa::ServerFrameEventSummonActor::Slot1 (+0x1698) and five other server functions, one of which loads 'spawnCharacterByGimmickEventHandler'. The spawn meaning comes from those callers only; arguments and return are not established. Used by Dusk and Dawn (the mod hooks it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. Moved to 0x2B51CA0 on 1.0.0.3840. The existing rtti signature's 'add 0x1698' no longer lands on the call (the summon-actor handler's call is now at +0x17FD of its function).
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3, u64 arg4, u64 arg5, u64 arg6, u64 arg7, u64 arg8); stack arguments: 4; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t SpawnActorFromServerEvent = 5825;
     // code: Hook sites are call instructions (E8 rel32); a hook replaces the 5 bytes. Code inside the function at 0x2B49860 (+0x1E6E; 3663: 0x2B47110 +0x1E6E), whose only caller is the function at 0x2B465D0 (ID 4933, 3663 0x2B43E80). The call goes to ID 3065, a pure box test (rcx=box at r13+0x28, rdx=box at r13+0x40, r8=rbx+0x58, r9=a 6-float box on the stack at rsp+0x60 built from integer cell numbers times a float scale) that returns AL=1 when the boxes overlap/contain. AL=0 jumps to 0x2B4B8BB, skipping the record. Not established: what the boxes are in game terms, the thread. Used by Spouse Overhaul (the mod hooks it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. Function moved to 0x2C77290 (+0x2342); the box test is 0x2C67E30; the lookup of the 0xD1 flag is now a table call plus default row instead of a direct call.
     inline constexpr std::uint32_t SpawnCellBoxTest_Call = 5728;
@@ -12273,6 +12861,9 @@ namespace Unclassified {
     // data: Static table object passed as rcx to 0x66E800(table, edx = u16 id) in 5500 places; the call returns an object or null; slot +0x98 of its vtable is then called with a second id. In 0x653DA0 +0xDE: movzx edx,word [rbx+0x140]; lea rcx,[table]; call 0x66E800; test rax,rax; mov rax,[rax]; mov edx,[rbx+0x144]; call [rax+0x98]. Looks like a registry addressed by a 16-bit id; class not established. Used by Pirate King Hat HUD (the mod finds it with a byte pattern in its files, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.
     inline constexpr std::uint32_t U16KeyedRegistry_6F53390 = 6124;
     // function: Setter for a float-typed UI-script property, 405 callers. RCX = holder object (RCX[0] is the property store; a default 0xB0-byte block with the interned string "script" is allocated if missing), RDX = pointer to a byte property id, R8 = pointer to the float value, R9 = pointer to a byte flag, stack arg = pointer to a byte result. For id 0x3E with flag 0/1 and [[rcx]+0x58]+0x31384 == 0 the value is raised to at least 15.0 (constant at 0x720A2A8). Calls 0x740F30 (store with change detection); for id 0x2E it calls itself for ids 0x2F, 0x30, 0x31, 0x32 with the same value. Not established: the property names and the byte arguments; name is descriptive, no class RTTI. Used by Clean Adaptive HUD (the mod finds it with a byte pattern in its files, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3, u64 arg4, u64 reserved_scratch); stack arguments: 1; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t UIScriptSetFloatProperty = 5844;
     // code: Code place at `lea rdx,[rbp+0x1d40]` (output slot argument) just before the LocalStringInfoManager lookup call 0x3E0410 for key UI_Common_Month_1; rcx=LocalStringInfoManager::sInstance (ID 4644), r8=&[rbp+0x7d8+8*(n-1)]. Inside function 0x1086960 (itself without a CDAL ID; proposed Unclassified::UiCommonStringTableInit, function, 0x1084E50 on 3663 via `str UI_Common_Month_1` + add -0x1B), +0x35 from its start. Mid-function, rbp-relative: a poor hook site. Not established: use of the table beyond the month names. Used by Weapon's Pot (Storage) (the mod finds it with a byte pattern in its files, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. On 1.0.0.3840 at 0x10F4E65 in function 0x10F4E30 (stack offsets shifted by 0x20: rbp+0x1D68). On 1.0.0.3999 existing signature `str UI_Common_Month_1` + `add 0x1A` resolves to 0x1114E25; instruction is still `lea rdx, [rbp+0x1B58]` (output slot arg shifted from rbp+0x1D68).
     inline constexpr std::uint32_t UiCommonStringTableInit_Month1Lookup = 5897;
@@ -12475,6 +13066,9 @@ namespace Unclassified {
     // code: Instruction start inside the static initializer 0x205540 (3663: 0x205220; no CDAL ID). `mov qword ptr [rsp+0x58], rdi` (rdi=0), second half of zeroing a 16-byte vector at [rsp+0x50], followed by `mov edx,8; lea rcx,[rsp+0x50]; call 0x3AB7D0`. The function builds the names Sunday..Saturday, Undefined (8 entries) and registers them with `call 0x15856A0(rcx=0x71CFE90, r8d=0xC09A10E0, ...)` (3663 call 0x1583B20, same hash). Not established: the enum's real name. Used by Weapon's Pot (Storage) (the mod finds it with a byte pattern in its files, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.
     inline constexpr std::uint32_t WeekdayEnumNamesInit_Site = 5964;
     // function: A function with no other CDAL ID. Used by White Crow Companion (in-game hook seen by the lab collector on 1.0.0.3663; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3663 (latest builds only). No in-game validation. On 1.0.0.3840 the entry keeps RDX in RSI instead of R14; the body has the same shape. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation. function moved; frame size changed
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t WhiteCrowCompanionFunctionA = 5433;
     // function: A function with no other CDAL ID. Used by White Crow Companion (in-game hook seen by the lab collector on 1.0.0.3663; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3663 (latest builds only). No in-game validation. prologue reordered on 1.0.0.3840 (rsi=rcx, word at +0x96)
     inline constexpr std::uint32_t WhiteCrowCompanionFunctionAA = 5467;
@@ -12584,35 +13178,51 @@ namespace UsableItem {
     inline constexpr std::uint32_t Clear = 125;
     // function: Initializes an item reference object (it starts by storing -1 at [rcx]).
     // Prototype: win64 ptr (out-pointer destination); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t Construct = 119;
     // code: The sentinel initialization (-1, 0xFFFF) in UsableItem::Construct. Inside ID 119 UsableItem::Construct at +0xD on 1.0.0.3576. Used by Live Transmog - Simplified Chinese Translation (byte pattern). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation.
     inline constexpr std::uint32_t Construct_SentinelInit = 2237;
     // function: Copies an item reference object. A jmp stub into virtualized code, found through a unique call site.
     // Prototype: win64 ptr (ptr destination, ptr source); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t Copy = 121;
     // function: Native item-copy body reached by the UsableItem::Copy jump entry (121), checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. RCX is the destination and RDX the source; it avoids self-copy, copies scalar members, calls helpers for other members and returns the destination in RAX. This body is a distinct hook location from ID 121: on 3392 and later some native calls reach it directly. Hooking both can observe a call twice; the two hook chains do not merge automatically. Object lifetime, ownership and calling thread are not established. The destination is a constructed writable item value: its native reset can release owned members before the copy. The checked prefix is 0xC8 bytes; preserve native construction and cleanup. On 1.0.0.3999 at 0xD6256A0 (identical body using rsi instead of rbx for src; target of UsableItem::Copy 0x277D290).
     // Prototype: win64 ptr (out-pointer destination, ptr source); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t CopyBody = 1006;
     // code: The field copy (+0x10, +0x18) in UsableItem::CopyBody. Inside ID 1006 UsableItem::CopyBody at +0x38 on 1.0.0.3576. Used by Player Status Modifier (Updated) (byte pattern). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. On 1.0.0.3999 at 0xD6256D8 (+0x38 in 0xD6256A0); reads from rsi instead of rbx.
     inline constexpr std::uint32_t CopyBody_FieldCopy = 2238;
     // function: Checked by disassembly on 2976/3392/3424/3446/3460. Legacy name retained: void fn(TrItemValue* RCX). This is the existing destructor used by the insertion planner and the new FreePlannedItems (263), so no duplicate destructor ID is added. Destroys the owned members of one constructed 0xC8-byte item value; it does not free the containing item buffer. The entry jumps to the native destructor body. Releases allocations at +0xC0/+0xB8/+0xA8/+0x78 and the sub-item storage; use the game allocator scope that owns them (TLS allocator selector differs between 2976 and later builds). Pair with Construct (145), including error paths. Do not pass a borrowed live inventory slot or a shallow byte copy. No independent worker-thread safety is established. The entry jump and final cleanup tail were followed on 2976/3392/3424/3446/3460/3462/3479. The tail clears EAX while clearing storage; no usable destructor result is established, and checked callers discard it. On 1.0.0.3840 the entry is still a jmp thunk to the native destructor (0xD6C8F60), and the quick-slot assignment caller still destroys its stack item through it. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.
     // Prototype: win64 void (out-pointer item); stack arguments: 0; result: none; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t Destroy = 122;
     // function: void fn(void* item RCX): the native body that UsableItem::Destroy (ID 122, a single jmp on both builds) jumps to: destroys the owned members of one 0xC8-byte item value (handles at +0xC0 and +0xB8, heap buffers at +0xA8 and +0x78, then the sub-object at +0x60). A hook here also sees the game's direct calls, which skip ID 122. Used by KC - Live Character Editor (Chromatic Edition) (byte pattern; its 1.0.0.3576 address, which these signatures match). Found on 1.0.0.3663 from the game's code alone by two independent runs that agree.
     inline constexpr std::uint32_t Destroy_NativeBody = 3385;
     // function: Initialization step of quick slot item use. On 1.0.0.3999 moved to 0x23DD3D0 (was 0x23C18B0 on 1.0.0.3850); conditional guard added before writing 0xFFFF to [rcx+0xc8] and existing sig[1] also resolves.
     // Prototype: win64 void (ptr reference); stack arguments: 0; result: none; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t Initialize = 120;
     // function: Tests whether a quick slot is empty: it tests the u16 keys at +0xC8 and +0xCA against 0xFFFF.
     // Prototype: win64 bool (ptr reference); stack arguments: 0; result: AL; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t IsEmpty = 124;
     // function: Item bank lookup for quick slot item use. A jmp stub into virtualized code, found through a unique call site. Same function as Inventory::GetBucketForItemRow (459). On 1.0.0.3999, UsableItem::ItemBank resolved to 0x2463550.
     inline constexpr std::uint32_t ItemBank = 129;
     // function: Part of quick slot item use. 48 callers, among them item use and ammo checks. The exact meaning is not known yet.
     // Prototype: win64 ptr (ptr component, u16 tag); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t Slot = 118;
     // function: Uses a selected inventory slot, including inventory UI/HUD callers. Checked offline on 2976/3392/3424/3446/3460; returns the RDX output pointer and writes an i32 wrapper result, not the sender queue result or consumption completion. All eight arguments must be preserved: RCX holder from Inventory::GetHolder; RDX writable i32 result; R8 using actor; R9W external bucket; entry RSP+0x28 u16 slot index; +0x30 u64 amount; +0x38 u16 native action selector; +0x40 writable four-byte condition diagnostic. Checked callers supply amount 1, selector 0xFFFF, auxiliary byte +0 = 0 and u16 +2 = 0xFFFF. Validation selects the first native action selector when given 0xFFFF, if one exists; explicit UI choices and a whole-stack amount also exist. The shared ItemUseData validator writes only a copied four-byte condition diagnostic, with no allocation, retained pointer or destructor for that output. The Lua helper uses only the witnessed one/default tuple and preserves native validation; no arbitrary quantity/selector API is implied. Typed UseItem packet is 0xB27 on 2976 and 0xBF4 on the other four builds. ID 126 can return zero without sending. Use the scoped sender observation for queue acceptance and later inventory/effect readback for application. See docs/research/REQUEST_PIPELINE.md#lua-item-use-requests for all five caller and auxiliary-write addresses. Calling-thread equivalence with FRAME is inferred, not a live item-use test. On 1.0.0.3840 the prototype is unchanged: RCX holder, RDX result, R8 actor, R9W bucket, and the four stack arguments at entry RSP+0x28, +0x30, +0x38 and +0x40, read from the same frame slots as on 1.0.0.3732 (checked for BSX's prototype list). Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.
     // Prototype: win64 ptr (ptr holder, out-pointer result, ptr actor, u16 storage_selector, u16 slot_index, u64 amount, u16 use_parameter, out-pointer auxiliary_result); stack arguments: 4; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t Use = 126;
     // code: mov qword [rsp+0x28],1 in the quest inventory's item use path, used as a byte witness. 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): on 1.0.0.3840 the check moved into the outlined helper 0x790EC0, right before the call to ID 126 UsableItem::Use.
     inline constexpr std::uint32_t UseCheck = 130;
@@ -12667,6 +13277,9 @@ namespace VehicleInfoManager {
 }  // namespace VehicleInfoManager
 namespace VehicleRegion {
     // function: Offline disassembly checked on 1.0.0.2976/3392/3424/3446/3460/3462/3479; no in-game validation. RCX supplies a hierarchy source and RDX points to a descriptor containing an array of u16 keys and a count. It obtains source keys and, before each source key's parent walk, skips that source key if it was already encountered. It appends each traversed key, but does not recheck each parent against the seen list; a cyclic parent chain could fail to terminate. It returns AL=1 when a row key list contains one of the supplied keys, else AL=0. Row parent/list/count are +0x50/+0x80/+0x88 on 2976 and +0x16/+0x68/+0x70 on later images. A caller is the RTTI-identified ConditionData_IsVehicleAllowedInEnteredRegion; the vehicle/region context is inferred from that caller. Which keys represent permission or refusal, ownership and safe calling threads remain unknown. On 1.0.0.3840 the walk is the same, but rows come from the table lookup and moved with the shorter row header (PF-074): parent +0x14 (was +0x16), key list +0x60 (was +0x68), count +0x68 (was +0x70). Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.
+    // Prototype: win64 u64 (u64 arg1, u64 arg2); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t ContainsRelatedKey = 1084;
 }  // namespace VehicleRegion
 namespace VelocityInfo_DEV {
@@ -12738,6 +13351,8 @@ namespace Wanted {
     inline constexpr std::uint32_t CurrentState = 3649;
     // function: Works out a character's wanted (crime) level from its crime records. u8 fn(rcx = the record owner: 0x38-byte records at +0x40, count at +0x48; rdx = current time). Records that are still active count: those of type 1 (byte +0x2C) add their amount (+0x20) to a total, others raise the level to the highest type seen. It returns the highest level seen, 7 meaning none; when the type 1 total is over a global threshold the result is at least 1. 9 callers, among them the AI detection code. Trinity and CD Enhanced hook it to clear bounties (evaluate-wanted-state).
     // Prototype: win64 u8 (ptr owner, u64 time); stack arguments: 0; result: AL; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t EvaluateState = 174;
     // function: The wanted-boundary test ConditionData_IsInWantedBoundary::Evaluate calls (protected code; on 1.0.0.3663 the jump stub at 0x2865320 also leads here). RCX is a wanted component, RDX points to float coordinates (x at +0, z at +8). It returns AL 0 when the state byte +0x18 is 0. Otherwise the base radius is the float at ID 3456 (30.0) when the state is 1 and the byte at +0x60 is 1, 2 or 3, else the float at ID 3457 (50.0); when the state is 1 it adds the u32 at +0x88 times the float at ID 3458 (20.0). It returns AL 1 when (centerX-x)^2 + (centerZ-z)^2 < radius^2, with the center at +0x1C (x) and +0x24 (z); height is ignored. Read on 1.0.0.3576 (0xDC3BE30) and 1.0.0.3663 (0xE1F6FC0). What +0x60 and +0x88 mean, the units and the calling thread are not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds.
     inline constexpr std::uint32_t IsPositionInsideBoundary = 3455;
@@ -12769,6 +13384,8 @@ namespace WarehouseOpen {
 namespace WarehouseUi {
     // function: Checked offline on 1.0.0.2976/3392/3424/3446/3460: warehouse primary-vtable slot 6, including its protected entry jump. uint8 fn(control RCX), AL result, no other or stack arguments. Returns zero without a valid UI dependency, otherwise copies control+0x130. The 2976 body additionally supports an indirect dependency through control+8 -> +0xA0; later warehouse bodies use the indexed +0x8A/+0x58 path. This is UI visibility, not player storage eligibility. The old mod pattern at 2976 RVA 0xA95F910 still matches other code on later builds and MUST NOT identify this method there; use this RTTI recipe. The method can be shared by other UI controls; neither its address nor a matching control vptr establishes local-player/stage ownership. Do not force true or suppress other controls. See docs/research/STORAGE_UI.md; safe one-site opening and calling-thread/lifetime contracts are not established. Used by PrivateStorageAnywherePLUS, Open Storage Anywhere - Teleport Included (byte pattern; from CDAL's research records, commit 5f775433).
     // Prototype: win64 u8 (ptr control); stack arguments: 0; result: AL; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t CanShow = 623;
     // function: Control-input method on the RTTI-identified warehouse UI. It examines the supplied UI objects and byte flag, compares controls against members of the window, and invokes several paths. One path finds ModalMessageView via UiControlManager::FindByName (221), then calls InventoryUi::PrepareItemDialog (1206) with two window words and output pointers; it handles the returned error. Another path calls ItemDye::Copy (137). The method is slot 113 on 2976 and 115 on 3479. HandleControlInput is descriptive; exact event meanings, lifetime, ownership and calling thread are not established. Checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation.
     inline constexpr std::uint32_t HandleControlInput = 1202;
@@ -12812,17 +13429,25 @@ namespace Weather {
     inline constexpr std::uint32_t DustSecondPathMaximum = 1641;
     // function: Checked by offline disassembly on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game verification. rcx = live weather state, returns float in xmm0; no other or stack arguments. Reads climate through [[state+0x60]+0x18] on 2976 or +0x20 later. Base dust is max(0,min(60, climate+0x138 plus climate+0x1A4 on 2976 or +0x1AC later)), using float fields. When state+0x31 is zero, returns the maximum of that and climate+0x158 times state+0x4001E8 on 2976, or climate+0x15C times state+0x100218 later. The final result is therefore not universally clamped to 60. Null branches select low addresses and still dereference them: not null-safe. This getter does not request weather changes. Used by Crimson Weather, XeTrinityz/Trinity (byte pattern; from CDAL's research records, commit 05b82969). On 1.0.0.3999 state+0x60 moved to state+0x38, state+0x31 moved to [state+0x30]+0x29, and state+0x100218 moved to state+0x1001F0 (climate offsets +0x20, +0x138, +0x1AC, +0x15C and clamp [0, 60.0f] unchanged).
     // Prototype: win64 f32 (ptr state); stack arguments: 0; result: XMM0; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t GetDustIntensity = 143;
     // function: Checked by offline disassembly on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game verification. rcx = live weather state, returns float in xmm0; no other or stack arguments. Reads the resource at state+0x60 and its climate data pointer at resource+0x18 on 2976, +0x20 later; rain is climate+0x16C or +0x170 respectively. If state+0x31 is zero, also reads another resource block and state+0xE8 (2976) or +0x100 (later) to attenuate rain by temperature; it is not always a direct field read. Not null-safe: null selection leads to low addresses (0x40/0x48 and further sentinels) that are then dereferenced. Guard live state and all dependencies. This reads intensity; it does not request a weather change. Used by Crimson Weather, XeTrinityz/Trinity (byte pattern; from CDAL's research records, commit 05b82969). On 1.0.0.3999 the getter reads the resource at state+0x38 (was +0x60) and the temperature flag through [state+0x30]+0x29 (was state+0x31); rain is climate+0x170 as before.
     // Prototype: win64 f32 (ptr state); stack arguments: 0; result: XMM0; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t GetRainIntensity = 141;
     // function: Checked by offline disassembly on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game verification. rcx = live weather state, returns float in xmm0; no other or stack arguments. Same dependency and temperature-attenuation flow as GetRainIntensity, reading climate+0x168 on 2976 or +0x16C later. The null branches select low addresses that are still read; neither state nor its dependencies are null-safe. This getter is not a native weather-change request. Used by XeTrinityz/Trinity, Crimson Desert Enhanced - DLC - Inventory Editor - Trainer - V11 (byte pattern; from CDAL's research records, commit 05b82969). On 1.0.0.3999 the getter reads the resource at state+0x38 (was +0x60) and the temperature flag through [state+0x30]+0x29; snow is climate+0x16C as before.
     // Prototype: win64 f32 (ptr state); stack arguments: 0; result: XMM0; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t GetSnowIntensity = 142;
     // function: float fn(WeatherState* RCX) -> XMM0. RCX = [[Engine::sInstance vslot +0x60 result]+0xF70] (RenderManager::WeatherState, 332), the same argument as ID 141 GetRainIntensity, 142 GetSnowIntensity and 143 GetDustIntensity; it is the getter right after GetDustIntensity (0x4147310 + 0x90). It calls vslot 0x100 of [RCX+0x100], reads values through the climate resource at [RCX+0x60] (+0x20 -> +0x138/+0x13C/+0x1A4/+0x1A8, each with the engine's null-fallback offsets), and when the byte at 0x7245918 is nonzero subtracts a term built from [[RCX+0x100]+0x260] (capped at 10000.0) and clamps the result to at least -56.5f; the other path returns the blend unclamped. Established by code: the game compares its result with a min/max pair: function 0xEA4880 calls it with [[Engine+0x60]+0xF70] and returns (this+0x20 <= value && value <= this+0x24); the reflection reader 0xEA44D0 loads the string '_activeTemperatureMinMax' for the same family. WeatherEffectScriptComponent::Update (ID 1021) calls it twice and compares with 40.0f and 2.0f near the '_heatHazeEffect' member. Not established: the unit (Celsius is only suggested by the -56.5 floor and the thresholds), thread, the exact formula. Used by Pywel Weather (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. On 1.0.0.3840 GetTemperature is at 0x42B5830. On 1.0.0.3999 moved to 0x42EFB80 (was 0x42B5740 on 1.0.0.3850); RenderManager::WeatherState offsets shifted ([rcx+0x100]->+0xD8, [rbx+0x60]->+0x38).
     inline constexpr std::uint32_t GetTemperature = 5891;
     // function: Fills a wind/cloud output structure: rcx = weather-state object, rdx = writable output. Checked on 1.0.0.2976, 1.0.0.3392 and 1.0.0.3424: the state is dereferenced immediately; when its first pointer is null, the inspected path selects address 0x40 and reads it, so neither pointer is documented as null-safe. Output +0/+4 come from source +0x18/+0x1C, +8 from +0x60, and +0x0C is scaled. Output writes require at least 0xF0 bytes on 2976 (last field +0xEC), but at least 0x120 bytes on both 3392 and 3424 (field +0x11C). A 2976-sized buffer is unsafe on the later builds. Used by Crimson Weather, XeTrinityz/Trinity (byte pattern; from CDAL's research records, commit 05b82969).
     // Prototype: win64 void (ptr state, out-pointer result); stack arguments: 0; result: none; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t GetWindPack = 144;
     // code: The one call to Weather::GetWindPack (ID 144) in the game, inside the function starting at 0x4141200 (3663: 0x413CD10) at +0x19F. Before it four 16-byte zero stores to [rbp+0x120..0x168] clear the output. After it the code reads [rbx+0x108]+0x5E8 and tests byte flags +0x1A/+0x27/+0x26 to choose 1.0 or 0 for a float at [rbp+0x230]. It is not ID 144 plus an offset (a different function). Not established: argument types, the caller's name. Used by Pywel Weather (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. On 1.0.0.3999 moved to 0x42E9D1F (was 0x42AF80F on 1.0.0.3850); call site preserved and post-call field offsets shifted (+0x108 -> +0xE0, +0x5e8 -> +0x5f0).
     inline constexpr std::uint32_t GetWindPack_CallSite = 5890;
@@ -12927,6 +13552,9 @@ namespace WorldMap {
 }  // namespace WorldMap
 namespace WorldPickup {
     // function: Win64 function entry: processes a timed world-pickup loot/reward receipt. RCX is the timer/pickup handler context (Actor* at [RCX+8]), RDX is uint32_t* outResult (returned in RAX; 0 on success), R8 is receipt/item payload, R9 is target context, and stack arguments [RSP+0x28]..[RSP+0x50] pass item/count/flags. On 1.0.0.3999 the function body grew by +128 bytes (7509 to 7637 bytes) and adjusted local RBP frame offsets (lea rbp,[rsp-0x3B0] to [rsp-0x370]) for an internal call setup, while preserving the full Win64 entry ABI (RCX, RDX, R8, R9, [RSP+0x28]..[RSP+0x50], and RDX return in RAX). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).
+    // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3, u64 arg4, u64 arg5, u64 arg6, u64 arg7, u64 arg8, u64 arg9, u64 arg10); stack arguments: 6; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t ProcessTimerReceipt = 6351;
     // code: 5-byte call rel32 instruction (E8) inside WorldPickup::ProcessTimerReceipt (6351) at +0xA06 (1.0.0.3840, 1.0.0.3850) or +0xA13 (1.0.0.3999) invoking InventoryReceipt::PrepareCheckedTransaction (6352). Stack frame layout shifts between 1.0.0.3850 ([rbp+0x68] / [rbp+0x98]) and 1.0.0.3999 ([rbp+0x70] / [rbp+0x60]). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#16).
     inline constexpr std::uint32_t ProcessTimerReceipt_CheckedReceiptCall = 6402;
@@ -12950,6 +13578,8 @@ namespace WorldSystem {
 namespace XmlLoader {
     // function: Loads and parses a game XML file. void* fn(void* loader, void* root_out, void* file, uint8_t flags, void* auxiliary). Character Creator and Internal Graphics Overhaul both hook its start. Checked on 2976/3392/3424/3446/3460: consumes R9B, returns root_out in RAX; native callers supply a fifth pointer at entry RSP+0x28, though this body does not read it. root_out is writable native aggregate storage, not a single pointer cell.
     // Prototype: win64 ptr (ptr loader, out-pointer root_out, ptr file, u8 flags, ptr auxiliary); stack arguments: 1; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
     inline constexpr std::uint32_t Load = 49;
 }  // namespace XmlLoader
 namespace hkcdSimdTreeUtils {
@@ -12963,6 +13593,8 @@ namespace hkcdSimdTreeUtils {
 namespace hknpHeightFieldShape {
     // function: Constructs a Havok height-field shape in caller-provided storage. Offline instructions on 2976/3392/3424/3446/3460/3462/3479 install RTTI-identified hknpShape and hknpHeightFieldShape vtables, record self-relative input references and calculate shape dimensions and vector state. RCX is the destination; RDX is an input object, R8 points to 16-byte vector input, R9B is a byte stored in the object, and a further pointer is read at entry RSP+0x28. The return path puts the destination in RAX. The input types, byte meaning, ownership and required physics-world lifetime are not established. No in-game validation. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19.
     // Prototype: win64 ptr (out-pointer destination, ptr shape_input, ptr vector_input, u8 option, ptr secondary_input); stack arguments: 1; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+    // Arguments last checked on 1.0.0.4090.
+    // Contract 1, proven on 1.0.0.4090.
     inline constexpr std::uint32_t Construct = 1025;
 }  // namespace hknpHeightFieldShape
 namespace hknpMaterial {
@@ -13066,6 +13698,9 @@ namespace pa {
         // function: Vtable slot 2 (+0x10) of pa::ClientActorManager (3732 vtable 0x59C7A08, 3663 0x59C2760). Instruction start and function start (exception table). Same shape as slot 4, ID 304 FindActorScope: rcx=ClientActorManager, rdx=output (0x20 bytes), r8d=actor key; returns rdx in rax. With key 0, or when the actor is missing or (actor+0x5E & 0x18)==0, it writes an EMPTY scope; otherwise it takes the manager lock (object at +0x10, vfunc +0x18, release +0x20), looks the actor up with 0x535BF0([rcx+8], key) and builds the scope: [out+0]=vtable 0x59C76D8 (ContentsCharacterValidLoginingOrLoginedScopeAttacherXXX<pa::CommonActor>, via ScopeAttacherBase 0x5B45300 and 0x5995C10), [out+8]=actor, [out+0x10]=valid byte from 0x165D110(actor,0x18), [out+0x11]=0, [out+0x18]=0. 41 direct callers. Not established: what valid=1 guarantees beyond the 0x18 flag test, thread rules. Used by Bullet-time or Slow-motion mod (the mod finds it with a byte pattern in its files, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.
         inline constexpr std::uint32_t Slot2 = 5982;
         // function: Function start; slot 5 (+0x28) of the pa::ClientActorManager vtable (ID 82; 3732 vtable 0x59C7A08, 3663 0x59C2760). Win64: rcx=ClientActorManager, rdx=Scope* output (0x20 bytes: +0 vptr, +8 actor pointer, +0x10 valid byte, +0x11 mode, +0x18 state), r8d=u32 actor key, r9=a fourth argument passed on to the lock object's vfunc +0x18. Returns rdx. Same shape as slot 4 = FindActorScope (ID 304) and slot 2 (ID 5982): when the key is 0 or (key & 0x30000000)==0x10000000 it writes an EMPTY scope; otherwise it takes the manager lock object at [rcx+0x10] (vfunc +0x18 acquire, +0x20 release), looks the actor up with 0x140535BF0([rcx+8], key) and, if it exists with (actor+0x5E & 0x10), stores it at +8 with valid = actor vfunc +0xC0(4,0x10); else an empty scope. Not established: how it differs from slots 2 and 4, thread, lifetime. 117 callers on both builds. Used by Witch companions with magic (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. moved on 1.0.0.3999
+        // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+        // Arguments last checked on 1.0.0.4090.
+        // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
         inline constexpr std::uint32_t Slot5 = 6132;
         // function: Function start (exception table) and instruction start. rcx=pa::ClientActorManager (uses [rcx+0x50]=ControlledActor (ID 194), [rcx+0x148]=actor pointer array, [rcx+0x3B0]=a time value), edx=phase number, r8=extra argument forwarded to 0x5E0020. The byte flag at 0x7195048 (3663: 0x718EEF8) selects the mode: when 0, the phase indexes the actor array directly ([rcx+0x148]+edx*8); when non-zero, phases 0..3 act on the controlled actor ([rcx+0x50]) and phase>=4 indexes the array with phase-4. On the actor it calls component update helpers on the component block [actor+0x68]: phase 0 (+0x1B0,+0x90,+0x78,+0x88), 1 (+0x120,+0x158), 2 (+0x168,+0xB8 and 0x5E0020), 3 (+0xF8). Then it calls actor vfunc +8 and, if that returns true, atomically sets byte [actor+0x4B] 0->1 and calls actor vfunc +0x10. Not established: the meaning of each phase; the thread it runs on (it is a per-phase job body, see anchor). Used by Super Axiom Force (Updated) (the mod finds it with a byte pattern in its files, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. moved on 1.0.0.3999
         inline constexpr std::uint32_t UpdateActorPhase = 5983;
@@ -13312,6 +13947,9 @@ namespace pa {
     }  // namespace ClientQuestManager
     namespace ClientRemoteCatchActorComponent {
         // function: Slot 33 (+0x108) of the primary RTTI vtable of ClientRemoteCatchActorComponent: a per-frame update (RCX=component, XMM1=float dt). Checks the WorldSystem state byte and owner fields, then calls 0x675CE0 (apply request), 0x678A30, 0x679200 (with dt) and, when the request record at +0x160 is valid and the indexed state byte (+0xA4C + index*0x1A0) is 7, 0x67CAC0. Not established: the exact meaning of the tick, threads. Used by  (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.
+        // Prototype: win64 u64 (u64 arg1, f32 arg2); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+        // Arguments last checked on 1.0.0.4090.
+        // Contract 1, proven on 1.0.0.4090.
         inline constexpr std::uint32_t Slot33 = 5836;
         // code: A `call` (E8) at +0x2C5 in the per-actor update stage function at 0x9CF980 (3663 0x9CF100) to slot 33 (+0x108) of pa::ClientRemoteCatchActorComponent (0x674B10, 3663 0x6747A0). Before it: RCX=[[actor+0x68]+0x78] (the actor's remote-catch component), XMM1=the frame update float (XMM6: the manager's float at +0x3B0 or the actor's own at +0x108). The enclosing function's arguments are RCX=manager (actor array at +0x148, local actor at +0x50), EDX=stage/actor index, R8=context. Not established: units of the float, threading, the owner class of the manager. Used by Super Axiom Force (Updated) (the mod hooks it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.
         inline constexpr std::uint32_t Slot33_Call = 5757;
@@ -13324,6 +13962,9 @@ namespace pa {
         // function: Slot 40 (+0x140) of the primary RTTI vtable of ClientRemoteCatchActorComponent (next to existing ID 5836 Slot33, +0x108). RCX = component, RDX = pointer to a byte flag (returns at once when 0), R8 = pointer to a pointer to the owner record ([[r8]+0x10]+0xFA = mode byte; 2 triggers the per-hand transform setup), R9 = pointer to a pointer. It calls 0x19AEBD0 first, builds a transform from the owner at [[component+8]+0x68]+0x1A0, writes per-hand (2 hands, stride 0x428) vectors at component+0x504.., resets per-hand state bytes (+0xA4C, stride 0x1A0, state 4) via 0x68F4A0, calls 0x67EFA0 and clears the +0xD80 block. Not established: the exact meaning (an update/apply step with a flag argument), threads. Used by Super Axiom Force (Updated) (the mod finds it with a byte pattern in its files, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.
         inline constexpr std::uint32_t Slot40 = 5924;
         // function: Function start, slot 43 (+0x158) of the vtable of pa::ClientRemoteCatchActorComponent; also called directly from UpdateTimedStates (ID 1113, twice) and 7 other places. rcx=component, dl=signed index, r8b, r9b, one more stack byte. Under a locked scope on [component+8] it stores a 4-byte flag dword (the three byte args plus 1, or 0x10000 when the calling thread id equals the global at 0x6F2FB54) at [component+index*4+0xD20], calls vtable+0x20 on the scope object, then calls 0x68F650(component,idx,a,b,c,1). Not established: meaning of the flags, thread rules. Used by Super Axiom Force (Updated) (the mod finds it with a byte pattern in its files, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.
+        // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3, u64 arg4, u64 arg5); stack arguments: 1; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+        // Arguments last checked on 1.0.0.4090.
+        // Contract 1, proven on 1.0.0.4090.
         inline constexpr std::uint32_t Slot43 = 5926;
         // code: The call at +0xA6 in a function (slot 54 of the pa::ClientRemoteCatchActorComponent vtable). Used by Outfit Manager (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation.
         inline constexpr std::uint32_t Slot54_Call = 2743;
@@ -13390,6 +14031,9 @@ namespace pa {
         // function: Function entry, primary pa::ClientTransformSyncActorComponent slot 66 (+0x210). RCX is the component. The only destination writes are 32, 16 and 8 bytes at +0x518, +0x538, and +0x548, resetting the block consumed by pa::ClientTransformSyncActorComponent::ConsumePendingTransform. The initialization includes 0xFF at +0x523 and zero at +0x51C. The return register is incidental to initializing the block. Call timing and external state changes are unconfirmed. Checked by offline disassembly on 1.0.0.3576 and 1.0.0.3663 by two independent research runs that agree on the address; where their readings differed, this text keeps the more cautious one. No in-game validation.
         inline constexpr std::uint32_t ResetPendingTransform = 4092;
         // function: rcx=this (ClientTransformSyncActorComponent, actor at [this+8]), rdx=pointer to a position {floats x,y,z at +0,+4,+8; int16 at +0xC and +0xE, scaled by 1000.0 and added to x and z}, r8b, r9b flags. Returns early if any of the three coordinates fails the 0x4C2BBEE check (result > 0). Otherwise (copy via 0x7B1080 when bit 0x10 of [actor+0x5E] is clear) it stores the 16-byte position at [this+0x5AC], bytes at +0x5BD/+0x5BE and an optional 12-byte value at +0x59C (flag +0x5A8 from r9b), then calls actor virtual +0x1B0 (edx=0, r8b=1). Field names and thread not established; the 'pending transform' name follows the stored fields and the neighbouring reset ID 4092. Used by Share House in CD - export your housing (the mod finds it with a byte pattern in its files, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.
+        // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3, u64 arg4, u64 arg5, u64 arg6, u64 arg7); stack arguments: 3; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+        // Arguments last checked on 1.0.0.4090.
+        // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
         inline constexpr std::uint32_t SetPendingTransform = 5856;
         // vtable: vtable of a character actor's transform component, at [[actor+0x68]+0x1A0]; +8 is the owning actor. RTTI .?AVClientTransformSyncActorComponent@pa@@. on 1.0.0.3999 the RTTI is stripped; the vtable is found from the vtable store (lea rax,[rip+vtable]; mov [reg],rax) in the constructor
         inline constexpr std::uint32_t vftable = 64;
@@ -13647,9 +14291,13 @@ namespace pa {
         inline constexpr std::uint32_t InsertU16Key = 812;
         // function: Engine hash map lookup (used for the part-name map). This is a rarely used clone: it has one caller function on 2976/3392/3424/3446/3460/3462 (checked offline). General IndexedStringA lookups go through pa::HashMap::LookupCommon (ID 811), which does the same work, reads the same pa::IndexedStringA::sTable (ID 51) and has more than 400 call sites; hook that one to see them. The checked Win64 body takes the map in RCX and a pointer to a 32-bit interned key in RDX. It returns a borrowed pointer to the matching record value at +8, or null, in RAX. Its ownership, lifetime and calling thread are not established. The calling shape and a native caller were checked on 2976/3392/3424/3446/3460/3462/3479; see docs/research/PROTOTYPE_REVIEW.md.
         // Prototype: win64 ptr (ptr map, ptr key); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
+        // Arguments last checked on 1.0.0.4090.
+        // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
         inline constexpr std::uint32_t Lookup = 31;
         // function: The IndexedStringA hash-map lookup most of the game calls: an identical-logic clone of pa::HashMap::Lookup (ID 31). Checked by offline disassembly and unique signature resolution on 2976/3392/3424/3446/3460/3462; no in-game validation. RCX = map, RDX = pointer to the u32 IndexedStringA key. Returns 0 when the map is empty (dword [RCX+4] == 0) or the key is absent, else the address 8 bytes into the matching entry. It reads the key's hash from pa::IndexedStringA::sTable (ID 51) +0x58 (16-byte rows, hash at +8), takes the bucket as hash modulo dword [RCX] (0x100-byte buckets at [RCX+0x10]), finds the hash in the bucket, and compares the u32 key at +4 of the entry from [RCX+0x18]. It has more than 400 call sites (161 caller functions on 3392-3462, 71 on 2976), against one caller function for ID 31. It differs from ID 31 only in instruction order (mov ecx,[rcx] comes before mov [rsp],rbx), which keeps both signatures unique. Hook this one, not ID 31, to see general IndexedStringA lookups. See docs/research/CHARACTER_APPEARANCE.md. Used by tkhquang/CrimsonDesertTools, Gear Hider - Equipment Visibility Toggle for Armor Weapon Helmet and More, Character Creator (byte pattern; from CDAL's research records, commit dcee1e5c).
         // Prototype: win64 ptr (ptr map, ptr key); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462
+        // Arguments last checked on 1.0.0.4090.
+        // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
         inline constexpr std::uint32_t LookupCommon = 811;
         // code: The hash loop of pa::HashMap::Lookup. Inside ID 31 pa::HashMap::Lookup at +0x24 on 1.0.0.3576. Used by Live Transmog - Simplified Chinese Translation, Rumi's Female Armor Auto-Rules, Shiryu Tatoo (byte pattern). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. The address is inside an instruction on purpose, not at its start: Function ID 31 is 0x3943550 (3663) / 0x3947AA0 (3732). Stored +0x24 is the second byte of `48 8B 48 58 mov rcx,[rax+0x58]` that starts at +0x23 (0x3943573 / 0x3947AC3), the load of the global table's +0x58 array just before `add rdx,rdx; mov r11d,[rcx+rdx*8+8]`.
         inline constexpr std::uint32_t Lookup_HashLoop = 2259;
@@ -13756,6 +14404,9 @@ namespace pa {
     }  // namespace ReserveSlotInfoManager
     namespace ResourceLoadWorker_Package {
         // function: Asynchronous package buffer decode helper called by pa::ResourceLoadWorker_Package::OnReadComplete (ID 6169) after raw async read completion and before signalling the caller. Win64 ABI: bool fn(void** raw_buf_ptr RCX, const void* read_desc RDX, uint8_t* out_data R8, uint32_t out_size R9D). read_desc+0x0C holds the compression flags byte and read_desc+0x20 (wrapper+0x78) holds the caller's ByteBuf pointer when invoked from OnReadComplete. Checked offline by disassembly on 1.0.0.3392 through 1.0.0.3850 (2026-12-02).
+        // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3, u64 arg4); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+        // Arguments last checked on 1.0.0.4090.
+        // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
         inline constexpr std::uint32_t AsyncDecode = 6168;
         // function: Completion callback on the async package read wrapper allocated by pa::ResourceLoadWorker_Package::Slot12 (ID 5259). Reads ByteBuf pointer from [wrapper+0x78], passes ReadDesc at wrapper+0x58 to AsyncDecode (ID 6168), then publishes completion status. Checked offline by disassembly on 1.0.0.3392 through 1.0.0.3850 (2026-12-02).
         inline constexpr std::uint32_t OnReadComplete = 6169;
@@ -13815,6 +14466,8 @@ namespace pa {
         inline constexpr std::uint32_t Slot10 = 3440;
         // function: Win64 function entry: the save writer of the server's pa::ServerContentsMiscActorComponent, slot 26 (+0xD0) of that class's vtable (slot 10, ID 3440, loads the same parts). u32* fn(component RCX, u32* status RDX, sinks R8); RAX returns RDX. The component's actor is at RCX+8; a field attach scope is taken on it at entry. When that fails, *status gets a game error number and it returns; otherwise *status is 0 at the end. It acquires a read lock on [actor+8] right before the save-part loop (after the field attach scope and initial setup, through a small wrapper of ReadLockScope::Acquire, ID 319) and holds it to the end of the part loop (released through the lock object's vtable +0x20). R8 points to two sinks {+0, +8}: each finished save part goes to the first when it is non-null, else to the second, and is then destroyed (the ContentsMisc, Fog and UIFilterGroup parts go through a function in the protected code section that was not read). It writes the component's whole save: field, fog, royal supply, map UI state, entitlements, play guide, game-play variables, field NPCs, game history, the housing parts, gimmick products and NPC customisation, among others; only the royal part is described here. The royal part (a RoyalSupplySaveData, by inference) is written only when the royal map at component+0x18 has nodes (u32 count at component+0x1C). For each node (pointer array at map+0x18, count at map+4) it appends a 0x48-byte RoyalSupplyElementSaveData to the part's list at part+0x28: +0x28 u16 royal supply key, the first u16 of the royal supply row of the post at node+8 (the map key at node+4 is not read); +0x2C u32 quest key, +0x30 u32 item key and +0x44 u32 mission key, each the first u32 of the row that the handle at node+0xC (quest), the u16 at node+0x12 (item) or the u16 at node+0x10 (mission) selects in its table, or of that table's default row when there is none; +0x38 i64 remaining amount, node+0x18; +0x40 byte 0. The map's change counter at map+0xC is compared on every step; when it changes, the walk stops and the elements built so far are still saved. The existing code sites 5651 and 5863 lie in its housing part. Not established: the sink types, the non-royal parts' layouts, the caller and the thread. Found from the game's code alone; a second, blind run given only the name and this contract found the same address on both builds. Checked offline on 1.0.0.3840 and 1.0.0.3850, where the function is instruction-identical apart from relocated addresses; not yet confirmed in game: none of the royal IDs 6171-6178 has been hooked or read in a running game.
         // Prototype: win64 ptr (ptr component, out-pointer status, ptr sinks); stack arguments: 0; result: RAX; checked: 1.0.0.3840, 1.0.0.3850
+        // Arguments last checked on 1.0.0.4090.
+        // Contract 1, proven on 1.0.0.4090.
         inline constexpr std::uint32_t Slot26 = 6176;
         // code: Hook sites are call instructions (E8 rel32); a hook replaces the 5 bytes. Code inside slot 26 (+0xD0) of the pa::ServerContentsMiscActorComponent vtable (slot at 0x2B82B00 on 3732, 0x2B803B0 on 3663, site at +0x269D on both). The function is a large (0x4924 bytes) serialisation routine that uses the field names _placedHousingObjectKeyList, _moldingHousingObjectSaveDataList, _housingPlacedPathSubGridSaveDataList and _gimmickProductDetailDataList (housing save data). At the site it calls 0x2B874A0 (3663 0x2B84D50) with the result unused, then reads [r13] and, if non-null, calls 0x193F440 with rdx=rsp+0x30, otherwise [r13+8] -> 0x740340. Not established: the arguments or purpose of the called function. Used by Spouse Overhaul (the mod hooks it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. 1.0.0.3840: the call is now at slot26+0x2A4D, after mov rdx,[rbx+8]; mov rcx,[rbp]. Resolves only on the new build; old signature kept. On 1.0.0.3999 0x2CD0F5E (+0x2A8E in 0x2CCE4D0) calls 0x2CD3490 (was 0x2CB6360) with rdx=[rbx+8] and rcx=[rbp-0x20] (was [rbp]).
         inline constexpr std::uint32_t Slot26_Call = 5863;
@@ -14660,6 +15313,9 @@ namespace pa {
         }  // namespace UIGamePlayControlCommonModal
         namespace UIGamePlayControlCommonObjectTracker {
             // function: Map/icon distance-key helper (9 callers, incl. ObjectTracker slot 36). RCX = controller (RCX+8 = camera/map object, passed to 0x3C4A270 whose byte result is returned in AL), RDX = map settings (flags +0x13B/+0x13C choose a scale among +0xD8/+0xE0/+0xDC, times +0xD4), R8 = float[2] offset scaled in place by 1/(scale*zoom), R9 = world position (float x,y,z; two shorts at +0xC,+0xE are cell coords), stack arg = int* out. Position is taken relative to the camera's cell and position (+0xEC/+0xF4, shorts +0xE0/+0xE8, 1000.0 per cell), squared and summed, and 0x7FFFFFFF - round(dist^2) is stored in *out (nearer = larger). Not established: what the callers do with the key; name is descriptive. Used by Clean Adaptive HUD (the mod finds it with a byte pattern in its files, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.
+            // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3, u64 arg4, u64 arg5); stack arguments: 1; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+            // Arguments last checked on 1.0.0.4090.
+            // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
             inline constexpr std::uint32_t Slot36_DistanceKey = 5845;
             // code: Place +0x5E0 inside slot 36 (+0x120, function 0x10DAC00): mov rax,[global 0x724B3A8]; mov r10,[rax+0xA0]; then reads byte [[rsi+8]+0x94]; the function calls 0x762B90 (squared-distance priority) at +0x63C. Not established: what is tracked, meaning of the byte at +0x94. Used by Clean Adaptive HUD (the mod finds it with a byte pattern in its files, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.
             inline constexpr std::uint32_t Slot36_Site_5E0 = 5783;
@@ -14994,6 +15650,9 @@ namespace pa {
         }  // namespace UIGamePlayControlRootGameDataLoad
         namespace UIGamePlayControlRootGameOver {
             // function: Death-screen stillness check controlling when revive buttons appear: bool fn(void* panel in RCX, void* owner in RDX, float delta in XMM2). Accumulates frame delta in [panel+StillTimer] while the dead character stays still and returns true at >= 3.0f.
+            // Prototype: win64 u64 (u64 arg1, u64 arg2, f32 arg3); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+            // Arguments last checked on 1.0.0.4090.
+            // Contract 1, proven on 1.0.0.4090.
             inline constexpr std::uint32_t CheckStillnessForRevive = 6668;
             // code: The call at +0x1B9 in a function (called from pa::uiCommonScript::UIGamePlayControlRootGameOver::Slot17). Used by Outfit Manager (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. Removed on 1.0.0.3663: the matching function (0xA4B8B60, reached through a jmp thunk in the same vtable slot) no longer checks the flag or calls the old 0xF18380, so the call at +0x1B9 is gone.
             inline constexpr std::uint32_t Slot17_Callee_Call = 2917;
@@ -15060,6 +15719,9 @@ namespace pa {
             // code: `lea rax,[rip+vtable]` at +0x1C of slot 0 (the destructor): it takes the class's own vtable address (0x5A7CC18 on 3732) and stores it in [rcx] (`mov [rcx],rax`) before the base cleanup call 0xF2F8C0(rcx,0) and the member destruction (lea rcx,[rbx+0x2F8]). rcx=this. Not established: what patching here achieves. Used by Weapon's Pot (Storage) (the mod finds it with a byte pattern in its files, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.
             inline constexpr std::uint32_t Slot0_VtableStore = 5947;
             // function: A function (called from pa::uiCommonScript::UIGamePlayControlRootInventoryEquipment::Slot115 (386 callers in all)). Used by Camp Happens Enhanced 0.9.9 (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation.
+            // Prototype: win64 u64 (u64 arg1, u64 arg2, u64 arg3, u64 arg4); stack arguments: 0; result: RAX; checked: 1.0.0.3999, 1.0.0.4090; read from the code alone: only the number of arguments and which of them are floating point are proven, u64 stands for a whole register
+            // Arguments last checked on 1.0.0.4090.
+            // Contract 1, proven on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090.
             inline constexpr std::uint32_t Slot115_Callee = 2931;
             // code: Same function (0xF2D990) as 0xF2D9F9, the next instruction: `mov rbx,[rcx+0x220]` with rcx = [[*root]+8]; then movzx ebx,word[rbx+0x7A] and later word[+0x9E]. Not established: object type. Used by Weapon's Pot (Storage) (the mod finds it with a byte pattern in its files, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.
             inline constexpr std::uint32_t Slot115_Callee_StatRowSelect_RecordLoad = 5952;
@@ -15424,3 +16086,1705 @@ namespace pa {
 }  // namespace pa
 
 }  // namespace cdal::ids
+
+namespace cdal {
+
+// The argument list of each function ID that has one, for cdal/functions.hpp. Use cdal::function_t<ID>
+// and FunctionHook::install<ID>(), not these.
+template <std::uint32_t Id>
+struct function_of;
+
+// StatusComponent::ApplyStatDelta
+template <>
+struct function_of<10> {
+    using type = std::uint8_t (*)(void*, std::uint16_t, std::uint64_t, std::int64_t, void*, std::uint8_t, std::uint8_t, std::uint8_t, std::uint8_t, std::uint8_t, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// pa::HashMap::Lookup
+template <>
+struct function_of<31> {
+    using type = void* (*)(void*, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// ClientEquipment::Equip
+template <>
+struct function_of<34> {
+    using type = void* (*)(void*, void*, std::uint16_t, std::uint16_t, std::uint16_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// ClientEquipment::Unequip
+template <>
+struct function_of<35> {
+    using type = void* (*)(void*, void*, std::uint16_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// RootTitle::Tick
+template <>
+struct function_of<37> {
+    using type = void (*)(void*, float);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// RootTitle::OnAction
+template <>
+struct function_of<38> {
+    using type = void (*)(void*, void*, void*, std::uint8_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// LoadingManager::QueueRequest
+template <>
+struct function_of<39> {
+    using type = void (*)(void*, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// SaveGame::LoadSlot
+template <>
+struct function_of<41> {
+    using type = void* (*)(void*, void*, void*, std::uint32_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// Inventory::GetHolder
+template <>
+struct function_of<45> {
+    using type = void* (*)(void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// Inventory::GetItem
+template <>
+struct function_of<46> {
+    using type = void* (*)(void*, std::uint16_t, std::int16_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// StatusComponent::GetStatEntry
+template <>
+struct function_of<47> {
+    using type = void* (*)(void*, std::uint16_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// XmlLoader::Load
+template <>
+struct function_of<49> {
+    using type = void* (*)(void*, void*, void*, std::uint8_t, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// LipSync::BuildPath
+template <>
+struct function_of<50> {
+    using type = void* (*)(void*, void*, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// CharacterInfo::GetByRow
+template <>
+struct function_of<53> {
+    using type = void* (*)(void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// RenderScale::Apply
+template <>
+struct function_of<54> {
+    using type = void (*)(void*, void*, void*, std::uint8_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// RenderDevice::SetResolutionScale
+template <>
+struct function_of<56> {
+    using type = void (*)(void*, float);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// Movie::Open
+template <>
+struct function_of<58> {
+    using type = bool (*)(void*, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// StatusComponent::ApplyStaminaNet
+template <>
+struct function_of<77> {
+    using type = bool (*)(void*, std::uint16_t, std::uint64_t, std::int64_t, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// StatEntry::SetCurrent
+template <>
+struct function_of<79> {
+    using type = void (*)(void*, std::uint64_t, std::int64_t, std::uint16_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// Hud::SetBattleStateClass
+template <>
+struct function_of<80> {
+    using type = void (*)(void*, std::uint8_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// ItemInfo::GetByRow: NOT PROVEN on the newest build that has it
+template <>
+struct function_of<95> {
+    using type = void* (*)(void*);
+    static constexpr bool listed = true, proven = false, exact = true;
+};
+// ClientEquipment::Swap
+template <>
+struct function_of<101> {
+    using type = void* (*)(void*, void*, std::uint16_t, std::uint16_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// ReserveSlotInfo::GetByRow: NOT PROVEN on the newest build that has it
+template <>
+struct function_of<109> {
+    using type = void* (*)(void*);
+    static constexpr bool listed = true, proven = false, exact = true;
+};
+// StringInfo::GetByRow
+template <>
+struct function_of<112> {
+    using type = void* (*)(void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// ConditionData::Destroy
+template <>
+struct function_of<117> {
+    using type = void (*)(void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// UsableItem::Slot
+template <>
+struct function_of<118> {
+    using type = void* (*)(void*, std::uint16_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// UsableItem::Construct
+template <>
+struct function_of<119> {
+    using type = void* (*)(void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// UsableItem::Initialize
+template <>
+struct function_of<120> {
+    using type = void (*)(void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// UsableItem::Copy
+template <>
+struct function_of<121> {
+    using type = void* (*)(void*, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// UsableItem::Destroy
+template <>
+struct function_of<122> {
+    using type = void (*)(void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// UsableItem::IsEmpty
+template <>
+struct function_of<124> {
+    using type = bool (*)(void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// UsableItem::Use
+template <>
+struct function_of<126> {
+    using type = void* (*)(void*, void*, void*, std::uint16_t, std::uint16_t, std::uint64_t, std::uint16_t, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// CharacterTransfer::Request
+template <>
+struct function_of<131> {
+    using type = void* (*)(void*, void*, void*, std::uint16_t, void*, std::uint8_t, std::uint8_t, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// Transform::Get
+template <>
+struct function_of<134> {
+    using type = void* (*)(void*, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// FieldTime::GetTime
+template <>
+struct function_of<136> {
+    using type = void* (*)(void*, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// ItemDye::Copy
+template <>
+struct function_of<137> {
+    using type = void* (*)(void*, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// FrameTimer::Update
+template <>
+struct function_of<140> {
+    using type = void (*)(void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// Weather::GetRainIntensity
+template <>
+struct function_of<141> {
+    using type = float (*)(void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// Weather::GetSnowIntensity
+template <>
+struct function_of<142> {
+    using type = float (*)(void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// Weather::GetDustIntensity
+template <>
+struct function_of<143> {
+    using type = float (*)(void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// Weather::GetWindPack
+template <>
+struct function_of<144> {
+    using type = void (*)(void*, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// TrItemValue::Construct
+template <>
+struct function_of<145> {
+    using type = void* (*)(void*, void*, std::int64_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// Inventory::InsertIntoHolder
+template <>
+struct function_of<146> {
+    using type = void* (*)(void*, void*, void*, void*, std::int16_t, void*, std::uint8_t, std::uint8_t, std::uint8_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// Inventory::CommitTransaction
+template <>
+struct function_of<147> {
+    using type = void* (*)(void*, void*, std::uint16_t, std::int16_t, std::uint16_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// Combat::EvaluateJustWindow
+template <>
+struct function_of<156> {
+    using type = bool (*)(void*, void*, float, std::uint8_t, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// StatEntry::GetValueAt
+template <>
+struct function_of<157> {
+    using type = void* (*)(void*, void*, std::uint64_t, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// FieldTime::Tick
+template <>
+struct function_of<158> {
+    using type = void (*)(void*, float);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// LocalizationStringBase::GetText
+template <>
+struct function_of<159> {
+    using type = void* (*)(void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// TrItemValue::UpsertDye
+template <>
+struct function_of<160> {
+    using type = void (*)(void*, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// Inventory::FreePlacements
+template <>
+struct function_of<161> {
+    using type = void (*)(void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// Appearance::PartAddShow
+template <>
+struct function_of<163> {
+    using type = void (*)(void*, std::uint8_t, void*, float, float);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// Appearance::PartListMerge
+template <>
+struct function_of<165> {
+    using type = std::uint32_t (*)(void*, void*, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// Appearance::PrefabWrapperCopy
+template <>
+struct function_of<166> {
+    using type = void* (*)(void*, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// Inventory::GetItemCount
+template <>
+struct function_of<168> {
+    using type = std::int64_t (*)(void*, std::uint16_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// Inventory::SetExpandSlots
+template <>
+struct function_of<169> {
+    using type = void* (*)(void*, void*, std::uint16_t, std::uint16_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// Map::SetDestinationMarker
+template <>
+struct function_of<172> {
+    using type = bool (*)(void*, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// Wanted::EvaluateState
+template <>
+struct function_of<174> {
+    using type = std::uint8_t (*)(void*, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// Troc::Execute
+template <>
+struct function_of<176> {
+    using type = void* (*)(void*, void*, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// UiControl::SetText
+template <>
+struct function_of<177> {
+    using type = void (*)(void*, void*, std::uint8_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// Appearance::ApplyEquipmentBatch
+template <>
+struct function_of<179> {
+    using type = void* (*)(void*, void*, void*, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// LoadingManager::Update
+template <>
+struct function_of<180> {
+    using type = void (*)(void*, float);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// ClientEquipSlotActorComponent::RemoveSlot
+template <>
+struct function_of<188> {
+    using type = void* (*)(void*, void*, std::uint16_t, std::uint8_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// PlayerCameraComponentScript::Slot5
+template <>
+struct function_of<202> {
+    using type = std::uint8_t (*)(void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// ServerActor::Slot49
+template <>
+struct function_of<204> {
+    using type = bool (*)(void*, std::uint8_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// ServerActor::HasStateCounter
+template <>
+struct function_of<215> {
+    using type = bool (*)(void*, std::uint8_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// CharacterMovement::SolveMotion
+template <>
+struct function_of<216> {
+    using type = std::uint64_t (*)(std::uint64_t, float, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// FrameLoop::Update
+template <>
+struct function_of<217> {
+    using type = void (*)(void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// Troc::DispatchEvent
+template <>
+struct function_of<219> {
+    using type = void (*)(void*, void*, void*, std::uint8_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// Appearance::UnlinkByWrapper
+template <>
+struct function_of<220> {
+    using type = std::uint32_t (*)(void*, void*, void*, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// UiControlManager::FindByName
+template <>
+struct function_of<221> {
+    using type = void* (*)(void*, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// ResourceLoader::Load
+template <>
+struct function_of<222> {
+    using type = void* (*)(void*, void*, void*, std::uint32_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// StatEntry::ApplyDelta
+template <>
+struct function_of<223> {
+    using type = bool (*)(void*, std::uint64_t, std::int64_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// ObjectRefList::FindOrNearby
+template <>
+struct function_of<226> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// LoadingManager::Finish
+template <>
+struct function_of<245> {
+    using type = void (*)(void*, std::uint8_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// GameTime::Now
+template <>
+struct function_of<250> {
+    using type = std::int64_t (*)();
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// Inventory::ApplyPlannedItem: NOT PROVEN on the newest build that has it
+template <>
+struct function_of<260> {
+    using type = void* (*)(void*, void*, void*, std::int16_t);
+    static constexpr bool listed = true, proven = false, exact = true;
+};
+// Inventory::RemoveAtSlot
+template <>
+struct function_of<261> {
+    using type = void* (*)(void*, void*, std::uint16_t, std::int16_t, std::int64_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// Inventory::FreePlannedItems
+template <>
+struct function_of<263> {
+    using type = void (*)(void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// ActorEquipment::RequestEquipItem
+template <>
+struct function_of<280> {
+    using type = void* (*)(void*, void*, void*, std::uint16_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// EquipmentSlots::GetDefinition
+template <>
+struct function_of<281> {
+    using type = void* (*)(void*, std::int16_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// CommonEquipSlotActorComponent::FindSlotByNameIndex
+template <>
+struct function_of<282> {
+    using type = std::uint16_t (*)(void*, void*, std::int32_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// StatusComponent::GetValueByKey
+template <>
+struct function_of<283> {
+    using type = void* (*)(void*, void*, std::uint16_t, std::int64_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// StatusComponent::CanChangeStat
+template <>
+struct function_of<292> {
+    using type = bool (*)(void*, std::uint16_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// StatusComponent::AddMaxFlat
+template <>
+struct function_of<293> {
+    using type = void (*)(void*, std::uint16_t, std::uint64_t, void*, bool);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// StatusComponent::AddMaxRate
+template <>
+struct function_of<294> {
+    using type = void (*)(void*, std::uint16_t, std::uint64_t, std::int64_t, bool);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// StatusComponent::AddMinFlat
+template <>
+struct function_of<295> {
+    using type = void (*)(void*, std::uint16_t, std::uint64_t, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// StatusComponent::RaiseOvercapAndFill
+template <>
+struct function_of<296> {
+    using type = void (*)(void*, std::uint16_t, std::uint64_t, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// StatusComponent::AdjustRegenHold
+template <>
+struct function_of<297> {
+    using type = void (*)(void*, bool, std::uint16_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// StatEntry::RefreshRegenDeadline
+template <>
+struct function_of<298> {
+    using type = void (*)(void*, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// ClientActorManager::FindActorScope
+template <>
+struct function_of<304> {
+    using type = void* (*)(void*, void*, std::uint32_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// ClientActorScope::Release
+template <>
+struct function_of<305> {
+    using type = void (*)(void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// CommonTransformSyncActorComponent::GetPackedPosition
+template <>
+struct function_of<310> {
+    using type = void* (*)(void*, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// ServerTransformSyncActorComponent::TeleportWithDescriptor
+template <>
+struct function_of<318> {
+    using type = void* (*)(void*, void*, void*, std::uint8_t, std::uint8_t, std::uint8_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// ReadLockScope::Acquire
+template <>
+struct function_of<319> {
+    using type = void* (*)(void*, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// FieldTime::EncodeProgressMilliseconds
+template <>
+struct function_of<321> {
+    using type = std::uint64_t (*)(void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// UiControlManager::GetMenuTimeScale
+template <>
+struct function_of<323> {
+    using type = float (*)(void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// GameClock::GetMilliseconds
+template <>
+struct function_of<333> {
+    using type = std::uint64_t (*)();
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// ClientRequest::SendPacket
+template <>
+struct function_of<335> {
+    using type = void* (*)(void*, void*, std::uint32_t, void*, std::uint16_t, std::uint8_t, std::uint16_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// ServerActorManager::FindCharacterScope
+template <>
+struct function_of<339> {
+    using type = void* (*)(void*, void*, std::uint32_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// ServerRequest::DispatchPacket
+template <>
+struct function_of<340> {
+    using type = void* (*)(void*, void*, void*, void*, std::uint16_t, std::uint8_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// StatusComponent::ApplyHpDelta
+template <>
+struct function_of<385> {
+    using type = std::uint8_t (*)(void*, std::uint64_t, std::int64_t, void*, std::uint8_t, std::uint8_t, std::uint8_t, std::uint8_t, std::uint8_t, std::uint8_t, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// ActorEquipment::RequestUnequipItem
+template <>
+struct function_of<458> {
+    using type = void* (*)(void*, void*, std::uint16_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// Inventory::GetBucketForItemRow
+template <>
+struct function_of<459> {
+    using type = void* (*)(void*, void*, std::uint16_t, std::uint8_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// TimeWrap::CheckCanTimeWrapCore
+template <>
+struct function_of<580> {
+    using type = bool (*)(void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// Appearance::EvaluatePartVisibility
+template <>
+struct function_of<600> {
+    using type = float (*)(void*, void*, void*, std::uint8_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// UiPhaseManager::RequestMenu
+template <>
+struct function_of<620> {
+    using type = void (*)(void*, std::uint8_t, std::uint8_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// WarehouseUi::CanShow
+template <>
+struct function_of<623> {
+    using type = std::uint8_t (*)(void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// ItemInfo::GetEffectiveMaxStackCount
+template <>
+struct function_of<640> {
+    using type = std::int64_t (*)(void*, std::uint8_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// StatusComponent::ApplySkillResources
+template <>
+struct function_of<670> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// LevelGimmickSceneNode::CopyTravelTransform
+template <>
+struct function_of<684> {
+    using type = void* (*)(void*, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// SkinnedDecalList::TryCreateElement
+template <>
+struct function_of<692> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// Detection::EvaluateTarget
+template <>
+struct function_of<721> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// OwnedMercenaryMap::FindByMercenaryNo
+template <>
+struct function_of<732> {
+    using type = void* (*)(void*, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// CharacterCustomizationController::NormalizeDecoration
+template <>
+struct function_of<801> {
+    using type = std::uint8_t (*)(void*, std::uint32_t, std::uint8_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// CharacterCustomizationController::Rebuild
+template <>
+struct function_of<803> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// ByteArray::Reserve
+template <>
+struct function_of<804> {
+    using type = bool (*)(void*, std::uint32_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// pa::HashMap::LookupCommon
+template <>
+struct function_of<811> {
+    using type = void* (*)(void*, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// BinaryReader::ReadString
+template <>
+struct function_of<813> {
+    using type = bool (*)(void*, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// InventoryInfo::AcceptsItem
+template <>
+struct function_of<815> {
+    using type = bool (*)(void*, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// InventoryBucket::WriteOrMergeItem
+template <>
+struct function_of<816> {
+    using type = void* (*)(void*, void*, void*, std::int16_t, std::uint8_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// PartPrefabDyeSlotInfo::ReadSubMeshList
+template <>
+struct function_of<820> {
+    using type = bool (*)(void*, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// ItemDye::ApplyDyeListByEquipSlot
+template <>
+struct function_of<821> {
+    using type = void* (*)(void*, void*, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// Appearance::SetVisualEquipItem
+template <>
+struct function_of<822> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// Equipment::FindItemRowBySlotTag
+template <>
+struct function_of<823> {
+    using type = void* (*)(void*, void*, std::uint16_t, std::uint8_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// StatEntry::SetCurrentBody
+template <>
+struct function_of<1001> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// StatusComponent::ApplyKeyedDelta
+template <>
+struct function_of<1002> {
+    using type = std::uint8_t (*)(void*, std::uint16_t, std::uint64_t, std::int64_t, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// BinaryReader::ReadThreeQwordsAndDword
+template <>
+struct function_of<1003> {
+    using type = bool (*)(void*, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// InventoryBucket::AdjustExpansion: NOT PROVEN on the newest build that has it
+template <>
+struct function_of<1005> {
+    using type = void* (*)(void*, void*, std::int16_t);
+    static constexpr bool listed = true, proven = false, exact = true;
+};
+// UsableItem::CopyBody
+template <>
+struct function_of<1006> {
+    using type = void* (*)(void*, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// InventoryOperation::RemoveSlotRecords
+template <>
+struct function_of<1007> {
+    using type = void* (*)(void*, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// KeyedPointerMap::Find
+template <>
+struct function_of<1008> {
+    using type = void* (*)(void*, std::uint32_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// SaveRequest::WriteSlotGuarded
+template <>
+struct function_of<1010> {
+    using type = void* (*)(void*, void*, std::uint32_t, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// EnginePath::ConstructNormalized
+template <>
+struct function_of<1014> {
+    using type = void* (*)(void*, void*, std::uint8_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// StringStorage::Allocate
+template <>
+struct function_of<1017> {
+    using type = void* (*)(std::uint32_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// ServerActor::Construct
+template <>
+struct function_of<1018> {
+    using type = void* (*)(void*, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// Hash::Bytes32
+template <>
+struct function_of<1020> {
+    using type = std::uint32_t (*)(void*, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// hknpHeightFieldShape::Construct
+template <>
+struct function_of<1025> {
+    using type = void* (*)(void*, void*, void*, std::uint8_t, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// ResourceReferencePath_Prefab::Construct
+template <>
+struct function_of<1026> {
+    using type = void* (*)(void*, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// NativeByteBuffer::AllocateOrReuseTerminated
+template <>
+struct function_of<1028> {
+    using type = void* (*)(void*, std::uint32_t, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// DisplayText::BuildTextWithFractionSuffix
+template <>
+struct function_of<1038> {
+    using type = void* (*)(void*, void*, std::uint8_t, std::int32_t, std::int32_t, void*, void*, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// EquipmentSelection::CheckSlotRequirements
+template <>
+struct function_of<1039> {
+    using type = void* (*)(void*, void*, std::uint32_t, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// CommonTargetActorComponent::CheckActorCondition
+template <>
+struct function_of<1043> {
+    using type = std::uint8_t (*)(void*, void*, std::uint32_t, std::uint8_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// FrameTimer::AdvanceScaleCurve
+template <>
+struct function_of<1045> {
+    using type = float (*)(void*, std::uint8_t, float);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// IndexedValueTable::IsAtLeast
+template <>
+struct function_of<1052> {
+    using type = bool (*)(void*, void*, std::int32_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// Appearance::BuildEquipmentParts
+template <>
+struct function_of<1053> {
+    using type = void* (*)(void*, void*, void*, std::uint8_t, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// IndexedEntries::GroupByKey
+template <>
+struct function_of<1054> {
+    using type = void* (*)(void*, void*, void*, void*, void*, std::uint8_t, std::uint8_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// BufferedInput::TakeBytes
+template <>
+struct function_of<1056> {
+    using type = void* (*)(void*, std::uint32_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// Compression::DecompressLZ4StyleBlock
+template <>
+struct function_of<1057> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// InventoryOperation::ProcessItemValue
+template <>
+struct function_of<1064> {
+    using type = void* (*)(void*, void*, std::uint16_t, void*, std::uint16_t, std::int16_t, void*, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// Camera::BuildParameterSnapshot
+template <>
+struct function_of<1066> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, float);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// Detection::CheckSpatialCandidate
+template <>
+struct function_of<1067> {
+    using type = bool (*)(void*, void*, void*, std::uint8_t, std::uint8_t, void*, void*, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// Targeting::PropagateTargetRecords
+template <>
+struct function_of<1069> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// Key128Registry::FindScope
+template <>
+struct function_of<1072> {
+    using type = void* (*)(void*, void*, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// String::ConstructNormalizedPath
+template <>
+struct function_of<1076> {
+    using type = void* (*)(void*, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// Inventory::GetHolderActorPolicyByte
+template <>
+struct function_of<1078> {
+    using type = std::uint8_t (*)(void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// ActorProperty::RollScaledValue
+template <>
+struct function_of<1080> {
+    using type = std::uint32_t (*)(void*, void*, std::uint32_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// InventoryBucket::ProcessItemEntries
+template <>
+struct function_of<1081> {
+    using type = void* (*)(void*, void*, void*, void*, void*, std::uint8_t, std::uint8_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// UI::FindFirstClassMatch
+template <>
+struct function_of<1082> {
+    using type = void* (*)(void*, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// VehicleRegion::ContainsRelatedKey
+template <>
+struct function_of<1084> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// MercenaryClan::CheckMemberTimedStatus
+template <>
+struct function_of<1085> {
+    using type = void* (*)(void*, void*, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// ReserveSlot::UpdateItemByKey
+template <>
+struct function_of<1086> {
+    using type = void* (*)(void*, void*, std::uint32_t, void*, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// Inventory::RemoveAtSlotBody
+template <>
+struct function_of<1100> {
+    using type = void* (*)(void*, void*, std::uint16_t, std::int16_t, std::int64_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// ItemValue::AdjustAmount
+template <>
+struct function_of<1103> {
+    using type = void* (*)(void*, void*, std::int64_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// CharacterInfo::ReadBinary
+template <>
+struct function_of<1107> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// Appearance::ResolveVisualSlotForItemRow
+template <>
+struct function_of<1117> {
+    using type = std::uint16_t (*)(void*, std::uint16_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// StringStorage::FromNulTerminated
+template <>
+struct function_of<1127> {
+    using type = void* (*)(void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// Appearance::BuildPartsForEquipmentSlots
+template <>
+struct function_of<1140> {
+    using type = void* (*)(void*, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// BuffRecord::ResolveDataEntry
+template <>
+struct function_of<1150> {
+    using type = void* (*)(void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// Appearance::ClearPartVisibilityPriorityForKeys
+template <>
+struct function_of<1156> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// ServerActorSpawn::PrepareContext
+template <>
+struct function_of<1159> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// SaveRequest::ValidateCurrentPlayerSlot
+template <>
+struct function_of<1164> {
+    using type = void* (*)(void*, void*, void*, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// SaveLoad::LoadSlotDataWithEntryCheck
+template <>
+struct function_of<1172> {
+    using type = void* (*)(void*, void*, void*, std::uint32_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// ReferencedLockScope::AcquireMode0
+template <>
+struct function_of<1173> {
+    using type = void* (*)(void*, void*, std::uint8_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// RefCountedHandle::Release
+template <>
+struct function_of<1183> {
+    using type = std::uint64_t (*)(std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// ActionChartPackage::LoadBinary
+template <>
+struct function_of<1184> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// AnimationInfo::ReadBinary
+template <>
+struct function_of<1186> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// UiNameList::AddAndRefresh
+template <>
+struct function_of<1198> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// Unclassified::RiderBranchCheck
+template <>
+struct function_of<1907> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// CommonTargetActorComponent::SetField17C
+template <>
+struct function_of<1945> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// InventoryTransfer::ApplyInsertRecords
+template <>
+struct function_of<1962> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// EaseTarget::UpdateEntries
+template <>
+struct function_of<2028> {
+    using type = std::uint64_t (*)(std::uint64_t, float, float);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// PhysicsQuery::ShapeBufferQuery
+template <>
+struct function_of<2299> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// StatChange::ApplyByKey
+template <>
+struct function_of<2314> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// UiControl::SetText_Callee
+template <>
+struct function_of<2510> {
+    using type = void (*)(void*, void*, std::uint32_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// UIElement::RefreshClassStyle
+template <>
+struct function_of<2898> {
+    using type = std::uint64_t (*)(std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// UIClassList::Add
+template <>
+struct function_of<2899> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// UIClassList::Sort
+template <>
+struct function_of<2900> {
+    using type = std::uint64_t (*)(std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// pa::uiCommonScript::UIGamePlayControlRootInventoryEquipment::Slot115_Callee
+template <>
+struct function_of<2931> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// Actor::HasAggroToTarget
+template <>
+struct function_of<3172> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// CommonEquipSlotActorComponent::IsWeaponOut
+template <>
+struct function_of<3245> {
+    using type = std::uint64_t (*)(std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// AttackImpulse::IsLevelBreakable
+template <>
+struct function_of<3280> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// UIClassList::Remove
+template <>
+struct function_of<3362> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// TextureHeaderCollection::LookupByPath
+template <>
+struct function_of<3374> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// Unclassified::OpacityProperty_Set
+template <>
+struct function_of<3375> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// Unclassified::ResourceReferencePath_GetResolvedIndex
+template <>
+struct function_of<3380> {
+    using type = std::uint64_t (*)(std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// Unclassified::GfxTexture_Create
+template <>
+struct function_of<3381> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// InventoryInfo::GetByRow
+template <>
+struct function_of<3394> {
+    using type = std::uint64_t (*)(std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// ICamera::GetTransform
+template <>
+struct function_of<3416> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// StringStorage::AssignHandle
+template <>
+struct function_of<3448> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// Actor::AcquireRiderBySeat
+template <>
+struct function_of<3628> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// Unclassified::FlightFreedomFunctionA
+template <>
+struct function_of<5072> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// Unclassified::KCFunctionC
+template <>
+struct function_of<5116> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// Unclassified::KeepTwoHandedWeaponSelectedFunctionA
+template <>
+struct function_of<5122> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// Unclassified::WhiteCrowCompanionFunctionA
+template <>
+struct function_of<5433> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// Inventory::FindFirstItemSlotByKey
+template <>
+struct function_of<5702> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// Actor::CallTransformSyncSlot40
+template <>
+struct function_of<5714> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// Unclassified::SpawnActorFromServerEvent
+template <>
+struct function_of<5825> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// pa::ClientRemoteCatchActorComponent::Slot33
+template <>
+struct function_of<5836> {
+    using type = std::uint64_t (*)(std::uint64_t, float);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// Unclassified::UIScriptSetFloatProperty
+template <>
+struct function_of<5844> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// pa::uiCommonScript::UIGamePlayControlCommonObjectTracker::Slot36_DistanceKey
+template <>
+struct function_of<5845> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// pa::ClientTransformSyncActorComponent::SetPendingTransform
+template <>
+struct function_of<5856> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// Unclassified::ReflectObjectDerivedDefaultConstructorA
+template <>
+struct function_of<5906> {
+    using type = std::uint64_t (*)(std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// FilteredRecordCollector::Construct
+template <>
+struct function_of<5911> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// PhysicsQuery::CollectHitsByMode
+template <>
+struct function_of<5916> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// PhysicsQuery::HitRecordArray_Resize
+template <>
+struct function_of<5917> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// pa::ClientRemoteCatchActorComponent::Slot43
+template <>
+struct function_of<5926> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// Unclassified::EffectDisplayParamsConstruct
+template <>
+struct function_of<6073> {
+    using type = std::uint64_t (*)(std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// pa::ClientActorManager::Slot5
+template <>
+struct function_of<6132> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// Unclassified::SortedPairTableLookup
+template <>
+struct function_of<6135> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// ServerStatusActorComponent::IsGarbageCollectionEligible
+template <>
+struct function_of<6154> {
+    using type = bool (*)(void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// InventoryLocation::Encode
+template <>
+struct function_of<6157> {
+    using type = void* (*)(void*, void*, std::uint16_t, void*, void*, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// UiControl::SetTextWithMode
+template <>
+struct function_of<6161> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// InventoryTransfer::PrepareInsertRecords
+template <>
+struct function_of<6165> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// InventoryTransfer::DispatchStorageItemMove
+template <>
+struct function_of<6166> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// pa::ResourceLoadWorker_Package::AsyncDecode
+template <>
+struct function_of<6168> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// UiControl::AppendTextUtf8
+template <>
+struct function_of<6170> {
+    using type = void (*)(void*, void*, std::uint32_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// UIGamePlayControlWorldmapFactionNodeTooltip::FillRoyalSupplyList: NOT PROVEN on the newest build that has it
+template <>
+struct function_of<6171> {
+    using type = bool (*)(void*, void*, std::uint16_t);
+    static constexpr bool listed = true, proven = false, exact = true;
+};
+// UIGamePlayControlWorldmapFactionNodeTooltip::SyncListRows
+template <>
+struct function_of<6172> {
+    using type = void (*)(void*, void*, void*, void*, void*, std::uint32_t, void*, void*, std::uint8_t);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// TrocTrRoyalSupplyDataListAck::Execute: NOT PROVEN on the newest build that has it
+template <>
+struct function_of<6173> {
+    using type = void* (*)(void*, void*, void*);
+    static constexpr bool listed = true, proven = false, exact = true;
+};
+// ServerSequencerStage_StageChartProcessor::ExchangeTradeItem: NOT PROVEN on the newest build that has it
+template <>
+struct function_of<6174> {
+    using type = void (*)(void*, void*, void*);
+    static constexpr bool listed = true, proven = false, exact = true;
+};
+// TrocTrRoyalSupplyDataListAck::Send
+template <>
+struct function_of<6175> {
+    using type = void (*)(void*, void*, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// pa::ServerContentsMiscActorComponent::Slot26
+template <>
+struct function_of<6176> {
+    using type = void* (*)(void*, void*, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// Unclassified::SetTaggedText
+template <>
+struct function_of<6179> {
+    using type = bool (*)(void*, void*, void*, std::uint8_t, std::uint64_t, std::uint8_t, float);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// AttackImpulse::GetRequiredBreakLevel
+template <>
+struct function_of<6200> {
+    using type = std::uint64_t (*)(std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// RagdollPresetDataSet::BuildStateSpecs
+template <>
+struct function_of<6208> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// ServerTransformSyncActorComponent::ProcessFall
+template <>
+struct function_of<6211> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// ActorScope::Release
+template <>
+struct function_of<6213> {
+    using type = std::uint64_t (*)(std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// ServerActor::Logout
+template <>
+struct function_of<6214> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// SpawnActorResults::Free
+template <>
+struct function_of<6215> {
+    using type = std::uint64_t (*)(std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// TeleportInfo::DefaultCtor
+template <>
+struct function_of<6224> {
+    using type = std::uint64_t (*)(std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// BreakableSceneObject::TryApplyAttackImpulse
+template <>
+struct function_of<6231> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// BreakableSceneObject::AddAttackImpulseCount
+template <>
+struct function_of<6232> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// BreakableSceneObject::IsUnbreakableOrBlocked
+template <>
+struct function_of<6233> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// ActionRestriction::ShouldPlayReactionAnim
+template <>
+struct function_of<6254> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// ActionRestriction::CalcDuration
+template <>
+struct function_of<6255> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// CharCtrlSub48::BuildPushback
+template <>
+struct function_of<6256> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, float, float, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// CharCtrlSub48::ConsumePushback
+template <>
+struct function_of<6257> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// CommonCatchActorComponent::CanCatchTarget
+template <>
+struct function_of<6258> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, float, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// CharCtrlSub48::BuildHitstopWindow
+template <>
+struct function_of<6267> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// GimmickInfo::GetByRow
+template <>
+struct function_of<6271> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// MeshComponent::GetActiveMeshData
+template <>
+struct function_of<6274> {
+    using type = std::uint64_t (*)(std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// StatusComponent::ApplyStatValue
+template <>
+struct function_of<6282> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// Movement::SetPendingRotation
+template <>
+struct function_of<6291> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// AnimationManager::LoadAnimationData
+template <>
+struct function_of<6293> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// AnimPlayer::StopLayerAlt
+template <>
+struct function_of<6298> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// LoadingManager::QueueRequestOut
+template <>
+struct function_of<6322> {
+    using type = void* (*)(void*, void*, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// ClientSequencerStageManager::GetCutsceneHandle
+template <>
+struct function_of<6324> {
+    using type = void* (*)(void*, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// ClientTransformSyncActorComponent::StageRef_Release
+template <>
+struct function_of<6326> {
+    using type = void (*)(void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// ClientRemoteCatchActorComponent::CommitAnchor
+template <>
+struct function_of<6333> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// ClientRemoteCatchActorComponent::ResetCatchState
+template <>
+struct function_of<6334> {
+    using type = std::uint64_t (*)(std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// PhysicsQuery::HitRecordArray_Grow
+template <>
+struct function_of<6336> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// StatusComponent::ApplySkillOwnerAndDriverResources
+template <>
+struct function_of<6346> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// WorldPickup::ProcessTimerReceipt
+template <>
+struct function_of<6351> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// InventoryReceipt::PrepareCheckedTransaction
+template <>
+struct function_of<6352> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// LootCatch::ProcessCatchReceipt
+template <>
+struct function_of<6353> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// Shop::ProcessReorderReceipt
+template <>
+struct function_of<6354> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// DirectShop::ExecuteReorder
+template <>
+struct function_of<6356> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// DirectShop::DispatchBuy
+template <>
+struct function_of<6359> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// RetailShop::SubmitPurchase
+template <>
+struct function_of<6361> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// RetailShop::CommitPurchase
+template <>
+struct function_of<6362> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// TaskManager::ComputeWorkerCount
+template <>
+struct function_of<6391> {
+    using type = std::int32_t (*)();
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// EquipGroupInfo::Lookup
+template <>
+struct function_of<6428> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// InputMapContext::AttachLayer
+template <>
+struct function_of<6550> {
+    using type = void (*)(void*, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// InputMapContext::DetachLayer
+template <>
+struct function_of<6551> {
+    using type = void (*)(void*, void*);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+// EngineVariable::SetBool
+template <>
+struct function_of<6608> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// EngineVariable::SetInt32
+template <>
+struct function_of<6609> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// RenderDevice::CreateGraphicsPipelineState
+template <>
+struct function_of<6641> {
+    using type = std::uint64_t (*)(std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// ShaderReflection::ExtractShader
+template <>
+struct function_of<6644> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// ShaderReflection::ExtractLibrary
+template <>
+struct function_of<6645> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// ShaderReflection::GetThreadDxcUtils
+template <>
+struct function_of<6646> {
+    using type = std::uint64_t (*)();
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// TerrainCollision::ShapeAddRef
+template <>
+struct function_of<6658> {
+    using type = std::uint64_t (*)(std::uint64_t);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+// pa::uiCommonScript::UIGamePlayControlRootGameOver::CheckStillnessForRevive
+template <>
+struct function_of<6668> {
+    using type = std::uint64_t (*)(std::uint64_t, std::uint64_t, float);
+    static constexpr bool listed = true, proven = true, exact = false;
+};
+
+}  // namespace cdal

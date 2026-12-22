@@ -21,6 +21,7 @@ AI-assisted inspection and development follow LICENSE. AI or other automated too
 - [docs/reference/ids.json](docs/reference/ids.json): the same as JSON, with C++ and C constant names and RVAs per build
 - [docs/reference/credits.md](docs/reference/credits.md): who found each ID (CDAL from the game's own code, or checked with other mods' patterns or hook locations, named per mod); `credit` in ids.json
 - [include/cdal/cdal.hpp](include/cdal/cdal.hpp): C++17 core (init, address, ptr, value, require, Relocation, find_vtable, class_name)
+- [include/cdal/functions.hpp](include/cdal/functions.hpp): C++ types of the game functions whose arguments CDAL knows, and a compile-time check of a detour ([function types](docs/agents/API.md#function-types-cdalfunctionshpp))
 - [include/cdal/hooks.hpp](include/cdal/hooks.hpp): C++ hook manager wrappers (FunctionHook, MidHook, Patch, HookGroup, list)
 - [include/cdal/loader.hpp](include/cdal/loader.hpp): optional loader for a mod that must start without CDAL (`cdal::loader::load` finds `cdal.dll`, checks its version, and gives the reason when it can't be used)
 - [include/cdal/cdal.h](include/cdal/cdal.h): C ABI of cdal.dll
@@ -109,7 +110,8 @@ AI-assisted inspection and development follow LICENSE. AI or other automated too
 
 - [include/cdal/ids.hpp](include/cdal/ids.hpp): generated C++ constants, `cdal::ids::Class::member`
 - [include/cdal/ids.h](include/cdal/ids.h): generated C constants, `CDAL_ID_Class_member`
-- [Function prototypes](docs/reference/FORMAT.md#function-prototypes): optional checked Win64 argument/result metadata in the catalog; missing entries and unlisted builds are unknown, and this does not enable Lua calls
+- [Function prototypes](docs/reference/FORMAT.md#function-prototypes): optional checked Win64 argument/result metadata in the catalog, with the build each list was last checked on; missing entries and builds marked changed or unproven are unknown, and this does not enable Lua calls
+- [Contract numbers](docs/agents/API.md#contract-numbers-cdalcheck_contract): ask whether a function or a structure is still what the mod was written for, instead of checking the game build; [how a number is proven](docs/reference/FORMAT.md#contract-numbers)
 - [Per-build evidence](docs/research/BUILD_EVIDENCE.md): the constant-to-ID table and instruction witnesses behind BSX's data gates, the 3479 comparison, the 3527 and 3576 comparison (IDs 34/41/381/387 back in `checked_ids`), the historical 3462 fixed-contract baseline and the older-build gap review
 - [Prototype review](docs/research/PROTOTYPE_REVIEW.md): per-build entry, caller, stack and jump evidence for the checked function prototypes, and the IDs left without one; a prototype is a calling shape only and grants no Lua call
 - [Trinity pattern review](docs/research/TRINITY_PATTERN_REVIEW.md): which CDAL IDs the open-source Trinity mod's byte patterns correspond to on current builds, and which old patterns no longer match

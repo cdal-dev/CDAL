@@ -638,7 +638,11 @@ pub fn feature_cpp(cat: &Catalog, mod_name: &str, f: &PlanFeature) -> String {
                         let types: Vec<&str> = args.iter().map(|(t, _)| t.as_str()).collect();
                         let params: Vec<String> = args.iter().map(|(t, n)| format!("{t} {n}")).collect();
                         let names: Vec<&str> = args.iter().map(|(_, n)| n.as_str()).collect();
-                        globals += &format!("// {short}: prototype checked on the builds listed in docs/reference/ids.md.\n");
+                        globals += &if s.prototype.as_ref().is_some_and(|p| p["from_code"] == true) {
+                            format!("// {short}: argument list read from the game's code. Only the number of arguments and the float positions are proven;\n// see docs/reference/ids.md for the builds.\n")
+                        } else {
+                            format!("// {short}: prototype checked on the builds listed in docs/reference/ids.md.\n")
+                        };
                         globals += &format!("using {fn_t} = {ret} (*)({});\n", types.join(", "));
                         globals += &format!("static cdal::hooks::FunctionHook<{fn_t}> g_{var};\n");
                         globals += &format!("static {ret} on_{var}({}) {{\n", params.join(", "));

@@ -1771,6 +1771,7 @@
   "use the GitHub form": "use the GitHub form",
   "uses IDs and hooks only": "uses IDs and hooks only",
   "uses build_supports": "uses build_supports",
+  "uses check_contract": "uses check_contract",
   "uses find_vtable or class_name": "uses find_vtable or class_name",
   "uses hook groups": "uses hook groups",
   "uses read_original": "uses read_original",

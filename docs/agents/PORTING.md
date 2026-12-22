@@ -161,7 +161,7 @@ Use the recipes below. Each shows the old code and the CDAL code.
 - The mod's own pattern scanner, module/section walking and RIP-relative helpers, if nothing else uses them.
 - `MH_Initialize`, `MH_EnableHook(MH_ALL_HOOKS)`, `MH_Uninitialize` and the MinHook dependency, if no Windows/DirectX hook still uses it (recipe 8).
 - Address or pattern settings in the mod's `.ini` (users used to paste new patterns there after patches). Leave a comment in the ini that CDAL handles this now.
-- Checks of the game exe's hash, version, timestamp or size, and private build-pinned PE timestamp tables (a mod pinned to one game build). CDAL says which build runs: `cdal::build()`, and `cdal::build_supports()` for one ID. A pinned mod stops on every game update. A comparison of `cdal::build()` or `cdal_build_name()` with one exact build is the same mistake ([PF-172](../pitfalls/README.md#pf-172-enrolled-asi-mods-hid-hardcoded-build-checks-and-rigid-witnesses-behind-passing-cdal-ids)): `mod-check` ([MOD_CHECK.md](../guides/MOD_CHECK.md)) finds it. `port-scan`, `cdal-studio scan`, and `cdal-studio check` flag known game-build PE timestamps in code files as `pin` hits, and `enroll --source` marks hybrid mods that still carry active pins with `"pinned_addresses": true` ([PF-166](../pitfalls/README.md#pf-166-enrolled-hybrid-mod-showed-working-after-patch-while-non-cdal-pinned-features-went-off)).
+- Checks of the game exe's hash, version, timestamp or size, and private build-pinned PE timestamp tables (a mod pinned to one game build). CDAL says which build runs: `cdal::build()`, and `cdal::build_supports()` for one ID. Where the check protects a call or a layout, ask for its contract number instead (recipe 14). A pinned mod stops on every game update. A comparison of `cdal::build()` or `cdal_build_name()` with one exact build is the same mistake ([PF-172](../pitfalls/README.md#pf-172-enrolled-asi-mods-hid-hardcoded-build-checks-and-rigid-witnesses-behind-passing-cdal-ids)): `mod-check` ([MOD_CHECK.md](../guides/MOD_CHECK.md)) finds it. `port-scan`, `cdal-studio scan`, and `cdal-studio check` flag known game-build PE timestamps in code files as `pin` hits, and `enroll --source` marks hybrid mods that still carry active pins with `"pinned_addresses": true` ([PF-166](../pitfalls/README.md#pf-166-enrolled-hybrid-mod-showed-working-after-patch-while-non-cdal-pinned-features-went-off)).
 - Tables of old addresses or patterns kept "for recognition" or as a fallback. They match nothing after the next update, and the scan can't tell them from live code.
 
 ## Step 8. Build and hand over
@@ -185,7 +185,7 @@ Use the recipes below. Each shows the old code and the CDAL code.
 
 ## Recipe 1. MinHook (or SafetyHook inline, or Detours) function hook
 
-Check the function's optional [`prototype` in the catalog](../reference/FORMAT.md#function-prototypes) against the mod's detour signature, including stack arguments and the result register. It applies only to its `checked_builds`; absence is unknown. Read the prose contract too: pointer size, ownership and thread/lock requirements are not encoded by the scalar type names.
+Check the function's optional [`prototype` in the catalog](../reference/FORMAT.md#function-prototypes) against the mod's detour signature, including stack arguments and the result register. The ID's entry says on which build the list was last checked, and names each later build where it changed or isn't proven; absence is unknown. In a list marked as read from code, only the number of arguments and the floating-point positions are certain: pass every argument on as a whole 64-bit value and return RAX unchanged. Pass every listed argument to the original, `reserved_scratch` ones too. Read the prose contract too: pointer size, ownership and thread/lock requirements are not encoded by the scalar type names.
 
 Before:
 
@@ -222,11 +222,12 @@ static std::uint64_t Hooked(void* s, std::uint16_t stat, std::uint64_t r8, std::
 
 // inside the feature's install function, after require():
 std::string err;
-if (!g_apply.install(ids::StatusComponent::ApplyStatDelta, &Hooked, {"Half Damage", 0}, &err))
+if (!g_apply.install<ids::StatusComponent::ApplyStatDelta>(&Hooked, {"Half Damage", 0}, &err))
     log("half damage off: %s", err.c_str());
 ```
 
 - `install()` places and enables the hook in one call. There is no separate enable step. A mod that calls `MH_EnableHook` / `MH_DisableHook` to switch a feature uses a [HookGroup](API.md#hook-groups) and its `enable()`, also for a single hook.
+- Use `install<ID>(&detour, ...)`, or `function<ID>(&detour, original)` in a hook group, for an ID whose arguments are proven: a detour that doesn't fit them fails to compile, and the message says what is wrong. When it says the ID has no list or an unproven one, compare the detour with the description yourself and use `install(ID, &detour, ...)`. Don't cast the detour to make it compile. `cdal::function_t<ID>` gives the type when the old code has none ([function types](API.md#function-types-cdalfunctionshpp)).
 - Check the detour's signature against the ID's description for the current build: every argument the description lists must be taken and passed on to `original()`. A detour with fewer arguments than the game's function hands the game garbage for the rest (`ApplyStatDelta` reads eleven and writes through the last one). If the old signature disagrees with the description, follow the description and tell the author (rule 12).
 - To skip the game's function, return without calling `original()`. That also skips every mod after yours in the chain; only do it if the old code did.
 - SafetyHook inline: `g_hook.call<R>(args...)` or `g_hook.original<Fn>()(args...)` becomes `g_apply.original()(args...)`.
@@ -603,6 +604,32 @@ const auto hook = CDAL_FUNCTION(runtime, cdal_hook_function_id);
 ```
 
 CDAL Companion's Check reads the delay-loaded build. It doesn't recognise functions taken by name, so go through its list by hand then.
+
+## Recipe 14. A check of the game build in front of a call or a layout
+
+Many mods hold a feature back with a list of builds it was tested on. It stops on every game update, also when nothing it uses changed ([PF-172](../pitfalls/README.md#pf-172-enrolled-asi-mods-hid-hardcoded-build-checks-and-rigid-witnesses-behind-passing-cdal-ids)).
+
+Before:
+
+```cpp
+if (cdal::build() != "1.0.0.4014") return;   // tested only there
+```
+
+After, with the number [ids.md](../reference/ids.md) gives for the function on the build the code was tested on:
+
+```cpp
+static cdal::Feature f{"Mod Name", "Character switch"};
+if (!f.require({ids::CharacterTransfer::Request})) return;
+if (cdal::check_contract(ids::CharacterTransfer::Request, 2) != cdal::Contract::Same) {
+    f.off("CharacterTransfer::Request isn't proven to be what this mod was built for");
+    return;
+}
+```
+
+1. Find out what the build check protects. Ask about each function it calls or hooks and each structure it reads ([answers and rules](API.md#contract-numbers-cdalcheck_contract)).
+2. **The build decides between two offsets:** use an `offset` ID instead (recipe 5). **Between two argument lists:** ask for each number and call the matching form.
+3. **The function has no contract number in ids.md:** remove the check and rely on `require()` when the call only reads. Otherwise tell the author, and request a check of that ID (recipe 9a).
+4. **The check protects a byte patch:** compare the bytes with `cdal::hooks::read_original` instead (recipe 3).
 
 ## Special cases: Lua, saves, stats and inventory
 

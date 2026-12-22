@@ -324,7 +324,7 @@ void on_send_packet_interaction(const std::uint8_t* packet, std::uint16_t bytes)
 cdal::hooks::FunctionHook<SendPacket>* sender_hook = nullptr;
 std::int32_t* sender_detour(void* framework, std::int32_t* out, std::uint32_t session,
                             const std::uint8_t* packet, std::uint16_t bytes,
-                            std::uint8_t flag, std::uint16_t selector) {
+                            std::uint8_t flag, std::uint16_t selector, std::uint64_t) {
     wave21_api::on_send_packet_interaction(packet, bytes);
     return observe_send(sender_hook->original(), framework, out, session, packet, bytes, flag, selector);
 }

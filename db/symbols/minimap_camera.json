@@ -355,6 +355,7 @@
       "id": 3362,
       "name": "UIClassList::Remove",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "u64"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "description": "Removes one class from a UI element's class list (the same address as the code ID 3127, as a function). RCX = the list {u32* items at +0, u32 count at +8}, RDX = pointer to the u32 class index to remove (from ID 1101 pa::IndexedStringA::Intern). It finds the index, moves the later entries down by one and lowers the count; it returns -1 in EAX when the class wasn't in the list. Add is ID 2899, Sort 2900, and 2898 applies the changed classes. Checked by disassembly on 1.0.0.3576; same first 16 bytes on 1.0.0.3663. No in-game check. Used by Kaehotic Creations - Gilded Compass Purpose, Outfit Manager (byte pattern; KC's addresses from its author's report). Same function as UIClassList::Remove_EntrySite (3127).",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [

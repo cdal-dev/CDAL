@@ -3923,6 +3923,7 @@
       "id": 5702,
       "name": "Inventory::FindFirstItemSlotByKey",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "u64"}, {"name": "arg3", "type": "u64"}, {"name": "arg4", "type": "u64"}, {"name": "arg5", "type": "u64"}], "stack_argument_count": 1, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "description": "A function with no other CDAL ID. Used by Outfit Manager (byte pattern in its files, scanned on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address. Function (MS x64): rcx = item holder (Inventory::GetHolder result, 45), rdx = owner object, r8 = pointer to a u32 item key (read as *r8), r9w = u16 (stored into a 0x28-byte record at +0x20), [rsp+0x20] = i64 (-1 at every caller seen). Returns AX = u16 slot index, 0xFFFF if none. It resolves the key through ItemInfo::GetByRow (95, FUN_1403DB320), builds a one-element array of 0x28-byte records, calls FUN_142369A60 (a search over the holder) and returns the u16 at [found+0xD8] when that returned 0 and a non-empty result; frees temporaries. 26 direct callers (REA). It sits 0xF0 after Inventory::GetItem (46). Not established: what the search matches, thread, side effects. On 3576 the function exists at 0x22F80D0 (call target of the 3576 sites) but its prologue differs (r9w saved to stack), so the contract is not established there. Address-only: the name follows the mod; no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
@@ -7206,6 +7207,7 @@
       "id": 2299,
       "name": "PhysicsQuery::ShapeBufferQuery",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "u64"}, {"name": "arg3", "type": "u64"}, {"name": "arg4", "type": "u64"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "description": "A physics query with 62 callers that builds an hknp shape buffer. Used by Focused Shot Auto Mark - Balanced Volley (in-game hook seen by the lab collector on 1.0.0.2976, followed to 1.0.0.3576). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527 and 1.0.0.3576 from the signatures, and on 1.0.0.2976 the address where the lab saw the mod hook (kept so the compat pages count the lab runs); no other build is looked at. No in-game validation.",
       "seen_in": "1.0.0.2976, 1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
@@ -7788,6 +7790,7 @@
       "id": 2314,
       "name": "StatChange::ApplyByKey",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "u64"}, {"name": "arg3", "type": "u64"}, {"name": "arg4", "type": "u64"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "description": "A function that looks up a stat by key and calls StatusComponent::ApplyStatDelta. Used by KukuVacuum (in-game hook seen by the lab collector on 1.0.0.2976, followed to 1.0.0.3576). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527 and 1.0.0.3576 from the signatures, and on 1.0.0.2976 the address where the lab saw the mod hook (kept so the compat pages count the lab runs); no other build is looked at. No in-game validation.",
       "seen_in": "1.0.0.2976, 1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
@@ -29500,6 +29503,7 @@
       "id": 2898,
       "name": "UIElement::RefreshClassStyle",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "description": "Applies a UI element's changed class list to its style (called after ID 2899 UIClassList::Add or 3362 UIClassList::Remove). RCX = the element's style state: it reads [RCX] and the object at [RCX+0x28], clears dword [RCX+0x18] and rebuilds from there. Formerly named pa::uiCommonScript::UIGamePlayControlQuestDescription::Slot168_Callee3, a name generated from one caller. Checked by disassembly on 1.0.0.3576; same first 16 bytes on 1.0.0.3663. No prototype or in-game check. Used by Kaehotic Creations - Gilded Compass Purpose, Camp Happens Enhanced 0.9.9, Outfit Manager (byte pattern; KC's addresses from its author's report).",
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576, 1.0.0.3663",
       "signatures": [
@@ -29541,6 +29545,7 @@
       "id": 2899,
       "name": "UIClassList::Add",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "u64"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "description": "Adds one class to a UI element's class list unless it is already there. RCX = the list {u32* items at +0, u32 count at +8, u32 capacity at +0xC}, RDX = pointer to the u32 class index (from ID 1101 pa::IndexedStringA::Intern). It grows the list when it is full. Remove is ID 3362, Sort 2900; 2898 applies the change. Formerly named pa::uiCommonScript::UIGamePlayControlQuestDescription::Slot168_Callee4, a name generated from one caller. Checked by disassembly on 1.0.0.3576; same first 16 bytes on 1.0.0.3663. No prototype or in-game check. Used by Kaehotic Creations - Gilded Compass Purpose, Outfit Manager (byte pattern; KC's addresses from its author's report).",
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576, 1.0.0.3663",
       "signatures": [
@@ -29582,6 +29587,7 @@
       "id": 2900,
       "name": "UIClassList::Sort",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "description": "Sorts a UI element's class list (RCX = the list {u32* items at +0, u32 count at +8}), comparing the classes through the interned string table ID 51 pa::IndexedStringA::sTable. Called after ID 2899 UIClassList::Add or 3362 UIClassList::Remove. Formerly named pa::uiCommonScript::UIGamePlayControlQuestDescription::Slot168_Callee5, a name generated from one caller. Checked by disassembly on 1.0.0.3576; same first 16 bytes on 1.0.0.3663. No prototype or in-game check. Used by Kaehotic Creations - Gilded Compass Purpose, Outfit Manager (byte pattern; KC's addresses from its author's report).",
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576, 1.0.0.3663",
       "signatures": [
@@ -30699,6 +30705,7 @@
       "id": 2931,
       "name": "pa::uiCommonScript::UIGamePlayControlRootInventoryEquipment::Slot115_Callee",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "u64"}, {"name": "arg3", "type": "u64"}, {"name": "arg4", "type": "u64"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "description": "A function (called from pa::uiCommonScript::UIGamePlayControlRootInventoryEquipment::Slot115 (386 callers in all)). Used by Camp Happens Enhanced 0.9.9 (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation.",
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
@@ -39494,6 +39501,7 @@
       "id": 3416,
       "name": "ICamera::GetTransform",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "u64"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "description": "TransformRecord* fn(ICamera* this RCX, TransformRecord* out RDX), returns RDX in RAX. It writes the identity record to out (the layout ICamera::SetTransform takes), replaces it with the attached node's transform when this+0xE8 holds a node (same test as SetTransform), then composes it with the camera's own record at this+0x50 and stores the result in out. It only reads the camera. 45 direct callers, among them the PhotoCamera and FreeCamCamera vtable wrappers in slots 87, 97, 98 and 99. Not established: the coordinate convention and thread rules. Found by the mod watch's AI review (issues #311, #313, #314, #316, #339, #342, #343, #345, #346, #347, #349, #351, #357, #359). Checked offline on 1.0.0.3576 and 1.0.0.3663 by two independent research runs that agree on the address on both builds; no in-game validation. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
@@ -40897,6 +40905,7 @@
       "id": 3448,
       "name": "StringStorage::AssignHandle",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "u64"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "description": "void** fn(void** dst RCX, void** src RDX), returns RCX. Copy-assigns a slot that holds a ref-counted string storage record (the layout of StringStorage::Allocate, ID 1017: count at +0x10). It stores *src in *dst and increments the new record's count with lock inc, then decrements the old record's count with lock xadd and frees it when it reaches 0; the shared empty record and records with a negative count are never counted. Taking the new reference first makes self-assignment safe. 1,780 callers on 1.0.0.3663. Not established: the thread rules. Used by Meditate Anywhere (2.05.00) (byte pattern). Found by the mod watch's AI review (issue #321). Checked offline on 1.0.0.3576 and 1.0.0.3663 by two independent research runs that agree on the address on both builds; no in-game validation.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
@@ -48650,6 +48659,7 @@
       "id": 5072,
       "name": "Unclassified::FlightFreedomFunctionA",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "u64"}, {"name": "arg3", "type": "u64"}, {"name": "arg4", "type": "u64"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "description": "A function with no other CDAL ID. Used by Flight Freedom (in-game hook seen by the lab collector on 1.0.0.3663; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3663 (latest builds only). No in-game validation.",
       "seen_in": "1.0.0.3663",
       "signatures": [
@@ -50415,6 +50425,7 @@
       "id": 5116,
       "name": "Unclassified::KCFunctionC",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "u64"}, {"name": "arg3", "type": "u64"}, {"name": "arg4", "type": "u64"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "description": "A function with no other CDAL ID. Used by KC - Live Character Editor (Chromatic Edition) (in-game hook seen by the lab collector on 1.0.0.3663; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3663 (latest builds only). No in-game validation.",
       "seen_in": "1.0.0.3663",
       "signatures": [
@@ -50655,6 +50666,7 @@
       "id": 5122,
       "name": "Unclassified::KeepTwoHandedWeaponSelectedFunctionA",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "u64"}, {"name": "arg3", "type": "u64"}, {"name": "arg4", "type": "u64"}, {"name": "arg5", "type": "u64"}], "stack_argument_count": 1, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "description": "A function with no other CDAL ID. Used by Keep Two-Handed Weapon Selected (in-game hook seen by the lab collector on 1.0.0.3663; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3663 (latest builds only). No in-game validation.",
       "seen_in": "1.0.0.3663",
       "signatures": [
@@ -62481,6 +62493,7 @@
       "id": 5433,
       "name": "Unclassified::WhiteCrowCompanionFunctionA",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "u64"}, {"name": "arg3", "type": "u64"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "description": "A function with no other CDAL ID. Used by White Crow Companion (in-game hook seen by the lab collector on 1.0.0.3663; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3663 (latest builds only). No in-game validation. On 1.0.0.3840 the entry keeps RDX in RSI instead of R14; the body has the same shape. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation. function moved; frame size changed",
       "seen_in": "1.0.0.3663",
       "signatures": [
@@ -71736,6 +71749,7 @@
       "id": 5714,
       "name": "Actor::CallTransformSyncSlot40",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "u64"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "description": "Function start, 690 callers. rcx=object, rdx=value. Sets a local to 0, loads rax=[rcx+0x68], rcx=[rax+0x1A0], calls virtual slot 40 (+0x140) of that object with only rcx set, sets the local to 1, returns rdx unchanged (rax=rbx=rdx). Same body on 3663 at 0x199F840. Not established: the class, what slot 40 does, the thread. The shape suggests a thin 'notify' wrapper; that is not proven. Used by CD Friendly HUD, CD Friendly HUD 2.3.1 - Updated (Unofficial Fix) YOONFAL67's work (the mod finds it with a byte pattern in its files, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
@@ -76210,6 +76224,7 @@
       "id": 5825,
       "name": "Unclassified::SpawnActorFromServerEvent",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "u64"}, {"name": "arg3", "type": "u64"}, {"name": "arg4", "type": "u64"}, {"name": "arg5", "type": "u64"}, {"name": "arg6", "type": "u64"}, {"name": "arg7", "type": "u64"}, {"name": "arg8", "type": "u64"}], "stack_argument_count": 4, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "description": "Large server-side function (frame 0x10C8; rcx, rdx, r8, r9 spilled). Called from pa::ServerFrameEventSummonActor::Slot1 (+0x1698) and five other server functions, one of which loads 'spawnCharacterByGimmickEventHandler'. The spawn meaning comes from those callers only; arguments and return are not established. Used by Dusk and Dawn (the mod hooks it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. Moved to 0x2B51CA0 on 1.0.0.3840. The existing rtti signature's 'add 0x1698' no longer lands on the call (the summon-actor handler's call is now at +0x17FD of its function).",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
@@ -76665,6 +76680,7 @@
       "id": 5836,
       "name": "pa::ClientRemoteCatchActorComponent::Slot33",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "f32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "description": "Slot 33 (+0x108) of the primary RTTI vtable of ClientRemoteCatchActorComponent: a per-frame update (RCX=component, XMM1=float dt). Checks the WorldSystem state byte and owner fields, then calls 0x675CE0 (apply request), 0x678A30, 0x679200 (with dt) and, when the request record at +0x160 is valid and the indexed state byte (+0xA4C + index*0x1A0) is 7, 0x67CAC0. Not established: the exact meaning of the tick, threads. Used by  (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
@@ -77118,6 +77134,7 @@
       "id": 5844,
       "name": "Unclassified::UIScriptSetFloatProperty",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "u64"}, {"name": "arg3", "type": "u64"}, {"name": "arg4", "type": "u64"}, {"name": "reserved_scratch", "type": "u64"}], "stack_argument_count": 1, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "description": "Setter for a float-typed UI-script property, 405 callers. RCX = holder object (RCX[0] is the property store; a default 0xB0-byte block with the interned string \"script\" is allocated if missing), RDX = pointer to a byte property id, R8 = pointer to the float value, R9 = pointer to a byte flag, stack arg = pointer to a byte result. For id 0x3E with flag 0/1 and [[rcx]+0x58]+0x31384 == 0 the value is raised to at least 15.0 (constant at 0x720A2A8). Calls 0x740F30 (store with change detection); for id 0x2E it calls itself for ids 0x2F, 0x30, 0x31, 0x32 with the same value. Not established: the property names and the byte arguments; name is descriptive, no class RTTI. Used by Clean Adaptive HUD (the mod finds it with a byte pattern in its files, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
@@ -77144,6 +77161,7 @@
       "id": 5845,
       "name": "pa::uiCommonScript::UIGamePlayControlCommonObjectTracker::Slot36_DistanceKey",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "u64"}, {"name": "arg3", "type": "u64"}, {"name": "arg4", "type": "u64"}, {"name": "arg5", "type": "u64"}], "stack_argument_count": 1, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "description": "Map/icon distance-key helper (9 callers, incl. ObjectTracker slot 36). RCX = controller (RCX+8 = camera/map object, passed to 0x3C4A270 whose byte result is returned in AL), RDX = map settings (flags +0x13B/+0x13C choose a scale among +0xD8/+0xE0/+0xDC, times +0xD4), R8 = float[2] offset scaled in place by 1/(scale*zoom), R9 = world position (float x,y,z; two shorts at +0xC,+0xE are cell coords), stack arg = int* out. Position is taken relative to the camera's cell and position (+0xEC/+0xF4, shorts +0xE0/+0xE8, 1000.0 per cell), squared and summed, and 0x7FFFFFFF - round(dist^2) is stored in *out (nearer = larger). Not established: what the callers do with the key; name is descriptive. Used by Clean Adaptive HUD (the mod finds it with a byte pattern in its files, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
@@ -77669,6 +77687,7 @@
       "id": 5856,
       "name": "pa::ClientTransformSyncActorComponent::SetPendingTransform",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "u64"}, {"name": "arg3", "type": "u64"}, {"name": "arg4", "type": "u64"}, {"name": "arg5", "type": "u64"}, {"name": "arg6", "type": "u64"}, {"name": "arg7", "type": "u64"}], "stack_argument_count": 3, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "description": "rcx=this (ClientTransformSyncActorComponent, actor at [this+8]), rdx=pointer to a position {floats x,y,z at +0,+4,+8; int16 at +0xC and +0xE, scaled by 1000.0 and added to x and z}, r8b, r9b flags. Returns early if any of the three coordinates fails the 0x4C2BBEE check (result > 0). Otherwise (copy via 0x7B1080 when bit 0x10 of [actor+0x5E] is clear) it stores the 16-byte position at [this+0x5AC], bytes at +0x5BD/+0x5BE and an optional 12-byte value at +0x59C (flag +0x5A8 from r9b), then calls actor virtual +0x1B0 (edx=0, r8b=1). Field names and thread not established; the 'pending transform' name follows the stored fields and the neighbouring reset ID 4092. Used by Share House in CD - export your housing (the mod finds it with a byte pattern in its files, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
@@ -79515,6 +79534,7 @@
       "id": 5906,
       "name": "Unclassified::ReflectObjectDerivedDefaultConstructorA",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "description": "Default constructor: rcx=this. Writes the vtable chain pa::ReflectObject (0x59816F8), pa::ReflectObjectElement (0x5B3A020), pa::ReflectObjectExtension (0x5B39D80), then 0x5FE1100, 0x5FE1398 and the final 0x5FE0E60 (no RTTI name found for the last three); [this+8]=-1, [+0x18]=0xFFFF, name-like pointers [+0x28]/[+0x30]=PTR_DAT_146F2FF48, float defaults (1.0, 0.0078125) and a flags word 0x353 at +0x108. Do not rely on rax at return. This is the 'spawn info' struct that each caller fills with 0x593F90 (item 0X593F90). The final vtable is also written by 0x32B9090 and 0x32B91F0. Not established: the game's class name. Used by Easy Flight, Phase Mod (Local Teleportation) (the mod finds it with a byte pattern in its files, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
@@ -79701,6 +79721,7 @@
       "id": 5911,
       "name": "FilteredRecordCollector::Construct",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "u64"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "description": "Constructor of the temporary collector object (hknpCollisionQueryCollector-derived, final non-RTTI table 0x6161278; sibling of the table at 0x6161210 whose +0x28 slot is ID 1131 StoreLowest). RCX = object (at least 0x6E8 bytes), DL = mode byte (2 = no selector, 3 = selector 0x3D3A440, 4 = selector 0x3D3A490, other = none). Returns RCX. Sets +0x70/+0x78 = 0, hit array at +0x80 (inline storage +0xA0, size +0x88, flags +0x8C = 0x8000000A), selector callback +0x6E0, or-s 0x40 into byte +8. Used by Super Axiom Force (Updated) (the mod finds it with a byte pattern in its files, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
@@ -79839,6 +79860,7 @@
       "id": 5916,
       "name": "PhysicsQuery::CollectHitsByMode",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "u64"}, {"name": "arg3", "type": "u64"}, {"name": "arg4", "type": "u64"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "description": "Physics query helper with 16 callers. RCX = context, RDX = query descriptor, R8B = mode 0..4 (picks the collector constructor: 0/1 = FUN_143d3a9f0 (1 also sets a different vtable and flag bit 0), 2/3/4 = FUN_143d3aee0(collector, mode)), R9 = pointer to the output hit-array handle. Builds a 0x6F0-byte collector on the stack, runs RunQueryFromDescriptor (ID 5830 call), grows the output array by the hit count via 0x3DA9E40, converts each hit (stride 0xA0) with HitToRecord (ID 5831 call) into 0x58-byte records. Returns AL = hit count > 0. Not established: caller-side types, thread. Used by Super Axiom Force (Updated) (the mod finds it with a byte pattern in its files, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
@@ -79865,6 +79887,7 @@
       "id": 5917,
       "name": "PhysicsQuery::HitRecordArray_Resize",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "u64"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "description": "Resizes the hit-record array to a new count. RCX = array handle ([RCX] must be 0 for this path, [RCX+8] = header: data ptr at +0, count u32 at +8), EDX = new count. If [RCX] != 0 it jumps to 0x14114C0 (other storage path). Otherwise grows (FUN_140533000), initialises each new 0x58-byte element (float 1.0 at +0, ids -1 at +0x30/+0x38/+0x3C/+0x40/+0x48/+0x4C, pointer 0 at +0x50) and stores the count; count 0 just clears. 10 callers, all in physics query code. Not established: container type name. Used by Super Axiom Force (Updated) (the mod finds it with a byte pattern in its files, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
@@ -80186,6 +80209,7 @@
       "id": 5926,
       "name": "pa::ClientRemoteCatchActorComponent::Slot43",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "u64"}, {"name": "arg3", "type": "u64"}, {"name": "arg4", "type": "u64"}, {"name": "arg5", "type": "u64"}], "stack_argument_count": 1, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "description": "Function start, slot 43 (+0x158) of the vtable of pa::ClientRemoteCatchActorComponent; also called directly from UpdateTimedStates (ID 1113, twice) and 7 other places. rcx=component, dl=signed index, r8b, r9b, one more stack byte. Under a locked scope on [component+8] it stores a 4-byte flag dword (the three byte args plus 1, or 0x10000 when the calling thread id equals the global at 0x6F2FB54) at [component+index*4+0xD20], calls vtable+0x20 on the scope object, then calls 0x68F650(component,idx,a,b,c,1). Not established: meaning of the flags, thread rules. Used by Super Axiom Force (Updated) (the mod finds it with a byte pattern in its files, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
@@ -85294,6 +85318,7 @@
       "id": 6073,
       "name": "Unclassified::EffectDisplayParamsConstruct",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "description": "Default constructor: rcx=this (size >=0x1E0), returns this. Zeroes qwords at +0..+0x30, sets +0x38=0xFF00, +0x3C=1, +0x40=1, +0x44=0, +0x60=1.0f, calls ID 5906 (ReflectObjectDerivedDefaultConstructorA) on this+0x88, then sets +0x1A4=1.0f, +0x1D8=0x100FF00 and zeroes the rest to +0x1DC. It is the structure that 0xC01190 fills. Not established: the structure's game name. Used by Action Skill Combat Collection (ASCC) (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
@@ -87493,6 +87518,7 @@
       "id": 6132,
       "name": "pa::ClientActorManager::Slot5",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "u64"}, {"name": "arg3", "type": "u64"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "description": "Function start; slot 5 (+0x28) of the pa::ClientActorManager vtable (ID 82; 3732 vtable 0x59C7A08, 3663 0x59C2760). Win64: rcx=ClientActorManager, rdx=Scope* output (0x20 bytes: +0 vptr, +8 actor pointer, +0x10 valid byte, +0x11 mode, +0x18 state), r8d=u32 actor key, r9=a fourth argument passed on to the lock object's vfunc +0x18. Returns rdx. Same shape as slot 4 = FindActorScope (ID 304) and slot 2 (ID 5982): when the key is 0 or (key & 0x30000000)==0x10000000 it writes an EMPTY scope; otherwise it takes the manager lock object at [rcx+0x10] (vfunc +0x18 acquire, +0x20 release), looks the actor up with 0x140535BF0([rcx+8], key) and, if it exists with (actor+0x5E & 0x10), stores it at +8 with valid = actor vfunc +0xC0(4,0x10); else an empty scope. Not established: how it differs from slots 2 and 4, thread, lifetime. 117 callers on both builds. Used by Witch companions with magic (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. moved on 1.0.0.3999",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
@@ -87630,6 +87656,7 @@
       "id": 6135,
       "name": "Unclassified::SortedPairTableLookup",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "u64"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "description": "Function start (leaf, no prologue, ret). rcx = container whose data pointer is at +0x88 and element count (int32) at +0x90; edx = 32-bit key (zero-extended to r11). The data is an array of 8-byte entries {u32 value at +0, u32 key at +4}, sorted ascending by key. It binary-searches by key (mid=(lo+hi)/2, compares with the key at entry+4) and returns eax = the entry's u32 at +0 on an exact match, or 0xFFFFFFFF when not found or the table is empty. Read-only, no side effects. Not established: what the container class, keys and values mean (callers such as ID 1187 PoseModifierAimIK::Update call it with rcx = [ctx+0x70]+0x20 and edx = [this+0x60] and cache the result in [this+0x64], treating a negative result as failure), thread safety. 247 direct callers on both builds, no vtable or data pointers to it. Used by Two Reasons - Ultimate Full-body Physics (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [

@@ -88,13 +88,14 @@ ID-specific arguments and dereferences are in [ids.md](../reference/ids.md). The
 | You write | Include | Define / link | Gives you |
 |---|---|---|---|
 | C++ that reads addresses only | `cdal/cdal.hpp`, `cdal/ids.hpp` | nothing (header-only) | `cdal::init`, `address`, `ptr`, `value`, `require`, `Relocation`, `find_vtable`, `class_name` |
+| C++ types for game functions | the above + `cdal/functions.hpp` (`hooks.hpp` includes it) | nothing | `cdal::function_t`, `function_fit` |
 | C++ that hooks (the usual case) | the above + `cdal/hooks.hpp` | `CDAL_SHARED` before `cdal.hpp`; link `cdal.lib` | the above through `cdal.dll`, plus `cdal::hooks::*` |
 | C, Rust, Zig, LuaJIT | `cdal/cdal.h`, `cdal/hooks.h`, `cdal/ids.h` | link `cdal.lib`, or `GetProcAddress` on `cdal.dll` | the C functions below |
 | A BSX plugin | `bsx/bsx.h`, plus any of the above | link `cdal.lib` if it hooks | `bsx_plugin_query`, `bsx_plugin_load`, events |
 | C++ that must start without CDAL | the hooking row + `cdal/loader.hpp` | the same, plus `delayimp.lib` and `/DELAYLOAD:cdal.dll` | `cdal::loader::load` |
 | A mod with its own site pack | `cdal/cdal.hpp` and the pack's generated `<name>-ids.hpp` | as above; `cdal.dll` 0.4 in shared mode | `cdal::Pack` |
 
-C++17 for `cdal.hpp`, `hooks.hpp` and `loader.hpp`. All functions are thread-safe after `init()`.
+C++17 for `cdal.hpp`, `functions.hpp`, `hooks.hpp` and `loader.hpp`. All functions are thread-safe after `init()`.
 
 ## IDs and kinds
 
@@ -108,7 +109,7 @@ Input IDs 400-414 map game functions, the dispatch-owner slot, the action-contex
 
 For inventory work, use the [item mapping contracts](../research/ITEMS_EQUIPMENT.md#item-mapping-contracts-ids-260-275) and catalog descriptions. New game-function IDs are `Inventory::ApplyPlannedItem` (four arguments), `Inventory::RemoveAtSlot` (five), `Inventory::FreePlannedItems` (one). The existing `UsableItem::Destroy` (122) supplies item cleanup. These mappings do not change the CDAL C ABI. `Inventory::InsertIntoHolder` takes nine arguments and produces an owned 0xE0-byte placement vector. Legacy `CommitTransaction` is an extraction operation, and legacy `FreePlacements` walks a different 0xD8 container. Game calls are not made thread-safe by CDAL's thread-safe address lookup.
 
-An active function's catalog entry may contain [`prototype`](../reference/FORMAT.md#function-prototypes): ordered argument types, stack argument count, result register and `checked_builds`. It is metadata in `docs/reference/ids.json` and comments in `ids.hpp`, not a native API or function typedef. Require the current build to be listed, preserve every argument and consult the description for pointer ownership and thread requirements. Absence means unknown; it does not imply a zero-argument or void function.
+An active function's catalog entry may contain [`prototype`](../reference/FORMAT.md#function-prototypes): ordered argument types, stack argument count, result register and `checked_builds`. It is metadata in `docs/reference/ids.json`, and `ids.hpp` has it as a comment and for the [function types](#function-types-cdalfunctionshpp). Its `arguments` entry in `ids.json` says on which build the list was `last_checked` and which later builds have it as `changed` or `unproven`. Use the list only for builds where it is checked, preserve every argument and consult the description for pointer ownership and thread requirements. Absence means unknown; it does not imply a zero-argument or void function.
 
 
 IDs are `std::uint32_t` constants: `cdal::ids::<Class>::<member>` (C++, `cdal/ids.hpp`) and `CDAL_ID_<Class>_<member>` (C, `cdal/ids.h`). A name part that is a C++ keyword gets a trailing `_`. 0 is never an ID. The list with descriptions and per-build status is [docs/reference/ids.md](../reference/ids.md).
@@ -182,6 +183,42 @@ Zero-initialize a C `cdal_feature_report` before setting its fields. On x64 the 
 
 `cdal::Feature` finds `cdal_report_feature` in the loaded `cdal.dll` with `GetProcAddress` and does nothing when that is missing, so it works in shared and header-only builds, on every `cdal.dll`, and never raises the CDAL version a mod needs. `cdal.dll` keeps one row per module, owner and feature (up to `256` rows), logs each change once (`feature off: <owner> / <feature> (<module>): <reason>`, `feature on: ...`), and lists the rows in `session.json` and crash notes. A failed `cdal_require` or `cdal_pack_require` is recorded even without `cdal::Feature`: once per calling module and ID set, as `<module>: require failed on <build>: <missing>`, and a named report for the same IDs from that module takes that row over. Until then, each retry updates that row on success or failure. Attribution is the calling module; BSX plugins and BSX Lua scripts report with each plugin's or script's own owner and feature names (and set scoped `cdal_set_crash_context` tags during callbacks).
 
+## Contract numbers: `cdal::check_contract`
+
+An address can resolve on a new build while the function takes other arguments or the structure has other fields. A **contract number** changes only then. A mod asks for the number it was written for, instead of checking the game's build.
+
+```cpp
+// ids.md says "Contract 2" for this function, and the hook was written for that.
+if (cdal::check_contract(ids::CharacterTransfer::Request, 2) != cdal::Contract::Same)
+    switch_feature.off("CharacterTransfer::Request isn't proven to be what this mod was built for");
+```
+
+| Answer | Meaning | What to do |
+|---|---|---|
+| `Same` | On this build the function or structure has the number you gave. | Go on. |
+| `Changed` | It has another number. [ids.md](../reference/ids.md) says what changed. | Keep the feature off, or use code written for that number. |
+| `Unproven` | Nobody has proven a number on this build. This is common right after a game update, and a CDAL data update can settle it without a new version of the mod. | Where a wrong call could crash the game or damage a save, keep the feature off. |
+
+- Call it after `cdal::init()` and `require()`. The subject is an ID, or a text such as `"layout:ItemInfo"` for a structure.
+- **Write the number as a literal**, the one ids.md gave when you wrote the code. Never take it from a header or a file that a later SDK replaces.
+- Only the database of the exact running build answers. It never scans, and it never blocks an ID: `require()` doesn't look at contract numbers.
+- It covers the arguments, the result and what the function does. It doesn't say on which thread a call is safe or how long a pointer lives: the ID's description does.
+- In C: `cdal_check_contract("131", 2)` (C API 11). `cdal::check_contract` also loads with an older `cdal.dll`, where every answer is `Unproven`. Header-only mods ask the database they loaded.
+
+## Function types: `cdal/functions.hpp`
+
+Types and a compile-time check made from the argument lists (`prototype`) of the function IDs. Header-only, C++17.
+
+| Name | What it is |
+|---|---|
+| `cdal::function_t<ID>` | The function's type, `R (*)(A...)`, with `void*` for every pointer: `FunctionHook<cdal::function_t<ID>>`, `Relocation<cdal::function_t<ID>>`. Compiles only when the list is proven on the newest game build the ID works on. |
+| `cdal::unproven_function_t<ID>` | The same for a list that isn't proven there. Compare it with [ids.md](../reference/ids.md) first; the name keeps that visible in the mod's code. |
+| `FunctionHook::install<ID>(detour, ...)`, and in a [hook group](#hook-groups) `function<ID>(detour, original)` | `install(ID, detour, ...)` that doesn't compile when the detour doesn't fit a proven list. Own types are fine (`Actor*` for `void*`, an enum for a `std::uint16_t`): it checks the number of arguments, where the `float` and `double` ones are, that nothing is smaller than the game's and that the result is returned. |
+| `cdal::function_fit<ID, Fn>` | The answer as a `constexpr cdal::FunctionFit` (`ok`, `count`, `floating_point`, `size`, `result`, `not_a_function`), for calls and own checks. |
+| `cdal::function_of<ID>` | The entry behind them: `type`, `listed`, `proven`, `exact`. `exact` is false for a list read from the game's code alone; then only the count and the floating-point positions are checked, and its integer arguments are all `std::uint64_t`. |
+
+After a game update, rebuild with the new SDK. A line that no longer compiles is a function whose arguments changed or aren't proven any more. A mod that is already built isn't affected. For an ID that works through a contract adapter, the type is the old list, which is what the mod still passes. The types don't say what the arguments mean, who owns a pointer or on which thread a call is safe: read the ID's description.
+
 ## Optional loader: `cdal/loader.hpp`
 
 For a mod that must start without CDAL, or that tells the player to install or update it. The build and code steps are in [PORTING.md recipe 13](PORTING.md#recipe-13-start-without-cdal-or-say-that-it-is-missing-or-too-old). It is a header in the SDK, so it doesn't raise the CDAL version a mod needs.
@@ -211,7 +248,7 @@ It doesn't call `cdal_init`, and it can be called again from any thread, but nev
 
 | Type | Create | Use | Remove |
 |---|---|---|---|
-| `FunctionHook<Fn>` (must be a global or static; not copyable or movable) | `bool install(id, Fn detour, Options, std::string* err)`; `install_at(std::uintptr_t, ...)` for an address | `original()` returns the next hook in the chain, then the game; valid at once and forever (`cdal_hook_function` enables the hook immediately after writing `*original`, so pass the live detour slot directly) | `reset()` or destruction |
+| `FunctionHook<Fn>` (must be a global or static; not copyable or movable) | `bool install<ID>(Fn detour, Options, std::string* err)`, which checks `Fn` when it compiles; `install(id, Fn detour, ...)` without that check; `install_at(std::uintptr_t, ...)` for an address | `original()` returns the next hook in the chain, then the game; valid at once and forever (`cdal_hook_function` enables the hook immediately after writing `*original`, so pass the live detour slot directly) | `reset()` or destruction |
 | `MidHook` (movable) | `static MidHook create(id, std::function<void(cdal_context&)>, Options, std::string* err)`; `create_at(address, ...)` | the callback gets the registers and may change them | `reset()` or destruction; a call another thread is already making finishes safely, later calls skip it, and a callback may `reset()` a hook that runs after it at the same address |
 | `Patch` (movable) | `static Patch create(id, std::ptrdiff_t offset, std::vector<std::uint8_t> bytes, Options, std::string* err)`; `create_at(address, bytes, ...)` | bytes are written at once | `reset()` or destruction tries to restore the original bytes; later writes are left alone |
 | `std::vector<std::uint8_t> read_original(std::uintptr_t at, std::size_t n, bool* changed = nullptr, std::string* err = nullptr)` (CDAL 0.6) | the `n` bytes at `at` as the game had them: bytes under a CDAL hook's jump or patch come from CDAL's saved copy, the rest from memory; `*changed` says whether CDAL changes any of them now | read instructions at a hooked function's start, or check bytes before you patch | empty on failure (unreadable range, `n` 0) |
@@ -227,7 +264,7 @@ static cdal::hooks::Original<ApplyFn> g_apply;  // a global or static; the detou
 static cdal::hooks::HookGroup g_group;
 
 if (!g_group.install("My Mod", "Half damage", {
-        cdal::hooks::function(ids::A::B, &detour, g_apply),
+        cdal::hooks::function<ids::A::B>(&detour, g_apply),
         cdal::hooks::mid(ids::C::D, [](cdal_context& ctx) { ctx.rax = 0; }),
         cdal::hooks::patch(ids::E::F, /*offset*/ 0, {0x90, 0x90}),
     }, &err))
@@ -237,7 +274,7 @@ if (!g_group.install("My Mod", "Half damage", {
 | Call | Notes |
 |---|---|
 | `bool install(owner, name, {items}, std::string* err = nullptr, Start start = Start::On)` | `owner` and `name` as in `cdal::Feature`. 1 to 512 items. `HookGroup::Start::Off` places the group without starting it. A second `install()` removes the first group |
-| `function(id, detour, original, priority = 0)`, `mid(id, callback, priority = 0)`, `patch(id, offset, bytes)` | the items; `function_at`, `mid_at` and `patch_at` take an address (a site pack's) |
+| `function<ID>(detour, original, priority = 0)`, `function(id, detour, original, priority = 0)`, `mid(id, callback, priority = 0)`, `patch(id, offset, bytes)` | the items; `function<ID>` checks the detour when it compiles, as [`install<ID>`](#function-types-cdalfunctionshpp) does; `function_at`, `mid_at` and `patch_at` take an address (a site pack's) |
 | `bool enable(bool on, std::string* err = nullptr)` | switches the whole group. The hooks keep their places while it is off, so no other mod can take them. False when a patch can't be written or taken out, or something else changed its bytes while it was off; the group then stays as it was |
 | `bool enabled()`, `explicit operator bool()` | on; installed (on or off) |
 | `bool reset(std::string* err = nullptr)` | removes the whole group. False when a patch can't be taken out; the group is then still on |
@@ -265,7 +302,7 @@ A raw-address function hook may also target a Windows function (`GetProcAddress`
 Every struct has `struct_size` as its first field; set it to `sizeof` the struct. Results are `cdal_result`: `CDAL_OK` 0, `CDAL_E_NOT_INITIALIZED` 1, `CDAL_E_NO_DATABASE` 2, `CDAL_E_UNKNOWN_ID` 3, `CDAL_E_UNRESOLVED` 4, `CDAL_E_WRONG_KIND` 5, `CDAL_E_ARGS` 6, `CDAL_E_IO` 7, `CDAL_E_CONFLICT` 8, `CDAL_E_HOOK_FAILED` 9, `CDAL_E_FULL` 10, `CDAL_E_INTERNAL` 11 (out of memory, or an unexpected error inside CDAL). No C++ exception leaves `cdal.dll` from CDAL 0.11. Statuses are `CDAL_STATUS_MISSING` 0, `CDAL_STATUS_RESOLVED` 1, `CDAL_STATUS_VERIFIED` 2, `CDAL_STATUS_SCANNED` 3, `CDAL_STATUS_ADAPTED` 4.
 
 ```c
-uint32_t    cdal_api_version(void);             /* 11 (5=0.7, 6=0.7.6, 7=build_flags, 8=crash_context, 9=error_code, 10=adapters, 11=get_crash_context) */
+uint32_t    cdal_api_version(void);             /* 11 (5=0.7, 6=0.7.6, 7=build_flags, 8=crash_context, 9=error_code, 10=adapters, 11=get_crash_context, check_contract) */
 const char* cdal_library_version(void);         /* e.g. "0.10.0" */
 cdal_result cdal_init(void);                    /* safe to call again; see below */
 cdal_result cdal_init_ex(const cdal_init_options*);
@@ -293,6 +330,7 @@ uint32_t    cdal_build_flags(void);                            /* API 7: CDAL_BU
 void        cdal_set_crash_context(const char* context);       /* API 8: per-thread tag included in crash notes */
 cdal_result cdal_lookup_adapter(uint32_t id, cdal_adapter_info* out); /* API 10: inspect active adapter target and kind */
 uint32_t    cdal_get_crash_context(char* out, size_t out_size); /* API 11: this thread's tag, "" if none; 1 on success */
+uint32_t    cdal_check_contract(const char* subject, uint32_t number); /* API 11: CDAL_CONTRACT_UNPROVEN 0, _SAME 1, _CHANGED 2 */
 
 /* hooks.h; options = {sizeof(cdal_hook_options), "Mod Name", priority}; zero the rest */
 cdal_result cdal_hook_function_id(uint32_t id, void* detour, void** original, const cdal_hook_options*, cdal_hook_handle* out);
@@ -783,4 +821,4 @@ BSX uses this query with `cdal_build_matched()` and ordinary `require` checks fo
 
 ## Build flags (C API 7 / API 10)
 
-`uint32_t cdal_build_flags(void)` returns the compiled database's header flags for the running game: `CDAL_BUILD_HAS_VALUES` (0x1), `CDAL_BUILD_RUNTIME` (0x2), `CDAL_BUILD_CHECKED_IDS` (0x4), `CDAL_BUILD_BSX_CHECKED` (0x8), and `CDAL_BUILD_HAS_ADAPTERS` (0x10, API 10). It returns 0 before a successful `cdal_init()` and when the database is not for this exact executable. `CDAL_BUILD_BSX_CHECKED` is set when the build file says `bsx_checked` ([FORMAT.md](../reference/FORMAT.md)); BSX turns its game events on only with it. `cdal::Library::build_flags()` gives the same in C++. A `cdal.dll` older than C API 7 has no such export, so find it with `GetProcAddress` and treat a missing export as 0.
+`uint32_t cdal_build_flags(void)` returns the compiled database's header flags for the running game: `CDAL_BUILD_HAS_VALUES` (0x1), `CDAL_BUILD_RUNTIME` (0x2), `CDAL_BUILD_CHECKED_IDS` (0x4), `CDAL_BUILD_BSX_CHECKED` (0x8), `CDAL_BUILD_HAS_ADAPTERS` (0x10, API 10), and `CDAL_BUILD_HAS_CONTRACTS` (0x20, API 11: the database has contract numbers). It returns 0 before a successful `cdal_init()` and when the database is not for this exact executable. `CDAL_BUILD_BSX_CHECKED` is set when the build file says `bsx_checked` ([FORMAT.md](../reference/FORMAT.md)); BSX turns its game events on only with it. `cdal::Library::build_flags()` gives the same in C++. A `cdal.dll` older than C API 7 has no such export, so find it with `GetProcAddress` and treat a missing export as 0.

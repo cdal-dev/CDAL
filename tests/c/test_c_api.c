@@ -47,6 +47,7 @@ int main(int argc, char** argv) {
     img = read_all(path, &size);
     CHECK(img != NULL && size > 0);
 
+    CHECK(cdal_check_contract("2", 1) == CDAL_CONTRACT_UNPROVEN); /* before init */
     CHECK(cdal_api_version() == CDAL_API_VERSION);
     memset(&opt, 0, sizeof opt);
     opt.struct_size = sizeof opt;
@@ -70,6 +71,14 @@ int main(int argc, char** argv) {
     opt.directory_utf8 = dir;
     CHECK(strcmp(cdal_build_name(), "fixture-1.0") == 0);
     CHECK(cdal_build_matched() == 1);
+    {
+        CHECK(cdal_check_contract("2", 1) == CDAL_CONTRACT_SAME && cdal_check_contract("2", 2) == CDAL_CONTRACT_CHANGED);
+        CHECK(cdal_check_contract("layout:Actor", 2) == CDAL_CONTRACT_SAME);
+        CHECK(cdal_check_contract("layout:Actor", 1) == CDAL_CONTRACT_CHANGED);
+        CHECK(cdal_check_contract("3", 1) == CDAL_CONTRACT_UNPROVEN && cdal_check_contract("2", 0) == CDAL_CONTRACT_UNPROVEN);
+        CHECK(cdal_check_contract(NULL, 1) == CDAL_CONTRACT_UNPROVEN && cdal_check_contract("", 1) == CDAL_CONTRACT_UNPROVEN);
+        CHECK(cdal_build_flags() & CDAL_BUILD_HAS_CONTRACTS);
+    }
 
     CHECK(cdal_address(4) == (uintptr_t)img + 0x1300);
     CHECK(cdal_address_by_name("Test::vtable") == (uintptr_t)img + 0x2100);
@@ -267,6 +276,7 @@ int main(int argc, char** argv) {
         ainfo.struct_size = 8; /* a struct from an older or shorter header is no argument error */
         CHECK(cdal_lookup_adapter(4, &ainfo) == CDAL_E_UNRESOLVED);
     }
+    CHECK(cdal_check_contract("2", 1) == CDAL_CONTRACT_UNPROVEN); /* a scan proves no contract */
     {
         char ctx[192], tiny[4];
         CHECK(cdal_get_crash_context(NULL, 8) == 0 && cdal_get_crash_context(ctx, 0) == 0);

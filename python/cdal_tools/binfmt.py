@@ -20,6 +20,7 @@ FLAG_RUNTIME = 1 << 1
 FLAG_CHECKED_IDS = 1 << 2
 FLAG_BSX_CHECKED = 1 << 3  # BSX was checked in game on this build (build file `bsx_checked`)
 FLAG_HAS_ADAPTERS = 1 << 4  # ADPT chunk present between Signatures and Strings
+FLAG_HAS_CONTRACTS = 1 << 5  # CTRT chunk present at the end of Strings
 
 KINDS = {"unknown": 0, "function": 1, "data": 2, "vtable": 3, "offset": 4, "code": 5}
 STATUSES = {"missing": 0, "resolved": 1, "verified": 2, "scanned": 3, "adapted": 4}
@@ -161,6 +162,7 @@ class CdalFile:
     entries: list[Entry]
     checked_ids: list[int] = field(default_factory=list)
     adapters: list[Adapter] = field(default_factory=list)
+    contracts: dict[str, int] = field(default_factory=dict)  # subject -> contract number
 
 
 def write(f: CdalFile) -> bytes:
@@ -215,8 +217,16 @@ def write(f: CdalFile) -> bytes:
     entries_off = HEADER.size
     sigs_off = entries_off + len(ebytes)
     strings_off = sigs_off + len(sbytes) + len(abytes)
+    if f.contracts:
+        # Inside the string table, at its end: a cdal.dll from before contract numbers reads strings only by offset and
+        # refuses any other new place in the file.
+        if not f.flags & FLAG_HAS_VALUES or any(not 0 < n <= 0xFFFFFFFF for n in f.contracts.values()):
+            raise ValueError("contract numbers require a build database and count from 1")
+        rows = b"".join(struct.pack("<II", intern(k), f.contracts[k]) for k in sorted(f.contracts, key=str.encode))
+        strings += struct.pack("<4sII", b"CTRT", 1, len(f.contracts)) + rows + struct.pack("<I", len(rows) + 16)
     trailer = struct.pack("<4sII", b"CHKD", 1, len(checked)) + b"".join(struct.pack("<I", i) for i in checked) if checked else b""
-    flags = (f.flags & ~(FLAG_CHECKED_IDS | FLAG_HAS_ADAPTERS)) | (FLAG_CHECKED_IDS if checked else 0) | (FLAG_HAS_ADAPTERS if adapters else 0)
+    flags = (f.flags & ~(FLAG_CHECKED_IDS | FLAG_HAS_ADAPTERS | FLAG_HAS_CONTRACTS)) | (FLAG_CHECKED_IDS if checked else 0) | (FLAG_HAS_ADAPTERS if adapters else 0) \
+        | (FLAG_HAS_CONTRACTS if f.contracts else 0)
     header = HEADER.pack(MAGIC, FORMAT, flags, f.pe_timestamp, f.size_of_image, len(entries), entries_off,
                          nsig, sigs_off, strings_off, len(strings), f.build.encode().ljust(24, b"\0"))
     return bytes(header + ebytes + sbytes + abytes + strings + trailer)
@@ -288,4 +298,17 @@ def read(data: bytes) -> CdalFile:
         for ad in adapters:
             if ad.target_id in seen_ids:
                 raise ValueError(f"adapter {ad.id}: target {ad.target_id} cannot also be adapted")
-    return CdalFile(build.rstrip(b"\0").decode(), ts, soi, flags, entries, checked, adapters)
+    contracts: dict[str, int] = {}
+    if flags & FLAG_HAS_CONTRACTS:
+        size = struct.unpack_from("<I", strings, stsize - 4)[0] if stsize >= 16 else 0
+        if not 16 <= size <= stsize or (size - 16) % 8 or not flags & FLAG_HAS_VALUES:
+            raise ValueError("invalid contract chunk")
+        cmagic, version, count = struct.unpack_from("<4sII", strings, stsize - size)
+        if cmagic != b"CTRT" or version != 1 or count != (size - 16) // 8:
+            raise ValueError("invalid contract chunk")
+        for i in range(count):
+            name, number = struct.unpack_from("<II", strings, stsize - size + 12 + i * 8)
+            contracts[s(name)] = number
+        if list(contracts) != sorted(contracts, key=str.encode) or len(contracts) != count or 0 in contracts.values():
+            raise ValueError("contract numbers must be sorted, unique and count from 1")
+    return CdalFile(build.rstrip(b"\0").decode(), ts, soi, flags, entries, checked, adapters, contracts)

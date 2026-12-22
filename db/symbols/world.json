@@ -259,7 +259,8 @@
           "1.0.0.3392",
           "1.0.0.3424",
           "1.0.0.3446",
-          "1.0.0.3460"
+          "1.0.0.3460",
+          "1.0.0.4090"
         ]
       },
       "game_code": {
@@ -999,6 +1000,7 @@
       "id": 226,
       "name": "ObjectRefList::FindOrNearby",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "u64"}, {"name": "arg3", "type": "u64"}, {"name": "arg4", "type": "u64"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "found_by": "cdal",
       "description": "bool fn(owner in RCX, uint32 table id in EDX, const 16-byte key* in R8, uint8 *out in R9). Looks up the table and finds its entry whose key equals the input; if none, returns false and leaves *out alone. Before 1.0.0.3663: table getter took id* on 2976 or EDX from 3392; entry stride 0xD8 (2976) / 0xD0 (later), positions +0x84/+0x88/+0x8C (2976) / +0x74/+0x78/+0x7C (later), shared u16 +0x10. On 1.0.0.3663 (2.05): entry stride 0xC0, shared u16 at +0xB8, positions at +0x64/+0x68/+0x6C, table entries/count at +0x58/+0x60, radius float at +0x34. On 1.0.0.3840 and 1.0.0.3850 (verified against 0x1A18560 on 1.0.0.3850): entry stride is 0xC0, table entries/count moved to +0x50/+0x58, squared radius reads float +0x30 (was +0x34), positions remain +0x64/+0x68/+0x6C, shared u16 remains +0xB8, and owner reference list remains +0x38/+0x40 (stride 0x30). Crimson FastLoad replaces it with an indexed version returning the same results.",
       "seen_in": "1.0.0.3392",
@@ -1180,6 +1182,7 @@
       "id": 1084,
       "name": "VehicleRegion::ContainsRelatedKey",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "u64"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "description": "Offline disassembly checked on 1.0.0.2976/3392/3424/3446/3460/3462/3479; no in-game validation. RCX supplies a hierarchy source and RDX points to a descriptor containing an array of u16 keys and a count. It obtains source keys and, before each source key's parent walk, skips that source key if it was already encountered. It appends each traversed key, but does not recheck each parent against the seen list; a cyclic parent chain could fail to terminate. It returns AL=1 when a row key list contains one of the supplied keys, else AL=0. Row parent/list/count are +0x50/+0x80/+0x88 on 2976 and +0x16/+0x68/+0x70 on later images. A caller is the RTTI-identified ConditionData_IsVehicleAllowedInEnteredRegion; the vehicle/region context is inferred from that caller. Which keys represent permission or refusal, ownership and safe calling threads remain unknown. On 1.0.0.3840 the walk is the same, but rows come from the table lookup and moved with the shorter row header (PF-074): parent +0x14 (was +0x16), key list +0x60 (was +0x68), count +0x68 (was +0x70). Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.",
       "seen_in": "1.0.0.2976/3392/3424/3446/3460/3462/3479",
       "signatures": [

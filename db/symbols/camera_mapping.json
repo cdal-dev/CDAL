@@ -73,6 +73,7 @@
       "id": 1066,
       "name": "Camera::BuildParameterSnapshot",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "u64"}, {"name": "arg3", "type": "f32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "description": "Checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. RCX is a source object, RDX writable output and XMM2 a scalar input; RAX returns the output pointer. When the source count at +0x28 is zero the function writes defaults, otherwise it scans records referenced at +0x20 with stride 0x8C, compares and interpolates values, and writes output fields through byte +0x88. The camera role is inferred from direct callers in RTTI-backed PlayerCameraMode and other player-camera methods on the checked builds; the native source class, scalar units and individual output fields are not established. The writable output must cover the observed fields. Thread, lifetime and safe use for camera changes remain unverified.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [

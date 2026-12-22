@@ -22,7 +22,7 @@ LIMITS = {
     "QUICKSTART.md": 2960,  # raised from 2900 (+60) for the updaters that can't install a newer release, and Linux
     "PACKS.md": 4000,
     "STUDIO.md": 6380,  # raised from 6080 (+300) for the player view, uninstall --bsx-only, script version notes and Mod settings
-    "MOD_AUTHORS.md": 5500,  # raised from 5200 (+300) for gradual MinHook migration, rollback, and read_original guidance
+    "MOD_AUTHORS.md": 5525,  # raised from 5500 (+25) to replace build checks with contract numbers
 }
 
 

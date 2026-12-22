@@ -4,6 +4,7 @@
       "id": 1184,
       "name": "ActionChartPackage::LoadBinary",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "u64"}, {"name": "arg3", "type": "u64"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "description": "Loads an action-chart package binary. The game's diagnostic names ActionChartPackage and the function constructs an actionchart/bin path, opens its bytes through a supplied file interface, then iterates entries and calls AnimationInfo::ReadBinary (1186). The 3479 path uses EnginePath::ConstructNormalized (1014); its file source and object lifetimes remain native requirements. This identifies the binary-loading routine, not a particular vehicle or speed policy. Static evidence only; no complete callable prototype or in-game validation.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
@@ -40,6 +41,7 @@
       "id": 1186,
       "name": "AnimationInfo::ReadBinary",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "u64"}, {"name": "arg3", "type": "u64"}, {"name": "arg4", "type": "u64"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "description": "Reads one AnimationInfo record from a bounded binary cursor during ActionChartPackage::LoadBinary (1184). The native diagnostics identify AnimationInfo fields including animationSpeedInfoArray, moveSpeedInfoArray, onHitEventInfoArray and frameEventInstanceBuffer. The routine initializes output state, advances and bounds-checks cursor offsets, and returns a success or failure byte. The fixed initial block is 0x9C bytes on 2976 and 0xA8 on 3479; object and record layouts are build-dependent. This is not a vehicle-specific speed setter. Static evidence only; native buffer lifetimes and the full callable prototype are not established, and there is no in-game validation.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [

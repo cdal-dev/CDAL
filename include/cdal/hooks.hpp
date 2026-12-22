@@ -12,6 +12,7 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #pragma once
 
+#include "functions.hpp"
 #include "hooks.h"
 
 #include <atomic>
@@ -110,6 +111,14 @@ public:
         if (!ok) set_err(err);
         handle_ = Handle(handle);
         return ok;
+    }
+
+    // The same with the ID as a template argument: it doesn't compile when Fn doesn't fit the arguments CDAL has
+    // proven for the ID (cdal/functions.hpp), or when none are proven. Needs cdal/ids.hpp.
+    template <std::uint32_t Id>
+    bool install(Fn detour, const Options& opt, std::string* err = nullptr) {
+        static_assert(::cdal::detail::check_function<Id, Fn>());
+        return install(Id, detour, opt, err);
     }
 
     bool install_at(std::uintptr_t target, Fn detour, const Options& opt, std::string* err = nullptr) {
@@ -284,6 +293,13 @@ GroupItem function(std::uint32_t id, typename detail::Same<Fn>::type detour, Ori
     return i;
 }
 
+// The same with the ID as a template argument, checked as in FunctionHook::install<ID>. Needs cdal/ids.hpp.
+template <std::uint32_t Id, class Fn>
+GroupItem function(typename detail::Same<Fn>::type detour, Original<Fn>& original, std::int32_t priority = 0) {
+    static_assert(::cdal::detail::check_function<Id, Fn>());
+    return function(Id, detour, original, priority);
+}
+
 template <class Fn>
 GroupItem function_at(std::uintptr_t target, typename detail::Same<Fn>::type detour, Original<Fn>& original,
                       std::int32_t priority = 0) {
@@ -323,7 +339,7 @@ inline GroupItem patch_at(std::uintptr_t target, std::vector<std::uint8_t> bytes
 //   static cdal::hooks::HookGroup g_group;
 //
 //   if (!g_group.install("My Mod", "Half damage", {
-//           cdal::hooks::function(ids::A::B, &detour, g_apply),
+//           cdal::hooks::function<ids::A::B>(&detour, g_apply),
 //           cdal::hooks::mid(ids::C::D, [](cdal_context& ctx) { ctx.rax = 0; }),
 //           cdal::hooks::patch(ids::E::F, 0, {0x90, 0x90}),
 //       }, &err)) g_feature.off(err);

@@ -37,7 +37,9 @@ def test_generator_rejects_unsafe_or_duplicate_names(names):
 def test_cpp_header_has_one_line_comments():
     # A newline in a description ends the // comment in ids.hpp and breaks the C++ build.
     header = (ROOT / "include/cdal/ids.hpp").read_text(encoding="utf-8")
-    starts = ("//", "#", "namespace ", "inline constexpr ", "}")
+    starts = ("//", "#", "namespace ", "inline constexpr ", "}",
+              # the argument lists after the constants (cdal::function_of)
+              "template <", "struct function_of", "using type = ", "static constexpr bool listed = ")
     stray = [line for line in header.splitlines() if line.strip() and not line.lstrip().startswith(starts)]
     assert stray == []
     catalog = json.loads((ROOT / "docs/reference/ids.json").read_text(encoding="utf-8"))

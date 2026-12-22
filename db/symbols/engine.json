@@ -2283,6 +2283,7 @@
       "id": 1057,
       "name": "Compression::DecompressLZ4StyleBlock",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "u64"}, {"name": "arg3", "type": "u64"}, {"name": "arg4", "type": "u64"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "description": "Checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. RCX points to input bytes, RDX to the output buffer, R8D gives input length and R9D output capacity. The code expands literal runs and back-references, with length extension bytes, into the output; EAX reports the decoded length on normal completion and a negative value on error. The LZ4-style name is inferred from the token nibbles, 0xFF length extensions and 16-bit backward offsets; exact format compatibility and library provenance have not been verified with test vectors.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
@@ -3248,6 +3249,7 @@
       "id": 1183,
       "name": "RefCountedHandle::Release",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "description": "Releases an engine reference-counted handle. RCX points to a slot holding an object pointer; a non-null pointer is cleared from the slot. The body decrements the count at object+0x10 atomically when object+0x14 is nonzero and otherwise with an ordinary decrement. When the resulting count is zero it invokes the object first virtual function with DL=1; EAX holds the remaining count on the checked paths, and a null slot returns zero. This widely called helper is distinct from the actor scope release (ID 305). RefCountedHandle is descriptive; valid object types, ownership, synchronization and calling context are not established. Offline disassembly, including chained ranges, compared on 2976/3392/3424/3446/3460/3462/3479; no in-game validation.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462 and 1.0.0.3479",
       "signatures": [
@@ -3337,6 +3339,7 @@
       "id": 1198,
       "name": "UiNameList::AddAndRefresh",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "u64"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "description": "Adds a nonzero 32-bit indexed name pointed to by RDX to a native owner's name list when absent, sorts the list by strings from pa::IndexedStringA::sTable (ID 51), then invokes a refresh helper. The list is reached through owner+8; the call is refused when the object reached through owner+0 has a non-null +0xA0 member whose +8 is non-null. A 3479 caller is a virtual method of the RTTI-identified UIGamePlayControlQuestDescription. UiNameList describes the observed UI use and list behavior, not a recovered class or a proven meaning for the indexed names. The complete argument/return contract, ownership and UI-thread requirements are unknown. Offline only; no in-game validation.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
@@ -3726,6 +3729,7 @@
       "id": 6161,
       "name": "UiControl::SetTextWithMode",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "u64"}, {"name": "arg3", "type": "u64"}, {"name": "arg4", "type": "u64"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "description": "Win64 function entry: four-argument successor to UiControl::SetText (ID 177, which changed meaning when the 4th byte parameter was added). RCX is UiControl* this, RDX is const char* text (returns at once when null), R8B is a boolean flag controlling property notification when [RCX+0x8A] != -1, and R9B is a u8 mode/style byte (value 6 selects the style-key path instead of the default text property path). Returns void. Reads current text via UiControl::SetText_Callee (ID 2510), skips unchanged text, normalizes \"<br>\" tags to newlines, updates control text/style, and contains existing sites 2509, 2511 and 2512 (over 900 call sites across the UI). Not established: thread safety outside the UI update thread. Checked offline on 1.0.0.3850 by two independent blind REA 6.9.0 runs; not yet hook-tested in game. Used by KC - UI EDITION (byte pattern; requested in cdal-dev/CDAL#1).",
       "seen_in": "1.0.0.3850",
       "signatures": [
@@ -3865,7 +3869,8 @@
         "return_register": "AL",
         "checked_builds": [
           "1.0.0.3840",
-          "1.0.0.3850"
+          "1.0.0.3850",
+          "1.0.0.4090"
         ]
       },
       "signatures": [
@@ -4384,6 +4389,7 @@
       "id": 6608,
       "name": "EngineVariable::SetBool",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "u64"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "found_by": "cdal",
       "description": "Typed boolean engine-variable setter called by Renderer::SetLightingQuality: void fn(void* engineVar in RCX, const uint8_t* value in RDX). Compares *value with [RCX+0x38], writes on change, and invokes registered change callbacks.",
       "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
@@ -4427,6 +4433,7 @@
       "id": 6609,
       "name": "EngineVariable::SetInt32",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "u64"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "found_by": "cdal",
       "description": "Typed int32 engine-variable setter called by Renderer::SetLightingQuality: void fn(void* engineVar in RCX, const int32_t* value in RDX). Compares *value with [RCX+0x38], writes on change, and invokes registered change callbacks.",
       "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",

@@ -28,7 +28,7 @@ import re
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from . import audit, pe, sourcedb
+from . import arguments, audit, pe, sourcedb
 from .pattern import parse_ops, resolve_signature
 
 AUTO_SOURCE = "cdal auto-repair, {build}"
@@ -605,6 +605,10 @@ class Analysis:
     dropped_adapters: dict[int, str] = field(default_factory=dict)
     # Found on this build, no value on the previous one: ID -> what became of it (kept, or why it has no value)
     uncompared: dict[int, str] = field(default_factory=dict)
+    arguments: dict[str, dict] = field(default_factory=dict)  # the stored argument lists held against the new code
+    arguments_error: str = ""  # why that check didn't run
+    contracts: dict[str, int] = field(default_factory=dict)  # contract numbers the unchanged code proves
+    contracts_left: list = field(default_factory=list)       # symbols whose number is unproven on this build
     timings: list[dict] = field(default_factory=list, compare=False)
 
     def to_json(self) -> dict:
@@ -629,6 +633,9 @@ class Analysis:
                 "adapters": {str(k): v for k, v in sorted(self.adapters.items())},
                 "dropped_adapters": {str(k): v for k, v in sorted(self.dropped_adapters.items())},
                 "uncompared": {str(k): v for k, v in sorted(self.uncompared.items())},
+                "arguments": self.arguments,
+                "arguments_error": self.arguments_error,
+                "contracts": self.contracts, "contracts_unproven": [s.id for s in self.contracts_left],
                 "queue": self.queue, "wrote_build": self.wrote_build,
                 "bsx_checked_ids": self.bsx_checked, "bsx_unchecked": self.bsx_unchecked,
                 "bsx_checked_reason": self.bsx_checked_reason, "bsx_checked_blockers": self.bsx_checked_blockers,
@@ -983,6 +990,12 @@ def _analyze(db_root: Path, new_img: pe.Image, old_img: pe.Image, build: str, pr
                 log(f"set bsx_checked automatically: {out.bsx_checked_reason}")
             elif out.bsx_checked_blockers:
                 log("bsx_checked left unset (in-game check needed): " + "; ".join(out.bsx_checked_blockers))
+        try:
+            out.arguments, out.contracts, out.contracts_left = _check_arguments(
+                db_root, build, new_img, old_img, prev.build, shared, log)
+        except Exception as e:  # nothing else depends on this check, so it must not cost a patch day its results
+            out.arguments_error = f"{type(e).__name__}: {e}"
+            log(f"the stored argument lists were not checked ({out.arguments_error}); run `cdal arguments` by hand")
 
     # what still needs a person
     sug = {s.id: s for s in out.suggestions}
@@ -1005,6 +1018,35 @@ def _analyze(db_root: Path, new_img: pe.Image, old_img: pe.Image, build: str, pr
             need[sid]["suggestion_deferred"] = True
     out.queue = queue(db, need)
     return out
+
+
+def _check_arguments(db_root: Path, build: str, new_img: pe.Image, old_img: pe.Image, previous: str, shared,
+                     log) -> tuple[dict[str, dict], dict[str, int], list]:
+    """Holds the stored argument lists against the new code and keeps the results in the build file
+    (arguments.recheck), then the contract numbers that carry over (contracts.carry). It never takes a value away: a
+    list that no longer fits is for a person to correct."""
+    from . import contracts
+    from .cli import write_arguments
+
+    db = sourcedb.load(db_root)
+    new, old = (next(b for b in db.builds if b.build == n) for n in (build, previous))
+    if not any(s.prototype and not s.retired and s.id in new.values for s in db.symbols):
+        return {}, {}, []
+    reader = arguments.Reader(new_img, getattr(shared, "new_codemap", None))
+    before = [(old, arguments.Reader(old_img, getattr(shared, "old_codemap", None)))]
+    rows = arguments.recheck(db, new, reader, before, log=log)
+    write_arguments(db.root / "builds" / new.file, rows)
+    log(arguments.summary(rows))
+    db = sourcedb.load(db_root)
+    new, old = (next(b for b in db.builds if b.build == n) for n in (build, previous))
+    numbers, left = contracts.carry(db, new, reader, [(old, before[0][1])])
+    if numbers:
+        contracts.write_build(db.root, new, numbers)
+        contracts.save(db, contracts.load(db.root))
+    if numbers or left:
+        log(contracts.summary(numbers, left))
+    by_id = db.by_id()
+    return {k: {"name": by_id[int(k)].name, **r} for k, r in rows.items()}, numbers, left
 
 
 def markdown(a: Analysis) -> str:
@@ -1041,6 +1083,15 @@ def markdown(a: Analysis) -> str:
         out.append("")
     if a.reverted:
         out += ["### Reverted and quarantined", ""] + [f"- **{k}**: {v}" for k, v in sorted(a.reverted.items())] + [""]
+    if a.arguments:
+        out += arguments.markdown(a.arguments)
+    if a.contracts or a.contracts_left:
+        from . import contracts
+
+        out += contracts.markdown(a.contracts, a.contracts_left)
+    if a.arguments_error:
+        out += ["### Function arguments", "", f"The stored argument lists were **not checked** ({a.arguments_error}). "
+                "Run `cdal arguments` by hand.", ""]
     if a.dropped_adapters:
         out += ["### Dropped contract adapters", ""] + [
             f"- **{k}**: {v}" for k, v in sorted(a.dropped_adapters.items())] + [""]

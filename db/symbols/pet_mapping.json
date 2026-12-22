@@ -980,6 +980,7 @@
       "id": 3628,
       "name": "Actor::AcquireRiderBySeat",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "u64"}, {"name": "arg3", "type": "u64"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "found_by": "cdal",
       "description": "Descriptive name. RCX is the vehicle actor, RDX writable native scope storage, and R8B the seat index. Returns RDX in RAX. If components+0x48 is absent or its +0xEB byte is zero, constructs an invalid scope. Otherwise reads the u32 rider key at vehicle-component+0x48+4×index under a native read lock, then resolves it through a TLS-selected registry. The helper does not bounds-check the seat index. Not established: external scope construction protocol, registry selection, thread and lifetime; negative or excessive indices are unsafe. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",

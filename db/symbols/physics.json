@@ -208,6 +208,7 @@
       "id": 216,
       "name": "CharacterMovement::SolveMotion",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "f32"}, {"name": "arg3", "type": "u64"}, {"name": "arg4", "type": "u64"}, {"name": "arg5", "type": "u64"}, {"name": "arg6", "type": "u64"}, {"name": "arg7", "type": "u64"}], "stack_argument_count": 3, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "description": "Checked by offline disassembly on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game verification. Movement solver used by the lab flight and mobility mods. rcx = movement-controller owner, xmm1 = float time step, r8 = pointer to a three-float input vector, r9b = mode byte; entry [rsp+0x28] = writable movement-result pointer (writes through +0x3C), [rsp+0x30] and [rsp+0x38] = two byte flags. Preserve all seven arguments. It scales the input into the result, calls PhysicsBody::IntegratePosition and performs Havok collision queries (hknpAllHitsCollector RTTI). The CharacterMovement name and velocity interpretation of the input are inferred from those instructions and callers. The result record is not just float3; no useful scalar return contract is established. Crimson Menu, Super Glide, Trinity and Winged Kliff hook it.",
       "seen_in": "1.0.0.2976",
       "signatures": [
@@ -604,6 +605,7 @@
       "id": 6336,
       "name": "PhysicsQuery::HitRecordArray_Grow",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "u64"}, {"name": "arg3", "type": "u64"}, {"name": "arg4", "type": "u64"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "description": "Function start (target of the jump thunk called by PhysicsQuery::HitRecordArray_ResizeInner (5960) at +0x3D and over 2800 other callers, plus 116+ direct callers). ABI: void fn(void* array rcx, const void* inline_buf rdx, uint32_t new_min_cap r8d, uint32_t elem_size r9d). Preserves Win64 entry ABI across 1.0.0.3840 (353 B), 1.0.0.3850 (347 B) and 1.0.0.3999 (358 B): the +11 B size difference on 1.0.0.3999 reflects a plain mov r14d, 0x20E TLS index load (-8 B vs obfuscated load+xor) and an OOM-error/protector global update (+19 B) with identical arguments, frame and capacity growth logic (max(2*cap+1, new_min_cap), allocates aligned buffer, copies count*elem_size bytes, frees old heap buffer if [rcx]!=rdx, stores ptr/cap). No in-game validation. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).",
       "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
       "signatures": [
@@ -871,6 +873,7 @@
       "id": 6658,
       "name": "TerrainCollision::ShapeAddRef",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "found_by": "cdal",
       "description": "Atomically increments the reference count on a terrain Jolt physics shape wrapper: void fn(void* shape in RCX). Checks [rcx+8] != 0 then lock xadd.",
       "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",

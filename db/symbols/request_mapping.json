@@ -5,7 +5,7 @@
       "name": "ClientRequest::SendPacket",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Checked offline on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game validation of this mapping. Shared client packet sender reached by native use/equip/unequip/swap/discard builders. int32_t* fn(Framework* rcx, int32_t* result rdx, uint32 session_index r8d, const byte* packet r9, uint16 byte_count [entry rsp+0x28], uint8 outer_flag [+0x30], uint16 selector [+0x38]); returns result. Checked builders pass index 4, flag 0, selector 0x10. Copies the complete typed packet into a native 0x8030-byte allocation and transfers that allocation to the framework queue; it does not retain packet or result pointers. Result 0 means queue acceptance, not server execution or mutation success. A valid initialized framework, session and readable bounded packet are required; copy occurs before the downstream capacity error path and session_index has no bounds check. Caller thread/reentrancy/unload safety is unproven; use the native validated action, not arbitrary packets. See docs/research/REQUEST_PIPELINE.md. This is a native research contract, not a callable BSX/Lua helper. The calling shape was also checked on 3462/3479; see docs/research/PROTOTYPE_REVIEW.md.",
+      "description": "Checked offline on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game validation of this mapping. Shared client packet sender reached by native use/equip/unequip/swap/discard builders. int32_t* fn(Framework* rcx, int32_t* result rdx, uint32 session_index r8d, const byte* packet r9, uint16 byte_count [entry rsp+0x28], uint8 outer_flag [+0x30], uint16 selector [+0x38], uint64 reserved_scratch [+0x40]); returns result. The body writes a zero to entry RSP+0x40 and never reads it from the caller, so a hook or a call has to pass that eighth argument (0 will do) to leave room for it (PF-224). Checked builders pass index 4, flag 0, selector 0x10. Copies the complete typed packet into a native 0x8030-byte allocation and transfers that allocation to the framework queue; it does not retain packet or result pointers. Result 0 means queue acceptance, not server execution or mutation success. A valid initialized framework, session and readable bounded packet are required; copy occurs before the downstream capacity error path and session_index has no bounds check. Caller thread/reentrancy/unload safety is unproven; use the native validated action, not arbitrary packets. See docs/research/REQUEST_PIPELINE.md. This is a native research contract, not a callable BSX/Lua helper. The calling shape was also checked on 3462/3479; see docs/research/PROTOTYPE_REVIEW.md.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "prototype": {
         "calling_convention": "win64",
@@ -38,9 +38,13 @@
           {
             "name": "selector",
             "type": "u16"
+          },
+          {
+            "name": "reserved_scratch",
+            "type": "u64"
           }
         ],
-        "stack_argument_count": 3,
+        "stack_argument_count": 4,
         "return_register": "RAX",
         "checked_builds": [
           "1.0.0.2976",

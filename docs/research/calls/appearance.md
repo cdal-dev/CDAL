@@ -272,8 +272,8 @@ for a `0x38`-byte definition or fabricate an acknowledgement.
 **Checked:** ID 280 is `ptr(actor, out_i32, item_view, u16 tag)` in RCX,
 RDX, R8 and R9W, returning the output pointer in RAX. ID 458 is
 `ptr(actor, out_i32, u16 tag)` in RCX, RDX and R8W, returning that pointer.
-Both have zero stack arguments. ID 335's previously checked seven-argument
-prototype is unchanged: it copies an existing native packet into its own queue
+Both have zero stack arguments. ID 335's previously checked
+prototype has seven arguments and a reserved eighth stack slot: it copies an existing native packet into its own queue
 allocation and returns the status pointer; queue acceptance is not application.
 The packet and output supplied to 335 are caller-owned through the call.
 

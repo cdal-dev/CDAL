@@ -31,6 +31,14 @@
 #define ARG0 rdi
 #endif
 
+namespace cdal {
+template <>
+struct function_of<4> {  // Test::Direct, for hooks::function<ID>
+    using type = int (*)(int, int);
+    static constexpr bool listed = true, proven = true, exact = true;
+};
+}  // namespace cdal
+
 static int g_failures = 0;
 #define CHECK(cond)                                                                         \
     do {                                                                                    \
@@ -2266,7 +2274,7 @@ static void test_ids_and_listing(const std::filesystem::path& fixture) {
     std::string err;
     auto by_id = [&](std::uint32_t patch_id) {
         return group.install("IdMod", "By ID",
-                             {cdal::hooks::function(4, &detour_a, g_by_id, 3), cdal::hooks::mid(10, [](cdal_context&) {}),
+                             {cdal::hooks::function<4>(&detour_a, g_by_id, 3), cdal::hooks::mid(10, [](cdal_context&) {}),
                               cdal::hooks::patch(patch_id, 0x40, {0x90})}, &err);
     };
     CHECK(!by_id(999) && err.find("(item 3 of 3; none installed)") != std::string::npos && cdal_hook_count() == 0);

@@ -1322,7 +1322,8 @@
           "1.0.0.3446",
           "1.0.0.3460",
           "1.0.0.3462",
-          "1.0.0.3479"
+          "1.0.0.3479",
+          "1.0.0.4090"
         ]
       },
       "game_code": {
@@ -1562,6 +1563,7 @@
       "id": 1159,
       "name": "ServerActorSpawn::PrepareContext",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "u64"}, {"name": "arg3", "type": "u64"}, {"name": "arg4", "type": "u64"}, {"name": "arg5", "type": "u64"}, {"name": "arg6", "type": "u64"}, {"name": "arg7", "type": "u64"}, {"name": "arg8", "type": "u64"}, {"name": "arg9", "type": "u64"}], "stack_argument_count": 5, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "description": "Prepares a context used by server actor creation and summon paths. RCX points to a pre-existing context, RDX to writable 32-bit status returned in RAX, and R9 to a name string passed to NamedObject::ResolveByString (1092). The function copies data into an object reached through context+0x18, invokes a status-producing helper, and conditionally passes a transform-like record to Transform::NormalizeAndForward (1087). Slot 1 of RTTI-identified ServerFrameEventSummonActor calls this entry on all seven checked builds, as does ServerActorSpawn::SubmitRecord (1158). The spawn association and method name are inferred from these callers; the context's native class, remaining arguments, ownership, status meanings, completion and safe thread are unproven. No in-game validation.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [

@@ -650,6 +650,7 @@
       "id": 1001,
       "name": "StatEntry::SetCurrentBody",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "u64"}, {"name": "arg3", "type": "u64"}, {"name": "arg4", "type": "u64"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "description": "Native body reached by the StatEntry::SetCurrent jump entry (79), checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. RCX is the entry, RDX is the time value, R8 is the signed new value and R9W is the 16-bit remainder. The body clamps the value, updates threshold/excess bookkeeping and stores current at +0x08, time at +0x38 and remainder at +0x50. It is a distinct hook location from ID 79: on 3392 and later some native calls reach this body directly. Hooking both can observe a call twice; the two hook chains do not merge automatically. Do not infer owner, lifetime, thread or a complete setter protocol from this primitive. No prototype is supplied because the complete return and caller contract have not been rechecked here.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [

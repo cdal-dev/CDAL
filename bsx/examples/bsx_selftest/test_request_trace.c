@@ -82,9 +82,9 @@ static void note(unsigned event, const uint64_t* args, size_t count) {
     observed_error = GetLastError();
     SetLastError(4321);
 }
-__declspec(noinline) static uint64_t fake_send(uint64_t a, uint64_t b, uint64_t c, uint64_t d, uint64_t e, uint64_t f, uint64_t g) {
-    const uint64_t args[] = {a,b,c,d,e,f,g};
-    note(RT_SEND335, args, 7);
+__declspec(noinline) static uint64_t fake_send(uint64_t a, uint64_t b, uint64_t c, uint64_t d, uint64_t e, uint64_t f, uint64_t g, uint64_t h) {
+    const uint64_t args[] = {a,b,c,d,e,f,g,h};
+    note(RT_SEND335, args, 8);
     if (mutate_packet) ((unsigned char*)(uintptr_t)d)[9] = 0xEE;
     if (b) *(int32_t*)(uintptr_t)b = -71;
     return b;
@@ -94,7 +94,7 @@ __declspec(noinline) static void fake_builder(uint64_t a, uint64_t b, uint64_t c
     note(RT_BUILD415, args, 5);
     if (nested) {
         rt_send_fn volatile call = fake_send;
-        call(a, (uintptr_t)&native_status, 4, (uintptr_t)packet, 21, 0, 0x10);
+        call(a, (uintptr_t)&native_status, 4, (uintptr_t)packet, 21, 0, 0x10, 0);
     }
 }
 __declspec(noinline) static uint64_t fake_dispatch(uint64_t a, uint64_t b, uint64_t c, uint64_t d, uint64_t e, uint64_t f) {
@@ -259,8 +259,8 @@ static int test_forwarding(void) {
     make_packet(rt_kinds[0], 16);
     a[3] = (uintptr_t)packet; a[4] = 0x1234000000000015;
     mutate_packet = 1;
-    CHECK(sender(a[0],a[1],a[2],a[3],a[4],a[5],a[6]) == a[1]);
-    CHECK(!memcmp(native_args[RT_SEND335], a, 7 * sizeof *a) && native_status == -71);
+    CHECK(sender(a[0],a[1],a[2],a[3],a[4],a[5],a[6],a[7]) == a[1]);
+    CHECK(!memcmp(native_args[RT_SEND335], a, 8 * sizeof *a) && native_status == -71);
     CHECK(packet[9] == 0xEE); /* Native changes forwarded; captured field must still be 90001. */
     mutate_packet = 0; make_packet(rt_kinds[0], 16);
     CHECK(dispatch(a[0],a[1],a[2],a[3],a[4],a[5]) == a[1]);
@@ -279,9 +279,9 @@ static int test_forwarding(void) {
     nested = 0;
     calls_before = rt_calls;
     make_packet(0x1234, 0);
-    sender(a[0],a[1],a[2],(uintptr_t)packet,5,a[5],a[6]);
+    sender(a[0],a[1],a[2],(uintptr_t)packet,5,a[5],a[6],0);
     CHECK(rt_calls == calls_before); /* Unrelated sender kind is forwarded but not counted/logged. */
-    sender(a[0],0,a[2],1,5,a[5],a[6]); /* Bad packet and result are guarded, native result unchanged. */
+    sender(a[0],0,a[2],1,5,a[5],a[6],0); /* Bad packet and result are guarded, native result unchanged. */
     CHECK(rt_calls == calls_before + 1);
     for (i = 0; i < 20; ++i) stat(1,2,3,4,5,6,7,8,9,10,0);
     CHECK(rt_lines[RT_STAT10] == RT_PER_EVENT_SECOND);

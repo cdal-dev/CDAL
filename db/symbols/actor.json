@@ -974,7 +974,7 @@
       "id": 131,
       "name": "CharacterTransfer::Request",
       "kind": "function",
-      "description": "Requests a switch to another character. fn(void* roster, int* error, const u32* key, u16, const void* transform, bool, bool). Called by ClientFrameEventChangeFocusActor and ClientSequencerStage slot 47 (53 on 1.0.0.3392). On 1.0.0.3999 moved to 0x6261B0 with the same arguments (RCX roster, RDX error pointer, R8 key pointer, R9W selector) and body.",
+      "description": "Requests a switch to another character. fn(void* roster, int* error, const u32* key, u16, const void* transform, bool, bool, const u64* context). Called by ClientFrameEventChangeFocusActor and ClientSequencerStage slot 47 (53 on 1.0.0.3392). The eighth argument (entry RSP+0x40) came between 1.0.0.3576 and 1.0.0.3999: the function reads it without a null check, and four of its five direct callers pass the address of a zero. Builds up to 1.0.0.3576 take the first seven, and passing an eighth there does no harm. A hook or a call with seven arguments hands 1.0.0.3999 and later whatever lies in that stack slot (PF-225).",
       "seen_in": "1.0.0.2976",
       "signatures": [
         {
@@ -1037,16 +1037,18 @@
           {
             "name": "flag2",
             "type": "u8"
+          },
+          {
+            "name": "context",
+            "type": "ptr"
           }
         ],
-        "stack_argument_count": 3,
+        "stack_argument_count": 4,
         "return_register": "RAX",
         "checked_builds": [
-          "1.0.0.2976",
-          "1.0.0.3392",
-          "1.0.0.3424",
-          "1.0.0.3446",
-          "1.0.0.3460"
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
         ]
       },
       "game_code": {
@@ -2569,6 +2571,7 @@
       "id": 1107,
       "name": "CharacterInfo::ReadBinary",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "u64"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "description": "Reads a CharacterInfo definition from a native binary reader into a native-owned output record. The game's read-failure messages identify CharacterInfo fields including _stringKey, _isBlocked, _equipInfo and _npcInfo. On 3479 the body calls BinaryReader::ReadString (813), reads a key and many fields, and is called by a definition-loading wrapper. The field order and reader vtable differ on 2976. RCX is the reader and RDX the destination; return details, destination ownership and calling thread are not fully established. Static disassembly and address checks on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. On 1.0.0.3840 the reader no longer reads a _stringKey first (PF-074): it reads the u32 _key into row+0, _staticInfoIndex into +4 and _isBlocked into +8. RCX is still the reader and RDX the destination. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [

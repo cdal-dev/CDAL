@@ -742,6 +742,7 @@
       "id": 6668,
       "name": "pa::uiCommonScript::UIGamePlayControlRootGameOver::CheckStillnessForRevive",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "u64"}, {"name": "arg3", "type": "f32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "found_by": "cdal",
       "description": "Death-screen stillness check controlling when revive buttons appear: bool fn(void* panel in RCX, void* owner in RDX, float delta in XMM2). Accumulates frame delta in [panel+StillTimer] while the dead character stays still and returns true at >= 3.0f.",
       "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",

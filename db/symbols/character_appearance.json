@@ -170,6 +170,7 @@
       "id": 803,
       "name": "CharacterCustomizationController::Rebuild",
       "kind": "function",
+      "prototype": {"calling_convention": "win64", "return_type": "u64", "arguments": [{"name": "arg1", "type": "u64"}, {"name": "arg2", "type": "u64"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4090"], "from_code": true},
       "description": "Applies the customization controller's pending changes. Checked by offline disassembly and unique signature resolution on 3392/3424/3446/3460/3462; no in-game validation. Not established on 2976: a function there shares the prologue but reads other fields and has about forty callers, so it is not this one. RCX = controller. RDX = a second pointer: the barber UI reads it from the character through +0xB8 and +0x10 on 3462; its type is not established. It returns at once when all three pending lists are empty (counts at +0x98, +0xA8 and +0xB8), or when the object reached through +0x60 has nothing at +0xD8. Otherwise it builds the change set on its stack and hands it on. Callers: slot 20 of pa::uiCommonScript::UIGamePlayControlRootBarberShop (ID 85) and five other barber functions. Character Creator 9.1.21 calls it after SetDecoration (ID 800) and QueueMeshChange (ID 802). The complete contract is not established, so there is no prototype metadata. See docs/research/CHARACTER_APPEARANCE.md.",
       "seen_in": "1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462",
       "signatures": [
