@@ -250,6 +250,7 @@ It is for everyone who handles a report or a patch: the maintainer, AI agents wo
 | [PF-220](#pf-220-a-trap-food-offset-read-back-its-old-value) | A trap-food offset read back its old value | layout | fixed |
 | [PF-221](#pf-221-players-could-not-take-new-data-while-the-status-page-waited-its-turn) | Players could not take new data while the status page waited its turn | process | fixed |
 | [PF-222](#pf-222-a-committed-site-pack-counted-as-leftover-addresses) | A committed site pack counted as leftover addresses | tool | fixed |
+| [PF-223](#pf-223-visual-equipment-removal-can-clear-another-look-with-the-same-row) | Visual equipment removal can clear another look with the same row | contract | investigating |
 
 Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the wrong address), **contract** (registers, arguments or meaning), **hook** (the hook manager), **tool** (CDAL's own tools), **process** (how we work), **other mod** (a clash with, or a bug in, another mod or loader).
 
@@ -3182,3 +3183,16 @@ Recompose active hooks after restoring persistent tweaks, propagate refused sett
 - **Fix or workaround:** Both scans leave out `pack.json`, `pack-<build>.json` and the pack's `db` folder when `pack.json` is a real site pack. Every other file in the pack's folder is still read.
 - **Check that catches it now:** `test_a_site_packs_own_data_is_not_a_leftover` in `python/tests/test_studio_parity.py`, and `python/tests/test_mod_check.py`.
 - **Lessons:** Try a check on a mod that did everything right, not only on one with mistakes.
+
+### PF-223: Visual equipment removal can clear another look with the same row
+
+- **Status:** investigating
+- **Kind:** contract
+- **Reported:** 2026-12-21, by a mod author researching a persistent armour look while the player changes gear.
+- **Builds:** 1.0.0.3840, 1.0.0.3850, 1.0.0.3999, 1.0.0.4014, 1.0.0.4084, 1.0.0.4090 checked offline.
+- **IDs:** 41, 92, 119, 121, 122, 138, 145, 450, 452, 642, 822, 1117, 3049, 3434, 5689, 5690, 6341, 6679, 6680
+- **What broke:** A set followed by a remove can erase a pre-existing scripted look. An unchanged definition count can also hide a row reorder after a remount.
+- **Root cause:** 822 skips appending a duplicate row. 6679 compares the row within one slot and moves the last descriptor over the match. Neither its address nor its index identifies an owner.
+- **Fix or workaround:** [Avoid collisions and invalidate cached ordinals](../research/INVENTORY_DYE.md#visual-equipment-overrides). Skip ambiguous removal. The safe external phase and first loading-screen model ordering remain unverified.
+- **Check that catches it now:** `test_visual_equipment_calls_and_bodies_agree` checks both entry signatures and rejects a redirected call. In a live trial, compare a pre-existing identical row, a later scripted replacement and a real gear swap. Check which item 138 selects when the list empties.
+- **Lessons:** A completed call cannot establish insertion. Preserve the serialized item key, reacquire the actor and verify the loaded row on each new table.

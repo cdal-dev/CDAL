@@ -94,6 +94,52 @@ def test_character_manager_constructor_checks_the_store():
     assert not scan().ok
 
 
+def test_visual_equipment_calls_and_bodies_agree():
+    """Keep the remove branch separate from set, and the slot check separate from its wrapper."""
+    import struct
+
+    from cdal_tools import fixture, pattern, pe, sourcedb
+
+    symbols = sourcedb.load(REPO / "db").by_name()
+    # Synthetic call displacements and stack slots. The body witnesses belong to the
+    # second function in the fixture, whose unwind range we extend for this test.
+    cases = (
+        ("Appearance::RemoveVisualEquipItem", 22,
+         "90 48 8D 4C 24 40 E8 00 00 00 00 EB 0E 48 8D 54 24 30 48 8B 49 38 E8 00 00 00 00 44 89 37 48 8B C7",
+         "48 89 5C 24 08 48 89 6C 24 18 56 57 41 56 48 81 EC 10 01 00 00 4C 8B F2 48 8B E9",
+         "C4 C1 78 10 04 C0 C4 C1 78 11 04 C8 41 FF 4A 10 48 8D 4C 24 40 E8 00 00 00 00 90 4C 8B C8"),
+        ("Equipment::FindEquippableSlotForItem", 7,
+         "90 48 8B D0 48 8B CF E8 00 00 00 00 0F B7 D8 48 8D 4C 24 60 E8 00 00 00 00 66 83 FB FF 0F 85",
+         "48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 68 4C 8B EA 48 8B D9 4C 8B 79 08 0F B7 52 08",
+         "41 0F B7 06 66 89 44 24 20 4D 8B CD 4D 8B C7 48 8D 55 40 48 8B CB E8 00 00 00 00 83 38 00 0F 84"),
+    )
+    for name, offset, site, entry, body in cases:
+        sym = symbols[name]
+        call_sig = sourcedb.game_code_signature(sym)
+        body_sig = next(sig for sig in sym.signatures if "func_start" in sig.ops)
+        raw = bytearray(fixture.build_image())
+        struct.pack_into("<I", raw, 0x2710, 0x12F0)
+        for rva, sample in ((0x1100, site), (0x1200, entry), (0x1270, body)):
+            data = bytes.fromhex(sample)
+            raw[rva:rva + len(data)] = data
+        call = 0x1100 + offset
+        struct.pack_into("<i", raw, call + 1, 0x1200 - call - 5)
+
+        def scan(sig):
+            return pattern.resolve_signature(pe.map_image(bytes(raw)), sig.pattern, pattern.parse_ops(sig.ops),
+                                             allow_hooked=False)
+
+        for sig in (call_sig, body_sig):
+            assert pattern.signature_guarded(sig)
+            hit = scan(sig)
+            assert hit.ok and hit.matches == 1 and hit.value == 0x1200, name
+        # A recompiled caller might now reach the neighbouring function.
+        struct.pack_into("<i", raw, call + 1, 0x1300 - call - 5)
+        assert not scan(call_sig).ok and scan(body_sig).value == 0x1200
+        raw[0x1200] = 0xCC
+        assert not scan(body_sig).ok
+
+
 def test_row_key_has_separate_loaders_and_an_older_runtime_route():
     from cdal_tools import pattern, sourcedb
 

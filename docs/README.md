@@ -72,7 +72,7 @@ Some areas of the game are mapped as a whole: which IDs belong together, how the
 |---|---|
 | Actors: the actor list, lookups, positions, factions | [research/ACTORS.md](research/ACTORS.md) |
 | Items and equipment: equip requests, slots, item rows | [research/ITEMS_EQUIPMENT.md](research/ITEMS_EQUIPMENT.md) |
-| Inventory definitions, bucket writes and dye | [research/INVENTORY_DYE.md](research/INVENTORY_DYE.md) |
+| Inventory definitions, bucket writes, dye and visual equipment | [research/INVENTORY_DYE.md](research/INVENTORY_DYE.md) |
 | Item stack limits | [research/STACK_LIMITS.md](research/STACK_LIMITS.md) |
 | Saves: writing, deleting and slot identity | [research/SAVES.md](research/SAVES.md) |
 | World state: time, weather, pause and cutscenes | [research/WORLD_STATE.md](research/WORLD_STATE.md) |

@@ -5035,7 +5035,7 @@
       "id": 6341,
       "name": "ItemInfo::Lookup",
       "kind": "function",
-      "description": "Win64 function entry: looks up an ItemInfo definition row by uint16_t item key on 2.06+ builds. ABI: const void* __fastcall(const void* manager_rcx, uint16_t item_id_dx), where manager_rcx is dereferenced from ItemInfoManager::sInstance (92). Returns pointer to the cached ItemInfo row (or null when out of range or unloaded). Called by Inventory::PlanAndInsertItems (6164). Thread safety of arbitrary calls outside game read contexts is unestablished. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+      "description": "Looks up an ItemInfo definition by compact ordinal. On 1.0.0.3840 through 1.0.0.4090 RCX is the manager from 92. Native callers zero-extend a u16 ordinal into EDX and the body checks all 32 bits against the row bound (450). The u32 serialized key (452) goes through a separate conversion (3049). Returns a borrowed row or null. Depending on manager state the lookup can load an absent row and update cache timing. No worker-thread or loading-phase safety established. Checked offline, including 4058. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
       "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
       "signatures": [
         {
@@ -5058,7 +5058,7 @@
       ],
       "game_code": {
         "signature": 0,
-        "how": "Direct callee inside Inventory::PlanAndInsertItems (6164) taking ItemInfoManager::sInstance (92) in RCX and item key in DX, immediately followed by reading ItemInfo+0x1B8 on the returned row.",
+        "how": "Direct callee inside Inventory::PlanAndInsertItems (6164) taking ItemInfoManager::sInstance (92) in RCX and a zero-extended row ordinal in EDX, immediately followed by reading ItemInfo+0x1B8 on the returned row.",
         "checked_builds": [
           "1.0.0.3840",
           "1.0.0.3850",

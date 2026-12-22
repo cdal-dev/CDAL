@@ -680,7 +680,7 @@
       "id": 822,
       "name": "Appearance::SetVisualEquipItem",
       "kind": "function",
-      "description": "Sets the visual (appearance) item shown in one equipment slot. Its callers are slot 1 of pa::ClientFrameEventSetVisualEquipItem, slot 2 of pa::TrocTrAddVisualEquipItemAck, and one appearance function. Checked by offline disassembly and unique signature resolution on 2976/3392/3424/3446/3460/3462; no in-game validation. RCX = the appearance/equipment component; on 3462 it searches a vector at component+0x208. RDX = descriptor whose first u16 is the item row (0xFFFF = none); the body also reads a u16 at +0xC. R8 = item/context pointer, which it forwards to Appearance::VisualEquipChange (ID 138). On all seven builds through 3479, three direct callers construct a temporary item with ID 119, pass it with a stack descriptor and destroy the item with ID 122 after this call. It maps the row through a helper and Equipment::FindItemRowBySlotTag (ID 823) and takes a read scope (ID 319). The result, the descriptor's full layout and a safe external refresh contract are not established. Kaehotic Creations has byte patterns in it. See docs/research/INVENTORY_DYE.md and docs/research/calls/appearance.md.",
+      "description": "Sets the visual (appearance) item shown in one equipment slot. Its callers are slot 1 of pa::ClientFrameEventSetVisualEquipItem, slot 2 of pa::TrocTrAddVisualEquipItemAck, and one appearance function. Checked by offline disassembly and unique signature resolution on 2976/3392/3424/3446/3460/3462; no in-game validation. RCX = the appearance/equipment component; on 3462 it searches a vector at component+0x208. RDX = descriptor whose first u16 is the item row (0xFFFF = none); the body also reads a u16 at +0xC. R8 = item/context pointer, which it forwards to Appearance::VisualEquipChange (ID 138). On all seven builds through 3479, three direct callers construct a temporary item with ID 119, pass it with a stack descriptor and destroy the item with ID 122 after this call. It maps the row through a helper and Equipment::FindItemRowBySlotTag (ID 823) and takes a read scope (ID 319). The result, the descriptor's full layout and a safe external refresh contract are not established. Kaehotic Creations has byte patterns in it. See docs/research/INVENTORY_DYE.md and docs/research/calls/appearance.md. On 1.0.0.3840 through 1.0.0.4090 a matching row in the same slot skips insertion and refresh. From 1.0.0.3999 through 1.0.0.4090 a duplicate with byte +0xE clear can clear that byte on the existing descriptor. Removal (6679) cannot distinguish owners.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462",
       "signatures": [
         {
@@ -990,7 +990,7 @@
       "id": 1117,
       "name": "Appearance::ResolveVisualSlotForItemRow",
       "kind": "function",
-      "description": "Maps an item row to a slot-like 16-bit value used by Appearance::SetVisualEquipItem (ID 822) before Appearance::VisualEquipChange (ID 138). The input row is in DX on 3479; the function constructs and destroys an item value with IDs 145 and 122, tests an initial lookup and, if it yields 0xFFFF, queries character-dependent alternatives and takes the first 16-bit result when present. The caller checks the low word against 0xFFFF. The slot interpretation is inferred from those callers; output upper bits, alternative selection rules, lifetime and thread are not fully established. On 2976 the character definition path uses ID 53. The signature follows the checked direct call in ID 822 rather than assuming identical prologues. Static address and related call checks on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. The Win64 calling shape is RCX = appearance component, DX = item row; the returned low 16 bits in EAX are the resolved slot-like value or 0xFFFF. The component and native temporary-item lifetime must remain valid; safe calling thread and ownership are not established. Calling shape and native callers were checked on 2976/3392/3424/3446/3460/3462/3479; see docs/research/PROTOTYPE_REVIEW.md.",
+      "description": "Maps an item row to a slot-like 16-bit value used by Appearance::SetVisualEquipItem (ID 822) before Appearance::VisualEquipChange (ID 138). The input row is in DX on 3479; the function constructs and destroys an item value with IDs 145 and 122, tests an initial lookup and, if it yields 0xFFFF, queries character-dependent alternatives and takes the first 16-bit result when present. The caller checks the low word against 0xFFFF. The slot interpretation is inferred from those callers; output upper bits, alternative selection rules, lifetime and thread are not fully established. On 2976 the character definition path uses ID 53. The signature follows the checked direct call in ID 822 rather than assuming identical prologues. Static address and related call checks on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. The Win64 calling shape is RCX = appearance component, DX = item row; the returned low 16 bits in EAX are the resolved slot-like value or 0xFFFF. The component and native temporary-item lifetime must remain valid; safe calling thread and ownership are not established. Calling shape and native callers were checked on 2976/3392/3424/3446/3460/3462/3479; see docs/research/PROTOTYPE_REVIEW.md. On 1.0.0.3840 through 1.0.0.4090 the initial call is Equipment::FindEquippableSlotForItem (6680). That call takes an item pointer in RDX and exposes the result before the fallback.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "prototype": {
         "calling_convention": "win64",
@@ -1715,6 +1715,98 @@
         "tools": [
           "cdal disasm",
           "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6679,
+      "name": "Appearance::RemoveVisualEquipItem",
+      "kind": "function",
+      "description": "Removes the first matching item row from one visual slot. RCX = equipment component, RDX = pointer to a readable 16-byte descriptor (u16 row at +0, u16 slot selector at +0xC). A non-sentinel row must resolve through 1117. An explicit selector wins over the resolved slot, with 0xFFFF meaning unspecified. Inside native scope 1173 the search compares only the row in that slot. It moves the last descriptor over the match if needed, decrements the inner count and calls 138 with a temporary item (119, 122). A miss skips the refresh. No owner check, stable index, usable return value or safe external call phase established. See docs/research/INVENTORY_DYE.md. Checked offline on 1.0.0.3840, 1.0.0.3850, 1.0.0.3999, 1.0.0.4014, 1.0.0.4084 and 1.0.0.4090. No in-game validation.",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999, 1.0.0.4014, 1.0.0.4084, 1.0.0.4090",
+      "found_by": "cdal",
+      "signatures": [
+        {
+          "pattern": "90 48 8D 4C 24 ?? E8 ?? ?? ?? ?? EB ?? 48 8D 54 24 ?? 48 8B 49 38 E8 ?? ?? ?? ?? 44 89 37 48 8B C7",
+          "ops": [
+            "add 0x16",
+            "call",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 56 57 41 56 48 81 EC ?? ?? ?? ?? 4C 8B F2 48 8B E9"
+          ],
+          "source": "CDAL, from the game's code alone. The frame event passes the stack descriptor and the equipment component on its zero branch. Game-code lead from Horrid."
+        },
+        {
+          "pattern": "C4 C1 78 10 04 C0 C4 C1 78 11 04 C8 41 FF 4A 10 48 8D 4C 24 ?? E8 ?? ?? ?? ?? 90 4C 8B C8",
+          "ops": [
+            "func_start",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 56 57 41 56 48 81 EC ?? ?? ?? ?? 4C 8B F2 48 8B E9"
+          ],
+          "source": "CDAL, from the game's code alone. The last-descriptor move and count decrement before the refresh temporary identify the containing function. Independent body check."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Follow the other branch of ClientFrameEventSetVisualEquipItem slot 1 (3434) after the set path skips over it. The target checks the slot, swaps out a matching descriptor, decrements its list count and calls VisualEquipChange (138).",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4084",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "Capstone",
+          "pefile",
+          "cdal disasm",
+          "cdal resolve"
+        ]
+      }
+    },
+    {
+      "id": 6680,
+      "name": "Equipment::FindEquippableSlotForItem",
+      "kind": "function",
+      "description": "Returns the first slot whose native per-slot check reports zero, or 0xFFFF in AX. RCX = equipment component, RDX = a live native item value (u16 row at +8). The per-slot check can also read item+0x90. Consults item, character and equipment group definitions, takes a native read scope (319), tests candidate slots with the item and releases temporary lists. ResolveVisualSlotForItemRow (1117) calls this with the result of 145, saves AX and destroys the item with 122 before trying its own fallback. ActorEquipment::RequestEquipItem (280) also checks AX when its requested slot is unspecified. The result precedes the fallback and gives no guarantee that an equip request would succeed. Upper return bits, allocator context and safe external calling phase are unconfirmed. See docs/research/INVENTORY_DYE.md. Checked offline on 1.0.0.3840, 1.0.0.3850, 1.0.0.3999, 1.0.0.4014, 1.0.0.4084 and 1.0.0.4090. No in-game validation.",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999, 1.0.0.4014, 1.0.0.4084, 1.0.0.4090",
+      "found_by": "cdal",
+      "signatures": [
+        {
+          "pattern": "90 48 8B D0 48 8B CF E8 ?? ?? ?? ?? 0F B7 D8 48 8D 4C 24 ?? E8 ?? ?? ?? ?? 66 83 FB FF 0F 85",
+          "ops": [
+            "add 7",
+            "call",
+            "expect 48 89 4C 24 ?? 55 53 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC ?? 4C 8B EA 48 8B D9 4C 8B 79 08 0F B7 52 08"
+          ],
+          "source": "CDAL, from the game's code alone. The visual slot resolver saves the first result before destroying its temporary and testing for fallback. Game-code lead from Horrid."
+        },
+        {
+          "pattern": "41 0F B7 06 66 89 44 24 ?? 4D 8B CD 4D 8B C7 48 8D 55 ?? 48 8B CB E8 ?? ?? ?? ?? 83 38 00 0F 84",
+          "ops": [
+            "func_start",
+            "expect 48 89 4C 24 ?? 55 53 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC ?? 4C 8B EA 48 8B D9 4C 8B 79 08 0F B7 52 08"
+          ],
+          "source": "CDAL, from the game's code alone. The slot loop passes a candidate word on the stack and branches on the returned status before selecting it. Independent body check."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Follow the call between TrItemValue::Construct (145) and UsableItem::Destroy (122) in ResolveVisualSlotForItemRow (1117). Its caller saves AX and tests the saved word against 0xFFFF after destruction. The callee tests candidate slots for the character and supplied item.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4084",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "Capstone",
+          "pefile",
+          "cdal disasm",
+          "cdal resolve"
         ]
       }
     }

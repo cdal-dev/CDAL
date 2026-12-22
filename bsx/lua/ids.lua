@@ -269,6 +269,7 @@
 ---| '"Appearance::ProcessPartTransition"'
 ---| '"Appearance::ProcessPartTransition_Callee"'
 ---| '"Appearance::RebuildItemSlotAppearance"'
+---| '"Appearance::RemoveVisualEquipItem"'
 ---| '"Appearance::RequestCharacterTrimming"'
 ---| '"Appearance::ResolveVisualSlotForItemRow"'
 ---| '"Appearance::SetPartVisibilityForKeys"'
@@ -1674,6 +1675,7 @@
 ---| '"EquipTypeInfoManager::sInstance"'
 ---| '"EquipTypeList::ContainsEquivalentType"'
 ---| '"Equipment::DispatchOccupiedSlot"'
+---| '"Equipment::FindEquippableSlotForItem"'
 ---| '"Equipment::FindItemRowBySlotTag"'
 ---| '"Equipment::FindItemRowBySlotTag_SearchRange"'
 ---| '"EquipmentItemEffects::Dispatch"'
@@ -5766,6 +5768,7 @@ local ids = {
     ["Appearance::ProcessPartTransition"] = "Appearance::ProcessPartTransition",
     ["Appearance::ProcessPartTransition_Callee"] = "Appearance::ProcessPartTransition_Callee",
     ["Appearance::RebuildItemSlotAppearance"] = "Appearance::RebuildItemSlotAppearance",
+    ["Appearance::RemoveVisualEquipItem"] = "Appearance::RemoveVisualEquipItem",
     ["Appearance::RequestCharacterTrimming"] = "Appearance::RequestCharacterTrimming",
     ["Appearance::ResolveVisualSlotForItemRow"] = "Appearance::ResolveVisualSlotForItemRow",
     ["Appearance::SetPartVisibilityForKeys"] = "Appearance::SetPartVisibilityForKeys",
@@ -7171,6 +7174,7 @@ local ids = {
     ["EquipTypeInfoManager::sInstance"] = "EquipTypeInfoManager::sInstance",
     ["EquipTypeList::ContainsEquivalentType"] = "EquipTypeList::ContainsEquivalentType",
     ["Equipment::DispatchOccupiedSlot"] = "Equipment::DispatchOccupiedSlot",
+    ["Equipment::FindEquippableSlotForItem"] = "Equipment::FindEquippableSlotForItem",
     ["Equipment::FindItemRowBySlotTag"] = "Equipment::FindItemRowBySlotTag",
     ["Equipment::FindItemRowBySlotTag_SearchRange"] = "Equipment::FindItemRowBySlotTag_SearchRange",
     ["EquipmentItemEffects::Dispatch"] = "EquipmentItemEffects::Dispatch",

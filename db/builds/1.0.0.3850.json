@@ -20546,6 +20546,14 @@
     "6588": {
       "value": "0xD6C030",
       "status": "resolved"
+    },
+    "6679": {
+      "value": "0xB16D30",
+      "status": "resolved"
+    },
+    "6680": {
+      "value": "0x23C36C0",
+      "status": "resolved"
     }
   },
   "unavailable": {

@@ -36,7 +36,7 @@ You stay the author, and nothing is published without your OK. A mod whose sourc
 
 ## Pick IDs
 
-Before you use an ID in a system the game guards closely (actors, items and equipment, saves, stats, combat, input, world state and the rest), read its research map in [the docs index](../README.md#research-maps). Each map says which arguments, threads and lifetimes are checked, and what is still unknown.
+Before you use an ID in a system the game guards closely (actors, items and equipment, saves, stats, combat, input, world state and the rest), read its research map in [the docs index](../README.md#research-maps). Each map says which arguments, threads and lifetimes are checked, and what is still unknown. For [visual equipment](../research/INVENTORY_DYE.md#visual-equipment-overrides), a row match cannot establish ownership.
 
 Every symbol in `db/symbols/*.json` has a permanent numeric ID and a name. The generated `include/cdal/ids.hpp` exposes them as `cdal::ids::<Class>::<member>`, with the kind and a description in a comment. [ids.md](../reference/ids.md) lists them all in one table, with whether each has a value on each game version. Kinds:
 

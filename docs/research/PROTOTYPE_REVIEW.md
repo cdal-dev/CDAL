@@ -84,7 +84,7 @@ return witnesses must still be rechecked when adding a future build.
   requirements remain unresolved for independent calls.
 - **1117:** RCX is an appearance component and DX is the row. The body saves
   the word, builds/destroys the native item and returns a word in EAX; both
-  callers compare AX with 0xFFFF. A slot interpretation is inferred.
+  callers compare AX with 0xFFFF. A slot interpretation is inferred. See [6680 before fallback](INVENTORY_DYE.md#slot-selection-and-removal) for later images.
 - **333:** no caller arguments or stack slots are consumed; one path computes
   the clock in RAX and the other tail-jumps to ID 250. Its target was opened
   and checked on each image. The `u64` type records the returned 64-bit value;

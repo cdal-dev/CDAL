@@ -20102,6 +20102,14 @@
     "6511": {
       "value": "0x2D6AA2D",
       "status": "resolved"
+    },
+    "6679": {
+      "value": "0xB16D30",
+      "status": "resolved"
+    },
+    "6680": {
+      "value": "0x23C37D0",
+      "status": "resolved"
     }
   },
   "unavailable": {

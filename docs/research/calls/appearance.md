@@ -167,8 +167,9 @@ temporary after 822 returns. At 3460 the three caller sites initialize a
 descriptor row, byte `+2` to 2, dword `+8` to `0xFFFFFFFF`, and a word at
 `+0xC`; that does not establish a complete descriptor layout or make these
 values valid for an arbitrary operation. ID 822 takes native scopes, updates
-component lists and reaches ID 138. Its result and full retention contract
-remain unknown.
+component lists and can reach ID 138. Its result and full retention contract
+remain unknown. The [later visual equipment checks](../INVENTORY_DYE.md#visual-equipment-overrides)
+cover duplicate rows, removal, the live equipped item and temporary dye copies.
 
 | Build | Three 822 call sites | Item constructor 119 | Item destructor 122 |
 |---|---|---|---|

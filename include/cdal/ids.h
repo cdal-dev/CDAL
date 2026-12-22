@@ -5543,5 +5543,7 @@
 #define CDAL_ID_ClientSystemBlock_MapDestination 6676u /* offset */
 #define CDAL_ID_MapDestination_KeyType 6677u /* offset */
 #define CDAL_ID_MapDestination_Position 6678u /* offset */
+#define CDAL_ID_Appearance_RemoveVisualEquipItem 6679u /* function */
+#define CDAL_ID_Equipment_FindEquippableSlotForItem 6680u /* function */
 
 #endif /* CDAL_IDS_H */

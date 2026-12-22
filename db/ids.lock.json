@@ -22164,6 +22164,14 @@
     "6678": {
       "name": "MapDestination::Position",
       "kind": "offset"
+      },
+    "6679": {
+      "name": "Appearance::RemoveVisualEquipItem",
+      "kind": "function"
+    },
+    "6680": {
+      "name": "Equipment::FindEquippableSlotForItem",
+      "kind": "function"
     }
   }
 }

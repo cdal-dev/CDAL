@@ -1,6 +1,6 @@
-# Inventory definitions, bucket writes and dye: IDs 813-823
+# Inventory definitions, bucket writes, dye and visual equipment
 
-These IDs cover inventory, item and dye code that Kaehotic Creations mods use. A static review of mods' byte patterns proposed the sites and names; each identity below was then checked by hand in the disassembly, and every signature was written from the game images. **Nothing here was run in game, and no ID in this guide has an in-game validation.** None of these IDs is a Lua API.
+The original IDs 813-823 cover inventory, item and dye code that Kaehotic Creations mods use. A static review of mods' byte patterns proposed those sites and names. The [visual equipment follow-up](#visual-equipment-overrides) traces two more functions from native callers. All checks here are offline. These IDs supply no Lua mutation API.
 
 What was dropped from the candidate list, and why:
 
@@ -64,7 +64,61 @@ For either prototype, first check the running build against the catalog's `check
 
    The signature wildcards the list offset. It has 51 call sites, including IDs 601 and 147.
 2. **ItemDye::ApplyDyeListByEquipSlot (821)** is the body that slot 2 of `pa::TrocTrDyeItemListByEquipSlotAck` calls. For each slot in the server's acknowledgement it finds the equipped item in that list and writes the dye records with `TrItemValue::UpsertDye` (ID 160). RCX = component, RDX = status (returned), R8 = the acknowledgement. Calling it without a real acknowledgement is not established as safe.
-3. **Appearance::SetVisualEquipItem (822)** sets the visual item shown in an equipment slot. Its callers are `pa::ClientFrameEventSetVisualEquipItem` slot 1 and `pa::TrocTrAddVisualEquipItemAck` slot 2. RCX = component, RDX = descriptor whose first u16 is the item row (0xFFFF = none), R8 = forwarded to `Appearance::VisualEquipChange` (ID 138).
+3. **Appearance::SetVisualEquipItem (822)** can append a descriptor for one slot. Callers include `ClientFrameEventSetVisualEquipItem` slot 1 (3434) and `TrocTrAddVisualEquipItemAck` slot 2 (5765). RCX is the equipment component, RDX points to the descriptor and R8 is a native item pointer forwarded to `Appearance::VisualEquipChange` (138) in R9.
+
+## Visual equipment overrides
+
+**A row match cannot prove ownership.** A second request for the same row can leave the original entry in place. A later remove can then delete somebody else's look. No supported callback guarantees a private override across gear changes or before the first loading-screen model.
+
+The following RVAs identify the offline evidence. Resolve by name in a mod.
+
+| Build | `Appearance::RemoveVisualEquipItem` (6679) | `Equipment::FindEquippableSlotForItem` (6680) |
+|---|---|---|
+| 1.0.0.3840 | `0xB16D30` | `0x23C37D0` |
+| 1.0.0.3850 | `0xB16D30` | `0x23C36C0` |
+| 1.0.0.3999 | `0xB35730` | `0x23DF220` |
+| 1.0.0.4014 | `0xB35800` | `0x23DF2F0` |
+| 1.0.0.4084 | `0xB35F40` | `0x23E1AB0` |
+| 1.0.0.4090 | `0xB35F40` | `0x23E1AB0` |
+
+### Slot selection and removal
+
+1. On 3850, 3434 converts the item key, then tests byte `+0x10` of the event subrecord. It calls 822 at `0x80EADA` or 6679 at `0x80EAF5` with the same component in RCX and a stack descriptor in RDX. Its status cannot tell the caller whether a descriptor changed.
+2. For a row other than `0xFFFF` both paths first call `Appearance::ResolveVisualSlotForItemRow` (1117). It constructs an item with 145, calls **6680** at `0xB181F5` with RCX = component and RDX = item, saves AX, destroys the item with 122 and tries alternatives only on `0xFFFF`. To observe the result before fallback, use the low word returned by 6680. A later fallback can select a slot that failed the first test.
+3. **6680** uses the row at item `+8` and the character's equipment group. It tests candidate slots under read scope 319 and returns the first whose native status is zero, or `0xFFFF`. The call at `0x23C37EB` targets `0x23C4510` on 3850. Its body can use item `+0x90` before `+8` and checks character compatibility via 1143. A row alone cannot substitute for a constructed item. ID 280 also calls 6680 when its requested slot is unspecified. No equip request is needed to observe the lookup.
+4. If 1117 fails for a supplied row, even an explicit slot cannot rescue it. Otherwise descriptor `+0xC` selects the slot when different from `0xFFFF`. On set, 822 also checks an explicit slot through 823. Slot selection and the actual equipped row are separate.
+
+The component's `+0x208` pointer and `+0x210` u32 count describe 24-byte slots. Each has a u16 tag at `+0`, descriptor pointer at `+8` and u32 count at `+0x10`. Each 16-byte descriptor starts with a u16 row. These are observations on the listed images. Both lists can move.
+
+Under native scope 1173, **6679** finds the first matching row in the selected slot. It copies the last descriptor over the match if necessary, decrements the **inner** count (`0xB16E43` on 3850), then calls 138 (`0xB16E5F`) with a fresh empty item. A miss skips that refresh. The checked callers discard the return value.
+
+The separate stack descriptor matters. On 3850, 6679 rereads the input row at `0xB16E55` after the swap. A pointer into the list could now supply the replacement row to 138.
+
+**When the list becomes empty**, 138 searches the equipped records by slot tag and copies the live item or the empty value. This explains how the game can reveal a newly equipped item without restoring an old inventory snapshot. With entries left, the empty temporary leads to construction from the first remaining descriptor. Swap removal can change which one that is.
+
+### Collisions and dye
+
+822 skips insertion and refresh on an equal row in the slot. On 3999, 4014, 4084 and 4090 it can also clear the existing byte `+0xE` when the incoming byte is zero. On 4090, 3434 supplies one, 5765 supplies zero and another native pass tests that byte before collecting entries for removal. **Never use it as a mod tag.** The removal comparison ignores it, dye, the descriptor address and the other fields.
+
+For an experiment, skip occupied visual slots. Track the actor, component generation, slot and row, confirm a new insertion and abandon removal on any intervening writer or gap in observation. Even an identical readback cannot distinguish replacement by another writer. If removing only your own entry is mandatory, this pair alone cannot provide that guarantee.
+
+The three checked callers of 822 on 3850 and 4090 use `119 → 822 → 122` with a default temporary. For a copied source the native lifetime is as follows.
+
+1. Construct fresh, aligned native item storage with 119 in the game's allocator context. The checked item value spans `0xC8` bytes.
+2. Assign with 121 (body 1006), RCX = constructed destination, RDX = valid borrowed source. This copies the whole item, including the dye vector at `+0x78` with count at `+0x80`. ID 137 is a separate copy constructor for fresh storage. Never shallow-copy owned members.
+3. Keep the temporary alive for the synchronous call. Destroy only the temporary once with 122 on every exit after construction, including early exits. Do not retain native pointers or destroy the borrowed item.
+
+138 can copy a supplied nonempty item during a refresh. Only the descriptor is stored in this list. The native caller sequence does not prove that supplying a dyed copy to 822 is safe or that dye survives a subsequent rebuild.
+
+### Keys, remounts and load timing
+
+Persist the serialized u32 ItemInfo key. Stage that key at `SaveGame::LoadSlot` (41) if observed. [SAVE_LOAD can replay late](../../bsx/EVENTS.md#a-save-load-no-plugin-misses-api-2). Discard ordinals and pointers on every table reload, remount or change of world. Equal counts and reused pointers cannot identify a table generation.
+
+- **3049** (`Unclassified::SpouseOverhaulSiteA`) is a code ID at the jump to the native key conversion on these builds. 3434 and 4058 pass a writable u16 output in RCX and the full u32 key in EDX. The body looks in the manager's key index, stores the ordinal or `0xFFFF`, and sets AL for a non-sentinel result. The manager must already be valid. This evidence establishes neither publication timing nor permission to invoke the site.
+- **6341** (`ItemInfo::Lookup`) takes the manager from 92 in RCX and the zero-extended ordinal in EDX. It can materialize a row and update cache timing. A passive reader should instead bound the ordinal by 450 (manager `+0x20`), use 5689 (manager `+0x18`) with `0x30`-byte entries and check 5690 (entry `+0x20`). Reject null, the empty row (94), sentinel ordinals and mismatches against 452 (row `+0`, u32). Treat an unloaded row as unknown.
+- **642** builds the index. On 3850 and 4090 its loop also stores the u32 key at entry `+0` before incrementing the count. ID 452 applies only to the materialized row. 641 reads individual definitions. Neither callback certifies that the table, actor or model is ready.
+
+[BSX FRAME and defer](../../bsx/README.md#game-events) schedule game-thread work. They do not prove a safe mutation phase for 822 or 6679. [WORLD_READY](../../bsx/EVENTS.md#world-readiness-api-3) follows SAVE_LOADED for saves. Reacquire the controlled actor and table there for observation. Recheck actual gear on equipment completion. A live trace still needs to establish the first model build, thread, held scopes, concurrent writers and dye retention.
 
 ## Reproducing
 
