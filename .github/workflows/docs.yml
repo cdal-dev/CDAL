@@ -18,10 +18,12 @@ jobs:
   guides:
     name: README, CHANGELOG and guides
     runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted", "cdal"]') || 'ubuntu-latest' }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false  # code from a pull request runs here
       - uses: actions/setup-python@v5
         if: ${{ !github.event.repository.private }}  # the PC uses its own Python
         with:

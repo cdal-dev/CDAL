@@ -226,6 +226,16 @@ It is for everyone who handles a report or a patch: the maintainer, AI agents wo
 | [PF-196](#pf-196-a-delayed-heal-click-could-reach-a-different-player) | A delayed heal click could reach a different player | contract | fixed |
 | [PF-197](#pf-197-active-quests-came-back-empty-after-the-quest-map-moved) | Active quests came back empty after the quest map moved | layout | fixed |
 | [PF-198](#pf-198-players-updaters-refused-a-release-with-a-new-file-type) | Players' updaters refused a release with a new file type | process | fixed |
+| [PF-199](#pf-199-unchecked-values-were-published-because-the-previous-build-had-none) | Unchecked values were published because the previous build had none | value | fixed |
+| [PF-200](#pf-200-resolving-a-build-again-released-its-quarantined-ids) | Resolving a build again released its quarantined IDs | tool | fixed |
+| [PF-201](#pf-201-the-ai-repair-runner-ignored-its-own-last-audit) | The AI repair runner ignored its own last audit | process | fixed |
+| [PF-202](#pf-202-publish-searched-for-an-hour-before-it-failed-and-nobody-was-told) | Publish searched for an hour before it failed, and nobody was told | tool | fixed |
+| [PF-203](#pf-203-a-running-or-failed-data-refresh-hid-the-last-good-download) | A running or failed data refresh hid the last good download | tool | fixed |
+| [PF-204](#pf-204-one-enroll-issue-held-up-every-older-one) | One enroll issue held up every older one | tool | fixed |
+| [PF-205](#pf-205-a-refused-merge-of-the-build-pull-request-was-never-tried-again) | A refused merge of the build pull request was never tried again | tool | fixed |
+| [PF-206](#pf-206-a-cancelled-docs-check-counted-as-failed-ci) | A cancelled docs check counted as failed CI | tool | fixed |
+| [PF-207](#pf-207-patch-day-ran-old-tools-on-new-data) | Patch day ran old tools on new data | process | fixed |
+| [PF-208](#pf-208-a-patch-watch-run-that-windows-ended-never-counted-as-a-failure) | A patch watch run that Windows ended never counted as a failure | tool | fixed |
 
 Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the wrong address), **contract** (registers, arguments or meaning), **hook** (the hook manager), **tool** (CDAL's own tools), **process** (how we work), **other mod** (a clash with, or a bug in, another mod or loader).
 
@@ -2846,3 +2856,133 @@ Recompose active hooks after restoring persistent tweaks, propagate refused sett
 - **Fix or workaround:** The Linux helper ships as `BSX/approve-bsx-scripts-linux`, without an extension, which every updater since 0.8.0 accepts. The updater now leaves out a harmless file it doesn't know, with a line that says so, instead of stopping. An unknown program still stops it. For 0.10.0, install the release by hand once ([QUICKSTART.md](../guides/QUICKSTART.md#installing-a-newer-cdal-release)).
 - **Check that catches it now:** `cdal_tools release-check` keeps the file lists of released updaters and checks the new zips against each of them. `release.yml` runs it on the packages, and `python/tests/test_release_check.py` tests it.
 - **Lessons:** What a shipped tool accepts can't be changed afterwards. Test a new release with the tools players already have, not only with the ones in the same release.
+
+### PF-199: Unchecked values were published because the previous build had none
+
+- **Status:** fixed
+- **Kind:** value
+- **Reported:** 2026-12-21, our own review of the ID data and patch day.
+- **Builds:** 1.0.0.4090 against 1.0.0.4084, and every earlier build made the same way
+- **IDs:** 3043, 3140
+- **What broke:** Nothing that we know of. 1.0.0.4084 left 89 IDs quarantined, 52 of them because the audit had flagged them. On 1.0.0.4090, 53 of the 89 got a value in Wave 1 that nothing had been compared with. 3043 and 3140, recorded as changed meaning on an earlier build, had got values again the same way.
+- **Root cause:** The audit compares a new value with the previous build's. An ID the previous build had quarantined has none there, so only where the value lands was checked, and the same doubtful signature match that was held back on one patch was stored as resolved on the next.
+- **Fix or workaround:** `patch-analyze` gives such an ID a value only when the whole audit agrees with the newest earlier build that had one (`--baseline-image`, which patch day fills from `dumps\`). Otherwise the ID keeps the state the previous build recorded. Struct offsets and IDs a person decided about never get a value this way. 3140 has a written explanation of its value. 3043 doesn't yet: the reason recorded on 1.0.0.3840 was that callers pass the key by value, and it has to be read again in the game's code.
+- **Check that catches it now:** `compare_with_baselines` in `python/cdal_tools/repair.py`, tested by `test_patch_analyze.py`. The patch report and `cdal audit` count the IDs with nothing to compare with.
+- **Lessons:** "No finding" and "not compared" are different answers, so a check must report both. A quarantine has to outlive the patch it was made on.
+
+### PF-200: Resolving a build again released its quarantined IDs
+
+- **Status:** fixed
+- **Kind:** tool
+- **Reported:** 2026-12-21, our own review of the ID data and patch day.
+- **Builds:** any stored build
+- **IDs:** none
+- **What broke:** Nothing that we know of. Running `cdal resolve` again on a stored build, for one repaired ID, would have stored a value for every quarantined, changed or removed ID whose signature still matched, and removed the record of why it had none.
+- **Root cause:** `_write_build` protected only `bsx_held`. A matching signature counted as an answer to any other reason.
+- **Fix or workaround:** `resolve` and `import-report` keep those IDs without a value and print which ones. `--release-quarantined <ids>` stores them after a check.
+- **Check that catches it now:** `test_quarantine_audit.py` and `test_build_gates.py`.
+- **Lessons:** A signature that matches says where something is. It doesn't say that the thing still means the same, so it can't undo a decision about meaning.
+
+### PF-201: The AI repair runner ignored its own last audit
+
+- **Status:** fixed
+- **Kind:** process
+- **Reported:** 2026-12-21, our own review of the ID data and patch day.
+- **Builds:** every build repaired with `-AutoMerge -AutoRepairAI`
+- **IDs:** none
+- **What broke:** Nothing that we know of. The runner's last audit wrote its findings to a file in a temporary folder that was then deleted, and the repairs merged when CI passed. CI has no game image and can't notice a wrong address.
+- **Root cause:** The gate checks that the worker's signature gives the worker's address. Both come from the same worker, so a neighbouring function with a matching signature passed. The audit ran without `--strict`, its answer wasn't read, and the sentence the worker adds about the new build made the audit skip its own questions about that ID.
+- **Fix or workaround:** The runner reads the audit's answer about every repair on the branch, with the worker's notes left out (`--ignore-notes`). A repair the function matcher puts elsewhere loses its value. Before an automatic merge, so does every repair with another objection and every one that only the worker's own signature supports. Without `-AutoMerge` they are listed for the maintainer.
+- **Check that catches it now:** `review_repairs` and `agreement` in `tools/auto-repair-ai.py`, tested by `test_auto_repair_ai.py`. The merge is refused unless they ran and left nothing to review.
+- **Lessons:** A proposal and its proof must not come from the same source. See also [PF-141](#pf-141-neighboring-registrations-gave-the-wrong-class), where repairs picked a neighbouring class.
+
+### PF-202: Publish searched for an hour before it failed, and nobody was told
+
+- **Status:** fixed
+- **Kind:** tool
+- **Reported:** 2026-12-21, Publish and Data release stopped after a pull request (`cdal-dev/CDAL#48`) was merged in the clean repository.
+- **Builds:** none
+- **IDs:** none
+- **What broke:** Nothing merged in the work repository reached players for about 90 minutes. Publish ran for 54 minutes before it failed, a second run waited behind it, and Data release failed because it makes the same copy.
+- **Root cause:** Publish looks for the commit on `main` whose files equal the clean repository's newest commit. A commit made there has none, and to find that out it rebuilt every commit on `main` under every old list of left-out paths. No job had a time limit, and a failure showed only in the Actions tab.
+- **Fix or workaround:** The commit was brought to `main` with a rebase merge ([the steps](../maintainers/MAINTAINING.md#when-a-commit-was-made-in-the-clean-repository)). Publish now compares only the commits with the same author and date and the 30 newest, and its error names the commit and the repair. The copy is stopped after 15 minutes. Publish and Data release open one issue while they fail.
+- **Check that catches it now:** `test_publish.py` for the search and the message, `test_workflows.py` for the time limits and the issue.
+- **Lessons:** Never merge a pull request in the clean repository; take it in with `cdal take-pr`. A job that publishes needs a time limit and a way to tell someone.
+
+### PF-203: A running or failed data refresh hid the last good download
+
+- **Status:** fixed
+- **Kind:** tool
+- **Reported:** 2026-12-21, our own review of the ID data and patch day.
+- **Builds:** all shipped builds
+- **IDs:** none
+- **What broke:** While Data release ran, and after it failed, the Hub and `delivery.json` showed no download for the build, although the earlier files were still out and checked. The player updater then waited. A run for one build also dropped the other builds' records when the data had changed.
+- **Root cause:** `delivery.py` replaced a build's record with `publishing` or `failed`, and with it the hashes the updater needs.
+- **Fix or workaround:** The record keeps its last verified receipt under `last`. The Hub checks those files again and offers them with `refresh: publishing`, `failed` or `unknown`. A check that GitHub doesn't answer is tried three times.
+- **Check that catches it now:** `test_delivery.py`.
+- **Lessons:** A state about the next version must not overwrite what is known about the current files.
+
+### PF-204: One enroll issue held up every older one
+
+- **Status:** fixed
+- **Kind:** tool
+- **Reported:** 2026-12-21, our own review of the ID data and patch day.
+- **Builds:** none
+- **IDs:** none
+- **What broke:** Nothing that we know of. When a commit or push failed for one enroll issue, the job ended there without a reply, and the next run started with the same issue again. The reply also promised to read an edited issue within 30 minutes, while GitHub starts the job every 3 to 10 hours.
+- **Root cause:** The loop over the issues in `enroll-intake.yml` had no error handling of its own, and GitHub delays timed jobs.
+- **Fix or workaround:** Each issue is handled on its own. The run goes on, then fails with the numbers of the ones it couldn't handle. The texts now say "within a few hours".
+- **Check that catches it now:** `test_workflows.py`.
+- **Lessons:** A loop over other people's input handles errors for each item. Don't promise the interval a timed job is set to.
+
+### PF-205: A refused merge of the build pull request was never tried again
+
+- **Status:** fixed
+- **Kind:** tool
+- **Reported:** 2026-12-21, our own review of the ID data and patch day.
+- **Builds:** none
+- **IDs:** none
+- **What broke:** Nothing that we know of. When GitHub refused the merge request once, for example with a server error, every later pass said it was waiting for GitHub to confirm the merge. The build stayed unmerged and Wave 2 didn't start.
+- **Root cause:** The delivery record noted that CI had passed before the merge was sent. The resume step took that to mean the merge had been sent too.
+- **Fix or workaround:** Each merge request is counted and its answer saved. A refused one is sent again on the next pass while the pull request is open with the same commit, up to five times. After that the status asks for a merge by hand, and the next pass goes on from it.
+- **Check that catches it now:** `test_patch_delivery.py`.
+- **Lessons:** Record a request and its answer as two separate steps. "Sent" and "about to send" need different recoveries.
+
+### PF-206: A cancelled docs check counted as failed CI
+
+- **Status:** fixed
+- **Kind:** tool
+- **Reported:** 2026-12-21, our own review of the ID data and patch day.
+- **Builds:** none
+- **IDs:** none
+- **What broke:** Nothing that we know of. Editing a pull request's description cancels its Docs check and starts it again. The commit then has a cancelled and a successful result, and patch day and the AI repair runner could take the cancelled one as a failure and leave the pull request open.
+- **Root cause:** `wait_checks` read every result of the commit instead of the newest one of each check.
+- **Fix or workaround:** `patch_day.newest_checks` keeps the newest result of each check. Both tools use it.
+- **Check that catches it now:** `test_patch_day.py`.
+- **Lessons:** A commit keeps the results of every run. Group them by check before you read them.
+
+### PF-207: Patch day ran old tools on new data
+
+- **Status:** fixed
+- **Kind:** process
+- **Reported:** 2026-12-21, our own review of the ID data and patch day.
+- **Builds:** none
+- **IDs:** none
+- **What broke:** Nothing that we know of. Patch day takes its data from a fresh `origin/main`, but it runs the resolver, audit and repair code of the PC's own checkout. A check added since the last `git pull` didn't run, and nothing said so.
+- **Root cause:** Only the data worktree is fresh. CI can't notice, because it has no game image to repeat the audit with.
+- **Fix or workaround:** Patch day compares its tools with `origin/main`. When they differ it says so at the start, names the files in the pull request, doesn't merge by itself and doesn't start the AI repairs.
+- **Check that catches it now:** `stale_tools` in `python/cdal_tools/patch_day.py`, tested by `test_patch_day.py`. The report names the tool commit.
+- **Lessons:** A result needs the version of the tools that made it. Update the checkout on the automation PC after a tool change is merged.
+
+### PF-208: A patch watch run that Windows ended never counted as a failure
+
+- **Status:** fixed
+- **Kind:** tool
+- **Reported:** 2026-12-21, our own review of the ID data and patch day.
+- **Builds:** none
+- **IDs:** none
+- **What broke:** Nothing that we know of. The scheduled task had a 2-hour limit, and a patch day with repairs can take longer. Windows would have ended it without a saved result, and five minutes later the watch would have started from the beginning, game included, without ever reaching three failures.
+- **Root cause:** The watch saved a failure only after patch day returned.
+- **Fix or workaround:** The watch saves the try as `started` before it launches patch day. When no result replaces it and patch day's lock is free, it counts as failed. The task's limit is 8 hours. A task installed before 2026-12-22 has to be installed again to get it.
+- **Check that catches it now:** `tests/powershell/watch.Tests.ps1`.
+- **Lessons:** Count a try before it starts. Whatever ends the program can't be relied on to write anything afterwards.

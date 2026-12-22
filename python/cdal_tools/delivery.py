@@ -15,6 +15,8 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 BRANCH = "data-delivery"
@@ -49,6 +51,25 @@ def receipt(build: str, record: dict | None) -> dict:
     return {**result, "state": "available", **{k: record[k] for k in ("revision", "zip_sha256", "catalog_sha256")}}
 
 
+def last_verified(build: str, record: dict | None) -> dict | None:
+    """The newest receipt with both hashes that a record holds: its own, or the one it kept while a refresh runs or
+    after one failed."""
+    if not isinstance(record, dict):
+        return None
+    for candidate in (record, record.get("last")):
+        row = receipt(build, candidate)
+        if row["state"] == "available":
+            return row
+    return None
+
+
+def _waiting(build: str, state: str, record: dict | None) -> dict:
+    """A record in `state` that keeps the last verified receipt of `record`: until the release is replaced, players
+    can still download what that receipt describes."""
+    last = last_verified(build, record)
+    return {"build": build, "state": state, **({"last": last} if last else {})}
+
+
 def read_ledger(root: Path, repository: str, token: str, *, allow_stale_publishing: bool = False) -> dict:
     request = Request(f"https://api.github.com/repos/{repository}/contents/delivery.json?ref={BRANCH}",
                       headers={"Authorization": "Bearer " + token, "Accept": "application/vnd.github.raw+json"})
@@ -59,8 +80,8 @@ def read_ledger(root: Path, repository: str, token: str, *, allow_stale_publishi
             return doc["records"]
         if allow_stale_publishing:
             # A newer db/ commit just landed on main and Data release hasn't finished refreshing the new
-            # generation yet: never reuse old hashes or claim availability, report publishing instead of unknown.
-            return {b: {"build": b, "state": "publishing"} for b in doc["records"] if BUILD.fullmatch(b)}
+            # generation yet: the old hashes say nothing about the new data, only what was there before it.
+            return {b: _waiting(b, "publishing", r) for b, r in doc["records"].items() if BUILD.fullmatch(b)}
     return {}
 
 
@@ -69,6 +90,10 @@ def project(data: dict, builds: list[str], records: dict) -> None:
     game = data["latest_game"]
     latest = game["version"]
     visible = [receipt(b, records.get(b)) for b in builds if BUILD.fullmatch(b)]
+    for row in visible:
+        refresh = (records.get(row["build"]) or {}).get("refresh")
+        if row["state"] == "available" and refresh in ("publishing", "failed", "unknown"):
+            row["refresh"] = refresh  # the files are out and checked, but newer data for this build isn't yet
     if not BUILD.fullmatch(latest):
         return
     if latest not in builds:
@@ -81,8 +106,23 @@ def project(data: dict, builds: list[str], records: dict) -> None:
         game.update(cdal_update_pending=True, repairs_in_progress=False)
 
 
+ASSET_TRIES = 3      # GitHub answers a request without a sign-in with an error now and then
+
+
 def still_published(record: dict) -> bool:
-    """Check that the previously downloaded assets still exist on the public release."""
+    """Check that the previously downloaded assets still exist on the public release. A release that is gone is an
+    answer; any other failure is tried again before it counts."""
+    for attempt in range(1, ASSET_TRIES + 1):
+        try:
+            return _assets_match(record)
+        except (OSError, ValueError) as exc:
+            if attempt == ASSET_TRIES or (isinstance(exc, HTTPError) and exc.code == 404):
+                raise
+            time.sleep(5 * attempt)
+    raise AssertionError("unreachable")
+
+
+def _assets_match(record: dict) -> bool:
     build = record["build"]
     tag = f"data-{build}"
     request = Request(f"https://api.github.com/repos/cdal-dev/CDAL/releases/tags/{tag}",
@@ -112,13 +152,18 @@ def apply_to_site(data: dict, builds: list[str], root: Path) -> None:
     for build in builds:
         if not BUILD.fullmatch(build):
             continue
-        row = receipt(build, records.get(build))
-        if row["state"] == "available":
-            try:
-                if still_published(row):
-                    continue
-            except (OSError, ValueError):
-                pass
+        state = receipt(build, records.get(build))["state"]
+        row = last_verified(build, records.get(build))
+        if row is None:
+            continue
+        try:
+            if still_published(row):
+                # A refresh that runs or failed leaves the files it hasn't replaced: say those are available.
+                records[build] = row if state == "available" else {**row, "refresh": state}
+                continue
+        except (OSError, ValueError):
+            pass
+        if state == "available":
             print(f"::warning::Could not confirm public assets for {build}. Showing unknown.")
             records.pop(build, None)
     project(data, builds, records)
@@ -191,12 +236,17 @@ def main(args: list[str]) -> None:
         root = Path.cwd()
         try:
             records = read_ledger(root, os.environ["GITHUB_REPOSITORY"], os.environ["GH_TOKEN"])
+            if not records:
+                # The data changed since the last run. The builds this run doesn't publish keep their last receipt.
+                before = read_ledger(root, os.environ["GITHUB_REPOSITORY"], os.environ["GH_TOKEN"],
+                                     allow_stale_publishing=True)
+                records = {b: _waiting(b, "unknown", r) for b, r in before.items()}
         except OSError as exc:
             if getattr(exc, "code", None) != 404:
                 raise
             records = {}
         for b in builds:
-            records[b] = {"build": b, "state": "publishing"}
+            records[b] = _waiting(b, "publishing", records.get(b))
         doc = {"repository": os.environ.get("PUBLIC_REPO", ""), "generation": generation(root), "records": records}
         save_ledger(doc)
         path.write_text(json.dumps(doc), encoding="utf-8")
@@ -225,7 +275,7 @@ def main(args: list[str]) -> None:
             result = receipt(b, json.loads(file.read_text(encoding="utf-8")) if file.exists() else None)
             if result["state"] != "available":
                 failed.append(b)
-                result = {"build": b, "state": "failed"}
+                result = _waiting(b, "failed", doc["records"].get(b))
             doc["records"][b] = result
         save_ledger(doc)
         if failed:

@@ -1092,18 +1092,29 @@ def _classes(p: Program) -> list:
 
 
 def find_vtable(m: Matching, v: int) -> Found:
-    name = None
-    for c in _classes(m.old):
-        if any(t.rva == v for t in c.vtables):
-            k = next(i for i, t in enumerate(c.vtables) if t.rva == v)
-            name = (c.type, k)
-            break
-    if name is None:
+    """The vtable of the same class and subobject. A class with several bases has one vtable per subobject, told apart
+    by the subobject's offset in its locator; their order alone doesn't, once the class gained or lost a base. Sure
+    ("high") only when the class has as many vtables as before and the one in that place kept its offset."""
+    old = next((c for c in _classes(m.old) if any(t.rva == v for t in c.vtables)), None)
+    if old is None:
         return Found(None, "none", "the old value is no vtable with RTTI")
-    for c in _classes(m.new):
-        if c.type == name[0] and len(c.vtables) > name[1]:
-            return Found(c.vtables[name[1]].rva, "high", f"the vtable of the same class ({c.name})")
-    return Found(None, "none", "its class has no vtable on the new build")
+    k = next(i for i, t in enumerate(old.vtables) if t.rva == v)
+    offset = old.vtables[k].offset
+    new = next((c for c in _classes(m.new) if c.type == old.type), None)
+    if new is None or not new.vtables:
+        return Found(None, "none", "its class has no vtable on the new build")
+    if len(new.vtables) == len(old.vtables):
+        t = new.vtables[k]
+        if t.offset == offset:
+            return Found(t.rva, "high", f"the vtable of the same class ({new.name})")
+        return Found(t.rva, "medium", f"the same place among the {len(new.vtables)} vtables of its class ({new.name}), "
+                                      f"but the subobject moved from +0x{offset:X} to +0x{t.offset:X}")
+    same = [t for t in new.vtables if t.offset == offset]
+    if len(same) == 1 and sum(t.offset == offset for t in old.vtables) == 1:
+        return Found(same[0].rva, "medium", f"the vtable at +0x{offset:X} of the same class ({new.name}), which had "
+                                            f"{len(old.vtables)} vtables and now has {len(new.vtables)}")
+    return Found(None, "none", f"its class had {len(old.vtables)} vtables and now has {len(new.vtables)}, and none is "
+                               f"the only one at +0x{offset:X}", [t.rva for t in same or new.vtables])
 
 
 def find(md, m: Matching, sym, v: int, references=None) -> Found:
@@ -1134,11 +1145,13 @@ class Doubt:
 
 
 def second_opinion(db, values: dict[int, int], prev, prev_img: pe.Image, img: pe.Image, log=None,
-                   shared: Shared | None = None) -> list[Doubt]:
+                   shared: Shared | None = None, agreed: dict[int, str] | None = None) -> list[Doubt]:
     """Every function, code and data ID whose value a signature found on the new build, checked against
     where matching the two builds' functions puts it. Pairs from the IDs themselves are not used as
     anchors, so the matcher's answer is its own. Code IDs are compared by the function they are in.
-    `shared`: both builds already loaded and matched (its Matching has no ID anchors either)."""
+    `shared`: both builds already loaded and matched (its Matching has no ID anchors either).
+    `agreed` gets ID -> confidence for each value the matcher puts at the same place. An ID that is in neither
+    result is one the matcher couldn't place: no doubt, but no support either."""
     if shared is not None:
         old_p, new_p, m, md = shared.old_prog, shared.new_prog, shared.matching, shared.md
     else:
@@ -1160,6 +1173,8 @@ def second_opinion(db, values: dict[int, int], prev, prev_img: pe.Image, img: pe
             of, nf = old_p.containing(old_v), new_p.containing(v)
             p = m.pairs.get(of) if of is not None else None
             if p is None or nf is None or p.new == nf:
+                if agreed is not None and p is not None and p.new == nf:
+                    agreed[sid] = _pair_confidence(p)
                 continue
             out.append(Doubt(sid, sym.name, sym.kind, v, p.new, _pair_confidence(p),
                              f"its function 0x{of:X} matches 0x{p.new:X} ({_describe(p)}), but the value is in 0x{nf:X}"))
@@ -1174,4 +1189,6 @@ def second_opinion(db, values: dict[int, int], prev, prev_img: pe.Image, img: pe
             f = find_data(md, m, old_v, refs)
         if f.value is not None and f.value != v:
             out.append(Doubt(sid, sym.name, sym.kind, v, f.value, f.confidence, f.evidence))
+        elif f.value is not None and agreed is not None:
+            agreed[sid] = f.confidence
     return out

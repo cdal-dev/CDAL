@@ -385,14 +385,21 @@ _VERSION_HEADING = re.compile(r"^## (\d+)\.(\d+)\.(\d+)\b")
 BATCHED: tuple[str, ...] = ("db/compat/", "docs/reference/compat/")
 BATCH_HOURS = 24
 
-# How far back on main to look for the commit the clean repository is at.
+# How far back in the clean repository to look for the copy of a work commit (sha_for).
 WALK_LIMIT = 5000
+# How many of main's newest commits are compared by their files when none has the author and date of the clean
+# repository's newest commit: after a repair that brought a commit made there back to main under another date.
+RECENT = 30
 
 NOREPLY = "@users.noreply.github.com"
 _PR_SUFFIX = re.compile(r"\s*\(#\d+\)\s*$")
 _DROP_LINE = re.compile(
     r"^\s*(co-authored-by:.*(claude|anthropic)|claude-session:|.*claude\.ai/code|.*generated (with|by) \[?claude code)",
     re.IGNORECASE)
+# A credit line at the end of a message that carries an address. One that isn't GitHub's own is left out of the copy:
+# main's history can't be changed afterwards, so refusing the commit would only stop every later copy.
+_CREDIT_LINE = re.compile(r"^\s*[A-Za-z][A-Za-z-]*-by:.*<([^<>\s]+@[^<>\s]+)>\s*$", re.IGNORECASE)
+_GITHUB_ADDRESS = re.compile(r"@(?:users\.noreply\.)?github\.com$", re.IGNORECASE)
 _LOCAL_PATH = re.compile(
     r"[A-Za-z]:[/\\]+(?:Users[/\\]+(?!(?:<|your|alice|bob|me|name|user|username|public)[/\\>])[^/\\\s\"'`<>|)]+[/\\]+|CLAUDETEST[/\\]+)[^\s\"'`<>|)]*|OneDrive[/\\]+Backups(?:[/\\]+[^\s\"'`<>|)]*)?",
     re.IGNORECASE,
@@ -432,6 +439,7 @@ def clean_message(message: str) -> str:
     if lines:
         lines[0] = _PR_SUFFIX.sub("", lines[0]).rstrip()
     lines = [ln for ln in lines if not _DROP_LINE.match(ln)]
+    lines = [ln for ln in lines if not ((m := _CREDIT_LINE.match(ln)) and not _GITHUB_ADDRESS.search(m[1]))]
     while lines and not lines[-1].strip():
         lines.pop()
     # A removed trailer can leave "---" or a blank run at the end.
@@ -462,6 +470,10 @@ class _Git:
             shown = " ".join(args)
             raise PublishError(f"git {shown} failed: {p.stderr.strip() or p.stdout.strip()}")
         return p.stdout
+
+    def blob(self, sha: str) -> bytes:
+        return subprocess.run(["git", "-C", str(self.repo), "cat-file", "blob", sha], capture_output=True,
+                              check=True).stdout
 
     def ok(self, *args: str) -> bool:
         return subprocess.run(["git", "-C", str(self.repo), *args], capture_output=True).returncode == 0
@@ -623,6 +635,29 @@ def _hits(text: str, words: list[str]) -> list[str]:
     return [w for w in words if w.lower() in low]
 
 
+def _binary_hits(git: _Git, old_tree: str | None, new_tree: str, words: list[str]) -> tuple[list[str], list[str]]:
+    """(changed binary files with a private word in them, those with a local path): text checks skip a binary file, but
+    a program carries the path it was built in and an image its author. Reads each as ASCII and as UTF-16. Words under
+    five letters are left out here: in a few megabytes of compressed data one turns up by chance."""
+    empty = git.run("hash-object", "-t", "tree", "--stdin").strip() if old_tree is None else old_tree
+    long_words = [w for w in words if len(w) >= 5]
+    named, local = [], []
+    for row in git.run("diff", "--no-renames", "--numstat", "-z", empty, new_tree).split("\0"):
+        if not row.startswith("-\t-\t"):
+            continue
+        name = row[4:]
+        entry = git.run("ls-tree", "-z", new_tree, "--", name).split("\t", 1)[0].split()
+        if not entry:
+            continue  # deleted
+        data = git.blob(entry[2])
+        texts = [data.decode("latin-1")] + [data[k:].decode("utf-16-le", errors="replace") for k in (0, 1)]
+        if long_words and any(_hits(t, long_words) for t in texts):
+            named.append(name)
+        if not name.startswith(_LOCAL_PATH_SKIP) and any(_LOCAL_PATH.search(t) for t in texts):
+            local.append(name)
+    return named, local
+
+
 def _check(git: _Git, commit: str, old_tree: str | None, new_tree: str, message: str, name: str, email: str,
            words: list[str]) -> None:
     short = commit[:7]
@@ -649,6 +684,8 @@ def _check(git: _Git, commit: str, old_tree: str | None, new_tree: str, message:
             elif ln.startswith("+") and not ln.startswith("+++ ") and not cur_file.startswith(_LOCAL_PATH_SKIP):
                 if _LOCAL_PATH.search(ln[1:]):
                     local_hits.append(cur_file or "an added line")
+    named, local = _binary_hits(git, old_tree, new_tree, words)
+    local_hits += local
     if local_hits:
         raise PublishError(
             f"{short}: a hardcoded local path is in {', '.join(sorted(set(local_hits))[:8])}. Remove it on main first. "
@@ -672,6 +709,7 @@ def _check(git: _Git, commit: str, old_tree: str | None, new_tree: str, message:
         names = "\n".join(ln[6:] for ln in diff.splitlines() if ln.startswith("+++ b/"))
         where = ["an added line"] if _hits(added, words) else []
         where += ["a file name"] if _hits(names, words) else []
+    where += named
     if where:
         raise PublishError(
             f"{short}: a private word is in {', '.join(sorted(set(where))[:8])}. Take it out on main first. "
@@ -736,15 +774,32 @@ def _last_batch_date(git: _Git, head: str, limit: int = 300) -> datetime | None:
 
 def _base(git: _Git, source: str, head: str, exclude: tuple[str, ...],
           before: tuple[tuple[str, ...], ...] = EXCLUDE_BEFORE) -> str:
+    """The commit of `source` the clean repository is at. A copy keeps its commit's author address and date, so only
+    commits with those are compared file by file, by every list of left-out paths there has been. Comparing all of
+    main that way took 5 to 54 minutes before it could say that nothing matches (PF-202)."""
     want = git.run("rev-parse", f"{head}^{{tree}}").strip()
-    revs = git.run("rev-list", "--first-parent", f"--max-count={WALK_LIMIT}", source).split()
-    lists = _lists(exclude, before)
-    for rev in revs:
-        if any(tree == want for tree in _candidate_trees(git, rev, lists)):
-            return rev
+    at, email, title = git.run("show", "-s", "--format=%at%x00%ae%x00%s", head).strip("\n").split("\0")
+    main = [row.split("\0") for row in
+            git.run("log", "--first-parent", "--format=%H%x00%at%x00%ae%x00%s", source).splitlines()]
+    same = [row for row in main if row[1:3] == [at, email]]
+    for row in same:
+        if any(tree == want for tree in _candidate_trees(git, row[0], _lists(exclude, before))):
+            return row[0]
+    for row in main[:RECENT]:
+        if any(tree == want for tree in _candidate_trees(git, row[0], _lists(exclude, ()))):
+            return row[0]
+    origin = next((row for row in same if clean_message(row[3]).strip() == title), None)
+    if origin:
+        raise PublishError(
+            f"The clean repository's newest commit {head[:8]} is a copy of {origin[0][:8]} on main, but its files differ "
+            f"from what the left-out list gives now. EXCLUDE changed without the list before it added to EXCLUDE_BEFORE. "
+            f"Add it; nothing was copied.")
+    pr = re.search(r"\(#(\d+)\)\s*$", title)
+    take = f"python -m cdal_tools take-pr {pr[1]}" if pr else "python -m cdal_tools take-pr <number>"
     raise PublishError(
-        "The clean repository's newest commit holds files that no commit on main has. Someone pushed there "
-        "by hand, or the list of left-out paths changed. Fix that first; nothing was copied.")
+        f"The clean repository's newest commit {head[:8]} ({title!r}) isn't a copy of a commit on main: someone pushed "
+        f"or merged a pull request there. Bring it to main first ('{take}', then a pull request merged with a rebase; "
+        f"docs/maintainers/MAINTAINING.md, \"When a commit was made in the clean repository\"). Nothing was copied.")
 
 
 def start(repo: Path, to: str, *, source: str = "origin/main", version: str = "", words: list[str] | None = None,

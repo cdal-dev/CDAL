@@ -1,0 +1,7 @@
+# What the Python tests need, at the versions CI installs (.github/workflows/ci.yml). A newer version is taken on
+# purpose, in a pull request that runs the tests with it. NumPy 2.5 needs Python 3.12.
+pytest==9.1.1
+pytest-xdist==3.9.0
+capstone==5.0.9
+numpy==2.5.3; python_version >= "3.12"
+numpy==2.2.6; python_version < "3.12"

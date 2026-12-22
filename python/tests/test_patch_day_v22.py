@@ -255,3 +255,6 @@ def test_changed_meaning_and_removed_labels_are_refused_while_a_signature_resolv
                         SimpleNamespace(ok=pat in hits, value=hits.get(pat)))
     bad = repair.labels_that_resolve(db, b, object())
     assert list(bad) == [74] and "signature 0 still resolves to 0xC2EC37" in bad[74]
+    b.meta.update(unavailable={"76": "changed-meaning", "75": "removed"})
+    carried = repair.labels_that_resolve(db, b, object(), "unavailable")
+    assert list(carried) == [76] and "carried from an earlier build" in carried[76]

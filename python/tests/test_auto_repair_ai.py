@@ -820,6 +820,25 @@ def test_a_label_is_refused_while_a_signature_still_resolves():
                     "76": {"matched": [0], "values": {"0": "0x10"}}, "77": {"matched": [0], "values": {"0": "0x20"}}}}
     found = ar.labelled_but_resolving(doc, meta)
     assert list(found) == [74] and "still resolves (to 0xC2EC37)" in found[74]
+    # A label carried from an earlier build lives in "unavailable" and is listed too, for a person to look at.
+    meta["ids"]["78"] = {"matched": [1], "values": {"1": "0x30"}}
+    carried = ar.labelled_but_resolving({**doc, "unavailable": {"78": "changed-meaning", "75": "removed"}}, meta)
+    assert "the label is refused" in carried[74] and "carried from an earlier build" in carried[78]
+    assert sorted(carried) == [74, 78]
+
+
+def test_a_worker_gets_no_github_sign_in(tmp_path, monkeypatch):
+    for name in ("GH_TOKEN", "GITHUB_TOKEN", "PUBLIC_REPO_TOKEN", "NEXUS_API_KEY", "MY_PASSWORD"):
+        monkeypatch.setenv(name, "x")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "ai")
+    env = ar.worker_env(tmp_path)
+    assert not {"GH_TOKEN", "GITHUB_TOKEN", "PUBLIC_REPO_TOKEN", "NEXUS_API_KEY", "MY_PASSWORD"} & env.keys()
+    assert env["ANTHROPIC_API_KEY"] == "ai" and env["PATH"] == os.environ["PATH"]
+    assert list(Path(env["GH_CONFIG_DIR"]).iterdir()) == [Path(env["GIT_CONFIG_GLOBAL"])]
+    # git run by a worker's script sees neither this account's name nor its stored sign-in
+    r = subprocess.run(["git", "config", "--get-regexp", "^(user|credential)"], env=env, cwd=tmp_path,
+                       capture_output=True, text=True)
+    assert r.stdout == ""
 
 
 def test_the_proposed_table_lists_every_proposal():
@@ -1026,6 +1045,7 @@ def test_agy_serial_batch_commits_and_retries_with_conversation(repo):
     s0 = c[0]["settings"]
     assert s0["toolPermission"] == "always-proceed" and s0["enableTerminalSandbox"] is False
     assert r"command(regex:.*\bgit\b.*)" in s0["permissions"]["deny"]
+    assert any("|gh|" in rule.replace("(gh|", "|gh|") and "|curl|" in rule for rule in s0["permissions"]["deny"])
     assert not any(rule.startswith("write_file(") for rule in s0["permissions"]["deny"])
     log = log_text(repo)
     assert "Tokens reported (agy): 2,000" in log    # cumulative 2000 - prior 1000 + first 1000 = 2000 (not 3000)
@@ -1090,6 +1110,11 @@ def test_auto_merge_flags_and_ci_gated_merge(repo, monkeypatch):
     r._check_poll_seconds = 0
     assert r.auto_merge_pr("cdal-dev/CDAL-dev", "https://github.com/cdal-dev/CDAL-dev/pull/99") is False
     r.wrap_up_ok = True
+    # PF-201: never without the audit's answer about every repair, nor with one a person has to look at
+    assert r.auto_merge_pr("cdal-dev/CDAL-dev", "https://github.com/cdal-dev/CDAL-dev/pull/99") is False
+    r.reviewed, r.t.to_review = True, {1: "its layout changed"}
+    assert r.auto_merge_pr("cdal-dev/CDAL-dev", "https://github.com/cdal-dev/CDAL-dev/pull/99") is False
+    r.t.to_review = {}
     head = ar.git(repo["work"], "rev-parse", "HEAD", check=True).stdout.strip()
     gh_calls = []
     state = {"merged": False}
@@ -1117,6 +1142,87 @@ def test_auto_merge_flags_and_ci_gated_merge(repo, monkeypatch):
     assert r.merged is True
     assert any(c[:2] == ("pr", "ready") for c in gh_calls)
     assert any(c[:2] == ("pr", "merge") for c in gh_calls)
+
+
+def _reviewed(repo, monkeypatch, *extra, **answer):
+    """A run whose wrap-up audit answers `answer` about its three repairs (1, 2 and 6)."""
+    doc = {"compared": True, "second_opinion": True, "incomplete": [], "findings": [], "doubts": [], "layout": [],
+           "uncompared": [], "confirmed": {"1": "high", "2": "high", "6": "medium"}, **answer}
+    seen = []
+
+    def wrap_up(self):   # the steps themselves (audit, gen, validate) need the whole repository
+        self.review_repairs(doc)
+        self.commit("Audit")
+        self.push()
+        self.wrap_up_ok = True
+        seen.append(self)
+
+    monkeypatch.setattr(ar.Runner, "wrap_up", wrap_up)
+    monkeypatch.setattr(ar.Runner, "pull_request", lambda self: None)
+    assert run(repo, "good", *extra) == 0
+    return seen[0]
+
+
+def test_a_repair_the_matcher_puts_elsewhere_is_taken_back(repo, monkeypatch):
+    # PF-201: the wrap-up audit's objections to the run's own repairs were written to a file nobody read
+    doubt = {"id": 2, "value": "0x1240", "matched": "0x1300", "confidence": "high", "blocks": True}
+    r = _reviewed(repo, monkeypatch, doubts=[doubt])
+    doc = remote_build(repo)
+    assert "2" not in doc["values"] and {"1", "6"} <= set(doc["values"])
+    assert doc["quarantined"]["2"] == ("taken back by the wrap-up audit: the function matcher puts it at 0x1300, "
+                                       "not 0x1240 (high confidence)")
+    syms = json.loads(sh(repo["remote"], "show", "repair/1.0.0.2:db/symbols/pack.json"))["symbols"]
+    start = json.loads(sh(repo["work"], "show", "main:db/symbols/pack.json"))["symbols"]
+    pick = lambda rows: next(s for s in rows if s["id"] == 2)  # noqa: E731
+    assert pick(syms) == pick(start)
+    assert r.t.repaired == [1, 6] and "taken back after the wrap-up audit" in r.summary()
+    kept = json.loads((repo["tmp"] / "local" / "CDAL" / f"auto-repair-taken-back-{NEW}.json").read_text())
+    assert kept["2"]["value"] == "0x1240" and kept["2"]["symbol"]["id"] == 2
+
+
+def test_a_flagged_repair_waits_for_a_person_or_is_taken_back_before_an_auto_merge(repo, monkeypatch):
+    flagged = {"findings": [{"id": 1, "why": ["slots: 0xF -> 0x1E"]}]}
+    r = _reviewed(repo, monkeypatch, **flagged)
+    assert set(r.t.to_review) == {1} and "look at these 1 repairs" in r.summary()
+    assert "1" in remote_build(repo)["values"]
+
+
+def test_auto_merge_takes_back_what_nothing_else_agrees_with(repo, monkeypatch):
+    r = _reviewed(repo, monkeypatch, "--auto-merge", findings=[{"id": 1, "why": ["slots: 0xF -> 0x1E"]}],
+                  uncompared=[6])
+    doc = remote_build(repo)
+    assert "1" not in doc["values"] and "6" not in doc["values"] and "2" in doc["values"]
+    assert "nothing but the worker's own signature" in doc["quarantined"]["6"]
+    assert r.t.to_review == {} and r.reviewed
+
+
+def test_an_incomplete_audit_leaves_every_repair_to_a_person(repo, monkeypatch):
+    r = _reviewed(repo, monkeypatch, "--auto-merge", incomplete=["no numpy"])
+    assert set(r.t.to_review) == {1, 2, 6} and "no numpy" in r.t.to_review[1]
+
+
+def test_what_counts_as_agreement():
+    doc = {"confirmed": {}, "findings": [], "doubts": [], "layout": [], "relaxed": [], "changed_code": [],
+           "uncompared": []}
+    old = {"pattern": "48 89 5C 24 08"}
+    new = {"pattern": "40 53 48 83 EC 20"}
+    named = {"pattern": "str Hello", "ops": ["func_start"]}
+    sym = lambda *g, kind="function": {"id": 7, "kind": kind, "signatures": list(g)}  # noqa: E731
+    meta = lambda n, p: {"new": {"ids": {"7": {"values": n}}}, "previous": {"ids": {"7": {"values": p}}}}  # noqa: E731
+    ask = lambda d, now, m: ar.agreement(7, 0x2000, {**doc, **d}, sym(old), now, m)  # noqa: E731
+    only_new = meta({"0": "0x2000"}, {})
+    both = meta({"0": "0x2000"}, {"0": "0x1000"})
+    changed = {"changed_code": [{"id": 7}]}
+    assert ask({"confirmed": {"7": "high"}}, sym(new, old), only_new)
+    assert ask({"confirmed": {"7": "low"}}, sym(new, old), only_new) is None
+    assert ask({}, sym(new, old), only_new) is None                    # the worker's own signature, on one build only
+    assert "before the run" in ask(changed, sym(new, old), meta({"1": "0x2000"}, {}))
+    assert ask({}, sym(new, old), both) == "the code there is unchanged"
+    assert ask(changed, sym(new, old), both) is None
+    assert "named" in ask(changed, sym(named, old), both)
+    assert ask({"uncompared": [7]}, sym(named, old), both) is None
+    assert ask({}, sym(new, old, kind="offset"), both) is None
+    assert ask({}, sym(new, kind="vtable"), only_new) == "a vtable of the same class"
 
 
 def test_all_tiers_runs_tier0_first_then_remaining_tiers(tmp_path, monkeypatch):

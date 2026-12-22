@@ -99,6 +99,75 @@ def collapsed_ids(db: sourcedb.SourceDB, values: dict[int, int], prev: sourcedb.
     return out
 
 
+# --- IDs the previous build had no value for -----------------------------------------------------------------
+
+UNCOMPARED = "nothing to compare with"  # sourcedb._REVIEW_PREFIXES: the ID stays under review
+
+
+def uncompared_reason(prev: sourcedb.Build, sid: int) -> str:
+    """Why a value found for `sid` is not published: `prev` had none, so the audit had nothing to hold it against.
+    Keeps the reason `prev` recorded, once, however many builds the ID stays under review."""
+    why = str((prev.meta.get("quarantined") or {}).get(str(sid)) or "").strip()
+    if why.startswith(UNCOMPARED):
+        return why
+    if not why:
+        why = {"held": "held for BSX"}.get(sourcedb.missing_reason(prev, sid), "not found")
+    return f"{UNCOMPARED}: no value on {prev.build}, where it was: {why}"
+
+
+def baseline_build(db: sourcedb.SourceDB, sid: int, before: sourcedb.Build) -> sourcedb.Build | None:
+    """The newest build older than `before` that has a value for `sid`."""
+    olds = [b for b in db.builds if b.pe_timestamp < before.pe_timestamp and sid in b.values]
+    return max(olds, key=lambda b: b.pe_timestamp, default=None)
+
+
+def comparable(db: sourcedb.SourceDB, sid: int, prev: sourcedb.Build) -> bool:
+    """Whether an older build may settle `sid`, which `prev` has no value for. Not when a person recorded why it has
+    none (changed meaning, removed, held, their own words): only a person takes that back. Not for an offset: the
+    audit compares code, and an offset that moved looks the same as a wrong one."""
+    sym = db.by_id().get(sid)
+    if sym is None or sym.kind == "offset" or sid in prev.meta.get("bsx_held", []):
+        return False
+    if sourcedb.missing_reason(prev, sid) not in ("quarantined", "not-found"):
+        return False
+    why = (prev.meta.get("quarantined") or {}).get(str(sid))
+    return why is None or sourcedb.under_review(why)
+
+
+def compare_with_baselines(db: sourcedb.SourceDB, values: dict[int, int], sids, prev: sourcedb.Build, images,
+                           new_img: pe.Image, build: str, log=print) -> tuple[dict[int, str], dict[int, list[str]]]:
+    """Audits the values of `sids`, which `prev` has none for, against the newest earlier build that does, for each of
+    those builds whose image is in `images`. Returns (ID -> the build it agrees with, ID -> what speaks against it).
+    An ID in neither had no image to compare with."""
+    from . import match
+
+    by_print = {(b.pe_timestamp, b.size_of_image): b for b in db.builds}
+    groups: dict[str, list[int]] = {}
+    for sid in sids:
+        b = baseline_build(db, sid, prev) if comparable(db, sid, prev) else None
+        if b is not None:
+            groups.setdefault(b.build, []).append(sid)
+    agreed: dict[int, str] = {}
+    against: dict[int, list[str]] = {}
+    for img in images or ():
+        old = by_print.get((img.timestamp, img.size_of_image))
+        group = groups.pop(old.build, []) if old is not None else []
+        if not group:
+            continue
+        log(f"comparing {len(group)} IDs {prev.build} had no value for with {old.build}")
+        res = audit.audit(db, {sid: values[sid] for sid in group}, new_img, old, img, log=lambda s: None,
+                          second_opinion=True, build=build, shared=match.Shared.build(img, new_img, log=lambda s: None))
+        shared_place = {k: v for k, v in collapsed_ids(db, values, old).items() if k in group}
+        flags = _flags(res, shared_place)
+        done = res.compared and res.matched and res.layout_checked and not res.incomplete
+        for sid in group:
+            if sid in flags or not done:
+                against[sid] = flags.get(sid) or ["the audit was incomplete: " + "; ".join(res.incomplete)]
+            else:
+                agreed[sid] = old.build
+    return agreed, against
+
+
 # --- Which suggestions are safe ------------------------------------------------------------------------------
 
 def pins_offset(pattern: str, ops: list[str]) -> bool:
@@ -362,15 +431,17 @@ def apply_safe_repairs(db: sourcedb.SourceDB, items: list, new_build: str, new_i
     return edits, originals
 
 
-def labels_that_resolve(db: sourcedb.SourceDB, build: sourcedb.Build, img: pe.Image) -> dict[int, str]:
+def labels_that_resolve(db: sourcedb.SourceDB, build: sourcedb.Build, img: pe.Image,
+                        where: str = "quarantined") -> dict[int, str]:
     """IDs `build` labels "changed meaning" or "removed" (sourcedb.quarantine_reason) while one of their signatures
     still resolves on `img`, that build's exe or dump, with why. Such a label is refused (`cdal validate --image`,
     the Auto-Repair AI's gate): on 1.0.0.3840, 74 Travel::QueueCall6 was labelled changed meaning while its old
-    signature still found it through a tail jump."""
+    signature still found it through a tail jump. With `where="unavailable"`, the labels carried over from an earlier
+    build: decided there, so only worth a look here (the code can keep its bytes and still mean something else)."""
     by_id = db.by_id()
     out = {}
-    for k, why in sorted((build.meta.get("quarantined") or {}).items(), key=lambda kv: int(kv[0])):
-        label = sourcedb.quarantine_reason(why)
+    for k, why in sorted((build.meta.get(where) or {}).items(), key=lambda kv: int(kv[0])):
+        label = why if where == "unavailable" else sourcedb.quarantine_reason(why)
         sym = by_id.get(int(k))
         if label not in ("changed-meaning", "removed") or sym is None or sym.retired:
             continue
@@ -381,7 +452,9 @@ def labels_that_resolve(db: sourcedb.SourceDB, build: sourcedb.Build, img: pe.Im
                 continue
             if r.ok:
                 out[sym.id] = (f"ID {sym.id} is labelled {label.replace('-', ' ')}, but its signature {i} still "
-                               f"resolves to 0x{r.value:X}: the label is refused")
+                               f"resolves to 0x{r.value:X}: "
+                               + ("carried from an earlier build, check it again" if where == "unavailable"
+                                  else "the label is refused"))
                 break
     return out
 
@@ -530,6 +603,8 @@ class Analysis:
     carried: dict[int, str] = field(default_factory=dict)    # unavailable on the previous build, still no value
     adapters: dict[int, dict] = field(default_factory=dict)  # carried-forward contract adapters
     dropped_adapters: dict[int, str] = field(default_factory=dict)
+    # Found on this build, no value on the previous one: ID -> what became of it (kept, or why it has no value)
+    uncompared: dict[int, str] = field(default_factory=dict)
     timings: list[dict] = field(default_factory=list, compare=False)
 
     def to_json(self) -> dict:
@@ -553,6 +628,7 @@ class Analysis:
                 "carried_unavailable": {str(k): v for k, v in sorted(self.carried.items())},
                 "adapters": {str(k): v for k, v in sorted(self.adapters.items())},
                 "dropped_adapters": {str(k): v for k, v in sorted(self.dropped_adapters.items())},
+                "uncompared": {str(k): v for k, v in sorted(self.uncompared.items())},
                 "queue": self.queue, "wrote_build": self.wrote_build,
                 "bsx_checked_ids": self.bsx_checked, "bsx_unchecked": self.bsx_unchecked,
                 "bsx_checked_reason": self.bsx_checked_reason, "bsx_checked_blockers": self.bsx_checked_blockers,
@@ -614,12 +690,12 @@ def unindex_images(*imgs) -> None:
 def analyze(db_root: Path, new_img: pe.Image, old_img: pe.Image, build: str, previous: str | None = None,
             apply_safe: bool = False, quarantine: bool = False, allow_hooked: bool = True, log=print,
             shared=None, match_meta: dict | None = None, prev_match_meta: dict | None = None,
-            write_bsx_checks: bool = False, defer_suggestions: bool = False) -> Analysis:
+            write_bsx_checks: bool = False, defer_suggestions: bool = False, baseline_images=None) -> Analysis:
     """See `_analyze`. The indexes it builds before the repair suggestions stay until the end of the run and are
     always dropped here."""
     try:
         return _analyze(db_root, new_img, old_img, build, previous, apply_safe, quarantine, allow_hooked, log,
-                        shared, match_meta, prev_match_meta, write_bsx_checks, defer_suggestions)
+                        shared, match_meta, prev_match_meta, write_bsx_checks, defer_suggestions, baseline_images)
     finally:
         unindex_images(new_img, old_img)
 
@@ -627,14 +703,18 @@ def analyze(db_root: Path, new_img: pe.Image, old_img: pe.Image, build: str, pre
 def _analyze(db_root: Path, new_img: pe.Image, old_img: pe.Image, build: str, previous: str | None = None,
              apply_safe: bool = False, quarantine: bool = False, allow_hooked: bool = True, log=print,
              shared=None, match_meta: dict | None = None, prev_match_meta: dict | None = None,
-             write_bsx_checks: bool = False, defer_suggestions: bool = False) -> Analysis:
+             write_bsx_checks: bool = False, defer_suggestions: bool = False, baseline_images=None) -> Analysis:
     """The whole run (the module's docstring). With `match_meta` (`cdal resolve --match-meta`'s output for this
     image) and a build file for `build`, the build file's values and that file are used instead of resolving
     every ID again; patch day has just resolved them. `prev_match_meta`, the same for the previous build's image,
     saves the audit re-resolving signatures there. Each step's log line starts with the seconds since the start.
     After `apply_safe`, only the IDs whose signatures were edited are resolved again. With `write_bsx_checks`
     (patch day), the build file it writes also gets the BSX checked IDs the last audit allows, as `cdal audit
-    --write-bsx-checks` would write them; writing the build file drops that list otherwise."""
+    --write-bsx-checks` would write them; writing the build file drops that list otherwise.
+
+    An ID the previous build had no value for has nothing to be audited against. With `quarantine` it gets a value
+    only when it agrees with the newest earlier build that had one, whose image is in `baseline_images`; else it
+    keeps the state the previous build recorded (PF-199)."""
     import time
 
     from . import match, suggest
@@ -646,8 +726,7 @@ def _analyze(db_root: Path, new_img: pe.Image, old_img: pe.Image, build: str, pr
 
     db = sourcedb.load(db_root)
     builds = {b.build: b for b in db.builds}
-    prev = builds.get(previous) if previous else max((b for b in db.builds if b.build != build),
-                                                     key=lambda b: b.pe_timestamp, default=None)
+    prev = builds.get(previous) if previous else sourcedb.build_before(db, build, new_img.timestamp)
     if prev is None:
         raise SystemExit(f"error: no previous build {previous or ''} in the database".replace("  ", " "))
     if (old_img.timestamp, old_img.size_of_image) != (prev.pe_timestamp, prev.size_of_image):
@@ -734,7 +813,15 @@ def _analyze(db_root: Path, new_img: pe.Image, old_img: pe.Image, build: str, pr
         )
         more = f" (+{len(enrolled_targets) - 10} more)" if len(enrolled_targets) > 10 else ""
         log(f"enrolled-mod IDs broken or flagged ({len(enrolled_targets)}, prioritized first): {shown}{more}")
-    trusted = {k: v for k, v in values.items() if k not in suspect}
+    uncompared = sorted(sid for sid in values if sid not in prev.values)
+    agreed, against = compare_with_baselines(db, values, [i for i in uncompared if i not in unavailable
+                                                          and i not in prev_adapters],
+                                             prev, baseline_images, new_img, build, log=log) if quarantine else ({}, {})
+    unproven = {sid for sid in uncompared if sid not in agreed}
+    if uncompared:
+        log(f"{len(uncompared)} IDs found that {prev.build} has no value for: {len(agreed)} agree with an earlier "
+            f"build, {len(unproven)} have nothing to back them up")
+    trusted = {k: v for k, v in values.items() if k not in suspect and k not in unproven}
     if defer_suggestions:
         top = tier0_names(db)
         out.deferred = [sid for sid in targets if by_id[sid].name not in top]
@@ -816,6 +903,28 @@ def _analyze(db_root: Path, new_img: pe.Image, old_img: pe.Image, build: str, pr
         for sid in out.broken:
             if sid not in final and sid not in out.quarantined:
                 out.quarantined[sid] = "no signature matches on this build"
+        for sid in uncompared:
+            out.uncompared[sid] = f"agrees with {agreed[sid]}" if sid in agreed else \
+                "; ".join(against.get(sid) or ["no earlier build to compare with"])
+        # What the previous build recorded stays until something shows the value is right: a person's decision
+        # (unavailable, held) and an adapter are carried below and by _write_build, the rest stays under review.
+        decided = unavailable | set(sourcedb.carried_held(prev))
+        for sid in sorted(unproven):
+            final.pop(sid, None)
+            if sid in decided or sid in prev_adapters:
+                out.flagged.pop(sid, None)
+                out.uncompared[sid] = f"kept as on {prev.build}: " + (sourcedb.missing_reason(prev, sid) or "adapted")
+            else:
+                out.quarantined[sid] = uncompared_reason(prev, sid) if sid not in against else \
+                    "flagged by the audit: " + "; ".join(against[sid])
+        for k, why in (prev.meta.get("quarantined") or {}).items():
+            sid = int(k)
+            if sid in live and sid not in values and sid not in decided and sid not in held \
+                    and sourcedb.missing_reason(prev, sid) == "quarantined":
+                out.quarantined.setdefault(sid, f"no signature matches on this build, nor a value on {prev.build}")
+        for sid in agreed:
+            blocking_after.discard(sid)
+            out.flagged.pop(sid, None)
         for sid in sorted(blocking_after):
             if sid not in out.quarantined and sid in final:
                 out.quarantined[sid] = "flagged by the audit: " + "; ".join(out.flagged.get(sid, ["blocking"]))
@@ -914,6 +1023,10 @@ def markdown(a: Analysis) -> str:
         out.append("- Reused the complete first audit because no repairs changed its inputs.")
     if a.deferred:
         out.append(f"- Deferred {len(a.deferred)} tier 1 and 2 suggestions to Wave 2. All values were audited.")
+    if a.uncompared:
+        kept_new = sum(1 for v in a.uncompared.values() if v.startswith("agrees with "))
+        out.append(f"- {len(a.uncompared)} IDs were found that had nothing to compare with on {a.previous}: {kept_new} "
+                   f"agree with an earlier build and got a value, {len(a.uncompared) - kept_new} stay without one")
     if a.adapters or a.dropped_adapters:
         out.append(f"- {len(a.adapters)} contract adapters carried forward, "
                    f"{len(a.dropped_adapters)} dropped to quarantined")

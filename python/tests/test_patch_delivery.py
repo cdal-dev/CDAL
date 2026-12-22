@@ -107,6 +107,70 @@ def test_resume_after_ambiguous_remote_write(tmp_path, fail):
     assert not delivery.ticket(f.run).exists()
 
 
+def _refusing(f, times):
+    """GitHub refuses the first `times` merge requests; the pull request stays open."""
+    real, asked = f.gh, []
+
+    def gh(*args):
+        if args[1] == "merge":
+            asked.append(args)
+            if len(asked) <= times:
+                return subprocess.CompletedProcess(args, 1, "", "HTTP 502: Bad Gateway")
+        return real(*args)
+
+    f.run.gh = gh
+    return asked
+
+
+def test_a_refused_merge_is_tried_again(tmp_path):
+    # PF-205: one refusal left the pull request open for good, and wave 2 never started
+    f = Fake(tmp_path)
+    f.run.o.auto_merge = True
+    asked = _refusing(f, 2)
+    with pytest.raises(pd.Failure, match="502"):
+        f.start()
+    assert f.resume() == 0 and f.run.result["pending"] and "try 2 of 5" in f.run.result["detail"]
+    assert f.resume() == 0 and not f.run.result["pending"] and f.run.result["wave2"] == "draft"
+    assert len(asked) == 3 and f.run.wait_checks.call_count == 1
+
+
+def test_merge_requests_stop_and_a_merge_by_hand_goes_on(tmp_path):
+    f = Fake(tmp_path)
+    f.run.o.auto_merge = True
+    asked = _refusing(f, 99)
+    with pytest.raises(pd.Failure):
+        f.start()
+    for _ in range(8):
+        assert f.resume() == 0
+    assert len(asked) == delivery.MERGE_TRIES and "by hand" in f.run.result["detail"]
+    assert [c.args[0] for c in f.run.publish_status.call_args_list].count("failed") == 1
+    f.prs[BRANCH]["state"] = "MERGED"
+    assert f.resume() == 0 and f.run.result["wave2"] == "draft"
+
+
+def test_a_run_that_stopped_before_its_merge_request_sends_it(tmp_path):
+    f = Fake(tmp_path)
+    f.run.o.auto_merge = True
+    real = f.gh
+    f.run.gh = lambda *a: (_ for _ in ()).throw(KeyboardInterrupt()) if a[1] == "merge" else real(*a)
+    with pytest.raises(KeyboardInterrupt):
+        f.start()
+    f.run.gh = real
+    assert f.resume() == 0 and f.merges == 1 and f.run.result["wave2"] == "draft"
+
+
+def test_a_changed_commit_is_never_merged_by_a_retry(tmp_path):
+    f = Fake(tmp_path)
+    f.run.o.auto_merge = True
+    asked = _refusing(f, 1)
+    with pytest.raises(pd.Failure):
+        f.start()
+    f.prs[BRANCH]["headRefOid"] = "c" * 40
+    with pytest.raises(pd.Stop, match="closed or changed"):
+        f.resume()
+    assert len(asked) == 1
+
+
 def test_manual_pr_stays_pending_and_cannot_gain_automerge(tmp_path):
     f = Fake(tmp_path)
     assert f.start() == 0 and f.run.result["pending"]

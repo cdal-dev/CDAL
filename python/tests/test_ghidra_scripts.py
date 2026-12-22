@@ -2,8 +2,12 @@
 
 from pathlib import Path
 
+import pytest
+
 REPO = Path(__file__).resolve().parents[2]
 GHIDRA_DIR = REPO / "tools" / "ghidra"
+
+pytestmark = pytest.mark.skipif(not GHIDRA_DIR.is_dir(), reason="tools/ghidra is only in the work repository")
 
 
 def test_fast_analysis_prescript_is_safe_and_complete():

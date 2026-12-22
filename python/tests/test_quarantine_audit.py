@@ -2,6 +2,7 @@
 rechecked_builds/contract fields and the audit's new blockers."""
 
 import json
+from types import SimpleNamespace
 import sys
 
 import pytest
@@ -70,12 +71,18 @@ def test_missing_reason_and_words(tmp_path):
     assert "quarantined" in sourcedb.MISSING_REASONS
 
 
-def test_a_resolve_that_stores_a_value_releases_the_quarantine(tmp_path):
+def test_only_a_named_release_takes_an_id_out_of_quarantine(tmp_path, capsys):
+    # PF-200: resolving a build again used to publish every quarantined ID whose signature matched
     db = sourcedb.load(_db(tmp_path, SYMS, [_build(quarantined={"2": "x", "3": "y"})]))
     path = cli._write_build(db, "b1", 1, 0x10000, {1: 0x1300, 2: 0x1300}, {})
     doc = json.loads(path.read_text(encoding="utf-8"))
-    assert doc["quarantined"] == {"3": "y"}
-    path = cli._write_build(sourcedb.load(db.root), "b1", 1, 0x10000, {1: 0x1300, 2: 0x1300, 3: 0x1300}, {})
+    assert doc["quarantined"] == {"2": "x", "3": "y"} and set(doc["values"]) == {"1"}
+    assert "kept  1 IDs" in capsys.readouterr().out
+    path = cli._write_build(sourcedb.load(db.root), "b1", 1, 0x10000, {1: 0x1300, 2: 0x1300}, {}, release={2})
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    assert doc["quarantined"] == {"3": "y"} and set(doc["values"]) == {"1", "2"}
+    path = cli._write_build(sourcedb.load(db.root), "b1", 1, 0x10000, {1: 0x1300, 2: 0x1300, 3: 0x1300}, {},
+                            release=cli._released(SimpleNamespace(release_quarantined="all"), {1: 1, 2: 2, 3: 3}))
     assert "quarantined" not in json.loads(path.read_text(encoding="utf-8"))
 
 

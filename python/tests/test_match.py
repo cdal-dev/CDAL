@@ -141,3 +141,22 @@ def test_audit_second_opinion_blocks_a_wrong_value(tmp_path, images):
                       second_opinion=True)
     assert res.doubts == [] and "It agrees with every function, code and data value it could place." in \
         audit.markdown("fixture-2.0", res)
+
+
+def test_a_vtable_is_matched_by_its_subobject_not_only_its_place():
+    from types import SimpleNamespace as NS
+
+    from cdal_tools import match
+
+    vt = lambda rva, off: NS(rva=rva, offset=off)  # noqa: E731
+    cls = lambda *v: [NS(type=".?AVA@@", name="A", vtables=list(v))]  # noqa: E731
+    m = lambda new: NS(old=NS(classes=cls(vt(0x10, 0), vt(0x20, 8), vt(0x30, 24))), new=NS(classes=new))  # noqa: E731
+    got = lambda new, v: (lambda f: (f.value, f.confidence))(match.find_vtable(m(new), v))  # noqa: E731
+    same = cls(vt(0x110, 0), vt(0x120, 8), vt(0x130, 24))
+    assert got(same, 0x20) == (0x120, "high")
+    # one base gone: the second vtable is now the third one of before
+    fewer = cls(vt(0x110, 0), vt(0x130, 24))
+    assert got(fewer, 0x20) == (None, "none") and got(fewer, 0x30) == (0x130, "medium")
+    # as many as before, but the subobject moved: likely the same one, not sure
+    assert got(cls(vt(0x110, 0), vt(0x120, 16), vt(0x130, 24)), 0x20) == (0x120, "medium")
+    assert got([], 0x20) == (None, "none")

@@ -2,13 +2,34 @@
 the Wave 1 merge gate, the pull request bodies, the files the progress window and the patch watch read."""
 
 import json
+import os
 import struct
+import subprocess
 import pytest
 
 from cdal_tools import cli, fixture, patch_day as pd, pe
 
 
 # --- One run per PC -----------------------------------------------------------------------------------------
+
+def _as_windows(monkeypatch):
+    """patch_day takes its Windows branch. Only its own `os` says so: with os.name itself changed, pathlib on Linux
+    tries to make a WindowsPath and stops."""
+    class Windows:
+        name = "nt"
+
+        def __getattr__(self, attribute):
+            return getattr(os, attribute)
+
+    monkeypatch.setattr(pd, "os", Windows())
+
+
+def _work_only(*paths):
+    """Skips a check of files that the public copy leaves out (publish.EXCLUDE)."""
+    missing = [p for p in paths if not (pd.REPO / p).exists()]
+    if missing:
+        pytest.skip(f"only in the work repository: {', '.join(missing)}")
+
 
 def test_the_lock_refuses_a_second_run_and_frees_itself(tmp_path):
     path = tmp_path / "CDAL" / "patch-day.lock"
@@ -389,7 +410,7 @@ def test_start_auto_repair_hook_passes_automation_flags_and_prefers_wmi_on_windo
     # On Windows, WMI Win32_Process.Create is tried FIRST so nested Task Scheduler Job Objects cannot kill it (PF-165).
     wmi = []
     real_wmi = pd._launch_hook_via_wmi
-    monkeypatch.setattr(pd.os, "name", "nt")
+    _as_windows(monkeypatch)
     monkeypatch.setattr(pd, "_launch_hook_via_wmi", lambda cmd, hv, log, repo, sd, b: wmi.append((hv, b)) or True)
     popen_calls = []
     monkeypatch.setattr(pd.subprocess, "Popen", lambda cmd, **kw: popen_calls.append(dict(kw["env"])))
@@ -436,7 +457,7 @@ def test_check_game_preserves_verify_log_and_tail_on_failure(tmp_path, monkeypat
         def poll(self): return 1
         def kill(self): pass
 
-    monkeypatch.setattr(pd.os, "name", "nt")
+    _as_windows(monkeypatch)
     monkeypatch.setattr(pd.os, "startfile", lambda *a: None, raising=False)
     monkeypatch.setattr(pd.Game, "require_stopped", staticmethod(lambda: None))
     monkeypatch.setattr(pd.Game, "find", staticmethod(lambda: FakeGame()))
@@ -484,7 +505,7 @@ def test_publish_status_passes_the_repairs_fields(monkeypatch, tmp_path):
     (tmp_path / "tools").mkdir()
     (tmp_path / "tools" / "patch-status.ps1").write_text("")
     seen = {}
-    monkeypatch.setattr(pd.os, "name", "nt")
+    _as_windows(monkeypatch)
     monkeypatch.setattr(pd.subprocess, "run", lambda cmd, **kw: seen.update(kw["env"]) or
                         type("R", (), {"stdout": "", "returncode": 0})())
     run = pd.Run.__new__(pd.Run)
@@ -493,6 +514,7 @@ def test_publish_status_passes_the_repairs_fields(monkeypatch, tmp_path):
     assert json.loads(seen["CDAL_REPAIRS"])["quarantined"] == 3 and seen["CDAL_STATE"] == "finished"
     run.publish_status("running")
     assert seen["CDAL_REPAIRS"] == "{}"
+    _work_only("tools/patch-status.ps1", "tools/patch-watch.ps1")
     text = (pd.REPO / "tools" / "patch-status.ps1").read_text(encoding="utf-8")
     assert "[string]$Repairs" in text and '$fields["repairs_open"] = $true' in text
     assert "[string]$Progress" in text and '$fields["progress"] = $progObj' in text
@@ -514,7 +536,7 @@ def test_wave1_progress_and_retention_across_later_status(monkeypatch, tmp_path)
     (tmp_path / "tools").mkdir()
     (tmp_path / "tools" / "patch-status.ps1").write_text("")
     seen = []
-    monkeypatch.setattr(pd.os, "name", "nt")
+    _as_windows(monkeypatch)
     monkeypatch.setattr(pd.subprocess, "run", lambda cmd, **kw: seen.append(dict(kw["env"])) or
                         type("R", (), {"stdout": "", "returncode": 0})())
     run = pd.Run.__new__(pd.Run)
@@ -571,7 +593,7 @@ def _ghidra_run(tmp_path, monkeypatch, **opts):
     r = pd.Run(pd.Options(repo=str(tmp_path), state_dir=tmp_path / "state", **opts))
     r.build = "1.0.0.9"
     started, said = [], []
-    monkeypatch.setattr(pd.os, "name", "nt")
+    _as_windows(monkeypatch)
     monkeypatch.setattr(pd.subprocess, "run", lambda *a, **k: pytest.fail("the Ghidra launcher must not be waited on"))
     monkeypatch.setattr(pd.subprocess, "Popen", lambda a, **k: started.append((a, k)))
     monkeypatch.setattr(r, "say", said.append)
@@ -700,7 +722,7 @@ def test_launch_progress_window_prefers_wmi_on_windows_and_falls_back(tmp_path, 
 
     monkeypatch.setattr(pd.subprocess, "Popen", fake_popen)
     monkeypatch.setattr(pd, "_launch_progress_via_wmi", fake_wmi)
-    monkeypatch.setattr(pd.os, "name", "nt")
+    _as_windows(monkeypatch)
     # First attempt: WMI succeeds without calling Popen.
     assert pd.launch_progress_window(tmp_path, tmp_path / "python.exe", say=lambda *_: None) is True
     assert len(wmi_calls) == 1 and wmi_calls[0][1] == app and not calls
@@ -710,7 +732,59 @@ def test_launch_progress_window_prefers_wmi_on_windows_and_falls_back(tmp_path, 
 
 
 def test_patch_watch_keeps_progress_window_on_noask():
+    _work_only("tools/patch-watch.ps1")
     text = (pd.REPO / "tools" / "patch-watch.ps1").read_text(encoding="utf-8")
     assert "[switch]$NoProgressWindow" in text
     assert "if ($NoProgressWindow -or $resume)" in text
     assert "if ($NoAsk -or $resume) { $options += \" -NoProgressWindow\" }" not in text
+
+
+# --- Checks, stale tools (PF-206, PF-207) --------------------------------------------------------------------
+
+def _check(name, conclusion, started, workflow="Docs", status="COMPLETED"):
+    return {"workflowName": workflow, "name": name, "status": status, "conclusion": conclusion, "startedAt": started}
+
+
+@pytest.mark.parametrize("docs, passed", [
+    ([("CANCELLED", "2026-12-20T10:00:00Z"), ("SUCCESS", "2026-12-20T10:00:09Z")], True),
+    ([("SUCCESS", "2026-12-20T10:00:09Z"), ("CANCELLED", "2026-12-20T10:00:00Z")], True),   # any order
+    ([("SUCCESS", "2026-12-20T10:00:00Z"), ("FAILURE", "2026-12-20T10:00:09Z")], False),
+])
+def test_only_the_newest_result_of_a_check_counts(tmp_path, monkeypatch, docs, passed):
+    run = pd.Run(pd.Options(repo=tmp_path, state_dir=tmp_path / "state"))
+    checks = [_check("Windows (maintainer's PC)", "SUCCESS", "2026-12-20T10:00:00Z", "CI"),
+              *(_check("README, CHANGELOG and guides", c, at) for c, at in docs)]
+    run.gh = lambda *a, **k: subprocess.CompletedProcess(
+        a, 0, json.dumps({"headRefOid": "a" * 40, "statusCheckRollup": checks}), "")
+    monkeypatch.setattr(pd.time, "sleep", lambda s: None)
+    assert run.wait_checks("https://x/1", "a" * 40) is passed
+
+
+def test_a_check_that_runs_again_is_waited_for():
+    old, new = _check("a", "FAILURE", "2026-12-20T10:00:00Z"), _check("a", "", "", status="QUEUED")
+    assert pd.newest_checks([new, old]) == [new]
+
+
+def test_tools_that_differ_from_main_hold_back_the_merge(tmp_path):
+    def git(*args):
+        subprocess.run(["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
+                       check=True, capture_output=True)
+
+    git("init", "-q")
+    for name in ("python/cdal_tools/audit.py", "python/cdal_tools/site.py", "tools/auto-repair-ai.py", "README.md"):
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_text("old\n")
+    git("add", "-A")
+    git("commit", "-qm", "x")
+    git("update-ref", "refs/remotes/origin/main", "HEAD")
+    run = pd.Run(pd.Options(repo=tmp_path, state_dir=tmp_path / "state"))
+    assert run.stale_tools() == []
+    for name in ("python/cdal_tools/site.py", "README.md"):   # they decide nothing about the values
+        (tmp_path / name).write_text("new\n")
+    assert run.stale_tools() == []
+    (tmp_path / "python/cdal_tools/audit.py").write_text("new\n")
+    assert run.stale_tools() == ["python/cdal_tools/audit.py"]
+    good = dict(previous_resolved=10, resolved=10, verified=True, verify_failed=None, has_gh=True)
+    assert pd.wave1_blockers(_analysis(), **good) == []
+    assert pd.wave1_blockers(_analysis(), **good, stale_tools=run.stale_tools()) == [
+        "the tools that ran differ from origin/main (python/cdal_tools/audit.py)"]

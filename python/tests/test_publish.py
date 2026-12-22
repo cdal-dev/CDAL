@@ -299,6 +299,7 @@ def test_a_clean_repository_copied_with_the_notes_takes_the_new_rule(repos):
     # A copy made before the rule: the whole CHANGELOG.md.
     tree = git(work, "rev-parse", "main^{tree}").strip()
     old = git(work, "commit-tree", tree, "-m", "start", env={"GIT_AUTHOR_NAME": ME[0], "GIT_AUTHOR_EMAIL": ME[1],
+              "GIT_AUTHOR_DATE": "2026-11-01T10:00:00+00:00",
               "GIT_COMMITTER_NAME": ME[0], "GIT_COMMITTER_EMAIL": ME[1]}).strip()
     git(work, "push", "-q", "--no-verify", str(clean), f"{old}:refs/heads/main")
     assert publish.sync(work, str(clean), source="main", exclude=(), before=((),), log=quiet).copied == []
@@ -351,8 +352,70 @@ def test_a_hand_made_commit_in_the_clean_repository_stops_the_copy(repos, tmp_pa
     commit(other, "By hand", {"hand.txt": "x\n"})
     git(other, "push", "-q", "origin", "HEAD:main")
     commit(work, "Next", {"a.txt": "a\n"})
-    with pytest.raises(publish.PublishError, match="by hand"):
+    with pytest.raises(publish.PublishError, match=r"'By hand'\) isn't a copy of a commit on main.*take-pr <number>"):
         publish.sync(work, str(clean), source="main", log=quiet)
+
+
+def _pull_request_merged_there(clean: Path, tmp_path: Path) -> str:
+    other = tmp_path / "other"
+    subprocess.run(["git", "clone", "-q", str(clean), str(other)], check=True)
+    commit(other, "Fix a typo (#48)", {"README.md": "fixed\n"}, who=("A", "1+a@users.noreply.github.com"),
+           date="2026-11-05T10:00:00+00:00")
+    git(other, "push", "-q", "origin", "HEAD:main")
+    return git(other, "rev-parse", "HEAD").strip()
+
+
+def test_a_pull_request_merged_in_the_clean_repository_is_named_at_once(repos, tmp_path, monkeypatch):
+    # PF-202: this took up to 54 minutes, comparing every commit of main by every left-out list there has been
+    work, clean = repos
+    publish.start(work, str(clean), source="main", log=quiet)
+    head = _pull_request_merged_there(clean, tmp_path)
+    for i in range(6):
+        commit(work, f"Next {i}", {"a.txt": f"{i}\n"}, date=f"2026-11-0{i + 2}T12:00:00+00:00")
+    compared = []
+    real = publish._candidate_trees
+    monkeypatch.setattr(publish, "_candidate_trees", lambda g, rev, lists: compared.append(len(lists)) or real(g, rev, lists))
+    monkeypatch.setattr(publish, "RECENT", 3)
+    with pytest.raises(publish.PublishError, match=rf"{head[:8]}.*take-pr 48.*rebase"):
+        publish.sync(work, str(clean), source="main", log=quiet)
+    assert compared == [2, 2, 2]   # only the newest commits, by today's rules
+    # Brought to main under another date (a rebased pull request), the copy goes on from there.
+    commit(work, "Take the typo fix", {"README.md": "fixed\n", "a.txt": None}, date="2026-11-09T10:00:00+00:00")
+    after = commit(work, "Go on", {"b.txt": "b\n"}, date="2026-11-10T10:00:00+00:00")
+    res = publish.sync(work, str(clean), source="main", log=quiet)
+    assert [w for w, _, _ in res.copied] == [after]
+
+
+def test_a_left_out_list_that_changed_without_its_history_is_named(repos):
+    work, clean = repos
+    commit(work, "Two files", {"keep.txt": "k\n", "drop.txt": "d\n"}, date="2026-11-02T10:00:00+00:00")
+    publish.start(work, str(clean), source="main", exclude=(), log=quiet)
+    commit(work, "Next", {"a.txt": "a\n"}, date="2026-11-03T10:00:00+00:00")
+    publish.sync(work, str(clean), source="main", exclude=(), before=(), log=quiet)
+    with pytest.raises(publish.PublishError, match="EXCLUDE_BEFORE"):
+        publish.sync(work, str(clean), source="main", exclude=("drop.txt",), before=(), log=quiet)
+
+
+def test_a_credit_line_with_a_private_address_is_not_copied():
+    keep = "Co-authored-by: Bob <7+bob@users.noreply.github.com>\nSigned-off-by: dependabot[bot] <support@github.com>"
+    text = f"Title\n\nBody\n\nCo-authored-by: Ann <ann@example.com>\n{keep}\nSigned-off-by: Ann <ann@example.com>\n"
+    assert publish.clean_message(text) == f"Title\n\nBody\n\n{keep}\n"
+
+
+def test_a_private_word_or_path_inside_a_binary_file_stops_the_copy(repos):
+    work, clean = repos
+    publish.start(work, str(clean), source="main", log=quiet)
+    path = work / "tool.bin"
+    for data, message in ((b"\0\1\2" + "made by SecretName".encode("utf-16-le"), "private word is in tool.bin"),
+                          (b"\0\1\2C:\\Users\\someone\\src\\tool.pdb\0", "local path is in tool.bin")):
+        path.write_bytes(data)
+        commit(work, "Add a tool", {})
+        with pytest.raises(publish.PublishError, match=message):
+            publish.sync(work, str(clean), source="main", words=["secretname"], log=quiet)
+        git(work, "reset", "-q", "--hard", "HEAD~1")
+    path.write_bytes(b"\0\1\2 nothing here \0")
+    commit(work, "Add a tool", {})
+    assert len(publish.sync(work, str(clean), source="main", words=["secretname"], log=quiet).copied) == 1
 
 
 def test_a_copy_racing_another_copy_job_starts_again(repos, monkeypatch):

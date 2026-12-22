@@ -19,8 +19,11 @@ concurrency:
 jobs:
   parse:
     runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted", "cdal"]') || 'windows-latest' }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false  # code from a pull request runs here
       - name: Parse
         shell: powershell
         run: |
@@ -56,8 +59,12 @@ jobs:
 
   report-tool:
     runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted", "cdal"]') || 'windows-latest' }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0              # "What changed" compares with the base commit, without a sign-in
+          persist-credentials: false  # code from a pull request runs here
       - name: What changed
         # This job runs only when one of its own files changed (python/cdal_tools/ci_scope.py --match).
         id: scope
@@ -259,8 +266,12 @@ jobs:
 
   update-tool:
     runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted", "cdal"]') || 'windows-latest' }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0              # "What changed" compares with the base commit, without a sign-in
+          persist-credentials: false  # code from a pull request runs here
       - name: What changed
         # This job runs only when one of its own files changed (python/cdal_tools/ci_scope.py --match).
         id: scope
@@ -282,7 +293,8 @@ jobs:
           # With PUBLIC_REPO set (the work repository), data-* releases live in the clean repository rather than here.
           RELEASE_REPO: ${{ vars.PUBLIC_REPO || github.repository }}
           PUBLIC_REPO: ${{ vars.PUBLIC_REPO }}
-          GH_TOKEN: ${{ vars.PUBLIC_REPO != '' && secrets.PUBLIC_REPO_TOKEN || github.token }}
+          # Code from a pull request runs here: this job's own read-only token, never the clean repository's.
+          GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = "Stop"
           $game = Join-Path $env:RUNNER_TEMP "Update Test\Crimson Desert"

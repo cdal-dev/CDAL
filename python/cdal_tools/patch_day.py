@@ -17,15 +17,15 @@ Wave 1 (the build pull request)
      is still broken or flagged), then `cdal gen`, `cdal validate --check-generated`, `cdal lua-bytes` and the
      registered site packs.
   5. The report goes to dumps/report-<build>.md; the branch build/<build> is pushed and a pull request with a
-     compact, tiered body (under GitHub's 65,536 characters) opened, closing the game-update issue.
+     compact, tiered body (under GitHub's 65,536 characters) opened, closing an open game-update issue.
   6. -AutoMerge: quarantined IDs (no value, no signature in the build's .cdal file) don't block. Only a global
      risk does (wave1_blockers): a changed security flag, an audit or second opinion that didn't run or
-     couldn't compare, a failed in-memory check, fewer than 75 % of the previous build's values, an enrolled
-     mod that worked (ok or partly) on the previous build and is broken on this one (enrolled_breaks), or CI.
+     couldn't compare, a failed in-memory check, fewer than 75 % of the previous build's values, tools that
+     differ from origin/main (stale_tools), or CI. A broken enrolled mod is reported and comes first in wave 2.
 Wave 2 (the repairs)
   7. When IDs stay quarantined or broken: dumps/repair-queue-<build>.json, the branch repair/<build> and a
      draft pull request with the prioritized table. -AutoRepairAI starts a hook of the maintainer's on the
-     queue (default off; it never merges).
+     queue (default off). With -AutoMerge too, it merges repairs that passed its own audit and CI.
 
 One run per PC: %LOCALAPPDATA%\\CDAL\\patch-day.lock is held for the whole run (exit 4 when another run holds
 it). Every full run writes %LOCALAPPDATA%\\CDAL\\patch-day-result.json (state, build, counts, pull requests,
@@ -64,6 +64,13 @@ ASIDE = "_cdal_clean_launch"
 EXIT_NEW = 3        # -Check: the installed exe is new
 EXIT_BUSY = 4       # another patch day holds the lock
 MIN_RESOLVED = 0.75  # -AutoMerge: share of the previous build's values the new build must keep
+# What decides a build's values: all of cdal_tools except the site, publishing and docs modules, and the scripts a run
+# starts. Git pathspecs, for stale_tools.
+RUN_TOOLS = ("python/cdal_tools", "tools/patch-day.ps1", "tools/patch-python.ps1", "tools/patch-status.ps1",
+             "tools/game-slot.ps1", "tools/auto-repair-ai.ps1", "tools/auto-repair-ai.py",
+             *(f":(exclude)python/cdal_tools/{n}" for n in (
+                 "site*", "publish.py", "delivery.py", "docs_check.py", "ci_scope.py", "nexus*", "mod_review.py",
+                 "code_reviews.py")))
 BODY_MAX = 60000    # GitHub refuses a description over 65,536 characters
 HANG_REPORT_S = 60
 HANG_LIMIT_S = 600
@@ -750,7 +757,8 @@ def transition_lines(transitions) -> list[str]:
 
 
 def wave1_blockers(analysis: dict | None, previous_resolved: int, resolved: int, verified: bool | None,
-                   verify_failed: str | None, has_gh: bool, enrolled_broken: list[str] | None = None) -> list[str]:
+                   verify_failed: str | None, has_gh: bool, enrolled_broken: list[str] | None = None,
+                   stale_tools: list[str] | None = None) -> list[str]:
     """Why -AutoMerge must not merge the build pull request. An ID that is broken or flagged is quarantined
     (no value, no signature in the build's .cdal file, BSX's events for it stay off) and doesn't block: only
     what puts the whole build in doubt does. Broken enrolled mods (`enrolled_broken`) are reported in the PR
@@ -788,7 +796,31 @@ def wave1_blockers(analysis: dict | None, previous_resolved: int, resolved: int,
                    f"repairs (under {int(MIN_RESOLVED * 100)} %)")
     if not has_gh:
         out.append("the GitHub CLI (gh) isn't installed")
+    if stale_tools:
+        out.append(stale_tools_text(stale_tools))
     return out
+
+
+def stale_tools_text(files: list[str]) -> str:
+    more = f" and {len(files) - 3} more" if len(files) > 3 else ""
+    return f"the tools that ran differ from origin/main ({', '.join(files[:3])}{more})"
+
+
+def newest_checks(checks: list[dict]) -> list[dict]:
+    """The newest result of each check. A commit keeps the results of runs that a later run replaced: editing the
+    pull request's description cancels Docs and starts it again, and the cancelled one is no failure."""
+    newest: dict[tuple, dict] = {}
+    for c in checks:
+        key = (c.get("workflowName"), c.get("name") or c.get("context"))
+        have = newest.get(key)
+        if have is None or _check_age(c) >= _check_age(have):
+            newest[key] = c
+    return list(newest.values())
+
+
+def _check_age(check: dict) -> tuple:
+    waiting = bool(check.get("status")) and check["status"] != "COMPLETED"
+    return waiting, check.get("startedAt") or "", check.get("completedAt") or ""
 
 
 def require_complete_analysis(analysis, build, prev):
@@ -1137,6 +1169,31 @@ class Run:
                 self.say(f"Skipping previous image {candidate} that does not match {prev}.")
         return None
 
+    def baseline_images(self, db, before, most: int = 2) -> list[Path]:
+        """Images of earlier builds to compare IDs with that `before`, the previous build, has no value for: of the
+        builds that hold the newest value of such an ID, the `most` with the most of them (each costs a function
+        matching). An ID without an image here stays quarantined (repair.compare_with_baselines)."""
+        from collections import Counter
+
+        from . import repair
+
+        need = Counter()
+        for s in db.symbols:
+            if not s.retired and s.id not in before.values and repair.comparable(db, s.id, before):
+                b = repair.baseline_build(db, s.id, before)
+                if b is not None:
+                    need[b.build] += 1
+        by_name = {b.build: b for b in db.builds}
+        out = []
+        for name, n in need.most_common():
+            b = by_name[name]
+            image = self.previous_image(name, {(b.pe_timestamp, b.size_of_image)})
+            if image is None:
+                self.say(f"No image of {name}: {n} IDs {before.build} has no value for stay quarantined.")
+            elif len(out) < most:
+                out.append(image)
+        return out
+
     def update_packs(self, image: Path) -> None:
         lst = self.state / "packs.txt"
         if not lst.exists():
@@ -1258,7 +1315,7 @@ class Run:
             if pr.get("headRefOid") != head:
                 self.say(f"The pull request has another commit now ({pr.get('headRefOid')}); look at it yourself.")
                 return False
-            checks = pr.get("statusCheckRollup") or []
+            checks = newest_checks(pr.get("statusCheckRollup") or [])
             if not checks:
                 continue
             if not any(c.get("name") in tests and c.get("conclusion") == "SUCCESS" for c in checks):
@@ -1296,6 +1353,12 @@ class Run:
         self.git("worktree", "add", "--quiet", "--detach", str(self.wt), "origin/main", check=True)
         self.logs = self.wt / "logs"
         self.logs.mkdir(exist_ok=True)
+
+    def stale_tools(self) -> list[str]:
+        """The tool files of this checkout that differ from origin/main. The data comes from a fresh origin/main,
+        but the resolver, audit and repair code that just loaded is this checkout's own."""
+        r = self.git("diff", "--name-only", "origin/main", "--", *RUN_TOOLS, check=True)
+        return [line for line in r.stdout.splitlines() if line.strip()]
 
     def archive_worktree(self) -> Path | None:
         """A failed run's worktree (build file, reports, logs) moves to
@@ -1451,12 +1514,21 @@ class Run:
         from . import sourcedb
         base = sourcedb.load(self.wt / "db")
         fingerprints = {(b.pe_timestamp, b.size_of_image) for b in base.builds}
-        before = max((b for b in base.builds if b.build != build), key=lambda b: b.pe_timestamp, default=None)
+        from . import pe
+        before = sourcedb.build_before(base, build, int(pe.fingerprint(exe)["pe_timestamp"], 0))
         prev = before.build if before else None
         prev_image = self.previous_image(prev, {(before.pe_timestamp, before.size_of_image)}) if before else None
+        baselines = self.baseline_images(base, before) if before else []
         check_game = not o.dump and not o.no_verify and (not o.rehearse or o.verify or o.always_dump)
         self.result.update(base_commit=self.git("rev-parse", "HEAD", cwd=self.wt, check=True).stdout.strip(),
                            tool_commit=self.git("rev-parse", "HEAD", check=True).stdout.strip())
+        stale = [] if o.rehearse else self.stale_tools()
+        if stale:
+            self.result["stale_tools"] = len(stale)
+            self.say(f"Warning: {stale_tools_text(stale)}. A newer check may be missing, so this run won't merge by "
+                     f"itself or start the AI repairs. Stop it now, update {self.repo} (git pull) and start it again, or "
+                     "review the pull request by hand.")
+            o.auto_repair_ai = False
         self.preflight(prev_image, check_game)
         if check_game:
             # Defer before publishing or starting either scan. Hold the same
@@ -1602,6 +1674,8 @@ class Run:
             if not o.keep_mods:
                 a.append("--no-hooked")
             a += ["--previous-match-meta", prev_meta]
+            for path in baselines:
+                a += ["--baseline-image", path]
             if self.cdal(*a, log="analyze") == 0 and aj.exists():
                 analysis = json.loads(aj.read_text(encoding="utf-8"))
                 require_complete_analysis(analysis, build, prev)
@@ -1679,13 +1753,15 @@ class Run:
                         f"a-new-build). Quarantined IDs have no value there, so their events stay off.{why_off}")
         parts.append(f"### BSX\n\n{bsx_line}\n\n" + lua_note)
         parts.append(check_line)
+        parts.append(f"Tools: commit {self.result['tool_commit'][:12]}"
+                     + (f"; {stale_tools_text(stale)}." if stale else ", the same as origin/main." if not o.rehearse else "."))
         full_text = "\n\n".join(p.strip() for p in parts if p) + "\n"
         prev_resolved = int(s.get("previous_resolved") or 0)
         broken_mods = newly_broken(transitions)
         if broken_mods:
             self.say(f"Enrolled mods that worked on {prev} and are broken on {build}: {', '.join(broken_mods)}.")
         blockers = wave1_blockers(analysis, prev_resolved, stored, verified, verify_failed, bool(shutil.which("gh")),
-                                  enrolled_broken=broken_mods)
+                                  enrolled_broken=broken_mods, stale_tools=stale)
         title = f"Add game build {build}" + (f" (game {o.game_version})" if o.game_version else "")
         if self.result["quarantined"]:
             title += f": {self.result['quarantined']} quarantined"

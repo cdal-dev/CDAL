@@ -122,7 +122,7 @@ def test_failure_per_build_retry_retains_success(monkeypatch, tmp_path):
     monkeypatch.setenv("GH_TOKEN", "test")
     monkeypatch.setattr(delivery, "generation", lambda root: "9" * 40)
     ledger = {}
-    monkeypatch.setattr(delivery, "read_ledger", lambda *args: ledger.copy())
+    monkeypatch.setattr(delivery, "read_ledger", lambda *args, **kwargs: ledger.copy())
     monkeypatch.setattr(delivery, "save_ledger", lambda d: ledger.update(d["records"]))
     monkeypatch.setattr(delivery, "verify", lambda b, revision: {**OK, "build": b})
     delivery.main(["begin", BUILD, OTHER])
@@ -151,7 +151,7 @@ def test_record_publishes_verified_build_immediately_before_older_builds_finish(
         ledger.update(doc["records"])
         snapshots.append(dict(doc["records"]))
 
-    monkeypatch.setattr(delivery, "read_ledger", lambda *args: ledger.copy())
+    monkeypatch.setattr(delivery, "read_ledger", lambda *args, **kwargs: ledger.copy())
     monkeypatch.setattr(delivery, "save_ledger", fake_save)
     monkeypatch.setattr(delivery, "verify", lambda b, revision: {**OK, "build": b})
     delivery.main(["begin", BUILD, OTHER])
@@ -203,11 +203,44 @@ def test_hub_rechecks_published_receipts(tmp_path, monkeypatch, change):
                                       "assets": assets}).encode())
 
     monkeypatch.setattr(delivery, "urlopen", metadata)
+    waits = []
+    monkeypatch.setattr(delivery.time, "sleep", waits.append)
     data = {"latest_game": {"version": BUILD, "repairs_in_progress": True}}
     delivery.apply_to_site(data, [BUILD, OTHER], tmp_path)
     assert data["latest_game"]["delivery"] == ("available" if change == "none" else "unknown")
     assert data["latest_game"]["repairs_in_progress"] == (change == "none")
     assert data["delivery"][1] == {"build": OTHER, "state": "failed"}
+    assert waits == ([5, 10] if change == "unreadable" else [])
+
+
+def test_a_failed_refresh_keeps_what_is_still_downloadable(monkeypatch, tmp_path):
+    # PF-203: a failed or running refresh hid the last verified data, and players' updater then installed nothing
+    monkeypatch.setenv("RUNNER_TEMP", str(tmp_path))
+    monkeypatch.setenv("GITHUB_REPOSITORY", "work/repo")
+    monkeypatch.setenv("PUBLIC_REPO", "cdal-dev/CDAL")
+    monkeypatch.setenv("GH_TOKEN", "test")
+    monkeypatch.setattr(delivery, "generation", lambda root: "9" * 40)
+    ledger = {"repository": "cdal-dev/CDAL", "generation": "8" * 40,
+              "records": {BUILD: OK, OTHER: {**OK, "build": OTHER}}}
+    monkeypatch.setattr(delivery, "urlopen", lambda *a, **k: io.BytesIO(json.dumps(ledger).encode()))
+    monkeypatch.setattr(delivery, "save_ledger", ledger.update)
+    delivery.main(["begin", BUILD])
+    assert ledger["generation"] == "9" * 40
+    assert ledger["records"][BUILD] == {"build": BUILD, "state": "publishing", "last": OK}
+    assert ledger["records"][OTHER]["last"]["build"] == OTHER   # not part of this run: kept, not dropped
+    with pytest.raises(SystemExit):
+        delivery.main(["finish", BUILD])
+    assert ledger["records"][BUILD] == {"build": BUILD, "state": "failed", "last": OK}
+    # The old files are still there: available, and it says that newer data isn't out.
+    monkeypatch.setattr(delivery, "still_published", lambda row: row["build"] == BUILD)
+    data = {"latest_game": {"version": BUILD}}
+    delivery.apply_to_site(data, [BUILD, OTHER], tmp_path)
+    assert data["delivery"] == [{**OK, "refresh": "failed"}, {"build": OTHER, "state": "unknown"}]
+    assert data["latest_game"]["delivery"] == "available"
+    # Half replaced: nothing to vouch for.
+    monkeypatch.setattr(delivery, "still_published", lambda row: False)
+    delivery.apply_to_site(data, [BUILD, OTHER], tmp_path)
+    assert data["delivery"][0] == {"build": BUILD, "state": "failed"}
 
 
 @pytest.mark.parametrize("patch_day", ["running", "failed", "finished"])

@@ -22,6 +22,9 @@ except ImportError:
 
 REPO = Path(__file__).resolve().parents[2]
 
+RELEASE_HELP = ("store values for these IDs (comma-separated, or 'all') although the build quarantines them or records "
+                "them as changed or removed by the game; without it they keep no value. Check each one first")
+
 
 def _db(args) -> sourcedb.SourceDB:
     return sourcedb.load(args.db)
@@ -77,6 +80,8 @@ def cmd_validate(args) -> int:
         bad = repair.labels_that_resolve(db, b, img)
         for sid, why in sorted(bad.items()):
             print(f"error: {b.file}: {why}", file=sys.stderr)
+        for sid, why in sorted(repair.labels_that_resolve(db, b, img, "unavailable").items()):
+            print(f"note: {b.file}: {why}")
         if bad:
             return 1
         print(f"ok: no ID labelled changed meaning or removed on {b.build} still resolves on {args.image}")
@@ -186,21 +191,14 @@ def cmd_fingerprint(args) -> int:
     return 0
 
 
-def _previous_build(db: sourcedb.SourceDB, exclude: str) -> sourcedb.Build | None:
-    olds = [b for b in db.builds if b.build != exclude]
-    return max(olds, key=lambda b: b.pe_timestamp, default=None)
-
-
-def _build_before(db: sourcedb.SourceDB, name: str, img_ts: int) -> sourcedb.Build | None:
-    """The build just before an exe with PE timestamp `img_ts`: the one with the highest older timestamp."""
-    olds = [b for b in db.builds if b.build != name and b.pe_timestamp < img_ts]
-    return max(olds, key=lambda b: b.pe_timestamp, default=None)
-
-
 def _write_build(db: sourcedb.SourceDB, name: str, img_ts: int, img_size: int, values: dict[int, int],
                  meta: dict, replace: bool = False, quarantined: dict[int, str] | None = None,
-                 previous: sourcedb.Build | None = None, adapters: dict[int, dict] | None = None) -> Path:
-    """Writes `values` into db/builds/<name>.json. A re-resolve keeps the stored values of IDs that failed now;
+                 previous: sourcedb.Build | None = None, adapters: dict[int, dict] | None = None,
+                 release: set[int] | frozenset[int] = frozenset()) -> Path:
+    """Writes `values` into db/builds/<name>.json. A re-resolve keeps the stored values of IDs that failed now, and
+    stores none for an ID this build quarantines or records as unavailable, or that the build before it records as
+    changed meaning, removed or held, unless `release` names it: a signature that matches doesn't answer why the ID
+    was taken out (PF-200);
     `replace` (cdal patch-analyze) stores exactly `values`, and `quarantined` (ID -> why) replaces the build's
     quarantined list. IDs the build before it (`previous`, else the one with the highest older PE timestamp)
     records as changed meaning or removed carry over into `unavailable` (sourcedb.carried_unavailable), its
@@ -223,6 +221,16 @@ def _write_build(db: sourcedb.SourceDB, name: str, img_ts: int, img_size: int, v
     doc.update({k: v for k, v in meta.items() if v is not None and not (k in keep and existing.get(k))})
     old_values = existing.get("values", {})
     new_values = {}
+    before = previous if previous is not None else sourcedb.build_before(db, name, img_ts)
+    if not replace:
+        recorded = {int(k) for key in ("quarantined", "unavailable") for k in existing.get(key, {})}
+        recorded |= (set(sourcedb.carried_unavailable(before)) | set(sourcedb.carried_held(before))) \
+            - {int(k) for k in old_values}
+        kept = sorted((recorded & values.keys()) - set(release))
+        if kept:
+            print(f"kept  {len(kept)} IDs that resolve stay without a value (quarantined, or changed or removed by the "
+                  f"game): {', '.join(map(str, kept))}; --release-quarantined stores them after a check")
+            values = {k: v for k, v in values.items() if k not in kept}
     for sid in sorted(set(int(k) for k in old_values) | set(values)):
         if replace and sid not in values:
             continue
@@ -253,7 +261,7 @@ def _write_build(db: sourcedb.SourceDB, name: str, img_ts: int, img_size: int, v
     held = [i for i in doc.pop("bsx_held", []) if str(i) not in new_values]
     if held:
         doc["bsx_held"] = held
-    # A quarantined ID (a patch day is still checking it) that a resolve stored a value for is released.
+    # A quarantined ID (a patch day is still checking it) that got a value here (released) leaves the list.
     if quarantined is not None:
         doc.pop("quarantined", None)
         q = {str(k): v for k, v in sorted(quarantined.items()) if str(k) not in new_values}
@@ -263,7 +271,6 @@ def _write_build(db: sourcedb.SourceDB, name: str, img_ts: int, img_size: int, v
     # build before this one passes its record on: what the game changed or removed there stays so here until
     # an ID has a value again. This build's own record (unavailable, quarantined, bsx_held) wins.
     unavailable = doc.pop("unavailable", {})
-    before = previous if previous is not None else _build_before(db, name, img_ts)
     kept_adapters = {}
     for sid, spec in sorted(source_adapters.items()):
         s = by_id.get(sid)
@@ -307,6 +314,12 @@ def _write_build(db: sourcedb.SourceDB, name: str, img_ts: int, img_size: int, v
     return path
 
 
+def _released(args, values) -> set[int]:
+    """The IDs --release-quarantined names."""
+    text = getattr(args, "release_quarantined", None) or ""
+    return set(values) if text == "all" else {int(x, 0) for x in text.split(",") if x.strip()}
+
+
 def cmd_resolve(args) -> int:
     db = _db(args)
     if _fail_on_errors(db):
@@ -314,7 +327,7 @@ def cmd_resolve(args) -> int:
     img = pe.load_image(args.image)
     print(f"image: timestamp 0x{img.timestamp:08X}, SizeOfImage 0x{img.size_of_image:X}, "
           f"{len(img.sections)} sections ({sum(s.executable for s in img.sections)} executable)")
-    prev = _previous_build(db, args.build or "")
+    prev = sourcedb.build_before(db, args.build or "", img.timestamp)
     funcs = request.Functions(img)
     values: dict[int, int] = {}
     failed: dict[int, str] = {}
@@ -394,7 +407,8 @@ def cmd_resolve(args) -> int:
             print(f"held  {len(kept)} BSX IDs matched but stay without a value (bsx_held): "
                   + ", ".join(map(str, kept)) + "; --release-held stores them")
         path = _write_build(db, args.build, img.timestamp, img.size_of_image,
-                            {k: v for k, v in values.items() if k not in kept}, meta)
+                            {k: v for k, v in values.items() if k not in kept}, meta,
+                            release=_released(args, values))
         print(f"wrote {path}")
     if args.report:
         text = resolve_report(db, args.build or "this build", img.timestamp, img.size_of_image, values, failed, prev,
@@ -616,7 +630,7 @@ def cmd_suggest(args) -> int:
         if old is None:
             raise SystemExit(f"error: no db/builds/{args.previous}.json")
     else:
-        old = _previous_build(db, name)
+        old = sourcedb.build_before(db, name, new_img.timestamp)
         if old is None:
             raise SystemExit("error: the database has no previous build to compare with")
     old_img = pe.load_image(args.previous_image)
@@ -682,7 +696,8 @@ def cmd_patch_analyze(args) -> int:
                        match_meta=json.loads(Path(args.match_meta).read_text(encoding="utf-8")) if args.match_meta else None,
                        prev_match_meta=json.loads(Path(args.previous_match_meta).read_text(encoding="utf-8"))
                        if args.previous_match_meta else None, write_bsx_checks=args.write_bsx_checks,
-                       defer_suggestions=args.defer_suggestions)
+                       defer_suggestions=args.defer_suggestions,
+                       baseline_images=[pe.load_image(p) for p in args.baseline_image or ()])
     tiers = [sum(1 for q in a.queue if q["tier"] == t) for t in range(3)]
     print(f"{a.resolved} resolved, {len(a.broken)} broken, {len(a.flagged)} flagged; "
           f"{len(a.applied)} auto-repaired, {len(a.reverted)} reverted, {len(a.quarantined)} quarantined; "
@@ -717,7 +732,7 @@ def cmd_audit(args) -> int:
         if prev is None:
             raise SystemExit(f"error: no db/builds/{args.previous}.json")
     else:
-        prev = _previous_build(db, new.build)
+        prev = sourcedb.build_before(db, new.build, new.pe_timestamp)
     prev_img = pe.load_image(args.previous_image) if args.previous_image else None
     write_checked = getattr(args, "write_bsx_checks", False)
     if write_checked and ((new.pe_timestamp, new.size_of_image) != (img.timestamp, img.size_of_image) or
@@ -731,7 +746,9 @@ def cmd_audit(args) -> int:
         from .repair import resolve_all
 
         _, _, match_meta = resolve_all(db, img, ids=set(values), allow_hooked=False)
-    res = audit.audit(db, values, img, prev, prev_img, second_opinion=not args.no_second_opinion, build=new.build,
+    unread = [int(x, 0) for x in (getattr(args, "ignore_notes", None) or "").split(",") if x.strip()]
+    res = audit.audit(audit.without_notes(db, unread, new.build), values, img, prev, prev_img,
+                      second_opinion=not args.no_second_opinion, build=new.build,
                       layout=not args.no_layout, match_meta=match_meta,
                       signature_checks=not args.no_signature_checks,
                       prev_match_meta=json.loads(Path(args.previous_match_meta).read_text(encoding="utf-8"))
@@ -768,6 +785,7 @@ def cmd_audit(args) -> int:
     print(f"{res.checked} checked, {res.same} {'unchanged' if res.compared else 'in the right kind of place'}, "
           f"{len(res.findings)} to look at ({len(res.not_rechecked)} not re-checked on {new.build}), "
           f"{len(res.changed_code)} in changed code"
+          + (f", {len(res.uncompared)} with nothing to compare with" if res.uncompared else "")
           + (f", {len(res.layout)} with a layout to re-read" if res.layout else "")
           + (f", {len(res.rewritten)} only rewritten by the protector" if res.rewritten else "")
           + (f", {len(res.security_changes)} security flag changes" if res.security_changes else "")
@@ -898,7 +916,8 @@ def cmd_import_report(args) -> int:
         f"{n} in-game reports that agree (library {', '.join(sorted({str(r.get('library')) for r in reports}))})"
     meta = {"steam_build_id": args.steam_build_id, "source": source,
             "resolved_at": datetime.now(timezone.utc).strftime("%Y-%m-%d")}
-    path = _write_build(db, args.build, int(rep["pe_timestamp"], 0), int(rep["size_of_image"], 0), values, meta)
+    path = _write_build(db, args.build, int(rep["pe_timestamp"], 0), int(rep["size_of_image"], 0), values, meta,
+                        release=_released(args, values))
     print(f"imported {len(values)} values into {path}" + ("" if n > 1 else
           " from ONE report: nothing else confirms them. Check them against the exe (cdal audit) or a second "
           "player's report before you publish them."))
@@ -1647,6 +1666,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--release-held", metavar="IDS",
                    help="store values for these bsx_held IDs (comma-separated, or 'all') and take them off the list; "
                         "without it, held IDs keep no value")
+    p.add_argument("--release-quarantined", metavar="IDS", help=RELEASE_HELP)
     p.add_argument("--no-hooked", action="store_true",
                    help="don't look past another mod's hook jump: for a clean image (the exe on disk, a dump without "
                         "mods), where such a match could only be the wrong place; patch day passes it")
@@ -1667,7 +1687,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("image", help="the new build's exe or cdal-dump")
     p.add_argument("--previous-image", required=True, help="the previous build's exe or cdal-dump")
     p.add_argument("--build", help="the new build's name (default: the database's build for IMAGE)")
-    p.add_argument("--previous", help="the previous build's name (default: the newest other build)")
+    p.add_argument("--previous", help="the previous build's name (default: the build before it)")
     p.add_argument("--ids", help="comma-separated IDs (default: every ID the previous build had and this one hasn't)")
     p.add_argument("-o", "--out", help="write the Markdown section for the pull request to this file")
     p.add_argument("--json", help="write the suggestions as JSON to this file")
@@ -1689,7 +1709,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("image", help="the new build's exe or cdal-dump")
     p.add_argument("--previous-image", required=True, help="the previous build's exe or cdal-dump")
     p.add_argument("--build", required=True, help="the new build's name, e.g. 1.0.0.3840")
-    p.add_argument("--previous", help="the previous build's name (default: the newest other build)")
+    p.add_argument("--previous", help="the previous build's name (default: the build before it)")
+    p.add_argument("--baseline-image", action="append", metavar="IMAGE",
+                   help="with --quarantine: an earlier build's exe or cdal-dump, to compare IDs with that the previous "
+                        "build had no value for; without one they stay quarantined (can be given more than once)")
     p.add_argument("--apply-safe", action="store_true", help="add the safe suggestions to db/symbols, audit again and "
                    "revert (and quarantine) every one the audit has anything against; writes the build file")
     p.add_argument("--quarantine", action="store_true", help="move every ID still broken or flagged into the build's "
@@ -1717,10 +1740,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--previous-image", help="the previous build's exe or cdal-dump (without it, only where each "
                                             "value lands is checked)")
     p.add_argument("--build", help="the new build's name (default: the database's build for IMAGE)")
-    p.add_argument("--previous", help="the previous build's name (default: the newest other build)")
+    p.add_argument("--previous", help="the previous build's name (default: the build before it)")
     p.add_argument("-o", "--out", help="write the Markdown section for the pull request to this file")
     p.add_argument("--json", help="write the result as JSON to this file")
     p.add_argument("--strict", action="store_true", help="exit 1 when anything needs a look")
+    p.add_argument("--ignore-notes", metavar="IDS",
+                   help="comma-separated IDs whose descriptions and sources don't count as re-checked on this build: "
+                        "the ones a tool repaired in this run (tools/auto-repair-ai.py)")
     p.add_argument("--no-second-opinion", action="store_true",
                    help="don't check the values against matching the two builds' functions (needs numpy)")
     p.add_argument("--write-bsx-checks", action="store_true", help="write the compared, clean BSX contract IDs into the build data")
@@ -1805,6 +1831,7 @@ def main(argv: list[str] | None = None) -> int:
                                              "to import only the values every one of them found")
     p.add_argument("--build", required=True)
     p.add_argument("--steam-build-id")
+    p.add_argument("--release-quarantined", metavar="IDS", help=RELEASE_HELP)
     p.set_defaults(fn=cmd_import_report)
 
     p = sub.add_parser("diff", help="compare two builds")

@@ -11,6 +11,9 @@ from pathlib import Path
 
 from . import patch_day as pd, patch_preview
 
+MERGE_TRIES = 5   # merge requests for one build pull request, over all passes
+CHECK_MERGE = "check the merge outcome on GitHub"
+
 
 def ticket(run) -> Path:
     return run.state / f"patch-pending-{run.build}.json"
@@ -189,6 +192,20 @@ def deliver(run, slug, data=None):
     run.status.plan("Pull request", "done", url)
     save()
     blockers = list(data["blockers"])
+
+    def try_merge():
+        """One merge request, counted before it is sent. GitHub's answer decides whether another is worth it: a
+        refusal is tried again on the next pass, an accepted one is only waited for."""
+        data["merge_tries"] = data.get("merge_tries", 0) + 1
+        data.pop("merge_refused", None)
+        save()
+        r = run.gh("pr", "merge", url, "--squash", "--match-head-commit", data["head"])
+        data["merge_accepted"] = not r.returncode
+        if r.returncode:
+            data["merge_refused"] = ((r.stderr or r.stdout or "").strip() or f"exit {r.returncode}")[-300:]
+        save()
+        return not r.returncode
+
     auto = data["auto_merge"] and run.o.auto_merge
     image, prev_image = Path(data["image"]), Path(data["prev_image"])
     if not merged and auto and not blockers and not data.get("ci_checked"):
@@ -217,28 +234,49 @@ def deliver(run, slug, data=None):
         state["ci_seconds"] = round(time.monotonic() - start, 2)
         state["ci_finished_at"] = pd.datetime.now().astimezone().isoformat(timespec="seconds")
         data["ci_checked"] = True
-        data["blockers"] = ["check the merge outcome on GitHub"] if passed else ["CI failed or didn't finish"]
+        data["blockers"] = [CHECK_MERGE] if passed else ["CI failed or didn't finish"]
         save()  # an ambiguous merge is reconciled by reading the PR on the next pass
         def recheck():
             return ensure_pr(branch, "main", data["title"], data["body"], data["head"], "pr_url")[1]
 
         merged = recheck()
         if passed and not merged:
-            r = run.gh("pr", "merge", url, "--squash", "--match-head-commit", data["head"])
-            if r.returncode:
+            if not try_merge():
                 cancel_research()
                 save()
-                raise pd.Failure(f"Merge unconfirmed for {url}. Retry with -Resume.")
+                raise pd.Failure(f"GitHub didn't confirm the merge of {url} ({data['merge_refused']}). "
+                                 "-Resume, or the patch watch, tries again.")
             merged = recheck()
         if merged:
             state["wave1"] = "merged"
             data["blockers"] = []
         save()
         blockers = data["blockers"]
+    elif (not merged and auto and data.get("ci_checked") and blockers == [CHECK_MERGE]
+          and not data.get("merge_accepted") and data.get("merge_tries", 0) < MERGE_TRIES):
+        # CI passed on this exact commit and the pull request is still open with it (ensure_pr just read both), so the
+        # last request was refused or never sent.
+        run.say(f"Merging {url}, try {data.get('merge_tries', 0) + 1} of {MERGE_TRIES}...")
+        try_merge()
+        merged = ensure_pr(branch, "main", data["title"], data["body"], data["head"], "pr_url")[1]
+        if merged:
+            state["wave1"] = "merged"
+            data["blockers"] = blockers = []
+            save()
+        elif data["merge_tries"] >= MERGE_TRIES and data.get("merge_refused"):
+            run.publish_status("failed", f"GitHub refused the merge {MERGE_TRIES} times. Merge the build pull request by hand.")
     run.status.plan("Merge", "done" if merged else "todo", "" if merged else "; ".join(blockers))
     repair_url = state.get("repair_pr_url")
-    if not merged and data.get("ci_checked") and blockers == ["check the merge outcome on GitHub"]:
-        state.update(state="pr-open", detail=f"Waiting for GitHub to confirm the merge of {url}.")
+    if not merged and data.get("ci_checked") and blockers == [CHECK_MERGE]:
+        tries, why = data.get("merge_tries", 0), data.get("merge_refused")
+        if why and tries >= MERGE_TRIES:
+            detail = (f"GitHub refused the merge {tries} times ({why}). Merge {url} by hand; the next pass sees it and "
+                      "goes on with wave 2.")
+        elif why:
+            detail = f"GitHub refused the merge of {url} ({why}), try {tries} of {MERGE_TRIES}. The next pass tries again."
+        else:
+            detail = f"Waiting for GitHub to confirm the merge of {url}."
+        state.update(state="pr-open", detail=detail)
         save()
         run.say(state["detail"])
         return 0

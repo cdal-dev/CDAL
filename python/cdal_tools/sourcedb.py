@@ -704,13 +704,26 @@ def collapsed_addresses(db: SourceDB) -> list[tuple[Build, str]]:
 # "held", IDs in `quarantined` are "quarantined" (a patch day is still checking them), and any other ID without a
 # value is "not-found" (nothing matched yet).
 UNAVAILABLE_REASONS = ("changed-meaning", "removed")
+def build_before(db: "SourceDB", name: str, timestamp: int) -> "Build | None":
+    """The build just before `name`, an exe with PE timestamp `timestamp`: the one with the highest older timestamp.
+    Not the newest other build: checking an older build again would compare it with a build that came after it."""
+    olds = [b for b in db.builds if b.build != name and b.pe_timestamp < timestamp]
+    return max(olds, key=lambda b: b.pe_timestamp, default=None)
+
+
 MISSING_REASONS = ("held", "quarantined", "changed-meaning", "removed", "not-found")
 MISSING_WORDS = {"held": "held for BSX", "quarantined": "quarantined (under review)",
                  "changed-meaning": "changed meaning", "removed": "removed by the game", "not-found": "not found"}
 
 
 # Reasons patch-analyze or resolve writes for a quarantined ID (repair.py, cli.py): the ID is still under review.
-_REVIEW_PREFIXES = ("no signature matches", "flagged by the audit", "auto-repair reverted", "adapter target ")
+_REVIEW_PREFIXES = ("no signature matches", "flagged by the audit", "auto-repair reverted", "adapter target ",
+                    "nothing to compare with", "taken back by the wrap-up audit")
+
+
+def under_review(text) -> bool:
+    """Whether a tool wrote this quarantine reason, not a person: nobody has decided anything about the ID yet."""
+    return str(text or "").strip().lower().startswith(_REVIEW_PREFIXES)
 
 
 def quarantine_reason(text) -> str:
@@ -720,7 +733,7 @@ def quarantine_reason(text) -> str:
     hardcodes ..."). Those are not under review any more. Every other reason, and every reason patch-analyze writes,
     is "quarantined": a patch day is still checking it."""
     t = str(text or "").strip().lower()
-    if t.startswith(_REVIEW_PREFIXES):
+    if under_review(t):
         return "quarantined"
     if t.startswith("changed meaning"):
         return "changed-meaning"
@@ -765,7 +778,8 @@ def carried_held(prev: "Build | None") -> dict[int, str]:
     """IDs a newer build inherits as quarantined from `prev`, with prev's reason word for word: prev's `quarantined`
     entries a maintainer labelled held (quarantine_reason), such as an ID waiting for a maintainer to pick which of
     two shapes it keeps. A new resolve that finds no value must not turn that decision into "not found" (PF-084).
-    An entry still under review on `prev` is not carried: the new build's resolve and audit check it again."""
+    An entry still under review on `prev` is not carried here: `cdal patch-analyze` keeps it quarantined unless the
+    new value agrees with the newest earlier build that had one (repair.compare_with_baselines, PF-199)."""
     if prev is None:
         return {}
     return {int(k): why for k, why in sorted(prev.meta.get("quarantined", {}).items(), key=lambda kv: int(kv[0]))

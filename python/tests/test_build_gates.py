@@ -418,15 +418,21 @@ def _carry_db(tmp_path, before_meta):
     return root
 
 
-def test_a_new_build_carries_unavailable_ids_forward_and_drops_one_that_resolves(tmp_path):
+def test_a_new_build_carries_unavailable_ids_forward_until_one_is_released(tmp_path):
     root = _carry_db(tmp_path, {
         "unavailable": {"2": "changed-meaning", "3": "removed"},
         "quarantined": {"4": "changed meaning on old: the call now takes a fourth argument",
                         "5": "removed by the game on old: the only caller is gone",
                         "6": "no signature matches on this build"}})
     db = sourcedb.load(root)
-    # 3 has a value on the new build: available again. 6 was only under review on old: not carried.
+    # 3 resolves on the new build, but old records it as removed: only a release gives it a value (PF-200).
     path = cli._write_build(db, "new", fixture.TIMESTAMP, fixture.SIZE_OF_IMAGE, {1: 0x1300, 3: 0x1300}, {})
+    doc = json.loads(path.read_text())
+    assert "3" not in doc["values"] and doc["unavailable"]["3"] == "removed"
+    path.unlink()
+    # Released, 3 is available again. 6 was only under review on old: not carried by a plain resolve.
+    path = cli._write_build(sourcedb.load(root), "new", fixture.TIMESTAMP, fixture.SIZE_OF_IMAGE,
+                            {1: 0x1300, 3: 0x1300}, {}, release={3})
     doc = json.loads(path.read_text())
     assert doc["unavailable"] == {"2": "changed-meaning", "4": "changed-meaning", "5": "removed"}
     assert "quarantined" not in doc
@@ -436,8 +442,10 @@ def test_a_new_build_carries_unavailable_ids_forward_and_drops_one_that_resolves
     assert {2, 4, 5} <= sourcedb.withheld(new) and 3 not in sourcedb.withheld(new)
     assert [sourcedb.missing_reason(new, i) for i in (2, 4, 5, 6)] == ["changed-meaning", "changed-meaning",
                                                                       "removed", "not-found"]
-    # A later resolve that finds 2 drops it; the others stay carried.
+    # A later resolve that finds 2 keeps the record; releasing it drops that one, the others stay carried.
     path = cli._write_build(db, "new", fixture.TIMESTAMP, fixture.SIZE_OF_IMAGE, {2: 0x1300}, {})
+    assert "2" in json.loads(path.read_text())["unavailable"]
+    path = cli._write_build(db, "new", fixture.TIMESTAMP, fixture.SIZE_OF_IMAGE, {2: 0x1300}, {}, release={2})
     assert json.loads(path.read_text())["unavailable"] == {"4": "changed-meaning", "5": "removed"}
 
 

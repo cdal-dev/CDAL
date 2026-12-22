@@ -444,3 +444,14 @@ def test_no_guide_names_a_game_build_as_the_current_one():
     for fine in ["checked on 1.0.0.3576 (2026-11-07)", "the status on the current build", "BSX last ran in game on 1.0.0.3576",
                  "On 2.05 (1.0.0.3663) every one of those IDs has a value"]:
         assert not any(c.search(fine) for c in claims), fine
+
+
+def test_every_patch_day_file_belongs_to_a_guide():
+    # The Docs check passed changes to patch day's code without a guide change, and its texts went out of date.
+    for name in ("patch_day", "patch_delivery", "patch_preview", "repair", "delivery", "bsx_events", "layout", "pitfalls",
+                 "scan", "ci_scope"):
+        path = f"python/cdal_tools/{name}.py"
+        assert docs_check.check([path], True).errors, path
+        assert not docs_check.check([path, "docs/maintainers/MAINTAINING.md"], True).errors, path
+    for path in ("tools/patch-status.ps1", "tools/backup-cdal.ps1", "tools/game-slot.ps1", "tools/patch-progress.pyw"):
+        assert docs_check.check([path], True).errors, path

@@ -22,18 +22,22 @@ jobs:
     name: Windows (maintainer's PC)
     if: github.event.repository.private && !(github.event_name == 'pull_request' && github.event.pull_request.draft)
     runs-on: [self-hosted, cdal]
+    timeout-minutes: 90
     defaults:
       run:
         shell: powershell
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0              # "What changed" compares with the base commit, without a sign-in
+          persist-credentials: false  # code from a pull request runs here
       - name: Python packages
         # A virtual environment of its own in the runner's tool folder, kept between runs, so the PC's
         # own Python is left as it is.
         run: |
           $venv = Join-Path $env:RUNNER_TOOL_CACHE "cdal-venv"
           if (-not (Test-Path "$venv\Scripts\python.exe")) { python -m venv $venv }
-          & "$venv\Scripts\python.exe" -m pip install -q --disable-pip-version-check pytest pytest-xdist capstone numpy
+          & "$venv\Scripts\python.exe" -m pip install -q --disable-pip-version-check -r python/requirements-test.txt
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           "$venv\Scripts" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
       - name: What changed
@@ -78,12 +82,15 @@ jobs:
     name: Database and tooling
     if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false  # code from a pull request runs here
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install pytest pytest-xdist capstone numpy
+      - run: pip install -r python/requirements-test.txt
       - name: Tooling tests
         working-directory: python
         run: python -m pytest -n auto -q
@@ -106,12 +113,15 @@ jobs:
     name: Linux ${{ matrix.compiler }} (sanitizers)
     if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         compiler: [gcc, clang]
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false  # code from a pull request runs here
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -134,8 +144,11 @@ jobs:
     name: Windows MSVC
     if: ${{ !github.event.repository.private }}
     runs-on: windows-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false  # code from a pull request runs here
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"

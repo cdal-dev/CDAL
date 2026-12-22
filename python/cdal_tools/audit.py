@@ -125,6 +125,11 @@ class AuditResult:
     # Parts of the audit that were asked for and couldn't run (no numpy for the second opinion, no match
     # metadata for the signature checks). Each one blocks, so an audit that didn't finish can't pass.
     incomplete: list[str] = field(default_factory=list)
+    # IDs with a value the previous build had none for: only where they land was checked. Listed, not blocking:
+    # `cdal patch-analyze` keeps such an ID out of a new build (repair.compare_with_baselines).
+    uncompared: list[int] = field(default_factory=list)
+    # ID -> confidence: the function matcher, without using the signatures, puts the value at the same place
+    confirmed: dict[int, str] = field(default_factory=dict)
     signature_coverage: dict | None = None  # match data for stored IDs only, including offsets (PF-132)
 
     @property
@@ -158,7 +163,8 @@ class AuditResult:
                               "previous": None if f.previous is None else f"0x{f.previous:X}",
                               "value": f"0x{f.value:X}", "why": f.why, "notes": f.notes,
                               "rechecked": f.rechecked} for f in self.findings],
-                "not_rechecked": [f.id for f in self.not_rechecked],
+                "not_rechecked": [f.id for f in self.not_rechecked], "uncompared": self.uncompared,
+                "confirmed": {str(k): v for k, v in sorted(self.confirmed.items())},
                 "layout_checked": self.layout_checked,
                 "layout": [{"id": d.id, "name": d.name, "kind": d.kind, "offsets": [f"0x{x:X}" for x in d.gone if x],
                             "evidence": d.evidence} for d in self.layout],
@@ -360,14 +366,34 @@ def _absolute(facts: dict, kind: str) -> list[str]:
 INSIDE_ON_PURPOSE = "inside an instruction on purpose"
 
 
+# How the source of a signature a tool wrote starts (repair.AUTO_SOURCE, tools/auto-repair-ai.py): nobody read it.
+TOOL_SOURCE = "cdal auto-repair"
+
+
 def rechecked(sym, build: str) -> bool:
     """Someone re-read this ID on `build`: its `rechecked_builds` lists it, or else its description or the source of
-    one of its signatures names it."""
+    one of its signatures names it. The source an automatic repair writes doesn't count."""
     from .layout import names_build
 
     if build in (getattr(sym, "rechecked_builds", None) or []):
         return True
-    return names_build(" ".join([sym.description or ""] + [g.source or "" for g in sym.signatures]), build)
+    sources = [g.source for g in sym.signatures if g.source and not g.source.lower().startswith(TOOL_SOURCE)]
+    return names_build(" ".join([sym.description or ""] + sources), build)
+
+
+def without_notes(db: sourcedb.SourceDB, ids, build: str) -> sourcedb.SourceDB:
+    """`db` as the audit sees it when nothing written about `ids` on `build` counts as a re-check: an AI repair adds a
+    sentence naming the build to the description, which would otherwise answer the audit's own questions about it."""
+    import dataclasses
+
+    ids = set(ids)
+    if not ids:
+        return db
+    syms = [s if s.id not in ids else dataclasses.replace(
+        s, description=(s.description or "").replace(build, "the new build"),
+        rechecked_builds=[b for b in s.rechecked_builds if b != build],
+        signatures=[dataclasses.replace(g, source=None) for g in s.signatures]) for s in db.symbols]
+    return dataclasses.replace(db, symbols=syms)
 
 
 def offset_collisions(ids, values, prev) -> dict[int, str]:
@@ -434,6 +460,8 @@ def audit(db: sourcedb.SourceDB, values: dict[int, int], img: pe.Image, prev: so
         v = values[sid]
         facts = new_view.describe(sym.kind, v)
         pv = prev.values[sid].value if prev and sid in prev.values else None
+        if prev is not None and pv is None:
+            res.uncompared.append(sid)
         if pv is not None and old_view is not None:
             old = old_view.describe(sym.kind, pv)
             why, notes = _differences(old, facts, ORDER), _differences(old, facts, NOTE_KEYS)
@@ -522,7 +550,8 @@ def audit(db: sourcedb.SourceDB, values: dict[int, int], img: pe.Image, prev: so
             res.note = (res.note + " " if res.note else "") + "No second opinion: Python has no numpy (`pip install numpy`)."
             return res
         log("second opinion: matching the functions of both builds")
-        res.doubts = match.second_opinion(db, values, prev, prev_img, img, log=lambda s: log("  " + s), shared=shared)
+        res.doubts = match.second_opinion(db, values, prev, prev_img, img, log=lambda s: log("  " + s), shared=shared,
+                                          agreed=res.confirmed)
         res.matched = True
         for d in res.doubts:
             log(f"  {'DOUBT' if d.confidence == 'high' else 'doubt'} {d.id:>6} {d.name:<48} matcher: 0x{d.matched:X} "
@@ -1237,6 +1266,10 @@ def markdown(build: str, res: AuditResult) -> str:
             + (f", {len(res.layout)} with a layout to re-read" if res.layout_checked else "")
             + (f", {len(res.relaxed) + len(res.layout_warnings)} listed only because the second opinion backs them up"
                if res.relaxed or res.layout_warnings else ""), ""]
+    if res.uncompared:
+        out += [f"- {len(res.uncompared)} had nothing to compare with: {res.previous_build} has no value for them, so "
+                f"only where they land was checked ({', '.join(map(str, res.uncompared[:40]))}"
+                + (" …" if len(res.uncompared) > 40 else "") + ")", ""]
     out += coverage_lines(res.signature_coverage)
     if res.findings:
         todo = res.not_rechecked

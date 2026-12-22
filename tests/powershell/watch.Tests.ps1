@@ -21,6 +21,7 @@ function Assert-Equal($actual, $expected) {
 }
 $real = Get-Content -LiteralPath (Join-Path $root 'tools\patch-watch.ps1') -Raw
 if ($real -notmatch 'RepetitionInterval \(New-TimeSpan -Minutes 5\)') { throw 'Expected a five-minute schedule' }
+if ($real -notmatch 'ExecutionTimeLimit \(New-TimeSpan -Hours 8\)') { throw 'A slow patch day needs more than two hours' }
 # Keep prompt logic but replace its display, the version and the two-second delay.
 $mock = @'
 function Get-Process {}
@@ -41,6 +42,7 @@ param($GameDir, [switch]$Check, [switch]$NoProgressWindow, [switch]$AutoMerge, [
 $local = Join-Path $env:LOCALAPPDATA CDAL
 Add-Content -LiteralPath "$local\calls" -Value "$Check/$Resume/$NoProgressWindow/$AutoMerge/$AutoRepairAI"
 if ($Check) { if ($env:CASE -eq 'known') { exit 0 }; exit 3 }
+Copy-Item -LiteralPath "$local\patch-watch.json" -Destination "$local\during.json"
 if ($env:CASE -eq 'busy') { exit 4 }
 if ($env:CASE -eq 'missing') { exit 0 }
 if ($env:CASE -eq 'stale') { $RunId = 'wrong' }
@@ -115,6 +117,32 @@ try {
         Invoke-TestTick 'backoff'
         Assert-Equal (Get-Calls) $n
     }
+    # The try is on record while patch day runs, so a run that Windows ends still counts (PF-208).
+    $during = Get-Content -LiteralPath "$local\during.json" -Raw | ConvertFrom-Json
+    Assert-Equal $during.state 'started'
+    Assert-Equal $during.failures 1
+    Remove-Item -LiteralPath $state
+    Invoke-TestTick 'error' 7
+    $first = Get-Content -LiteralPath $state -Raw | ConvertFrom-Json
+    $first.state = 'started'
+    $first.failures = 2
+    $first | ConvertTo-Json | Set-Content -LiteralPath $state -Encoding UTF8
+    $n = Get-Calls
+    $held = [IO.File]::Open((Join-Path $local 'patch-day.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
+    try { Invoke-TestTick 'merged' } finally { $held.Dispose() }
+    Assert-Equal (Read-WatchState).state 'started'
+    Invoke-TestTick 'merged' 1
+    Assert-Equal (Read-WatchState).state 'failed'
+    Assert-Equal (Read-WatchState).failures 2
+    Invoke-TestTick 'merged'
+    Assert-Equal (Get-Calls) $n
+    # A run that finds the lock taken never began, and leaves the count as it was.
+    $old = Get-Content -LiteralPath $state -Raw | ConvertFrom-Json
+    $old.retry_after = [DateTime]::UtcNow.AddMinutes(-1).ToString('o')
+    $old | ConvertTo-Json | Set-Content -LiteralPath $state -Encoding UTF8
+    Invoke-TestTick 'busy'
+    Assert-Equal (Read-WatchState).failures 2
+    Assert-Equal (Read-WatchState).state 'failed'
     Remove-Item -LiteralPath $state
     $n = Get-Calls
     Invoke-TestTick 'changed'
@@ -145,4 +173,4 @@ try {
     $env:CASE = $oldCase
     $env:GIT_INDEX_FILE = $oldIndex
 }
-Write-Host 'PASS: patch watch decisions, descendant lifetime, resume, backoff and failed status writes'
+Write-Host 'PASS: patch watch decisions, descendant lifetime, resume, backoff, stopped runs and failed status writes'

@@ -379,6 +379,79 @@ def test_patch_analyze_carries_what_the_previous_build_records_as_unavailable(tm
     assert sourcedb.withheld(next(b for b in sourcedb.load(root).builds if b.build == "b1")) >= {5, 6}
 
 
+def _uncompared_db(tmp_path, monkeypatch, audit_flags=()):
+    """b0 has a value for 1 only. older has 1, 2, 3 and 7. On b1 every ID resolves."""
+    kinds = {7: "offset"}
+    syms = [{"id": i, "name": f"T::F{i}", "kind": kinds.get(i, "function"),
+             "signatures": [{"pattern": "40 53 48 83 EC 20", "ops": ["read u8 3"] if i == 7 else []}]}
+            for i in range(1, 9)]
+    val = lambda ids, k: {str(i): {"value": hex(k * 0x1000 + 0x10 * i), "status": "resolved"} for i in ids}  # noqa: E731
+    older = {"build": "older", "pe_timestamp": "0x1", "size_of_image": "0x10000", "values": val((1, 2, 3, 7), 1)}
+    b0 = {"build": "b0", "pe_timestamp": "0x2", "size_of_image": "0x10000", "values": val((1,), 2),
+          "quarantined": {"2": "flagged by the audit: slots: 0xF -> 0x1E", "3": "no signature matches on this build",
+                          "4": "changed meaning on b0: by value now", "5": "held: pick a shape",
+                          "7": "no signature matches on this build", "8": "the maintainer's own words"},
+          "unavailable": {"6": "removed"}}
+    root = _db(tmp_path, syms, [older, b0])
+    monkeypatch.setattr(repair, "resolve_all", lambda db, img, **_: ({i: 0x3000 + 0x10 * i for i in range(1, 9)}, {},
+                                                                     {"ids": {}}))
+    seen = []
+
+    def fake_audit(db, values, img, prev, prev_img, **kw):
+        seen.append((prev.build, sorted(values)))
+        r = audit.AuditResult(prev.build, True, matched=True, layout_checked=True)
+        if prev.build == "older":
+            r.findings = [audit.Finding(i, f"T::F{i}", "function", 1, values[i], ["now lands elsewhere"])
+                          for i in audit_flags]
+        return r
+
+    monkeypatch.setattr(audit, "audit", fake_audit)
+    monkeypatch.setattr(match.Shared, "build", classmethod(lambda cls, *a, **k: None))
+    monkeypatch.setattr(repair, "bsx_names", lambda db: set())
+    monkeypatch.setattr(repair, "mod_counts", lambda db: {})
+    img = lambda ts: SimpleNamespace(timestamp=ts, size_of_image=0x10000)  # noqa: E731
+
+    def go(baselines):
+        a = repair.analyze(root, img(3), img(2), "b1", quarantine=True, log=lambda s: None,
+                           shared=SimpleNamespace(new_codemap=None, md=None), baseline_images=[img(t) for t in baselines])
+        return a, json.loads((root / "builds" / "b1.json").read_text())
+
+    return go, seen, root
+
+
+def test_an_id_without_a_previous_value_is_not_published_unchecked(tmp_path, monkeypatch):
+    # PF-199: these eight all resolve, and only 1 has a value on b0 to audit against
+    go, seen, root = _uncompared_db(tmp_path, monkeypatch)
+    a, doc = go([])
+    assert set(doc["values"]) == {"1"}
+    assert doc["unavailable"] == {"4": "changed-meaning", "6": "removed"}
+    assert doc["quarantined"]["5"] == "held: pick a shape"  # word for word
+    assert doc["quarantined"]["2"] == ("nothing to compare with: no value on b0, where it was: "
+                                       "flagged by the audit: slots: 0xF -> 0x1E")
+    assert set(doc["quarantined"]) == {"2", "3", "5", "7", "8"}
+    b1 = next(b for b in sourcedb.load(root).builds if b.build == "b1")
+    assert [sourcedb.missing_reason(b1, i) for i in (2, 5)] == ["quarantined", "held"]
+    assert repair.uncompared_reason(b1, 2) == doc["quarantined"]["2"]  # doesn't grow with every build
+    assert "7 IDs were found that had nothing to compare with on b0: 0 agree" in repair.markdown(a)
+    assert {q["id"] for q in a.queue} == {2, 3, 7, 8}  # a decided ID isn't work for the repair queue
+    assert sourcedb.validate(sourcedb.load(root)) == []
+
+
+def test_an_older_image_settles_an_id_the_previous_build_had_under_review(tmp_path, monkeypatch):
+    go, seen, _ = _uncompared_db(tmp_path, monkeypatch, audit_flags=(3,))
+    a, doc = go([1])
+    assert ("older", [2, 3]) in seen  # not 7, an offset, nor what a person decided (4, 5, 6, 8)
+    assert set(doc["values"]) == {"1", "2"} and a.uncompared[2] == "agrees with older"
+    assert doc["quarantined"]["3"] == "flagged by the audit: now lands elsewhere"
+
+
+def test_an_id_still_broken_since_the_build_before_stays_under_review(tmp_path, monkeypatch):
+    go, _, _ = _uncompared_db(tmp_path, monkeypatch)
+    monkeypatch.setattr(repair, "resolve_all", lambda db, img, **_: ({1: 0x3010}, {}, {"ids": {}}))
+    _, doc = go([])
+    assert doc["quarantined"]["2"] == "no signature matches on this build, nor a value on b0"
+
+
 def test_tier0_puts_enrolled_core_and_enrolled_mods_before_bsx_only(tmp_path):
     syms = [
         {"id": 10, "name": "Bsx::Low", "kind": "function", "signatures": []},

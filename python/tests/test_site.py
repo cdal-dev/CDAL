@@ -2213,7 +2213,10 @@ def test_the_repairs_banner_renders_in_every_language(site_db):
 
 
 def test_site_workflow_runs_for_repair_branches_and_passes_repairs_open():
-    text = (Path(__file__).resolve().parents[2] / ".github" / "workflows" / "site.yml").read_text(encoding="utf-8")
+    workflow = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "site.yml"
+    if not workflow.is_file():
+        pytest.skip("only in the work repository")
+    text = workflow.read_text(encoding="utf-8")
     assert "startsWith(github.event.pull_request.head.ref, 'repair/')" in text
     assert "repairs_open=site.repair_in_progress(pulls, repository, published)" in text
 
