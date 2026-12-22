@@ -1,0 +1,6 @@
+{
+  "name": "Companion Inspector",
+  "version": "0.5.4",
+  "lua_api": 10,
+  "uses": ["snapshots"]
+}

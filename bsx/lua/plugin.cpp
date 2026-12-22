@@ -80,6 +80,15 @@ extern "C" BSX_EXPORT int bsx_plugin_load(const bsx_interface* api) {
         if (api->register_service(api->self, BSX_WORLD_SERVICE_V1, next->world_service()) != BSX_OK) {
             api->set_status(api->self, "off: cannot register BSX.World/1"); return 0;
         }
+        if (api->register_service(api->self, BSX_COMPANIONS_SERVICE_V1, next->companions_service()) != BSX_OK) {
+            api->set_status(api->self, "off: cannot register BSX.Companions/1"); return 0;
+        }
+        if (api->register_service(api->self, BSX_COMPANIONS_SERVICE_V2, next->companions_v2_service()) != BSX_OK) {
+            api->set_status(api->self, "off: cannot register BSX.Companions/2"); return 0;
+        }
+        if (api->register_service(api->self, BSX_COMPANIONS_SERVICE_V3, next->companions_v3_service()) != BSX_OK) {
+            api->set_status(api->self, "off: cannot register BSX.Companions/3"); return 0;
+        }
         if (api->register_service(api->self, BSX_LUA_DRAW_SERVICE, next->draw_service()) != BSX_OK) {
             api->set_status(api->self, "off: cannot register BSX.Lua.Draw/1"); return 0;
         }

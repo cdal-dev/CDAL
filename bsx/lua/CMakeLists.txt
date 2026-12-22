@@ -81,6 +81,20 @@ add_library(bsx_lua MODULE plugin.cpp cdal_adapter.cpp vfx_runtime.cpp camera_in
 target_link_libraries(bsx_lua PRIVATE bsx_lua_policy_detours)
 target_link_libraries(bsx_lua PRIVATE bsx_lua_host cdal_runtime)
 target_compile_options(bsx_lua PRIVATE ${CDAL_WARNINGS} /bigobj)
+option(BSX_COMPANION_DISTANCE_TRIAL "Private solo support distance trial (requires the Traveling Party site pack)" OFF)
+option(BSX_COMPANION_WALK_TRIAL "Private solo support walk trial (requires the distance trial)" OFF)
+if(BSX_COMPANION_DISTANCE_TRIAL)
+    if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../../prototypes/traveling_party/pack/traveling-party-ids.hpp")
+        message(FATAL_ERROR "The distance trial needs the Traveling Party site pack, which only the work repository has")
+    endif()
+    target_compile_definitions(bsx_lua PRIVATE BSX_COMPANION_DISTANCE_TRIAL CDAL_SHARED)
+endif()
+if(BSX_COMPANION_WALK_TRIAL)
+    if(NOT BSX_COMPANION_DISTANCE_TRIAL)
+        message(FATAL_ERROR "The walk trial needs the verified solo summon and timer in BSX_COMPANION_DISTANCE_TRIAL")
+    endif()
+    target_compile_definitions(bsx_lua PRIVATE BSX_COMPANION_WALK_TRIAL)
+endif()
 set_target_properties(bsx_lua PROPERTIES OUTPUT_NAME BSX.Lua PREFIX "" MSVC_RUNTIME_LIBRARY MultiThreadedDLL)
 
 # bsx-lua-run.exe: runs scripts offline with the real host and a stand-in for BSX (no game). In the SDK.
@@ -138,6 +152,13 @@ if(CDAL_BUILD_TESTS)
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/abilities.lua" "${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME bsx_lua_game_objects COMMAND "${lj_build}/src/luajit.exe"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/game_objects.lua" "${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME bsx_lua_run_companion_inspector COMMAND bsx_lua_run
+        "${CMAKE_CURRENT_SOURCE_DIR}/examples/companion_inspector" --mock-world --seconds 2)
+    set_tests_properties(bsx_lua_run_companion_inspector PROPERTIES PASS_REGULAR_EXPRESSION "verified hire 12345678901234567890")
+    add_test(NAME bsx_lua_run_companion_cycle COMMAND bsx_lua_run
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/companion_cycle" --mock-world --fast --seconds 2)
+    set_tests_properties(bsx_lua_run_companion_cycle PROPERTIES PASS_REGULAR_EXPRESSION "same hire and original assignment"
+        FAIL_REGULAR_EXPRESSION "last error|needs Changes approval")
     add_test(NAME bsx_lua_effect_examples COMMAND "${lj_build}/src/luajit.exe"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/effect_examples.lua" "${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME bsx_lua_run_mock_multi_file_kit COMMAND bsx_lua_run "${CMAKE_CURRENT_SOURCE_DIR}/examples/multi_file_kit" --mock-world --fast --seconds 1)
@@ -171,6 +192,9 @@ if(CDAL_BUILD_TESTS)
     set_tests_properties(bsx_lua_run_mock_zero_code_blood_physics_pack PROPERTIES TIMEOUT 20
         PASS_REGULAR_EXPRESSION "zero_code_blood_physics_pack \\(Zero-Code Blood & Physics Pack\\): on")
     add_test(NAME bsx_lua_run_mock_crimson_frame COMMAND bsx_lua_run "${CMAKE_CURRENT_SOURCE_DIR}/cookbook/crimson_frame" --mock-world --fast --seconds 1)
+    add_test(NAME bsx_lua_companion_inspector_distance
+        COMMAND "${lj_build}/src/luajit.exe" "${CMAKE_CURRENT_SOURCE_DIR}/tests/companion_inspector.lua"
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/examples/companion_inspector")
     add_test(NAME bsx_lua_photo_studio_presets
         COMMAND "${lj_build}/src/luajit.exe" "${CMAKE_CURRENT_SOURCE_DIR}/tests/photo_studio_presets.lua"
         WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/cookbook/crimson_frame")
@@ -196,7 +220,7 @@ if(CDAL_BUILD_TESTS)
                  use_item use_item_after quick_potion
                  stat_requests heal_hotkey policies policy_chain weather_dial
                  inventory_snapshots inventory_snapshot_races outfits inventory_dump
-                 native_permissions native_memory native_patches native_faults native_limits native_finalizers rules_engine native_rules rule_examples rule_examples_more rule_examples_gap api8 api9 api10 recipe_text_overrides bus_service console dev_bridge custom_ui keys cosave i18n diagnostics
+                 native_permissions native_memory native_patches native_faults native_limits native_finalizers rules_engine native_rules rule_examples rule_examples_more rule_examples_gap api8 api9 api10 companions recipe_text_overrides bus_service console dev_bridge custom_ui keys cosave i18n diagnostics
                  host_call_limit bus_limits data_files approval_revoke load_recovery save_reload)
         add_test(NAME bsx_lua_${case} COMMAND bsx_lua_tests ${case}
             "${CMAKE_CURRENT_BINARY_DIR}/test-data/${case}")

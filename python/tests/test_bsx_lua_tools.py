@@ -185,9 +185,11 @@ def test_abilities_table_calls_check_snapshot_and_approval(tmp_path, monkeypatch
     assert {"lua_api", "tier", "undeclared_id"} <= set(codes(check_repo(damage)))
     bank = write_script(tmp_path / "bank", "game.audio.post_banked('sfx_cast','sfx_magic')", lua_api=9)
     assert {"lua_api", "tier"} <= set(codes(check_repo(bank)))
+    join = write_script(tmp_path / "join", "game.companions.join(88)", lua_api=9)
+    assert {"lua_api", "tier"} <= set(codes(check_repo(join)))
     read = write_script(tmp_path / "read", "game.targeting.acquire{max_distance=30}", lua_api=10)
     assert "undeclared_id" in codes(check_repo(read))
-    for example in ("action_inspector", "arc_beacon"):
+    for example in ("action_inspector", "arc_beacon", "companion_inspector"):
         assert check_repo(REPO / "bsx/lua/examples" / example)["ok"]
 
 

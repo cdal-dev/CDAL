@@ -78,6 +78,8 @@ event, policy registry entry or C ABI field. IDs 170/171 retain only their
 
 ## Owned records and controlled identity
 
+The later experimental [companion roster](../../bsx/lua/README.md#companion-roster) reads a bounded owned array and separate active entries on selected layouts. The five-build findings below concern the earlier pet and trust investigation. Kind, trust and live commands remain outside that reader.
+
 **Checked on all five:** the native menu obtains the controlled client actor
 through the reference getter below, tests scope validity, acquires the actor
 read lock, follows actor +`68` to components and member 738 (+`110`) to its

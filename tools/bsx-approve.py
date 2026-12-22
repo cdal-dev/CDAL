@@ -30,6 +30,8 @@ CAPABILITIES = {
     "server_stats", "server_commands",
 }
 _SERVER_COMMAND_MARKERS = (
+    "game.companions.join", "game.companions.standby",
+    "game.companions.follow", "game.companions.release", "game.companions.result",
     "game.stats.add", "game.equipment.", "game.world.set_", "game.world.reset_",
     "game.world.teleport", "game.world.snap_to_ground", "game.gameplay.set_",
     "game.movement.set_", "game.camera.set_", "game.camera.reset",
@@ -43,7 +45,7 @@ _SERVER_COMMAND_MARKERS = (
     "game.actors.add_groggy", "game.actors.apply_impulse",
 )
 _SNAPSHOT_MARKERS = (
-    "game.actors", "game.position", "game.stats.read", "game.in_cutscene",
+    "game.companions", "game.actors", "game.position", "game.stats.read", "game.in_cutscene",
     "game.player_state", "game.focused_player", "game.player_position", "character_changed",
     "game.world.raycast_", "game.world.map_marker", "game.world.tracked_destination",
     "game.world.target",

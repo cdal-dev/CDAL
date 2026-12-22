@@ -853,10 +853,11 @@ const LUA_API_RELEASES: [(u32, &str); 3] = [(8, "0.8"), (9, "0.8.2"), (10, "0.10
 
 /// Lua functions added without raising `lua_api`, and the lowest CDAL version that has them. For a function no
 /// release has yet, write the version after the newest release.
-const LUA_FUNCTION_RELEASES: [(&str, &str); 12] = [
+const LUA_FUNCTION_RELEASES: [(&str, &str); 13] = [
     ("bsx.custom_ui.", "0.10.1"),
     ("bsx.mods.caller(", "0.10.1"),
     ("game.object(", "0.10.1"),
+    ("game.companions.", "0.10.1"),
     ("game.world.tracked_destination", "0.10.1"),
     (":begin_disabled(", "0.10.1"),
     (":begin_form(", "0.10.1"),
@@ -1467,7 +1468,7 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, latest: &str) -> Re
     let action_helpers = [
         "game.combat.action(", "game.combat.watch_actions", "game.targeting.acquire",
         "game.combat.damage_actor", "game.combat.damage_result",
-        "game.projectiles.launch_vfx",
+        "game.projectiles.launch_vfx", "game.companions",
     ];
     let uses_action_snapshot = action_helpers.iter().any(|name| lua_text.contains(name));
     let uses_snap = uses_action_snapshot || lua_text.contains("game.actors")
@@ -1538,6 +1539,11 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, latest: &str) -> Re
         || lua_text.contains("game.interaction.auto_pickup")
         || lua_text.contains("game.combat.set_")
         || lua_text.contains("game.combat.hitstop")
+        || lua_text.contains("game.companions.join")
+        || lua_text.contains("game.companions.follow")
+        || lua_text.contains("game.companions.standby")
+        || lua_text.contains("game.companions.release")
+        || lua_text.contains("game.companions.result")
         || lua_text.contains("game.combat.damage_actor")
         || lua_text.contains("game.combat.damage_result")
         || lua_text.contains("game.combat.clear_stat_bonuses")
@@ -1742,13 +1748,13 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, latest: &str) -> Re
     if api < 10 && (uses_action_snapshot || lua_text.contains("game.equipment.has_item")
         || lua_text.contains("game.abilities.new") || lua_text.contains("game.audio.post_banked")
         || lua_text.contains("game.object(")) {
-        api_errs.push("Combat action samples, targeting, equipment checks, abilities, VFX projectiles, on-demand sound banks and game.object require Lua API 10.".into());
+        api_errs.push("Companions, combat action samples, targeting, equipment checks, abilities, VFX projectiles, on-demand sound banks and game.object require Lua API 10.".into());
         api_locs.extend(find_lua_locs(&lua_sources, &action_helpers));
         api_locs.extend(find_lua_locs(&lua_sources, &["game.equipment.has_item", "game.abilities.new", "game.audio.post_banked", "game.object("]));
     }
     if s.needs_ids.is_empty() && api >= 10 {
         if uses_action_snapshot && !lua_uses_has(&s.uses, "snapshots") {
-            api_errs.push("Action samples, targeting and visual shots need snapshots in uses.".into());
+            api_errs.push("Companions, action samples, targeting and visual shots need snapshots in uses.".into());
             api_locs.extend(find_lua_locs(&lua_sources, &action_helpers));
         }
         if lua_text.contains("game.equipment.has_item") && (!lua_uses_has(&s.uses, "inventory")
@@ -2526,6 +2532,9 @@ mod tests {
         for id in ["manifest", "lua_api", "lua_tiers"] {
             assert_eq!(visual.items.iter().find(|i| i.id == id).unwrap().state, State::Ok);
         }
+        std::fs::write(dir.join("main.lua"), "game.companions.list()\n").unwrap();
+        let companions = run(&cat, &dir).unwrap();
+        assert_eq!(companions.items.iter().find(|i| i.id == "lua_api").unwrap().state, State::Ok);
 
         // CRLF line continuation in Lua strings passes syntax check cleanly.
         std::fs::write(dir.join("main.lua"), "local s = \"hello\\\r\nworld\"\n").unwrap();

@@ -1,4 +1,7 @@
 #include "host_internal.hpp"
+#include "companion_distance.hpp"
+#include "companion_activity.hpp"
+#include "companion_trail.hpp"
 #include "ui_dump.hpp"
 #ifdef BSX_TEST_OVERLAY_SKINS
 #include "../../overlay/ui_skin.hpp"
@@ -1764,6 +1767,8 @@ void request_events(const fs::path& root) {
 #include "rule_examples_gap_tests.inc"
 #include "api8_tests.inc"
 #include "api9_tests.inc"
+#include "companion_walk_tests.inc"
+#include "companion_tests.inc"
 #include "api10_tests.inc"
 #include "console_tests.inc"
 #include "custom_ui_tests.inc"
@@ -2043,6 +2048,7 @@ int main(int argc, char** argv) {
         }
         else if (which == "api8") api8_tests(root);
         else if (which == "api9") { adapter_decode_tests(); api9_tests(root); }
+        else if (which == "companions") companion_tests(root);
         else if (which == "api10") api10_tests(root);
         else if (which == "bus_service") bus_service_tests(root);
         else if (which == "config") configs(root);

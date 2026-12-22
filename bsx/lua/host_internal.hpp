@@ -902,6 +902,21 @@ struct Runtime {
                            bool& restart, std::string& error);
     int32_t revoke_script(std::string_view folder, std::string& error);
     bsx_world_service_v1 world_api{};
+    bsx_companions_service_v1 companions_api{};
+    bsx_companions_service_v2 companions_v2_api{};
+    bsx_companions_service_v3 companions_v3_api{};
+    companions::Session companion_session{};
+    bool companion_snapshot(uint32_t selected, companions::Snapshot&, std::string&, companions::RosterDetails* = nullptr, bool inspect = false);
+    // BSX_OK, BSX_E_NOT_FOUND (by hire number only), BSX_E_UNAVAILABLE or BSX_E_ARGS.
+    bsx_result companion_select(uint32_t key, uint64_t number, uint32_t owner, companions::Snapshot&,
+                                companions::RosterDetails*, const companions::Entry*&, std::string&, bool inspect = false);
+    bsx_result companion_status(uint32_t key, uint64_t number, uint32_t owner, companions::HireStatus&, std::string&,
+                                companions::OperationNode* = nullptr, bsx_companion_inspection_v3* = nullptr);
+    bsx_result companion_inspect(uint32_t key, uint64_t number, uint32_t owner,
+                                 bsx_companion_inspection_v3&, std::string&);
+    bool companion_request(uint64_t requester, uint32_t command, uint32_t key, uint64_t number,
+                           uint32_t& ticket, std::string&);
+    bool companion_result(uint64_t requester, uint32_t ticket, uint32_t& status, std::string&);
     void init_console_service();
     void init_ui_service();
     void init_approval_service();

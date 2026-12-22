@@ -26,11 +26,22 @@
 #include "../src/camera_host_abi.h"
 #include <cdal/cdal.h>
 #include <cdal/ids.hpp>
+#include "companion_activity.hpp"
+#ifdef BSX_COMPANION_DISTANCE_TRIAL
+#include "companion_distance.hpp"
+#ifdef BSX_COMPANION_WALK_TRIAL
+#include "companion_walk.hpp"
+#include "companion_trail.hpp"
+#include "companion_camp.hpp"
+#endif
+#include "../../prototypes/traveling_party/pack/traveling-party-ids.hpp"
+#endif
 #ifdef CDAL_HAS_HOOKS
 #include <cdal/hooks.hpp>
 #endif
 #include <algorithm>
 #include <atomic>
+#include <type_traits>
 #include <cctype>
 #include <cmath>
 #include <cstddef>
@@ -48,6 +59,7 @@
 #define WIN32_LEAN_AND_MEAN
 #endif
 #include <windows.h>
+#include <psapi.h>
 
 namespace bsx::lua {
 namespace {
@@ -76,6 +88,9 @@ void report_cdal_feature_ids(const char* owner, const char* feature, bool on, co
     r.id_count = id_count;
     (void)fn(&r);
 }
+#ifdef BSX_COMPANION_DISTANCE_TRIAL
+#include "companion_trial.inc"
+#endif
 std::string require_ids(void*, const std::vector<std::string>& names) {
     std::vector<uint32_t> ids;
     for (const auto& name : names) {
@@ -144,7 +159,10 @@ PackResults load_pack(void*, std::string_view bytes, const std::filesystem::path
 
 struct SrwSharedGuard {
     SRWLOCK* lock;
-    explicit SrwSharedGuard(SRWLOCK& l) noexcept : lock(&l) { AcquireSRWLockShared(lock); }
+    explicit SrwSharedGuard(SRWLOCK& l, bool try_only = false) noexcept : lock(&l) {
+        if (!try_only) AcquireSRWLockShared(lock);
+        else if (!TryAcquireSRWLockShared(lock)) lock = nullptr;
+    }
     ~SrwSharedGuard() { if (lock) ReleaseSRWLockShared(lock); }
     SrwSharedGuard(const SrwSharedGuard&) = delete;
     SrwSharedGuard& operator=(const SrwSharedGuard&) = delete;
@@ -649,6 +667,13 @@ namespace wave16_api {
 void ensure_quest_observer();
 } // namespace wave16_api
 
+#ifdef BSX_COMPANION_WALK_TRIAL
+namespace server_queue { bool party_service_ready() noexcept; }
+namespace raycast_3d {
+bool query_raycast_segment(void*, float, float, float, float, float, float,
+                           uint32_t, RaycastSegmentResult&, std::string&);
+}
+#endif
 namespace snapshot_provider {
 namespace shared = ::bsx::actor_snapshot;
 using shared::max_captured_actors;
@@ -971,6 +996,12 @@ void fill_captured_actor(std::uintptr_t a, uint32_t known_key, bool controlled, 
     shared::fill_captured_actor(state, a, known_key, controlled, dst);
 }
 
+#ifdef BSX_COMPANION_WALK_TRIAL
+bool try_read_actor_world_pos(std::uintptr_t a, double (&pos)[3]) noexcept {
+    return shared::try_read_actor_world_pos(state, a, pos);
+}
+#endif
+
 
 bool valid_canonical_ptr(std::uintptr_t p) noexcept {
     return p >= 0x10000ULL && p < 0x00007FFFFFFFFFFFULL && (p & 7ULL) == 0ULL;
@@ -1134,8 +1165,8 @@ void actor_list_mid(cdal_context& ctx) {
     state.capture_busy.clear(std::memory_order_release);
 }
 
-bool seh_probe_cutscene(std::uintptr_t mgr, uint32_t key, uint64_t& out_handle) noexcept {
-    return shared::seh_probe_cutscene(state, mgr, key, out_handle);
+bool seh_probe_cutscene(std::uintptr_t mgr, uint32_t key, uint64_t& out_handle, bool* fault = nullptr) noexcept {
+    return shared::seh_probe_cutscene(state, mgr, key, out_handle, fault);
 }
 
 void seh_probe_controlled_env(std::uintptr_t mgr, uint32_t key, std::uintptr_t expected_actor, WorldSnapshot& out) noexcept {
@@ -1147,10 +1178,12 @@ int seh_check_stat_cached(uint32_t stat_id) noexcept { return shared::seh_check_
 using shared::StatErr;
 
 // Only pass private, non-allocating POD readers. Never call Lua inside a native scope.
-template<class Read>
+// The optional continuation runs with a retained actor AFTER unlocking it.
+// A game queue fault must propagate, never turn into a retry of the same move.
+template<class Read, class After = std::nullptr_t>
 StatErr seh_with_actor(std::uintptr_t mgr, uint32_t actor_key, std::uintptr_t expected_actor,
-                       Read read, bool try_only = false) noexcept {
-    return shared::seh_with_actor(state, mgr, actor_key, expected_actor, read, try_only);
+                       Read read, bool try_only = false, After after = nullptr) noexcept {
+    return shared::seh_with_actor(state, mgr, actor_key, expected_actor, read, try_only, after);
 }
 
 StatErr seh_read_stat(std::uintptr_t mgr, uint32_t actor_key, std::uintptr_t expected_actor,
@@ -1239,6 +1272,12 @@ bool read_action(void*, uint8_t layer, ActionSample& out, std::string& error) {
     }
     return true;
 }
+
+#include "companion_trace.inc"
+#include "companion_snapshot.inc"
+#ifdef BSX_COMPANION_WALK_TRIAL
+#include "companion_walk.inc"
+#endif
 
 bool install_snapshot(void*, std::string& error) {
     if (state.initialized) return true;
@@ -6876,16 +6915,29 @@ bool seh_add_groggy_server(uint32_t target_key, int32_t amount, uint16_t selecto
     return ok;
 }
 
+#ifdef BSX_COMPANION_WALK_TRIAL
+#include "companion_server_orders.inc"
+#endif
 void __cdecl execute_queued_detour(void* reserved, void* event, uint8_t reserved_b, uint8_t* continue_loop) {
-    if (state.drain_hook && state.drain_hook->original())
+    if (state.drain_hook && state.drain_hook->original()) {
+#ifdef BSX_COMPANION_WALK_TRIAL
+        snapshot_provider::companion_trace::wheel::QueueScope event_scope;
+#endif
         state.drain_hook->original()(reserved, event, reserved_b, continue_loop);
+    }
     thread_local bool in_drain = false;
     if (in_drain) return;
     if (state.queued_count.load(std::memory_order_acquire) == 0 &&
+#ifdef BSX_COMPANION_WALK_TRIAL
+        !snapshot_provider::support_walk::orders_pending() &&
+#endif
         state.pending_lifesteal_hp.load(std::memory_order_acquire) <= 0 &&
         state.pending_reposition_count.load(std::memory_order_acquire) == 0) return;
     if (!continue_loop || *continue_loop == 0) return;
     in_drain = true;
+#ifdef BSX_COMPANION_WALK_TRIAL
+    drain_party_order();
+#endif
     for (int budget = 0; budget < 4; ++budget) {
         Command cmd{};
         bool has = false;
@@ -19582,6 +19634,13 @@ Requirements cdal_requirements(const bsx_interface* api) {
     out.read_tracked_destination = wave16_api::tracked_dest::read;
     out.reset_tracked_destination = wave16_api::tracked_dest::reset;
     out.read_target = snapshot_provider::read_target;
+    out.read_companions = snapshot_provider::read_companions;
+    out.companion_trace = snapshot_provider::companion_trace::poll;
+    out.companion_boundary = snapshot_provider::companion_trace::boundary;
+    out.drain_companion_trace = snapshot_provider::companion_trace::drain;
+#ifdef BSX_COMPANION_WALK_TRIAL
+    out.support_walk_frame = snapshot_provider::support_walk::frame;
+#endif
     out.read_action = snapshot_provider::read_action;
     out.character_display_name_offset = [](void*, std::uintptr_t& off) -> bool {
         return snapshot_provider::derive_character_display_offset(off);

@@ -251,6 +251,9 @@ bsx::lua::Value no_value(void*, std::string_view) { return {false, 0, "offline r
 
 struct MockWorld {
     bsx::lua::WorldSnapshot world;
+    // Replay the observed Oongka order changes in the mock only.
+    bool companion_joined = false;
+    uint8_t companion_order = 2;
     bsx::lua::server_commands::DamageHistory damage;
     std::unordered_map<std::uintptr_t, int64_t> damaged_hp;
     bsx::lua::MapMarkerSnapshot marker{true, -10450.0f, 612.0f, -4350.0f, 1u, 10u};
@@ -614,6 +617,50 @@ struct MockWorld {
         };
         r.reset_map_marker = [](void* p) {
             static_cast<MockWorld*>(p)->marker.valid = false;
+        };
+        r.companion_orders = {1, 2};
+        r.companion_trace = [](void*, bool, bsx::lua::companions::Trace& out, std::string&) {
+            out = {}; return true;
+        };
+        r.read_companions = [](void* p, uint32_t key, bsx::lua::companions::Snapshot& out,
+                               bsx::lua::companions::RosterDetails* details, std::string& err) {
+            auto& m = *static_cast<MockWorld*>(p);
+            if (key && key != 1002) { err = "mock guard is the only hire"; return false; }
+            out.sequence = m.world.sequence;
+            out.owner_key = m.world.controlled_key;
+            out.count = 1;
+            auto& e = out.entries[0];
+            e.actor_key = 1002;
+            e.character_row = 10;
+            e.mercenary_no = UINT64_C(12345678901234567890);
+            e.character_key = 2010;
+            e.occupation_mask = 32;
+            if (details) {
+                details->called.known = details->support.known = true;
+                details->operations.count = 1;
+                details->operations.rows[0] = {UINT16_MAX, true};
+            }
+            e.actor_verified = key == e.actor_key;
+            e.membership_known = e.assignment_known = e.eligible = 1;
+            e.assignment = 42;
+            if (m.companion_joined) {
+                e.active_actor_key = e.actor_key;
+                e.accompanying = 1;
+                e.accompany_type = m.companion_order;
+                out.active_count = 2;
+                out.active[0] = {UINT64_MAX, out.owner_key, 0, 2, 0};
+                out.active[1] = {e.mercenary_no, e.actor_key, e.character_row, e.accompany_type, 0};
+            }
+            return true;
+        };
+        r.request_companion = [](void* p, const bsx::lua::companions::Request& req, std::string& err) {
+            auto& m = *static_cast<MockWorld*>(p);
+            if (req.number != UINT64_C(12345678901234567890) || req.owner != m.world.controlled_key ||
+                req.assignment != 42 || req.row != 10) { err = "mock hire changed"; return false; }
+            m.companion_joined = req.command != BSX_COMPANION_RELEASE;
+            m.companion_order = req.expected_type;
+            ++m.world.sequence;
+            return true;
         };
         r.read_tracked_destination = [](void* p, bsx::lua::TrackedDestinationSnapshot& out, std::string&) -> bool {
             out = static_cast<MockWorld*>(p)->tracked;
@@ -3973,6 +4020,8 @@ int main(int argc, char** argv) {
             offline.settings["Lua/SnapshotProvider"] = 1;
         if (offline.settings.find("Lua/ServerCommands") == offline.settings.end())
             offline.settings["Lua/ServerCommands"] = 1;
+        if (offline.settings.find("Lua/CompanionTrace") == offline.settings.end())
+            offline.settings["Lua/CompanionTrace"] = 1;
         offline.enable_mock_services();
         for (const auto& entry : fs::directory_iterator(root, ec)) {
             if (!entry.is_directory()) continue;

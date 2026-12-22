@@ -3103,6 +3103,8 @@ bool parse_u64_id_arg(lua_State* L, int idx, uint64_t& out) {
     }
     return false;
 }
+#include "companion_helpers.inc"
+
 int pets_observed(lua_State* L) {
     if (lua_gettop(L) != 0) return failure(L, "observed takes no arguments");
     auto& s = script(L);
@@ -11921,6 +11923,7 @@ void setup_modules(lua_State* L, int globals) {
                         lua_pushcfunction(L, pets_dismiss); lua_setfield(L, -2, "dismiss");
                     }
                     lua_setfield(L, -2, "pets");
+                    if (script(L).manifest.lua_api >= 10 && !script(L).console) bind_companions(L);
 
                     lua_newtable(L);
                     if (script(L).changes_allowed && !script(L).console) {

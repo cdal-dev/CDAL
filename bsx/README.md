@@ -25,6 +25,7 @@ Lua API 10 scripts can read the fields of actors, components and data rows by na
 | `include/bsx/bsx.h` | The C ABI between BSX and plugins. |
 | `include/bsx/ui.h` | Opt-in `"BSX.Overlay.UI/1"` retained panel/widget C ABI exposed by `BSX.Overlay.dll`. |
 | `include/bsx/world.h` | Opt-in `"BSX.World/1"` C ABI for player, actor, weather and stat reads, built into `BSX.asi`. Its server commands need `BSX.Lua.dll`. |
+| `include/bsx/companions.h` | Experimental [BSX.Companions/1 snapshots, BSX.Companions/2 status and BSX.Companions/3 live inspection](lua/README.md#companion-roster) from BSX.Lua. Lua adds optional logging of interaction checks and quick slot flags. Commands run in mock world only. |
 | `include/bsx/lua_service.h` | Public `BSX.Lua.*` and `BSX.Overlay.State/1..2` / `BSX.ExternalMenu.State/1` C ABI (`lua/service.h` forwards to it). |
 | `include/bsx/external_menu.h` | Built-in `"BSX.ExternalMenu.Host/1"` C ABI for drainable `"BSX.ExternalMenu.State/1"` registration. |
 | `include/bsx/locale.h` | Built-in `"BSX.Locale/1"` (public read-only) and `"BSX.Locale.Control/1"` (BSX-plugin-only) C ABI for game language detection and override. |

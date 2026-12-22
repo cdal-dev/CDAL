@@ -5,6 +5,7 @@
 #include "free_cam_aim.hpp"
 #include <bsx/status.h>
 #include <bsx/world.h>
+#include "companion_commands.hpp"
 #include <array>
 #include <chrono>
 #include <cstddef>
@@ -29,6 +30,7 @@ struct Limits {
     bool snapshot_provider = true;
     bool server_commands = false;
     bool dev_mode = false;
+    bool companion_trace = false;  // game.companions.trace: installs observers on the game's companion calls
     std::wstring dev_bridge_pipe;
 };
 
@@ -1815,6 +1817,14 @@ struct Requirements {
     bool (*despawn_owned_prop)(void*, uint64_t spawn_owner, uint32_t actor_key, std::string& error) = nullptr;
     bool (*clear_owned_props)(void*, uint64_t spawn_owner, uint32_t& out_count, std::string& error) = nullptr;
     bool (*list_owned_props)(void*, uint64_t spawn_owner, std::vector<SpawnedPropInfo>& out) = nullptr;
+    bool (*read_companions)(void*, uint32_t selected, companions::Snapshot&, companions::RosterDetails*, std::string& error) = nullptr;
+    bool (*request_companion)(void*, const companions::Request&, std::string& error) = nullptr;
+    companions::Orders companion_orders{};
+    bool (*companion_trace)(void*, bool diagnostics, companions::Trace&, std::string& error) = nullptr;
+    void (*companion_boundary)(void*, companions::CaptureKind) noexcept = nullptr;
+    bool (*drain_companion_trace)(void*, companions::CaptureBatch&) noexcept = nullptr;
+    // Private adapter only. No live Lua command or public service entry.
+    bool (*support_walk_frame)(void*, std::string&, const char*&) = nullptr;
     bool (*read_action)(void*, uint8_t layer, ActionSample& out, std::string& error) = nullptr;
     bool (*queue_damage)(void*, uint64_t owner, uint32_t source, uint32_t target, uint32_t hp,
                          uint32_t& ticket, std::string& error) = nullptr;
@@ -1861,6 +1871,9 @@ public:
     bsx_lua_toast_service_v1* toast_service();
     bsx_lua_settings_service_v1* settings_service();
     bsx_world_service_v1* world_service();
+    bsx_companions_service_v1* companions_service();
+    bsx_companions_service_v2* companions_v2_service();
+    bsx_companions_service_v3* companions_v3_service();
     bsx_lua_draw_service_v1* draw_service();
     bsx_lua_draw_service_v2* draw_v2_service();
     bsx_lua_draw_service_v3* draw_v3_service();

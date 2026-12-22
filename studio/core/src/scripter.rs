@@ -3172,6 +3172,7 @@ pub fn deploy_preflight(source_dir: &Path, bin64: &Path) -> Result<PreflightRepo
     }
 
     let need_snap = uses.iter().any(|u| u == "snapshots")
+        || lua_text.contains("game.companions")
         || lua_text.contains("game.actors")
         || lua_text.contains("game.player_state")
         || lua_text.contains("game.stats.read")

@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ fb1399bc -->
+<!-- translated from STUDIO.md @ 5878e865 -->
 # CDAL Companion (antes CDAL Studio)
 
 > Esta página se tradujo automáticamente. La [versión en inglés](../STUDIO.md) es la referencia; avisa de un error en #porting-help en el Discord de CDAL. Las páginas enlazadas están en inglés, salvo las marcadas en español.
@@ -200,7 +200,7 @@ Arriba, Comprobar muestra **Portado por completo** o **Portado en parte** con lo
 
 Las líneas rojas hay que arreglarlas antes de publicar. Las amarillas merecen un vistazo. Cada línea nombra el archivo y la línea donde lo encontró. El paso también calcula la línea **«Requires CDAL x.y»** (p. ej., `0.8` para `func_start` / `find_in_func`, `0.9` para `find_ptr`, `0.9.2` para `read store32`; en un script de BSX Lua, `0.8` para Lua API 1 a 8, `0.8.2` para 9 y `0.10` para 10, o más si usa una función añadida después, como `bsx.mods.caller()` y `game.object()`) para la página de tu mod a partir de las funciones que usas, y la compara con el `cdal.dll` de tu juego: si el tuyo es más antiguo, lo dice antes de que pruebes. **Copiar como lista de comprobación** da la lista en Markdown.
 
-Los scripts de Lua comprueban `script.json`, los paquetes sincronizados `uses`/`needs_ids` (incluido `"photo"`), los catálogos `locales/*.json`, las llamadas `game.photo.*` y los ID ausentes o retirados. Studio indica que los scripts que usan `game.focused_player()`, `game.world.tracked_destination()` o `character_changed` requieren `[Lua] SnapshotProvider=1`.
+Los scripts de Lua comprueban `script.json`, los paquetes sincronizados `uses`/`needs_ids` (incluido `"photo"`), los catálogos `locales/*.json`, las llamadas `game.photo.*` y los ID ausentes o retirados. Studio indica que los scripts que usan `game.companions`, `game.focused_player()`, `game.world.tracked_destination()` o `character_changed` requieren `[Lua] SnapshotProvider=1`.
 
 #### Compilarlo y ponerlo en el juego
 

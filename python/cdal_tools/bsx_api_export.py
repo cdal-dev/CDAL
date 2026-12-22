@@ -123,6 +123,8 @@ def _infer_tier(summary: str, name: str) -> str:
         "game.buffs.apply", "game.buffs.remove", "game.buffs.clear",
         "game.actors.add_groggy", "game.actors.apply_impulse",
         "game.combat.hitstop", "game.combat.set_stat_bonus", "game.combat.clear_stat_bonuses",
+        "game.companions.join", "game.companions.standby", "game.companions.follow",
+        "game.companions.release", "game.companions.result",
         "game.combat.damage_actor", "game.combat.damage_result",
         "game.audio.post", "game.audio.post_banked", "game.audio.stop",
         "game.camera.reset_rig", "game.input.reset_gamepad_camera",
@@ -309,6 +311,10 @@ def _infer_event_status(name: str) -> tuple[str, str]:
 
 def _infer_fn_status(name: str, category: str, tier: str) -> tuple[str, str]:
     """The caveat to show for a BSX Lua helper, or an empty status (see _infer_event_status)."""
+    if category == "game.companions":
+        if tier == "changes":
+            return "known_issue", "Mock world only. Live orders and camp assignment restoration remain unverified."
+        return "preview", "Experimental API 10. Membership, raw orders and request observations provide separate evidence."
     if category in {"game.projectiles", "shot"}:
         return "preview", "Experimental API 10. Client VFX and segment contacts only. No native projectile or damage."
     if name in {"game.combat.action", "game.combat.watch_actions"}:

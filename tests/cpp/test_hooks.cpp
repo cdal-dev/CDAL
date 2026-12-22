@@ -1692,6 +1692,13 @@ static void test_insert_arg_adapters(const std::filesystem::path& fixture) {
 static std::uintptr_t g_ra_observed = 0;
 static std::uintptr_t g_ra_arg1 = 0;
 static std::uintptr_t g_ra_arg2 = 0;
+static void* g_ra_original = nullptr;
+static std::uintptr_t g_ra_forwarded = 0;
+
+static NOINLINE void adpt_ra_forward(void* mgr, std::uint32_t* out, void* req) {
+    reinterpret_cast<void (*)(void*, std::uint32_t*, void*)>(g_ra_original)(mgr, out, req);
+    g_ra_forwarded = g_ra_observed;  // Keep the call instead of tail-jumping.
+}
 
 extern "C" NOINLINE void adpt_ra_callee(void* mgr, std::uint32_t* out, void* req) {
     g_ra_observed = reinterpret_cast<std::uintptr_t>(_ReturnAddress());
@@ -1937,6 +1944,29 @@ static void test_code_adapters(const std::filesystem::path& fixture) {
     g_ra_observed = 0;
     reinterpret_cast<void (*)(void*, std::uint32_t*, void*)>(base + 0x1000)(&mgr, &out_u, &r1);
     CHECK(g_ra_observed == a43 + 5 && out_u == 0x55u);
+
+    // The fixture calls a jump stub. A pre-existing function hook on the
+    // destination introduces its own return address. A mid hook joining that
+    // site must still see the fixture's original return PC, RCX and R8.
+    {
+        cdal_hook_handle forward = 0, before = 0;
+        const auto body = FN(adpt_ra_callee);
+        auto observer = opts("CallerObserver", 0);
+        CHECK(cdal_hook_function(body, reinterpret_cast<void*>(&adpt_ra_forward), &g_ra_original,
+                                 &o, &forward) == CDAL_OK);
+        CHECK(cdal_hook_mid(body, [](cdal_context* ctx, void*) {
+            std::memcpy(&g_mid_saw_ret, reinterpret_cast<const void*>(ctx->rsp), sizeof g_mid_saw_ret);
+            g_mid_saw_mgr = ctx->rcx;
+            g_mid_saw_req = ctx->r8;
+        }, nullptr, &observer, &before) == CDAL_OK);
+        g_ra_observed = g_ra_forwarded = g_mid_saw_ret = g_mid_saw_mgr = g_mid_saw_req = 0;
+        out_u = 0;
+        reinterpret_cast<void (*)(void*, std::uint32_t*, void*)>(base + 0x1000)(&mgr, &out_u, &r1);
+        CHECK(g_mid_saw_ret == a43 + 5 && g_mid_saw_mgr == addr(&mgr) && g_mid_saw_req == addr(&r1));
+        CHECK(g_ra_forwarded && g_ra_forwarded == g_ra_observed && g_ra_observed != g_mid_saw_ret);
+        CHECK(out_u == 0x55u && g_ra_arg1 == addr(&mgr) && g_ra_arg2 == addr(&r1));
+        CHECK(cdal_unhook(before) == CDAL_OK && cdal_unhook(forward) == CDAL_OK);
+    }
 
     cdal_hook_handle hm43 = 0;
     CHECK(cdal_hook_mid_id(43, adpt_ra_mid_cb, nullptr, &o, &hm43) == CDAL_OK);

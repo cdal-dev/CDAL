@@ -21,11 +21,13 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <iterator>
 #include <limits>
 #include <string>
+#include <type_traits>
 #include <vector>
 
 namespace bsx::actor_snapshot {
@@ -353,7 +355,8 @@ inline void capture_actors(const Layout& s, Capture& c, std::uintptr_t mgr, Focu
     }
 }
 
-inline bool seh_probe_cutscene(const Layout& s, std::uintptr_t mgr, std::uint32_t key, std::uint64_t& out_handle) noexcept {
+inline bool seh_probe_cutscene(const Layout& s, std::uintptr_t mgr, std::uint32_t key, std::uint64_t& out_handle,
+                               bool* fault = nullptr) noexcept {
     using find_scope_fn = void* (*)(void* mgr, uint64_t* scope, uint32_t key);
     using release_scope_fn = void (*)(uint64_t* scope);
     uint64_t scope[4]{0, 0, 0, 0};
@@ -370,6 +373,7 @@ inline bool seh_probe_cutscene(const Layout& s, std::uintptr_t mgr, std::uint32_
         reinterpret_cast<release_scope_fn>(s.addr_release_scope)(scope);
         acquired = false;
     } __except (EXCEPTION_EXECUTE_HANDLER) {
+        if (fault) *fault = true;
         if (acquired) {
             __try { reinterpret_cast<release_scope_fn>(s.addr_release_scope)(scope); }
             __except (EXCEPTION_EXECUTE_HANDLER) {}
@@ -533,9 +537,11 @@ inline int seh_check_stat_cached(const Layout& s, std::uint32_t stat_id) noexcep
 enum class StatErr : int { Ok = 0, ScopeUnavailable, LockBusy, NoStatus, NoEntry, Fault };
 
 // Only pass private, non-allocating POD readers. Never call Lua inside a native scope.
-template<class Read>
+// The optional continuation runs with a retained actor AFTER unlocking it.
+// A game queue fault must propagate, never turn into a retry of the same move.
+template<class Read, class After = std::nullptr_t>
 inline StatErr seh_with_actor(const Layout& s, std::uintptr_t mgr, std::uint32_t actor_key, std::uintptr_t expected_actor,
-                       Read read, bool try_only = false) noexcept {
+                       Read read, bool try_only = false, After after = nullptr) noexcept {
     if (!mgr || !actor_key || !expected_actor || !s.addr_find_scope ||
         !s.addr_release_scope || !s.addr_read_lock) return StatErr::ScopeUnavailable;
     using find_scope_fn = void* (*)(void* mgr, uint64_t* scope, uint32_t key);
@@ -549,6 +555,7 @@ inline StatErr seh_with_actor(const Layout& s, std::uintptr_t mgr, std::uint32_t
     std::uintptr_t lock_vtable = 0, rel_addr = 0;
     bool scope_acquired = false;
     bool lock_acquired = false;
+    bool dispatching = false;
     StatErr err = StatErr::ScopeUnavailable;
     __try {
         reinterpret_cast<find_scope_fn>(s.addr_find_scope)(reinterpret_cast<void*>(mgr), scope, actor_key);
@@ -585,13 +592,22 @@ inline StatErr seh_with_actor(const Layout& s, std::uintptr_t mgr, std::uint32_t
                         lock_acquired = false;
                         reinterpret_cast<unlock_fn>(rel_addr)(lock, 1);
                     }
+                    if constexpr (!std::is_same_v<After, std::nullptr_t>) {
+                        if (err == StatErr::Ok) {
+                            dispatching = true;
+                            err = after(actor);
+                            dispatching = false;
+                        }
+                    } else {
+                        (void)after;
+                    }
                 }
             }
         }
         scope_acquired = false;
         reinterpret_cast<release_scope_fn>(s.addr_release_scope)(scope);
         return err;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    } __except (dispatching ? EXCEPTION_CONTINUE_SEARCH : EXCEPTION_EXECUTE_HANDLER) {
         if (lock_acquired && lock && rel_addr) {
             __try { reinterpret_cast<unlock_fn>(rel_addr)(lock, 1); } __except (EXCEPTION_EXECUTE_HANDLER) {}
         }

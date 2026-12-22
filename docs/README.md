@@ -101,6 +101,7 @@ Some areas of the game are mapped as a whole: which IDs belong together, how the
 | Character customization (barber) and appearance data | [research/CHARACTER_APPEARANCE.md](research/CHARACTER_APPEARANCE.md) |
 | Theft, bounty and detection | [research/THEFT_DETECTION.md](research/THEFT_DETECTION.md) |
 | Pets, mounts and trust | [research/PETS_MOUNTS.md](research/PETS_MOUNTS.md) |
+| Combat support and traveling companions | [research/COMPANIONS.md](research/COMPANIONS.md) |
 | Skills and progression | [research/SKILL_PROGRESSION.md](research/SKILL_PROGRESSION.md) |
 | Actor lifecycle, quests, transfers, knowledge, resources and audio | [research/SYSTEM_DEPTH.md](research/SYSTEM_DEPTH.md) |
 | Condition functions: the game's named tests (in battle, in a safe zone) | [research/CONDITIONS.md](research/CONDITIONS.md) |

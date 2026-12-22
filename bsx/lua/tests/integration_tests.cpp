@@ -1,5 +1,6 @@
 #include "../../src/loader.hpp"
 #include "../service.h"
+#include <bsx/companions.h>
 #include <cdal/cdal.h>
 #include <cstring>
 #include <fstream>
@@ -95,6 +96,41 @@ int main(int argc, char** argv) {
         CHECK(loader.register_hotkey(&native, 0x74, BSX_KEY_MOD_CTRL,
             [](uint32_t, const void*, void* p) { ++*static_cast<unsigned*>(p); }, &native_hits, "test", &native_key) == BSX_OK);
         CHECK(loader.is_loaded("BSX.Lua"));
+        const auto* roster = static_cast<const bsx_companions_service_v1*>(loader.get_service(BSX_COMPANIONS_SERVICE_V1));
+        CHECK(roster && roster->struct_size == sizeof(*roster) && roster->api_version == 1);
+        bsx_companion_snapshot_v1 unready{};
+        unready.struct_size = sizeof unready;
+        unready.count = 1;
+        char roster_error[192]{};
+        CHECK(roster->snapshot(roster->context, 0, &unready, roster_error, sizeof roster_error) == BSX_E_UNAVAILABLE);
+        CHECK(!unready.count && roster_error[0]);
+        uint32_t ticket = 555;
+        CHECK(roster->request(roster->context, 1, BSX_COMPANION_JOIN, 123, 123, &ticket,
+                              roster_error, sizeof roster_error) == BSX_E_UNAVAILABLE && !ticket);
+        // The read-only status service is registered beside the unchanged roster service.
+        const auto* hires = static_cast<const bsx_companions_service_v2*>(loader.get_service(BSX_COMPANIONS_SERVICE_V2));
+        CHECK(hires && hires->struct_size == sizeof(*hires) && hires->api_version == 2 && hires->status);
+        CHECK(loader.get_public_service(BSX_COMPANIONS_SERVICE_V2) == hires);
+        CHECK(static_cast<const void*>(hires) != static_cast<const void*>(roster));
+        CHECK(loader.get_service(BSX_COMPANIONS_SERVICE_V1) == roster && roster->api_version == 1);
+        const auto* inspect = static_cast<const bsx_companions_service_v3*>(loader.get_service(BSX_COMPANIONS_SERVICE_V3));
+        CHECK(inspect && inspect->struct_size == sizeof(*inspect) && inspect->api_version == 3 && inspect->inspect);
+        CHECK(loader.get_public_service(BSX_COMPANIONS_SERVICE_V3) == inspect);
+        CHECK(loader.get_service(BSX_COMPANIONS_SERVICE_V2) == hires && hires->api_version == 2);
+        bsx_companion_inspection_v3 sample{};
+        sample.struct_size = sizeof sample;
+        sample.ai.profile_key = 1;
+        CHECK(inspect->inspect(inspect->context, 77, 88, 770, &sample, roster_error, sizeof roster_error) == BSX_E_UNAVAILABLE);
+        CHECK(!sample.status.owned && !sample.ai.profile_key && sample.struct_size == sizeof sample && roster_error[0]);
+        bsx_companion_status_v2 hire{};
+        CHECK(hires->status(hires->context, 0, 0, 770, &hire, roster_error, sizeof roster_error) == BSX_E_ARGS);
+        hire.struct_size = sizeof hire;
+        hire.owned = hire.support_registered = 1;
+        roster_error[0] = 0;
+        CHECK(hires->status(hires->context, 0, 0, 770, &hire, roster_error, sizeof roster_error) == BSX_E_UNAVAILABLE);
+        CHECK(!hire.owned && !hire.support_registered && hire.struct_size == sizeof hire && roster_error[0]);
+        CHECK(hires->status(hires->context, 0, 0, 0, &hire, roster_error, sizeof roster_error) == BSX_E_ARGS);
+        CHECK(hires->status(hires->context, 0, 123, UINT64_MAX, &hire, roster_error, sizeof roster_error) == BSX_E_ARGS);
         const auto* service = static_cast<const bsx_lua_service_v1*>(loader.get_service("BSX.Lua/1"));
         CHECK(service && service->struct_size == sizeof(*service) && service->api_version == 1);
         auto summary = [&] {

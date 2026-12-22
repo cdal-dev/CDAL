@@ -21,7 +21,7 @@ CORE = {"Delay": (0, 3600), "SafeMode": (0, 1), "Keys": (0, 1), "Gamepad": (0, 1
         "WorldReady": (0, 1), "WorldReads": (0, 1), "SplitActorWorldReady": (0, 1),
         "CoSave": (0, 1), "CoSaveTrace": (0, 1), "UncheckedBuild": (0, 1),
         "Language": "language", "ResourceOrder": "text"}
-LUA = {"Lua": {"TimeBudgetMs": (1, 2000), "MaxScriptMemoryMB": (1, 64), "HotReload": (0, 1), "SnapshotProvider": (0, 1), "ServerCommands": (0, 1), "DevMode": (0, 1)},
+LUA = {"Lua": {"TimeBudgetMs": (1, 2000), "MaxScriptMemoryMB": (1, 64), "HotReload": (0, 1), "SnapshotProvider": (0, 1), "ServerCommands": (0, 1), "DevMode": (0, 1), "CompanionTrace": (0, 1)},
        "Console": {"Changes": (0, 1)}}
 OVERLAY = {"Overlay": {"Enabled": (0, 1), "Debug": (0, 1), "StartOpen": (0, 1), "DefaultTab": "tab", "LogLines": (1, 1000), "HdrPaperWhiteNits": (80, 1000), "KeepVisible": (0, 1), "PinnedAlpha": (20, 100), "ToggleKey": "key", "Language": "language", "Backend": "backend", "Theme": "theme", "UiScale": "ui_scale", "OverlayAlpha": (50, 100), "ShowDevTabs": (0, 1)}}
 FIELDS = ("name", "version", "author", "needs_ids", "needs_plugins", "packs", "lua_api", "uses", "requires", "optional", "conflicts", "changes", "native", "data_only")
@@ -544,6 +544,11 @@ def set_ini_values(text: str, values: dict[tuple[str, str], str], *, case_insens
 
 
 _SERVER_COMMAND_MARKERS = (
+    "game.companions.join",
+    "game.companions.standby",
+    "game.companions.follow",
+    "game.companions.release",
+    "game.companions.result",
     "game.stats.add",
     "game.equipment.",
     "game.world.set_",
@@ -582,6 +587,7 @@ _SERVER_COMMAND_MARKERS = (
     "game.actors.apply_impulse",
 )
 _SNAPSHOT_MARKERS = (
+    "game.companions",
     "game.actors",
     "game.position",
     "game.stats.read",

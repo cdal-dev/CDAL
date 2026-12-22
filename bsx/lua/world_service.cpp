@@ -59,7 +59,12 @@ bool gate_command(Runtime& r, std::string& reason) noexcept {
 }
 } // namespace
 
+#include "companion_service.inc"
+
 void Runtime::init_world_service() {
+    companions_api = make_companions_api(this);
+    companions_v2_api = make_companions_v2_api(this);
+    companions_v3_api = make_companions_v3_api(this);
     world_api.struct_size = sizeof(bsx_world_service_v1);
     world_api.api_version = 1;
     world_api.context = this;

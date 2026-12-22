@@ -2114,6 +2114,85 @@ function cdal.clock_rate(factor) end
 
 ---@class BsxRecipes # Lua API 7+.
 ---@class BsxFishing # Lua API 7+.
+---@class BsxCompanions # Lua API 10+.
+
+---@class BsxCompanion
+---@field owner_key integer
+---@field mercenary_no string # Exact decimal hire number
+---@field character_row integer
+---@field character_key? integer # Key read from a cached character definition
+---@field actor_key integer # Last recorded key, possibly zero or stale
+---@field active_actor_key integer
+---@field actor_verified boolean # True only after a live actor lookup
+---@field actor_state "verified"|"unverified"|"unloaded" # No key is recorded when unloaded
+---@field membership "accompanying"|"not_accompanying"|"unknown"
+---@field support_known boolean # The full registration list was checked
+---@field support_registered? boolean # Omitted when registration is unknown
+---@field operation_flag boolean # Fourth occupation flag, independent of the operation node
+---@field operation_node_state "unknown"|"unset"|"recorded" # Read failed or unavailable, sentinel, or recorded row
+---@field operation_node_row? integer # Faction node row, zero allowed. Never a camp assignment or permission
+---@field assignment_known boolean # A matching occupation flag cannot establish a camp job
+---@field called_count? integer # On get, otherwise on the enclosing roster
+---@field sequence? integer # On get, otherwise on the enclosing roster
+---@field summon_tag integer
+---@field occupation_mask integer # Six observed flag bits, insufficient to identify a free recruit
+---@field accompanying? boolean # Missing if ambiguous
+---@field accompany_type? integer # Raw order
+---@field fixed? boolean
+---@field assignment? integer # Mock world only
+---@field eligible? boolean # Mock world only
+
+---@class BsxCompanionAI
+---@field profile_key integer
+---@field package_key integer
+---@field state_key integer
+---@field activity string # wait, path_check, path_start, path_move, path_failure, greeting, dialogue or other.
+---@field fallback boolean
+---@field previous_package_key? integer
+---@field previous_state_key? integer
+---@field previous_activity? string # Native history. Does not establish why a state changed.
+
+---@class BsxCompanionFormation
+---@field occupied_mask integer # Bits 0 to 2. Zero means no occupied slots.
+---@field target_key? integer # First occupied slot's nonzero candidate. Leadership remains unverified.
+---@field matches_owner? boolean # Only when a candidate exists.
+
+---@class BsxCompanionInspection : BsxCompanion
+---@field ai? BsxCompanionAI # Unavailable on unchecked client layouts or profiles.
+---@field formation? BsxCompanionFormation # Independent of the accompanying list.
+
+---@class BsxCompanionMember
+---@field mercenary_no? string
+---@field character_row integer
+---@field actor_key integer
+---@field accompany_type integer
+---@field fixed boolean
+
+---@class BsxCompanionRoster
+---@field [integer] BsxCompanion
+---@field owner_key integer
+---@field called_count integer # Size of the separate called list
+---@field called_keys? integer[] # Pending character definition keys when a bounded copy was available
+---@field support_hires? string[] # Full decimal hire numbers registered for Follow into Combat, independent of active party membership
+---@field sequence integer
+---@field active BsxCompanionMember[]
+
+---@class BsxCompanionProbeRow
+---@field character_row integer
+---@field raw_type integer # Add only
+
+---@class BsxCompanionProbe
+---@field [integer] BsxCompanionProbeRow
+---@field sequence integer
+---@field owner_key integer
+---@field server boolean
+---@field thread integer
+---@field mode integer # Remove only
+
+---@class BsxCompanionTrace
+---@field add? BsxCompanionProbe
+---@field remove? BsxCompanionProbe
+
 ---@class BsxPets # Lua API 7+.
 ---@class BsxMounts # Lua API 7+.
 ---@class BsxMinigames # Lua API 7+.
@@ -2735,6 +2814,7 @@ function cdal.clock_rate(factor) end
 ---@field factions BsxFactions # Lua API 6+.
 ---@field fishing BsxFishing # Lua API 7+.
 ---@field pets BsxPets # Lua API 7+.
+---@field companions BsxCompanions # Lua API 10+.
 ---@field mounts BsxMounts # Lua API 7+.
 ---@field minigames BsxMinigames # Lua API 7+.
 ---@field vfx BsxVfx # Lua API 7+, native engine .effect spawner, transform updater, and catalog.
@@ -2799,6 +2879,8 @@ game.factions = {}
 game.fishing = {}
 ---@type BsxPets
 game.pets = {}
+---@type BsxCompanions
+game.companions = {}
 ---@type BsxMounts
 game.mounts = {}
 ---@type BsxMinigames
@@ -4120,6 +4202,67 @@ function game.fishing.trap_chance_scale() end
 ---@return boolean? ok
 ---@return string? reason
 function game.fishing.set_trap_chance_scale(scale) end
+
+---Copy controlled clan records and the separate active list. Safe, Lua API 10+ (SnapshotProvider=1).
+---@return BsxCompanionRoster? roster
+---@return string? reason
+function game.companions.list() end
+
+---Look up a live actor key or an exact decimal hire number. Safe, Lua API 10+ (SnapshotProvider=1).
+---@param selector integer|string
+---@return BsxCompanion? entry
+---@return string? reason
+function game.companions.get(selector) end
+
+---Verify one owned actor and read its optional client AI and formation target. Safe, Lua API 10+ (SnapshotProvider=1).
+---@param actor_key integer
+---@param mercenary_no string # Exact decimal hire number.
+---@param owner_key integer
+---@return BsxCompanionInspection? sample
+---@return string? reason
+function game.companions.inspect(actor_key, mercenary_no, owner_key) end
+
+---Read membership for a live actor key or decimal hire number. Unknown returns nil. Safe, Lua API 10+ (SnapshotProvider=1).
+---@param selector integer|string
+---@return boolean? accompanying
+---@return string? reason
+function game.companions.is_accompanying(selector) end
+
+---Arm passive request probes for two seconds and return the latest calls in this world. Safe, Lua API 10+ (SnapshotProvider=1, CompanionTrace=1; off by default).
+---@param diagnostics? boolean # Log ordered client and server calls through a load for up to 30 seconds. Defaults to false.
+---@return BsxCompanionTrace? trace
+---@return string? reason
+function game.companions.trace(diagnostics) end
+
+---Request a temporary owned companion in mock world only. Changes approval, Lua API 10+ (SnapshotProvider=1, ServerCommands=1).
+---@param actor_key integer
+---@return integer? ticket
+---@return string? reason
+function game.companions.join(actor_key) end
+
+---Request standby for this script’s companion in mock world only. Changes approval, Lua API 10+ (SnapshotProvider=1, ServerCommands=1).
+---@param actor_key integer
+---@return integer? ticket
+---@return string? reason
+function game.companions.standby(actor_key) end
+
+---Request follow for this script’s companion in mock world only. Changes approval, Lua API 10+ (SnapshotProvider=1, ServerCommands=1).
+---@param actor_key integer
+---@return integer? ticket
+---@return string? reason
+function game.companions.follow(actor_key) end
+
+---Request release by actor key or decimal hire number in mock world only. Changes approval, Lua API 10+ (SnapshotProvider=1, ServerCommands=1).
+---@param selector integer|string
+---@return integer? ticket
+---@return string? reason
+function game.companions.release(selector) end
+
+---Check this script’s latest companion ticket in mock world only. Changes approval, Lua API 10+ (SnapshotProvider=1, ServerCommands=1).
+---@param ticket integer
+---@return 'pending'|'observed'|'expired'|'rejected'|'released_unconfirmed'|nil status
+---@return string? reason
+function game.companions.result(ticket) end
 
 ---List passively observed pet/mercenary summon records in the current session. Safe, Lua API 7+.
 ---@return BsxObservedPet[]? pets

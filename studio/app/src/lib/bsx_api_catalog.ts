@@ -132,6 +132,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
     "game.factions",
     "game.recipes",
     "game.fishing",
+    "game.companions",
     "game.pets",
     "game.mounts",
     "game.minigames",
@@ -754,6 +755,12 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "name": "game.pets",
       "type": "BsxPets",
       "doc": "Lua API 7+.",
+      "category": "game"
+    },
+    {
+      "name": "game.companions",
+      "type": "BsxCompanions",
+      "doc": "Lua API 10+.",
       "category": "game"
     },
     {
@@ -14931,6 +14938,430 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         {
           "type": "boolean?",
           "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.companions.list",
+      "category": "game.companions",
+      "detail": "() -> BsxCompanionRoster?, string?",
+      "doc": "Copy controlled clan records and the separate active list. Safe, Lua API 10+ (SnapshotProvider=1).",
+      "insert": "game.companions.list()",
+      "tier": "safe",
+      "luaApi": "Lua API 10+",
+      "status": "preview",
+      "statusNote": "Experimental API 10. Membership, raw orders and request observations provide separate evidence.",
+      "requires": {
+        "uses": [
+          "snapshots"
+        ],
+        "ini": [
+          "[Lua] SnapshotProvider=1"
+        ],
+        "changes": false,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "BsxCompanionRoster?",
+          "name": "roster",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.companions.get",
+      "category": "game.companions",
+      "detail": "(selector) -> BsxCompanion?, string?",
+      "doc": "Look up a live actor key or an exact decimal hire number. Safe, Lua API 10+ (SnapshotProvider=1).",
+      "insert": "game.companions.get(",
+      "tier": "safe",
+      "luaApi": "Lua API 10+",
+      "status": "preview",
+      "statusNote": "Experimental API 10. Membership, raw orders and request observations provide separate evidence.",
+      "requires": {
+        "uses": [
+          "snapshots"
+        ],
+        "ini": [
+          "[Lua] SnapshotProvider=1"
+        ],
+        "changes": false,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [
+        {
+          "name": "selector",
+          "type": "integer|string",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "BsxCompanion?",
+          "name": "entry",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.companions.inspect",
+      "category": "game.companions",
+      "detail": "(actor_key, mercenary_no, owner_key) -> BsxCompanionInspection?, string?",
+      "doc": "Verify one owned actor and read its optional client AI and formation target. Safe, Lua API 10+ (SnapshotProvider=1).",
+      "insert": "game.companions.inspect(",
+      "tier": "safe",
+      "luaApi": "Lua API 10+",
+      "status": "preview",
+      "statusNote": "Experimental API 10. Membership, raw orders and request observations provide separate evidence.",
+      "requires": {
+        "uses": [
+          "snapshots"
+        ],
+        "ini": [
+          "[Lua] SnapshotProvider=1"
+        ],
+        "changes": false,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [
+        {
+          "name": "actor_key",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "mercenary_no",
+          "type": "string",
+          "doc": "Exact decimal hire number."
+        },
+        {
+          "name": "owner_key",
+          "type": "integer",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "BsxCompanionInspection?",
+          "name": "sample",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.companions.is_accompanying",
+      "category": "game.companions",
+      "detail": "(selector) -> boolean?, string?",
+      "doc": "Read membership for a live actor key or decimal hire number. Unknown returns nil. Safe, Lua API 10+ (SnapshotProvider=1).",
+      "insert": "game.companions.is_accompanying(",
+      "tier": "safe",
+      "luaApi": "Lua API 10+",
+      "status": "preview",
+      "statusNote": "Experimental API 10. Membership, raw orders and request observations provide separate evidence.",
+      "requires": {
+        "uses": [
+          "snapshots"
+        ],
+        "ini": [
+          "[Lua] SnapshotProvider=1"
+        ],
+        "changes": false,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [
+        {
+          "name": "selector",
+          "type": "integer|string",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "accompanying",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.companions.trace",
+      "category": "game.companions",
+      "detail": "(diagnostics?) -> BsxCompanionTrace?, string?",
+      "doc": "Arm passive request probes for two seconds and return the latest calls in this world. Safe, Lua API 10+ (SnapshotProvider=1, CompanionTrace=1; off by default).",
+      "insert": "game.companions.trace(",
+      "tier": "safe",
+      "luaApi": "Lua API 10+",
+      "status": "preview",
+      "statusNote": "Experimental API 10. Membership, raw orders and request observations provide separate evidence.",
+      "requires": {
+        "uses": [
+          "snapshots"
+        ],
+        "ini": [
+          "[Lua] SnapshotProvider=1"
+        ],
+        "changes": false,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [
+        {
+          "name": "diagnostics?",
+          "type": "boolean",
+          "doc": "Log ordered client and server calls through a load for up to 30 seconds. Defaults to false."
+        }
+      ],
+      "returns": [
+        {
+          "type": "BsxCompanionTrace?",
+          "name": "trace",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.companions.join",
+      "category": "game.companions",
+      "detail": "(actor_key) -> integer?, string?",
+      "doc": "Request a temporary owned companion in mock world only. Changes approval, Lua API 10+ (SnapshotProvider=1, ServerCommands=1).",
+      "insert": "game.companions.join(",
+      "tier": "changes",
+      "luaApi": "Lua API 10+",
+      "status": "known_issue",
+      "statusNote": "Mock world only. Live orders and camp assignment restoration remain unverified.",
+      "requires": {
+        "uses": [
+          "snapshots",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] SnapshotProvider=1",
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [
+        {
+          "name": "actor_key",
+          "type": "integer",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "integer?",
+          "name": "ticket",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.companions.standby",
+      "category": "game.companions",
+      "detail": "(actor_key) -> integer?, string?",
+      "doc": "Request standby for this script’s companion in mock world only. Changes approval, Lua API 10+ (SnapshotProvider=1, ServerCommands=1).",
+      "insert": "game.companions.standby(",
+      "tier": "changes",
+      "luaApi": "Lua API 10+",
+      "status": "known_issue",
+      "statusNote": "Mock world only. Live orders and camp assignment restoration remain unverified.",
+      "requires": {
+        "uses": [
+          "snapshots",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] SnapshotProvider=1",
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [
+        {
+          "name": "actor_key",
+          "type": "integer",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "integer?",
+          "name": "ticket",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.companions.follow",
+      "category": "game.companions",
+      "detail": "(actor_key) -> integer?, string?",
+      "doc": "Request follow for this script’s companion in mock world only. Changes approval, Lua API 10+ (SnapshotProvider=1, ServerCommands=1).",
+      "insert": "game.companions.follow(",
+      "tier": "changes",
+      "luaApi": "Lua API 10+",
+      "status": "known_issue",
+      "statusNote": "Mock world only. Live orders and camp assignment restoration remain unverified.",
+      "requires": {
+        "uses": [
+          "snapshots",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] SnapshotProvider=1",
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [
+        {
+          "name": "actor_key",
+          "type": "integer",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "integer?",
+          "name": "ticket",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.companions.release",
+      "category": "game.companions",
+      "detail": "(selector) -> integer?, string?",
+      "doc": "Request release by actor key or decimal hire number in mock world only. Changes approval, Lua API 10+ (SnapshotProvider=1, ServerCommands=1).",
+      "insert": "game.companions.release(",
+      "tier": "changes",
+      "luaApi": "Lua API 10+",
+      "status": "known_issue",
+      "statusNote": "Mock world only. Live orders and camp assignment restoration remain unverified.",
+      "requires": {
+        "uses": [
+          "snapshots",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] SnapshotProvider=1",
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [
+        {
+          "name": "selector",
+          "type": "integer|string",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "integer?",
+          "name": "ticket",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.companions.result",
+      "category": "game.companions",
+      "detail": "(ticket) -> 'pending'|'observed'|'expired'|'rejected'|'released_unconfirmed'|nil, string?",
+      "doc": "Check this script’s latest companion ticket in mock world only. Changes approval, Lua API 10+ (SnapshotProvider=1, ServerCommands=1).",
+      "insert": "game.companions.result(",
+      "tier": "changes",
+      "luaApi": "Lua API 10+",
+      "status": "known_issue",
+      "statusNote": "Mock world only. Live orders and camp assignment restoration remain unverified.",
+      "requires": {
+        "uses": [
+          "snapshots",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] SnapshotProvider=1",
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [
+        {
+          "name": "ticket",
+          "type": "integer",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "'pending'|'observed'|'expired'|'rejected'|'released_unconfirmed'|nil",
+          "name": "status",
           "doc": ""
         },
         {
@@ -30372,6 +30803,355 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         }
       ]
     },
+    "BsxCompanion": {
+      "base": "",
+      "doc": "",
+      "fields": [
+        {
+          "name": "owner_key",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "mercenary_no",
+          "type": "string",
+          "doc": "Exact decimal hire number"
+        },
+        {
+          "name": "character_row",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "character_key?",
+          "type": "integer",
+          "doc": "Key read from a cached character definition"
+        },
+        {
+          "name": "actor_key",
+          "type": "integer",
+          "doc": "Last recorded key, possibly zero or stale"
+        },
+        {
+          "name": "active_actor_key",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "actor_verified",
+          "type": "boolean",
+          "doc": "True only after a live actor lookup"
+        },
+        {
+          "name": "actor_state",
+          "type": "\"verified\"|\"unverified\"|\"unloaded\"",
+          "doc": "No key is recorded when unloaded"
+        },
+        {
+          "name": "membership",
+          "type": "\"accompanying\"|\"not_accompanying\"|\"unknown\"",
+          "doc": ""
+        },
+        {
+          "name": "support_known",
+          "type": "boolean",
+          "doc": "The full registration list was checked"
+        },
+        {
+          "name": "support_registered?",
+          "type": "boolean",
+          "doc": "Omitted when registration is unknown"
+        },
+        {
+          "name": "operation_flag",
+          "type": "boolean",
+          "doc": "Fourth occupation flag, independent of the operation node"
+        },
+        {
+          "name": "operation_node_state",
+          "type": "\"unknown\"|\"unset\"|\"recorded\"",
+          "doc": "Read failed or unavailable, sentinel, or recorded row"
+        },
+        {
+          "name": "operation_node_row?",
+          "type": "integer",
+          "doc": "Faction node row, zero allowed. Never a camp assignment or permission"
+        },
+        {
+          "name": "assignment_known",
+          "type": "boolean",
+          "doc": "A matching occupation flag cannot establish a camp job"
+        },
+        {
+          "name": "called_count?",
+          "type": "integer",
+          "doc": "On get, otherwise on the enclosing roster"
+        },
+        {
+          "name": "sequence?",
+          "type": "integer",
+          "doc": "On get, otherwise on the enclosing roster"
+        },
+        {
+          "name": "summon_tag",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "occupation_mask",
+          "type": "integer",
+          "doc": "Six observed flag bits, insufficient to identify a free recruit"
+        },
+        {
+          "name": "accompanying?",
+          "type": "boolean",
+          "doc": "Missing if ambiguous"
+        },
+        {
+          "name": "accompany_type?",
+          "type": "integer",
+          "doc": "Raw order"
+        },
+        {
+          "name": "fixed?",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "assignment?",
+          "type": "integer",
+          "doc": "Mock world only"
+        },
+        {
+          "name": "eligible?",
+          "type": "boolean",
+          "doc": "Mock world only"
+        }
+      ]
+    },
+    "BsxCompanionAI": {
+      "base": "",
+      "doc": "",
+      "fields": [
+        {
+          "name": "profile_key",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "package_key",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "state_key",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "activity",
+          "type": "string",
+          "doc": "wait, path_check, path_start, path_move, path_failure, greeting, dialogue or other."
+        },
+        {
+          "name": "fallback",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "previous_package_key?",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "previous_state_key?",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "previous_activity?",
+          "type": "string",
+          "doc": "Native history. Does not establish why a state changed."
+        }
+      ]
+    },
+    "BsxCompanionFormation": {
+      "base": "",
+      "doc": "",
+      "fields": [
+        {
+          "name": "occupied_mask",
+          "type": "integer",
+          "doc": "Bits 0 to 2. Zero means no occupied slots."
+        },
+        {
+          "name": "target_key?",
+          "type": "integer",
+          "doc": "First occupied slot's nonzero candidate. Leadership remains unverified."
+        },
+        {
+          "name": "matches_owner?",
+          "type": "boolean",
+          "doc": "Only when a candidate exists."
+        }
+      ]
+    },
+    "BsxCompanionInspection": {
+      "base": "BsxCompanion",
+      "doc": "",
+      "fields": [
+        {
+          "name": "ai?",
+          "type": "BsxCompanionAI",
+          "doc": "Unavailable on unchecked client layouts or profiles."
+        },
+        {
+          "name": "formation?",
+          "type": "BsxCompanionFormation",
+          "doc": "Independent of the accompanying list."
+        }
+      ]
+    },
+    "BsxCompanionMember": {
+      "base": "",
+      "doc": "",
+      "fields": [
+        {
+          "name": "mercenary_no?",
+          "type": "string",
+          "doc": ""
+        },
+        {
+          "name": "character_row",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "actor_key",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "accompany_type",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "fixed",
+          "type": "boolean",
+          "doc": ""
+        }
+      ]
+    },
+    "BsxCompanionRoster": {
+      "base": "",
+      "doc": "",
+      "fields": [
+        {
+          "name": "[integer]",
+          "type": "BsxCompanion",
+          "doc": ""
+        },
+        {
+          "name": "owner_key",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "called_count",
+          "type": "integer",
+          "doc": "Size of the separate called list"
+        },
+        {
+          "name": "called_keys?",
+          "type": "integer[]",
+          "doc": "Pending character definition keys when a bounded copy was available"
+        },
+        {
+          "name": "support_hires?",
+          "type": "string[]",
+          "doc": "Full decimal hire numbers registered for Follow into Combat, independent of active party membership"
+        },
+        {
+          "name": "sequence",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "active",
+          "type": "BsxCompanionMember[]",
+          "doc": ""
+        }
+      ]
+    },
+    "BsxCompanionProbeRow": {
+      "base": "",
+      "doc": "",
+      "fields": [
+        {
+          "name": "character_row",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "raw_type",
+          "type": "integer",
+          "doc": "Add only"
+        }
+      ]
+    },
+    "BsxCompanionProbe": {
+      "base": "",
+      "doc": "",
+      "fields": [
+        {
+          "name": "[integer]",
+          "type": "BsxCompanionProbeRow",
+          "doc": ""
+        },
+        {
+          "name": "sequence",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "owner_key",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "server",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "thread",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "mode",
+          "type": "integer",
+          "doc": "Remove only"
+        }
+      ]
+    },
+    "BsxCompanionTrace": {
+      "base": "",
+      "doc": "",
+      "fields": [
+        {
+          "name": "add?",
+          "type": "BsxCompanionProbe",
+          "doc": ""
+        },
+        {
+          "name": "remove?",
+          "type": "BsxCompanionProbe",
+          "doc": ""
+        }
+      ]
+    },
     "BsxRecipeTweakFields": {
       "base": "",
       "doc": "",
@@ -33239,6 +34019,11 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
           "name": "pets",
           "type": "BsxPets",
           "doc": "Lua API 7+."
+        },
+        {
+          "name": "companions",
+          "type": "BsxCompanions",
+          "doc": "Lua API 10+."
         },
         {
           "name": "mounts",

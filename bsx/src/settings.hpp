@@ -103,7 +103,7 @@ inline std::vector<Rule> schema(const std::string& file) {
         {"BSX", "Language", 0, 0, 0, "language"}, {"BSX", "ResourceOrder", 0, 0, 0, "text"}};
     if (lower(file) == "bsx.lua.dll.ini") return {
         {"Lua", "TimeBudgetMs", 1, 2000, 50, ""}, {"Lua", "MaxScriptMemoryMB", 1, 64, 64, ""},
-        {"Lua", "HotReload", 0, 1, 1, ""}, {"Lua", "SnapshotProvider", 0, 1, 0, ""}, {"Lua", "ServerCommands", 0, 1, 0, ""}, {"Lua", "DevMode", 0, 1, 0, ""}, {"Console", "Changes", 0, 1, 0, ""},
+        {"Lua", "HotReload", 0, 1, 1, ""}, {"Lua", "SnapshotProvider", 0, 1, 0, ""}, {"Lua", "ServerCommands", 0, 1, 0, ""}, {"Lua", "DevMode", 0, 1, 0, ""}, {"Lua", "CompanionTrace", 0, 1, 0, ""}, {"Console", "Changes", 0, 1, 0, ""},
         {"Policies", "precipitation", 0, 1, 0, ""}};
     if (lower(file) == "bsx.overlay.dll.ini") return {
         {"Overlay", "Enabled", 0, 1, 0, ""}, {"Overlay", "Debug", 0, 1, 0, ""}, {"Overlay", "StartOpen", 0, 1, 0, ""},

@@ -784,7 +784,8 @@ def test_luajit_whitelist_is_reviewed_when_it_changes():
 def test_included_helper_sources_are_classified():
     includes = set(re.findall(r'^#include "([^"]+\.inc)"', source("modules.cpp"), re.MULTILINE))
     assert includes == {"request_helpers.inc", "read_helpers.inc", "position_helpers.inc",
-                        "policy_helpers.inc", "inventory_snapshots.inc", "rule_helpers.inc", "ability_helpers.inc"}
+                        "policy_helpers.inc", "inventory_snapshots.inc", "rule_helpers.inc", "ability_helpers.inc",
+                        "companion_helpers.inc"}
     rule_helpers = source("rule_helpers.inc")
     # Rule handles are built from a method table, not lua_setfield registrations on modules.
     methods = set(re.findall(r'\{"(\w+)", rule_\w+\}', rule_helpers))
@@ -1037,6 +1038,21 @@ def test_coverage_checks_detect_missing_and_new_names():
     with pytest.raises(AssertionError):
         assert_event_coverage(sandbox, source("host.cpp"),
                               meta.replace("---@field replayed boolean", "---@field removed boolean"))
+
+
+def test_companion_registrations_and_tiers():
+    from cdal_tools.bsx_api_export import parse_bsx_lua
+
+    fields = set(re.findall(r'lua_setfield\(L, -2, "(\w+)"\)', source("companion_helpers.inc").split("void bind_companions")[1]))
+    changes = {"join", "standby", "follow", "release", "result"}
+    assert fields == {"list", "get", "inspect", "is_accompanying", "trace", "companions"} | changes
+    functions = {f["name"]: f for f in parse_bsx_lua(META)["functions"]}
+    for field in fields - {"companions"}:
+        fn = functions["game.companions." + field]
+        req = fn["requires"]
+        assert req["minApi"] == 10 and req["changes"] == (field in changes)
+        assert fn["status"] == ("known_issue" if field in changes else "preview")
+        assert req["uses"] == (["snapshots", "server_commands"] if field in changes else ["snapshots"])
 
 
 def test_embedded_ability_signatures_and_tiers():

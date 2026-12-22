@@ -577,6 +577,8 @@ void Script::stop(bool unload) {
     cleanup_script_hud_overrides(*this);
     cleanup_script_pacified_actors(*this);
     cleanup_script_spawns(*this, true);
+    if (spawn_owner && owner.companion_session.last.requester == spawn_owner)
+        owner.companion_session.invalidate();
     cleanup_script_photo(*this);
     cleanup_i18n(*this);
     if (!vfx_handles.empty() && owner.requirements.vfx_stop_handles) {
@@ -969,12 +971,14 @@ Limits configured_limits(const bsx_interface& api) {
     const auto snap = api.config_int(api.self, "Lua", "SnapshotProvider", 1);
     const auto server_cmd = api.config_int(api.self, "Lua", "ServerCommands", 0);
     const auto dev = api.config_int(api.self, "Lua", "DevMode", 0);
+    const auto companion_trace = api.config_int(api.self, "Lua", "CompanionTrace", 0);
     if (ms >= 1 && ms <= 2000) limits.callback_time = std::chrono::milliseconds(ms);
     if (mb >= 1 && mb <= 64) limits.memory_bytes = static_cast<std::size_t>(mb) * 1024 * 1024;
     if (reload == 0 || reload == 1) limits.hot_reload = reload != 0;
     if (snap == 0 || snap == 1) limits.snapshot_provider = snap != 0;
     if (server_cmd == 0 || server_cmd == 1) limits.server_commands = server_cmd != 0;
     if (dev == 0 || dev == 1) limits.dev_mode = dev != 0;
+    if (companion_trace == 0 || companion_trace == 1) limits.companion_trace = companion_trace != 0;
     return limits;
 }
 namespace {
@@ -1247,6 +1251,8 @@ Runtime::~Runtime() {
     revert_tweaks_preview(*this);
     if (limits.server_commands && requirements.reset_server_queue)
         requirements.reset_server_queue(requirements.user);
+    if (requirements.companion_boundary)
+        requirements.companion_boundary(requirements.user, companions::CaptureKind::Stop);
     if (requirements.reset_world_observers)
         requirements.reset_world_observers(requirements.user);
     if (started) {
@@ -1339,6 +1345,8 @@ void Runtime::state_receive(uint32_t type, const void* data, void* user) noexcep
     }
     switch (type) {
     case BSX_EVENT_WORLD_READY:
+        if (r.requirements.companion_boundary)
+            r.requirements.companion_boundary(r.requirements.user, companions::CaptureKind::Ready);
         if (data) {
             const auto& w = *static_cast<const bsx_world_ready_event*>(data);
             if (w.struct_size >= sizeof(bsx_world_ready_event)) {
@@ -1352,6 +1360,11 @@ void Runtime::state_receive(uint32_t type, const void* data, void* user) noexcep
     case BSX_EVENT_TITLE_SCREEN:
     case BSX_EVENT_LOAD_REQUEST:
         r.world_ready.store(false, std::memory_order_release);
+        if (r.requirements.companion_boundary) {
+            using Kind = companions::CaptureKind;
+            r.requirements.companion_boundary(r.requirements.user, type == BSX_EVENT_TITLE_SCREEN ? Kind::Stop :
+                type == BSX_EVENT_LOAD_REQUEST ? Kind::LoadRequest : Kind::SaveLoad);
+        }
         r.world_generation.store(0, std::memory_order_release);
         if (type == BSX_EVENT_LOAD_REQUEST) {
             r.note_focused_character_load_request();
@@ -1922,6 +1935,10 @@ void Runtime::load(Script& s) {
                     else if (u == "snapshots") req_mask |= BSX_LUA_CAP_SNAPSHOT_PROVIDER;
                 }
                 const auto has_pat = [&](std::string_view p) { return all_lua.find(p) != std::string::npos; };
+                if (has_pat("game.companions")) req_mask |= BSX_LUA_CAP_SNAPSHOT_PROVIDER;
+                if (has_pat("game.companions.join") || has_pat("game.companions.standby") ||
+                    has_pat("game.companions.follow") || has_pat("game.companions.release") || has_pat("game.companions.result"))
+                    req_mask |= BSX_LUA_CAP_SERVER_COMMANDS;
                 if (has_pat("game.gameplay.set_") || has_pat("game.movement.set_") ||
                     has_pat("game.camera.set_") || has_pat("game.world.set_") ||
                     has_pat("game.world.reset_") || has_pat("game.world.teleport") ||
@@ -1980,7 +1997,7 @@ void Runtime::load(Script& s) {
             for (const auto& u : s.manifest.uses) {
                 if (u == "snapshots") req_mask |= BSX_LUA_CAP_SNAPSHOT_PROVIDER;
             }
-            if (has_read("game.stats.read") || has_read("game.actors") || has_read("game.player_state") ||
+            if (has_read("game.companions") || has_read("game.stats.read") || has_read("game.actors") || has_read("game.player_state") ||
                 has_read("game.focused_player") || has_read("character_changed") ||
                 has_read("game.position") || has_read("game.player_position") ||
                 has_read("game.world.target") || has_read("game.world.map_marker") ||
@@ -2383,6 +2400,21 @@ void Runtime::frame(const Event& event) {
     };
     const auto frame_now = Clock::now();
     ++total_frames;
+    if (requirements.drain_companion_trace) {
+        companions::CaptureBatch batch;
+        if (requirements.drain_companion_trace(requirements.user, batch)) {
+            if (batch.overwritten || batch.invalid || batch.skipped)
+                log(BSX_LOG_WARN, "Companion native missed calls overwritten=" + std::to_string(batch.overwritten) +
+                    " invalid=" + std::to_string(batch.invalid) + " skipped=" + std::to_string(batch.skipped));
+            for (uint32_t i = 0; i < batch.count && i < std::size(batch.records); ++i) {
+                const auto& record = batch.records[i];
+                for (uint32_t first = 0; first < BSX_COMPANIONS_ACTIVE_MAX; first += 4) {
+                    log(BSX_LOG_INFO, companions::capture_line(record, first));
+                    if (first + 4 >= record.call.count) break;
+                }
+            }
+        }
+    }
     if (requirements.on_physics_frame) {
         requirements.on_physics_frame(requirements.user);
     }
@@ -2527,6 +2559,28 @@ void Runtime::frame(const Event& event) {
         g_lifecycle_states[this].gameplay_tweaks_reapply_pending = true;
     }
     if (world_ready.load(std::memory_order_acquire)) {
+        if (requirements.support_walk_frame) {
+            std::string line;
+            const char* feedback = nullptr;
+            if (requirements.support_walk_frame(requirements.user, line, feedback))
+                log(BSX_LOG_INFO, line);
+            if (feedback) {
+                std::lock_guard<std::mutex> lock(ui_mutex);
+                const auto now = Clock::now();
+                ui_toasts.erase(std::remove_if(ui_toasts.begin(), ui_toasts.end(),
+                    [&](const UiToast& t) { return t.expires_at <= now ||
+                        (!t.script && t.owner == "Traveling Party"); }), ui_toasts.end());
+                if (ui_toasts.size() < BSX_LUA_TOAST_MAX_ACTIVE) {
+                    UiToast t;
+                    t.toast_id = next_ui_id++;
+                    t.owner = "Traveling Party";
+                    t.duration_ms = 4800;
+                    t.expires_at = now + std::chrono::milliseconds(t.duration_ms);
+                    t.text = feedback;
+                    ui_toasts.push_back(std::move(t));
+                }
+            }
+        }
         for (auto& s : scripts) {
             if (s && s->state == "on" && !s->paused.load(std::memory_order_relaxed) && !s->tweaks_json_attempted) {
                 apply_autoload_tweaks(*s);
@@ -8266,6 +8320,9 @@ bsx_lua_conflicts_service_v1* Host::conflicts_service() { return &impl_->conflic
 bsx_lua_bus_service_v1* Host::bus_service() { return &impl_->bus_api; }
 bsx_lua_settings_service_v1* Host::settings_service() { return &impl_->settings_api; }
 bsx_world_service_v1* Host::world_service() { return &impl_->world_api; }
+bsx_companions_service_v1* Host::companions_service() { return &impl_->companions_api; }
+bsx_companions_service_v2* Host::companions_v2_service() { return &impl_->companions_v2_api; }
+bsx_companions_service_v3* Host::companions_v3_service() { return &impl_->companions_v3_api; }
 bool Host::start() { return impl_->start(); }
 std::string Host::summary() const {
     std::lock_guard<std::mutex> lock(impl_->status_mutex);

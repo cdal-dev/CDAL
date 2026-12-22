@@ -1,0 +1,7 @@
+{
+  "name": "Offline companion lifecycle",
+  "version": "1",
+  "lua_api": 10,
+  "uses": ["snapshots", "server_commands"],
+  "changes": true
+}

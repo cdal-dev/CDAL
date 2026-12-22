@@ -195,9 +195,9 @@ Studio checks AGENTS.md's "Done means" list against your source when you open th
 
 At the top, Check shows **Fully ported** or **Partly ported** with what's left (IDs waiting for a value with **Request it**, unported programs, site-pack work, disabled features) plus non-blocking `cdal-port-handover.md` agent notes. Red lines override a "fully ported" handover.
 
-Red lines must be fixed before you publish. Yellow ones are worth a look. Each line names the file and line it found. The step also works out the **"Requires CDAL x.y"** line (e.g. `0.8` for `func_start` / `find_in_func`, `0.9` for `find_ptr`, `0.9.2` for `read store32`; for a BSX Lua script `0.8` for Lua API 1 to 8, `0.8.2` for 9 and `0.10` for 10, or higher for later functions such as `bsx.mods.caller()` and `game.object()`) for your mod page, and compares it with the `cdal.dll` in your game: if yours is older, it says so before you test. **Copy as a checklist** gives the list as Markdown.
+Red lines must be fixed before you publish. Yellow ones are worth a look. Each line names the file and line it found. The step also works out the **"Requires CDAL x.y"** line (e.g. `0.8` for `func_start` / `find_in_func`, `0.9` for `find_ptr`, `0.9.2` for `read store32`; for a BSX Lua script `0.8` for Lua API 1 to 8, `0.8.2` for 9 and `0.10` for 10, or higher for later functions such as `bsx.mods.caller()` and `game.object()`) for your mod page, and compares it with the `cdal.dll` in your game: it warns you if yours is older. **Copy as a checklist** gives the list as Markdown.
 
-Studio checks `script.json`, `uses`/`needs_ids` (including `"photo"`), `locales/*.json`, `game.photo.*` and missing/retired IDs. `game.focused_player()`, `game.world.tracked_destination()` and `character_changed` require `[Lua] SnapshotProvider=1`.
+Studio checks `script.json`, `uses`/`needs_ids` (including `"photo"`), `locales/*.json`, `game.photo.*` and missing/retired IDs. `game.companions`, `game.focused_player()`, `game.world.tracked_destination()` and `character_changed` require `[Lua] SnapshotProvider=1`.
 
 #### Build it and put it in the game
 
