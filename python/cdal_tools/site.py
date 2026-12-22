@@ -649,6 +649,9 @@ def build_data(db: SourceDB, *, latest_game_version: str | None = None,
                 per_build[b.build]["bsx_unchecked"] = True
             if st.get("pinned_addresses") or m.get("pinned_addresses"):
                 per_build[b.build]["pinned_addresses"] = True
+            if isinstance(st.get("pack"), dict):
+                # The author's own result for the mod's site pack on this build (mods.pack_on): counts only.
+                per_build[b.build]["pack"] = {k: st["pack"][k] for k in ("found", "sites")}
         lab_now = in_game_summary(lab_runs((scan or {}).get("in_game"), companions,
                                            [m["name"], (scan or {}).get("name", "")], identity(m)["nexus_id"]),
                                   published, identity(m)["nexus_id"])

@@ -1145,6 +1145,13 @@ def _mod_build_label(bstat: dict, st: str, *, has_site_pack: bool = False) -> tu
         return ("fail", "Needs a mod update",
                 f"The game changed what the code behind {ids} this mod needs does. CDAL has new IDs for them, "
                 "and the mod's author has to switch to them. A CDAL update alone does not fix it.")
+    pack = bstat.get("pack") if isinstance(bstat.get("pack"), dict) else None
+    if pack and pack["sites"] and not pack["found"] and st in ("ok", "partly"):
+        # A failed pack is a known fault, so it comes before every "not checked yet" label (PF-173).
+        return ("fail", "Site pack failed",
+                f"None of the {pack['sites']} addresses in this mod's own site pack were found on this build, so the "
+                "parts of the mod that need them are off. Its author has to update the pack; a CDAL update does not "
+                "fix it.")
     if bstat.get("bsx_unchecked") and st in ("ok", "partly"):
         hover = (
             "All declared CDAL IDs have addresses, but BSX keeps its game events off on this build "
@@ -1164,12 +1171,16 @@ def _mod_build_label(bstat: dict, st: str, *, has_site_pack: bool = False) -> tu
             ids = f"{ad} CDAL ID{'s' if ad != 1 else ''}" if isinstance(ad, int) and ad > 0 else "CDAL IDs"
             hover += f" Works via CDAL contract adapter for {ids}; requires an updated cdal.dll."
         return ("warn", "CDAL IDs met (hybrid)", hover)
-    if st == "ok" and has_site_pack:
+    if st == "ok" and pack and pack["found"] < pack["sites"]:
+        return ("warn", "IDs met (pack partly found)",
+                f"All declared CDAL IDs have addresses, and {pack['found']} of the {pack['sites']} addresses in this "
+                "mod's own site pack were found on this build. The parts of the mod that need the others are off.")
+    if st == "ok" and has_site_pack and not pack:
         return (
             "warn",
             "IDs met (pack unchecked)",
             "All declared CDAL IDs have addresses, but this mod also uses addresses from its own site pack, "
-            "which CDAL does not verify after a game update.",
+            "which CDAL does not verify after a game update. Its author has not given a result for this build.",
         )
     tone = "ok" if st == "ok" else ("warn" if st == "partly" else "fail")
     label = "Requirements met" if st == "ok" else ("Some requirements off" if st == "partly" else ("Broken" if st == "broken" else st))
@@ -1177,17 +1188,20 @@ def _mod_build_label(bstat: dict, st: str, *, has_site_pack: bool = False) -> tu
     if st == "ok" and (ad := bstat.get("adapted")):
         ids = f"{ad} CDAL ID{'s' if ad != 1 else ''}" if isinstance(ad, int) and ad > 0 else "CDAL IDs"
         hover = f"Works via CDAL contract adapter for {ids}; requires an updated cdal.dll."
+    if st == "ok" and pack:
+        hover = (f"All declared CDAL IDs have addresses, and all {pack['sites']} addresses in this mod's own site "
+                 "pack were found by its author on this build." + (f" {hover}" if hover else ""))
     return tone, label, hover
 
 
 def _site_pack_note(m: dict) -> str:
-    """A line for an enrolled mod that also uses its own site pack: the status counts only CDAL IDs."""
+    """A line for an enrolled mod that also uses its own site pack: CDAL's own check counts only CDAL IDs."""
     pack = m.get("site_pack")
     if not isinstance(pack, dict):
         return ""
     n = pack.get("sites")
     what = f"{int(n)} addresses from its own site pack" if isinstance(n, int) else "addresses from its own site pack"
-    return (f'<div class="kpi-sub">Also uses {what}. The status counts only CDAL IDs; '
+    return (f'<div class="kpi-sub">Also uses {what}. The check counts only CDAL IDs; '
             f'the author checks the pack after a game update.</div>')
 
 

@@ -37,6 +37,7 @@ Library and tool versions follow the `vX.Y.Z` release tags. Database updates for
   - reads all CDAL releases, not only the newest 100.
 - **BSX on Linux and Steam Deck** has [its own steps](bsx/README.md#linux-and-steam-deck). The script approval helper is now one file, `BSX/approve-bsx-scripts-linux`, run with Python 3.
 - **SDK**: every link between its guides works in the zip.
+- **Enrolled mods with their own site pack** now show how the pack did on each game build. `cdal enroll --pack` records how many of its addresses were found, and the Hub shows a red **Site pack failed** when none were ([ENROLLMENT.md](docs/reference/ENROLLMENT.md#how-the-status-is-worked-out), [PF-173](docs/pitfalls/README.md#pf-173-enrolled-site-pack-mods-showed-requirements-met-when-their-pack-failed-completely)). A build without a result stays **pack unchecked**.
 
 - **BSX Lua** adds [`game.world.tracked_destination()`](bsx/lua/GAME_READS.md#tracked-quest-or-bounty): the quest or bounty the player tracks and the position the map guides to, read only. It uses seven new IDs (6672-6678), so it needs a database that has them. Checked in game on 1.0.0.4090 on 2026-12-21 with quests, bounties, missions without a position, untracking, a map pin and a save load; a quest step change has not been tested.
 

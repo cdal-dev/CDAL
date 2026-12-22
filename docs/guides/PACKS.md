@@ -44,7 +44,7 @@ Make a folder in your mod's source, for example `MyMod\pack`. Everything the too
 
 ### 2. Write `pack.json`
 
-Put a file called `pack.json` in that folder. Here is a complete example:
+Put `pack.json` in that folder, for example:
 
 ```json
 {
@@ -206,7 +206,8 @@ Put the files from `dist\my-mod\` into your mod's download at `bin64\CDAL\packs\
    4. Run the command from step 3 again (without `-Rebase`). It signs the fixed sites on the new version.
 
    If you've checked every **Code changed** site already and they're all fine where they are, add `-AcceptChanged` next to `-Rebase`: they take their new address and no `todo`. IDs never change in all this, so your mod's code stays the same.
-5. Ship the new files from `dist\my-mod\`. They hold every game version you've run the tool on, so players on an older version keep working too.
+5. Ship the new files from `dist\my-mod\`. They hold every game version you've run the tool on, so older versions keep working too.
+6. If your mod is enrolled, [enroll it again with `--pack`](../reference/ENROLLMENT.md#fields), so its status shows the result.
 
 Players who update the game before you publish keep most of your mod working anyway: CDAL scans your addresses when the mod starts, and they come back as `Scanned`. `cdal.dll` remembers the results in `CDAL\packs\<pack>\cache` for that game exe and pack file, so only the first start scans; your new pack file starts a new cache. Only the features that need `Verified` wait for your update.
 

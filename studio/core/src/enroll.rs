@@ -15,6 +15,9 @@ use crate::features::{forbidden_chars, Feature};
 pub struct Pack {
     pub sites: u32,
     pub signed: u32,
+    /// Game build -> how many of `sites` the author's own `cdal pack` run found there.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub found: BTreeMap<String, u32>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -111,6 +114,9 @@ pub fn validate(cat: &Catalog, key: &str, m: &Mod) -> Vec<String> {
     if let Some(p) = &m.pack {
         if p.signed > p.sites {
             errors.push(tr("pack: signed can't be more than sites", &[]));
+        }
+        if p.found.values().any(|n| *n > p.sites) {
+            errors.push(tr("pack: found can't be more than sites", &[]));
         }
     }
     if m.features.is_empty() {
@@ -283,7 +289,12 @@ pub fn to_code(cat: &Catalog, key: &str, m: &Mod) -> Result<String, String> {
         s += ",\"public_ids\":true";
     }
     if let Some(p) = &m.pack {
-        s += &format!(",\"pack\":{{\"sites\":{},\"signed\":{}}}", p.sites, p.signed);
+        s += &format!(",\"pack\":{{\"sites\":{},\"signed\":{}", p.sites, p.signed);
+        if !p.found.is_empty() {
+            let found: Vec<String> = p.found.iter().map(|(b, n)| format!("{}:{n}", json_str(b))).collect();
+            s += &format!(",\"found\":{{{}}}", found.join(","));
+        }
+        s.push('}');
     }
     if let Some(sc) = &m.script {
         s += &format!(
@@ -491,6 +502,21 @@ mod tests {
         let code = to_code(&cat, "my-plugin", &plugin).unwrap();
         assert!(code.contains("\"bsx_plugin\":true"));
         assert!(command(&plugin, None).contains("--bsx-plugin"));
+    }
+
+    #[test]
+    fn pack_results_per_build_survive_a_round_trip() {
+        let cat = Catalog::embedded().unwrap();
+        let old: Mod = serde_json::from_str(r#"{"name":"P","pack":{"sites":6,"signed":6},"features":[]}"#).unwrap();
+        assert!(!to_json(&old).contains("found"));
+        let text = r#"{"name":"P","author":"a","pack":{"sites":6,"signed":6,"found":{"1.0.0.3999":0,"1.0.0.3850":6}},"features":[]}"#;
+        let m: Mod = serde_json::from_str(text).unwrap();
+        assert!(to_json(&m).contains("\"1.0.0.3999\": 0"));
+        // The same bytes as mods.py's to_code: builds in name order.
+        assert!(to_code(&cat, "p", &m).unwrap().contains(r#""pack":{"sites":6,"signed":6,"found":{"1.0.0.3850":6,"1.0.0.3999":0}}"#));
+        let mut bad = m;
+        bad.pack.as_mut().unwrap().found.insert("1.0.0.3999".into(), 7);
+        assert!(validate(&cat, "p", &bad).iter().any(|e| e.contains("found can't be more")));
     }
 
     #[test]

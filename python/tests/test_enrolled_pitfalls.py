@@ -111,3 +111,55 @@ def test_enrolled_pitfalls_detected_and_surfaced_on_patch_day(capsys):
     assert cli.main(["--db", str(REPO / "db"), "enrolled-pitfalls", "--json"]) == 0
     payload = json.loads(capsys.readouterr().out)
     assert any(row["code"] == "PF-172" for row in payload)
+
+
+def test_failed_site_pack_is_never_green():
+    """PF-173: a result for the mod's own site pack shows on the Hub, and a pack that found nothing says it failed."""
+    def label(st, found=None, **extra):
+        bstat = {"status": st, **({"pack": {"found": found, "sites": 6}} if found is not None else {}), **extra}
+        return site_hub._mod_build_label(bstat, st, has_site_pack=True)
+
+    tone, text, hover = label("ok", 0)
+    assert (tone, text) == ("fail", "Site pack failed") and "None of the 6 addresses" in hover
+    # It comes before "not checked yet" labels, and before a status that says some features work.
+    assert label("ok", 0, bsx_unchecked=True)[1] == label("ok", 0, pinned_addresses=True)[1] == "Site pack failed"
+    assert label("partly", 0)[1] == "Site pack failed"
+    assert label("broken", 0)[1] == "Broken"
+    tone, text, hover = label("ok", 4)
+    assert (tone, text) == ("warn", "IDs met (pack partly found)") and "4 of the 6 addresses" in hover
+    tone, text, hover = label("ok", 6)
+    assert (tone, text) == ("ok", "Requirements met") and "all 6 addresses" in hover
+    assert label("ok")[1] == "IDs met (pack unchecked)"
+
+
+def test_pack_result_reaches_mods_json_mods_md_and_the_patch_report():
+    db = sourcedb.load(REPO / "db")
+    newest = max(db.builds, key=lambda b: b.pe_timestamp).build
+    older = sorted(db.builds, key=lambda b: b.pe_timestamp)[-2].build
+    m = mods.Mod("p", "Packed", "a", site_pack=True, pack={"sites": 6, "signed": 6, "found": {newest: 0}},
+                 features=[mods.Feature("Main", ["WorldSystem::sInstance"])])
+    assert mods.validate(db, [m]) == []
+    doc = json.loads(mods.mods_json(db, [m]))["mods"][0]
+    assert doc["pack"]["found"] == {newest: 0}
+    assert doc["builds"][newest]["pack"] == {"found": 0, "sites": 6} and "pack" not in doc["builds"][older]
+    row = next(line for line in mods.mods_md(db, [m]).splitlines() if line.startswith("| Packed 📦"))
+    assert row.endswith(" 📦 0/6 |") and row.count("0/6") == 1
+    # The enrollment code carries it, and a number that can't be right is refused.
+    back, errors = mods.from_code(db, mods.to_code(db, m))
+    assert not errors and back.pack == m.pack
+    for bad in ({newest: 7}, {newest: -1}, {newest: True}, {"no such build!": 1}, [newest]):
+        m2 = mods.Mod("p", "Packed", "a", site_pack=True, pack={**m.pack, "found": bad}, features=m.features)
+        assert any("pack must be" in e for e in mods.validate(db, [m2])), bad
+
+
+def test_patch_report_names_packs_that_failed_or_were_not_checked(monkeypatch):
+    db = sourcedb.load(REPO / "db")
+    newest = max(db.builds, key=lambda b: b.pe_timestamp)
+    feats = [mods.Feature("Main", ["WorldSystem::sInstance"])]
+    found = lambda n: {"sites": 6, "signed": 6, **({"found": {newest.build: n}} if n is not None else {})}
+    packed = [mods.Mod(k, k, "a", site_pack=True, pack=found(n), features=feats)
+              for k, n in (("Failed", 0), ("Some", 4), ("All", 6), ("Unchecked", None))]
+    monkeypatch.setattr(mods, "load", lambda _db: packed)
+    text = "\n".join(mods.report_lines(db, newest.build, set(newest.values)))
+    assert "- 📦 Failed: 0 of the 6 addresses" in text and "- 📦 Some: 4 of the 6 addresses" in text
+    assert "- 📦 Unchecked: its own site pack is unchecked on this build" in text and "📦 All" not in text

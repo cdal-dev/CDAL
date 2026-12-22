@@ -1204,7 +1204,7 @@ def cmd_enroll(args) -> int:
         mod.public_ids = args.public_ids
     if args.pack:
         try:
-            mod.pack = mods.pack_numbers(args.pack)
+            mod.pack = mods.pack_numbers(args.pack, db.builds)
         except (pack.PackError, OSError, ValueError) as e:
             print(f"error: --pack: {e}", file=sys.stderr)
             return 1
@@ -1281,6 +1281,8 @@ def _enroll_write(args, db, mod, path) -> int:
         print(f"  feature {f.name!r}{' (core)' if f.core else ''}: {len(f.ids)} IDs")
     if mod.pack:
         print(f"  site pack: {mod.pack['sites']} addresses, {mod.pack['signed']} with a pattern")
+        for b, n in sorted(mod.pack.get("found", {}).items()):
+            print(f"    {b}: {n} of {mod.pack['sites']} found" + ("" if n else " (the pack failed on this build)"))
     for b in sorted(db.builds, key=lambda b: b.pe_timestamp):
         st = mods.status(mod, b.values.__contains__, symbols)
         line = f"  {b.build}: {mods.STATUS_WORDS[st['status']]}"

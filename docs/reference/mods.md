@@ -7,7 +7,7 @@ Mods built on CDAL whose authors listed the IDs each feature needs, and whether 
 - ⚠️ some features are off: CDAL has no stored value for an ID they need on that build. CDAL still tries the ID's signatures at run time; a feature switches off, and the mod says so in its log, when its `require()` fails.
 - ❌ a core feature is off, or more than half of them are.
 - 🔧 after the mark: needs a mod update. The game changed what the code behind every ID it misses does, and CDAL has new IDs for them. Those features come back only when the author switches the mod to the new IDs; a CDAL update alone doesn't fix it.
-- 📦 after the name: the mod also uses addresses from its own site pack. This status counts only CDAL IDs; the author checks the pack's addresses after a game update.
+- 📦 after the name: the mod also uses addresses from its own site pack. This status counts only CDAL IDs; the author checks the pack's addresses after a game update. 📦 with two numbers after a mark is the author's result for that build: `📦 4/6` means 4 of the pack's 6 addresses were found. No numbers means nobody has given a result for that build.
 - 📌 after the name or mark: hybrid mod that also keeps private build-pinned addresses outside CDAL and site packs. This status counts only declared CDAL IDs; unported features switch off after a game update until the mod updates.
 - ⏳ after the mark: awaiting BSX check. That build does not have `bsx_checked` in CDAL's database yet, so BSX keeps its game events off by default until checked in game.
 

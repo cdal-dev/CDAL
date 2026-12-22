@@ -200,7 +200,7 @@ It is for everyone who handles a report or a patch: the maintainer, AI agents wo
 | [PF-170](#pf-170-native-bsx-plugins-lacked-bsx-check-gating-in-enrolled-mod-status) | Native BSX plugins lacked BSX check gating in enrolled mod status | tool | fixed |
 | [PF-171](#pf-171-bsx-lua-script-enrollments-omitted-runtime-ids-outside-manifest-uses) | BSX Lua script enrollments omitted runtime IDs outside manifest uses | tool | fixed |
 | [PF-172](#pf-172-enrolled-asi-mods-hid-hardcoded-build-checks-and-rigid-witnesses-behind-passing-cdal-ids) | Enrolled ASI mods hid hardcoded build checks and rigid witnesses behind passing CDAL IDs | other mod | open |
-| [PF-173](#pf-173-enrolled-site-pack-mods-showed-requirements-met-when-their-pack-failed-completely) | Enrolled site-pack mods showed Requirements met when their pack failed completely | other mod | open |
+| [PF-173](#pf-173-enrolled-site-pack-mods-showed-requirements-met-when-their-pack-failed-completely) | Enrolled site-pack mods showed Requirements met when their pack failed completely | other mod | workaround |
 | [PF-174](#pf-174-published-nexus-archive-lagged-repository-fixes-on-an-enrolled-bsx-lua-script) | Published Nexus archive lagged repository fixes on an enrolled BSX Lua script | process | fixed |
 | [PF-175](#pf-175-patch-day-did-not-cross-check-enrolled-mods-against-open-pitfalls) | Patch day did not cross-check enrolled mods against open pitfalls | process | fixed |
 | [PF-176](#pf-176-patch-day-v2-wave-1-pr-bodies-omitted-the-steam-build-id-while-apisteamcmdnet-lag-caused-out-of-order-discord-patch-posts) | Patch Day v2 Wave 1 PR bodies omitted the Steam build ID while api.steamcmd.net lag caused out-of-order Discord patch posts | process | fixed |
@@ -2528,16 +2528,16 @@ Recompose active hooks after restoring persistent tweaks, propagate refused sett
 
 ### PF-173: Enrolled site-pack mods showed Requirements met when their pack failed completely
 
-- **Status:** open
+- **Status:** workaround
 - **Kind:** other mod
 - **Reported:** 2026-12-17, offline audit of Parley - NPC Dialogue Framework `0.6.0` on `1.0.0.4014`.
 - **Builds:** 1.0.0.3999, 1.0.0.4014, 1.0.0.4084.
 - **IDs:** 336
 - **What broke:** All 6 site-pack entries in Parley - NPC Dialogue Framework (`parley-1.0.0.3850.cdal` and `parley-signatures.cdal`) fail to resolve on `1.0.0.3999` and `1.0.0.4014`: two fail because `ClientAiActorComponent` RTTI was stripped (PF-120), four fail their byte patterns, and `Parley.asi`'s built-in fallback RVAs only run when `cdal_build_name() == "1.0.0.3850"`. Only `ClientRequest::Framework` (336) resolves, leaving the native `Parley.asi` layer completely inactive (understood as an incomplete port), yet the Hub displayed a green `Requirements met` badge with only a secondary footnote.
 - **Root cause:** CDAL's status board evaluates only declared CDAL IDs, and `_mod_build_label()` rendered the same green `Requirements met` badge for mods carrying unchecked external site packs.
-- **Fix or workaround:** Updated `python/cdal_tools/site_hub.py` so enrolled mods with `site_pack` render an amber `IDs met (pack unchecked)` badge instead of green `Requirements met` when CDAL IDs pass, and kept this pitfall open until Parley finishes porting its native layer to 2.07+ builds.
-- **Check that catches it now:** `python/tests/test_enrolled_pitfalls.py` verifies the `IDs met (pack unchecked)` badge for site-pack mods, and `cdal patch-day` surfaces this open entry in patch-day reports via `python/cdal_tools/pitfalls.py`.
-- **Lessons:** Never show an unqualified green `Requirements met` badge when a mod still depends on an unverified site pack; surface unchecked packs visibly and track incomplete ports as open pitfalls.
+- **Fix or workaround:** Updated `python/cdal_tools/site_hub.py` so enrolled mods with `site_pack` render an amber `IDs met (pack unchecked)` badge instead of green `Requirements met` when CDAL IDs pass, then let the author's own result show: `cdal enroll --pack` records how many pack addresses were found on each game build, and `mods.json`, `mods.md`, the Hub (red `Site pack failed` when none were) and the patch-day report show it. A build without a result stays `pack unchecked`. The entry stays active until Parley finishes porting its native layer to 2.07+ builds.
+- **Check that catches it now:** `python/tests/test_enrolled_pitfalls.py` verifies the badges for a failed, partly found, complete and unchecked pack, that the result reaches `mods.json`, `mods.md` and the patch report, and that impossible numbers are refused; `cdal patch-day` surfaces this open entry in patch-day reports via `python/cdal_tools/pitfalls.py`.
+- **Lessons:** Never show an unqualified green `Requirements met` badge when a mod still depends on an unverified site pack; surface failed and unchecked packs visibly and track incomplete ports as open pitfalls.
 
 ### PF-174: Published Nexus archive lagged repository fixes on an enrolled BSX Lua script
 

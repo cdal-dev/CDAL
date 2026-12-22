@@ -1731,6 +1731,7 @@
   "nothing. CDAL is updated for the new game version, and your mod uses it as it is. No rebuild, no new upload.": "nothing. CDAL is updated for the new game version, and your mod uses it as it is. No rebuild, no new upload.",
   "off: {features}": "off: {features}",
   "pack.json is there but was never signed, so the pack's header and data don't exist yet and those features are off.": "pack.json is there but was never signed, so the pack's header and data don't exist yet and those features are off.",
+  "pack: found can't be more than sites": "pack: found can't be more than sites",
   "pack: signed can't be more than sites": "pack: signed can't be more than sites",
   "patches": "patches",
   "pattern scan": "pattern scan",

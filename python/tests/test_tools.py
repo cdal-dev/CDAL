@@ -2088,6 +2088,19 @@ def test_enroll_pack_coverage(tmp_path, pack_images, capsys):
     kept = 100 * (2 + n - 1) // (2 + n)
     assert f"| Packed | 2 | {n} | {n - 1} | 1 | {kept}% |" in md
     assert "| Plain | 1 | yes | ? | ? | ? |" in md
+    # Once the pack was resolved on a build CDAL knows, --pack also says how many addresses were found there. The
+    # pack may call that build something else: they are paired by the exe's timestamp and image size.
+    img = pe.load_image(pack_images[1])
+    b2 = root / "builds" / "2.0.json"
+    known = json.loads(b2.read_text(encoding="utf-8"))
+    known.update(pe_timestamp=f"0x{img.timestamp:08X}", size_of_image=f"0x{img.size_of_image:X}")
+    b2.write_text(json.dumps(known))
+    assert cli.main(["pack", "resolve", str(pack_root), "--image", str(pack_images[1]), "--build", "mine"]) == 0
+    assert cli.main(["--db", str(root), "enroll", "--key", "packed", "--pack", str(pack_root)]) == 0
+    doc = json.loads((root / "mods" / "packed.json").read_text(encoding="utf-8"))
+    values = json.loads((pack_root / "db" / "builds" / "mine.json").read_text(encoding="utf-8"))["values"]
+    assert doc["pack"]["found"] == {"2.0": len(values)} and 0 < len(values) < n - 1
+    assert f"2.0: {len(values)} of {n} found" in capsys.readouterr().out
     doc["pack"]["signed"] = n + 1
     (root / "mods" / "packed.json").write_text(json.dumps(doc))
     assert cli.main(["--db", str(root), "validate"]) == 1
