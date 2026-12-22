@@ -307,8 +307,14 @@ jobs:
           # An old game version's database (no longer in the data) and one cdal.dll wrote itself (flag bit 1).
           [IO.File]::WriteAllBytes("$bin\CDAL\cdal-1.0.0.1000.cdal", [byte[]](0x43, 0x44, 0x41, 0x4C, 1, 0, 1, 0))
           [IO.File]::WriteAllBytes("$bin\CDAL\cdal-1.0.0.1001.cdal", [byte[]](0x43, 0x44, 0x41, 0x4C, 1, 0, 3, 0))
-          & "$game\Update CDAL.cmd" -GameDir $game -Repo $env:RELEASE_REPO -NoPause
-          if ($LASTEXITCODE) { throw "the updater exited with $LASTEXITCODE" }
+          # Right after a data release the public delivery.json needs a moment to name the new files, and until then the
+          # updater leaves the data alone, as it should. Give it five minutes; after that the check below fails.
+          foreach ($try in 1..6) {
+            & "$game\Update CDAL.cmd" -GameDir $game -Repo $env:RELEASE_REPO -NoPause
+            if ($LASTEXITCODE) { throw "the updater exited with $LASTEXITCODE" }
+            if (Test-Path "$bin\CDAL\cdal-signatures.cdal") { break }
+            if ($try -lt 6) { Write-Host "No data yet; trying again in a minute."; Start-Sleep -Seconds 60 }
+          }
           if (Test-Path "$bin\CDAL\cdal-1.0.0.1000.cdal") { throw "the old game version's database was not removed" }
           if (-not (Test-Path "$bin\CDAL\cdal-1.0.0.1001.cdal")) { throw "the updater removed a database cdal.dll wrote itself" }
           foreach ($f in "cdal-signatures.cdal", "data-release.json") {

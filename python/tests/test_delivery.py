@@ -259,3 +259,116 @@ def test_unmerged_patch_day_never_reports_unknown_or_failure_on_hub(patch_day):
     else:
         assert "Updating Now" in html
         assert f"CDAL update in progress for game version <strong>{nxt}</strong>." in html
+
+
+NEW = {**OK, "revision": "b" * 40, "zip_sha256": "3" * 64, "catalog_sha256": "4" * 64}
+OLDER = {**OK, "build": OTHER}
+
+
+def _only_out(monkeypatch, *rows):
+    """The public release holds exactly the files these receipts describe."""
+    monkeypatch.setattr(delivery, "still_published", lambda row: any(
+        row["build"] == r["build"] and row["zip_sha256"] == r["zip_sha256"] for r in rows))
+
+
+@pytest.fixture
+def status_repo(tmp_path, monkeypatch):
+    """A local bare repository in place of cdal-dev/status."""
+    from cdal_tools import publish
+
+    remote, work = tmp_path / "status.git", tmp_path / "work"
+
+    def git(*args):
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *map(str, args)],
+                              capture_output=True, text=True, check=True).stdout
+
+    git("init", "-q", "--bare", "--initial-branch=main", remote)
+    git("clone", "-q", remote, work)
+
+    def commit(rows, page="page"):
+        if git("--git-dir", remote, "branch"):
+            git("-C", work, "pull", "-q", "origin", "main")
+        (work / "delivery.json").write_text(json.dumps(rows) + "\n")
+        (work / "index.html").write_text(page)
+        git("-C", work, "add", ".")
+        git("-C", work, "commit", "-q", "-m", "site")
+        git("-C", work, "push", "-q", "origin", "HEAD:refs/heads/main")
+
+    monkeypatch.setattr(publish, "remote_url", lambda target: str(remote))
+    monkeypatch.setattr(delivery.time, "sleep", lambda s: None)
+    return commit, lambda *args: git("--git-dir", remote, *args)
+
+
+def test_data_release_updates_only_the_delivery_file(status_repo, monkeypatch):
+    commit, git = status_repo
+    _only_out(monkeypatch, NEW, OLDER)
+    commit([OLDER, {**OK, "refresh": "publishing", "extra": "private"}])
+    first = git("rev-parse", "main")
+    assert delivery.publish([BUILD], {BUILD: NEW}, "cdal-dev/status", "token")
+    assert json.loads(git("show", "main:delivery.json")) == [NEW, OLDER]
+    assert git("show", "main:index.html") == "page" and git("rev-parse", "main~1") == first
+    assert git("log", "-1", "--format=%an <%ae>%n%s", "main").strip() == (
+        f"Ratty123 <11791151+Ratty123@users.noreply.github.com>\nData for {BUILD}")
+    assert not delivery.publish([BUILD], {BUILD: NEW}, "cdal-dev/status", "token")
+
+
+def test_data_release_tries_again_when_the_site_was_published_in_between(status_repo, monkeypatch):
+    from cdal_tools import publish
+
+    commit, git = status_repo
+    _only_out(monkeypatch, NEW, OLDER)
+    commit([OK, OLDER])
+    run, raced = publish._Git.run, []
+
+    def race(self, *args, **kwargs):
+        if args[0] == "push" and not raced:
+            raced.append(1)
+            commit([OK, OLDER], page="newer page")
+        return run(self, *args, **kwargs)
+
+    monkeypatch.setattr(publish._Git, "run", race)
+    assert delivery.publish([BUILD], {BUILD: NEW}, "cdal-dev/status", "token")
+    assert raced and git("show", "main:index.html") == "newer page"
+    assert json.loads(git("show", "main:delivery.json")) == [NEW, OLDER]
+    assert git("rev-list", "--count", "main").strip() == "3"
+
+
+def test_an_upload_that_failed_halfway_is_not_offered(status_repo, monkeypatch):
+    commit, git = status_repo
+    _only_out(monkeypatch, OLDER)
+    commit([OK, OLDER])
+    assert delivery.publish([BUILD, OTHER], {}, "cdal-dev/status", "token")
+    assert json.loads(git("show", "main:delivery.json")) == [{"build": BUILD, "state": "failed"}, OLDER]
+
+
+def test_an_older_site_build_never_puts_old_rows_back(monkeypatch):
+    _only_out(monkeypatch, NEW, OLDER)
+    assert delivery.newest_rows([OK, OLDER], [NEW, OLDER]) == [NEW, OLDER]
+    assert delivery.newest_rows([{"build": BUILD, "state": "unknown"}], [NEW]) == [NEW]
+    assert delivery.newest_rows([NEW], [OK]) == [NEW]
+    assert delivery.newest_rows([{**NEW, "refresh": "publishing"}], [NEW]) == [{**NEW, "refresh": "publishing"}]
+    assert delivery.newest_rows([OK], []) == [OK]
+
+
+def test_publish_step_takes_receipts_and_refuses_other_targets(tmp_path, monkeypatch, capsys):
+    folder = tmp_path / "cdal-delivery"
+    folder.mkdir()
+    (folder / f"{BUILD}.json").write_text(json.dumps(NEW))
+    calls = []
+    monkeypatch.setattr(delivery, "publish", lambda *args: calls.append(args))
+    monkeypatch.setenv("RUNNER_TEMP", str(tmp_path))
+    step = ["publish", BUILD, OTHER]
+    monkeypatch.setenv("PUBLIC_REPO", "cdal-dev/CDAL")
+    monkeypatch.delenv("STATUS_REPO", raising=False)
+    monkeypatch.delenv("STATUS_REPO_TOKEN", raising=False)
+    delivery.main(step)
+    assert not calls and "no public status" in capsys.readouterr().out
+    monkeypatch.setenv("STATUS_REPO", "cdal-dev/CDAL")
+    with pytest.raises(SystemExit, match="nothing published"):
+        delivery.main(step)
+    monkeypatch.setenv("STATUS_REPO", "cdal-dev/status")
+    with pytest.raises(SystemExit, match="STATUS_REPO_TOKEN is missing"):
+        delivery.main(step)
+    monkeypatch.setenv("STATUS_REPO_TOKEN", "token")
+    delivery.main(step)
+    assert calls == [([BUILD, OTHER], {BUILD: NEW}, "cdal-dev/status", "token")]

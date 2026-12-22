@@ -248,6 +248,7 @@ It is for everyone who handles a report or a patch: the maintainer, AI agents wo
 | [PF-218](#pf-218-one-noisy-script-blocked-every-bus-message) | One noisy script blocked every bus message | contract | fixed |
 | [PF-219](#pf-219-a-file-name-with-brackets-switched-a-script-off) | A file name with brackets switched a script off | tool | fixed |
 | [PF-220](#pf-220-a-trap-food-offset-read-back-its-old-value) | A trap-food offset read back its old value | layout | fixed |
+| [PF-221](#pf-221-players-could-not-take-new-data-while-the-status-page-waited-its-turn) | Players could not take new data while the status page waited its turn | process | fixed |
 
 Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the wrong address), **contract** (registers, arguments or meaning), **hook** (the hook manager), **tool** (CDAL's own tools), **process** (how we work), **other mod** (a clash with, or a bug in, another mod or loader).
 
@@ -3154,3 +3155,16 @@ Recompose active hooks after restoring persistent tweaks, propagate refused sett
 - **Fix or workaround:** 0x330 is stored for the four builds. The loader that names `_trapFoodData` and the accessor (3833) both give 0x330 on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090, and 0x328 on 1.0.0.3576. There was no image of 1.0.0.4084 to read. Its value follows from the builds on both sides, and `CharacterInfo::StatusGroupInfo` (3158) moved by the same 8 bytes there. The new signatures leave the offset open.
 - **Check that catches it now:** The value audit blocks an offset when the signature that could follow the field stopped matching and only signatures with the offset fixed in their own bytes are left. `test_offset_proofs_leave_the_field_open` refuses new game-code proofs of that kind. Replayed on real images, 1.0.0.3576 to 1.0.0.3999 holds ten offsets: this one and nine that are right (4042, 3853, 3855, 3912, 3608, 3609, 3649, 3945, 3946). 1.0.0.3999 to 1.0.0.4014 and 1.0.0.4014 to 1.0.0.4090 hold none. Compare a held offset with the field name in the game's own loader before you approve it.
 - **Lessons:** A signature that contains the number it reads can't show that the number changed.
+
+### PF-221: Players could not take new data while the status page waited its turn
+
+- **Status:** fixed
+- **Kind:** process
+- **Reported:** 2026-12-22, seen after a data release.
+- **Builds:** all shipped builds.
+- **IDs:** none
+- **What broke:** For about 25 minutes after new data was out, `Update CDAL.cmd` said "CDAL download status unknown" and left the data as it was. The updater check in CI reads the same live file, so it could fail in that time too.
+- **Root cause:** Data release replaced the files within two minutes, but `delivery.json`, which the updater compares them with, was only written by the site workflow. That runs on one PC and waited there behind the checks of other pull requests. The site run that Data release starts when it finishes was also cancelled: GitHub keeps one waiting run per concurrency group, and an unrelated pull request entered the group with a run that its job then skipped.
+- **Fix or workaround:** Data release writes the public `delivery.json` itself, from GitHub's runner, right after it has checked an upload. A site build that began earlier keeps the newer rows. Pull requests that the site job skips have a concurrency group of their own. The updater check in CI waits up to five minutes for the status.
+- **Check that catches it now:** `test_delivery.py` for the write, the race with a site run and the older rows; `test_workflows.py` for the order of the steps and the concurrency group.
+- **Lessons:** Publish a file and the record that confirms it from the same job. A skipped job still enters its workflow's concurrency group and cancels the run that waits there.

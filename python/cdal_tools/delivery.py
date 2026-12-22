@@ -169,6 +169,94 @@ def apply_to_site(data: dict, builds: list[str], root: Path) -> None:
     project(data, builds, records)
 
 
+def public_rows(text: str) -> list[dict]:
+    """The rows of a published delivery.json, field by field like `receipt`."""
+    try:
+        doc = json.loads(text)
+    except ValueError:
+        return []
+    rows = []
+    for raw in doc if isinstance(doc, list) else []:
+        if not isinstance(raw, dict) or not isinstance(raw.get("build"), str) or not BUILD.fullmatch(raw["build"]):
+            continue
+        row = receipt(raw["build"], raw)
+        if row["state"] == "available" and raw.get("refresh") in ("publishing", "failed", "unknown"):
+            row["refresh"] = raw["refresh"]
+        rows.append(row)
+    return rows
+
+
+def _downloadable(row: dict | None) -> bool:
+    try:
+        return bool(row) and row["state"] == "available" and still_published(row)
+    except (OSError, ValueError):
+        return False
+
+
+def newest_rows(ours: list[dict], live: list[dict]) -> list[dict]:
+    """`ours`, the rows a site build made, with the ones `live` (the published file) knows better. Data release writes
+    the live file itself, right after an upload, so it can be ahead of a site build that began before: the files that
+    are out now decide."""
+    there = {r["build"]: r for r in live}
+    out = []
+    for row in ours:
+        other = there.get(row["build"])
+        same = other and all(other.get(k) == row.get(k) for k in ("state", "zip_sha256", "catalog_sha256"))
+        out.append(other if other and not same and not _downloadable(row) and _downloadable(other) else row)
+    return out
+
+
+STATUS_REPO = "cdal-dev/status"
+PUSH_TRIES = 5
+
+
+def publish(builds: list[str], verified: dict[str, dict], repository: str, token: str) -> bool:
+    """Write the receipts of a data release into delivery.json of the public status repository, and nothing else there.
+    The player updater and CDAL Studio compare a download with that file, so it has to change together with the
+    release: the full site is built on the automation PC, where it can wait behind other jobs. A build of `builds`
+    without a receipt becomes `failed` when the files its row describes are gone. True when something was pushed."""
+    from .publish import PublishError, _Git, remote_url
+
+    with tempfile.TemporaryDirectory() as tmp:
+        repo = Path(tmp) / "status"
+        _Git(Path(tmp), token).run("clone", "--quiet", "--depth", "1", "--no-checkout", "--branch", "main",
+                                   remote_url(repository), str(repo), net=True)
+        git = _Git(repo, token)
+        for attempt in range(1, PUSH_TRIES + 1):
+            head = git.run("rev-parse", "refs/remotes/origin/main").strip()
+            before = public_rows(git.run("show", f"{head}:delivery.json", check=False))
+            rows = {r["build"]: r for r in before}
+            for b in builds:
+                if b in verified:
+                    rows[b] = verified[b]
+                elif b in rows and rows[b]["state"] == "available" and not _downloadable(rows[b]):
+                    rows[b] = {"build": b, "state": "failed"}
+            after = sorted(rows.values(), key=lambda r: tuple(map(int, r["build"].split("."))), reverse=True)
+            if after == before:
+                print("The public delivery.json already says so.")
+                return False
+            file = Path(tmp) / "delivery.json"
+            file.write_text(json.dumps(after, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
+            blob = git.run("hash-object", "-w", "--", str(file)).strip()
+            git.run("read-tree", head)
+            git.run("update-index", "--add", "--cacheinfo", f"100644,{blob},delivery.json")
+            identity = {f"GIT_{who}_{what}": value for who in ("AUTHOR", "COMMITTER") for what, value in
+                        (("NAME", "Ratty123"), ("EMAIL", "11791151+Ratty123@users.noreply.github.com"))}
+            commit = git.run("commit-tree", git.run("write-tree").strip(), "-p", head, "-m",
+                             "Data for " + ", ".join(builds), env=identity).strip()
+            try:
+                git.run("push", "--quiet", "origin", f"{commit}:refs/heads/main", net=True)
+                print("Published delivery.json for " + ", ".join(builds))
+                return True
+            except PublishError:
+                # The site was published in between: start again from its commit.
+                if attempt == PUSH_TRIES:
+                    raise
+                time.sleep(2 * attempt)
+                git.run("fetch", "--quiet", "--depth", "1", "origin", "+main:refs/remotes/origin/main", net=True)
+    raise AssertionError("unreachable")
+
+
 def _sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -231,7 +319,23 @@ def main(args: list[str]) -> None:
     if not builds or any(not BUILD.fullmatch(b) for b in builds):
         raise ValueError("Invalid data release selection")
     path = folder / "pending.json"
-    if step == "begin":
+    if step == "publish":
+        repository, token = os.environ.get("STATUS_REPO", ""), os.environ.get("STATUS_REPO_TOKEN", "")
+        if not repository:
+            print("No STATUS_REPO: there is no public status to update.")
+            return
+        if repository != STATUS_REPO or os.environ.get("PUBLIC_REPO") != "cdal-dev/CDAL":
+            raise SystemExit(f"STATUS_REPO must be {STATUS_REPO} and PUBLIC_REPO cdal-dev/CDAL; nothing published")
+        if not token:
+            raise SystemExit("STATUS_REPO_TOKEN is missing; the public delivery.json still describes the old files")
+        verified = {}
+        for b in builds:
+            file = folder / f"{b}.json"
+            row = receipt(b, json.loads(file.read_text(encoding="utf-8")) if file.is_file() else None)
+            if row["state"] == "available":
+                verified[b] = row
+        publish(builds, verified, repository, token)
+    elif step == "begin":
         folder.mkdir()
         root = Path.cwd()
         try:

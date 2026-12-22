@@ -78,3 +78,26 @@ def test_one_enroll_issue_that_fails_does_not_stop_the_others():
     loop = script[script.rindex("for (const issue of issues) {"):]
     assert re.search(r"try \{\s+await take\(issue\);\s+\} catch", loop) and "core.setFailed(" in loop
     assert "for (const issue of issues)" not in script[:script.index(loop)]
+
+
+def test_a_skipped_pull_request_never_cancels_the_waiting_site_run():
+    # GitHub cancels the run that waits in a concurrency group as soon as another enters it, even one whose job is
+    # then skipped. The run that waits can be the one after a data release.
+    text = WORKFLOWS.get("site.yml")
+    if text is None:
+        pytest.skip("site.yml is only in the work repository")
+    group = re.search(r"^  group: \$\{\{ \((.+)\) && 'status-site' \|\| format\('status-site-skipped-\{0\}', "
+                      r"github\.run_id\) \}\}$", text, re.M)
+    job = re.search(r"^    if: vars\.STATUS_REPO != '' && \((.+)\)$", text, re.M)
+    assert group and job and group.group(1) == job.group(1)
+
+
+def test_a_data_release_updates_the_public_delivery_file_itself():
+    # Waiting for the site run left the updater with the old hashes for as long as the runner on the PC was busy.
+    text = WORKFLOWS.get("data-release.yml")
+    if text is None:
+        pytest.skip("data-release.yml is only in the work repository")
+    assert "runs-on: ubuntu-latest" in text
+    loop = text.index('delivery publish "$build"')
+    assert text.index('delivery record "$build"') < loop < text.index("delivery publish $BUILDS")
+    assert "if: always() && steps.pending.outcome == 'success'" in text[text.index("Update the public delivery file"):]
