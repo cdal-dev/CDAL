@@ -90,12 +90,13 @@ ID-specific arguments and dereferences are in [ids.md](../reference/ids.md). The
 | C++ that reads addresses only | `cdal/cdal.hpp`, `cdal/ids.hpp` | nothing (header-only) | `cdal::init`, `address`, `ptr`, `value`, `require`, `Relocation`, `find_vtable`, `class_name` |
 | C++ types for game functions | the above + `cdal/functions.hpp` (`hooks.hpp` includes it) | nothing | `cdal::function_t`, `function_fit` |
 | C++ that hooks (the usual case) | the above + `cdal/hooks.hpp` | `CDAL_SHARED` before `cdal.hpp`; link `cdal.lib` | the above through `cdal.dll`, plus `cdal::hooks::*` |
+| C++ that reads fields of game objects | `cdal/game.hpp` | nothing more (header-only) | `cdal::game::Actor`, `StatEntry`, `InventoryItem` and other classes with typed fields |
 | C, Rust, Zig, LuaJIT | `cdal/cdal.h`, `cdal/hooks.h`, `cdal/ids.h` | link `cdal.lib`, or `GetProcAddress` on `cdal.dll` | the C functions below |
 | A BSX plugin | `bsx/bsx.h`, plus any of the above | link `cdal.lib` if it hooks | `bsx_plugin_query`, `bsx_plugin_load`, events |
 | C++ that must start without CDAL | the hooking row + `cdal/loader.hpp` | the same, plus `delayimp.lib` and `/DELAYLOAD:cdal.dll` | `cdal::loader::load` |
 | A mod with its own site pack | `cdal/cdal.hpp` and the pack's generated `<name>-ids.hpp` | as above; `cdal.dll` 0.4 in shared mode | `cdal::Pack` |
 
-C++17 for `cdal.hpp`, `functions.hpp`, `hooks.hpp` and `loader.hpp`. All functions are thread-safe after `init()`.
+C++17 for `cdal.hpp`, `functions.hpp`, `hooks.hpp`, `loader.hpp` and `game.hpp`. All functions are thread-safe after `init()`.
 
 ## IDs and kinds
 
@@ -151,6 +152,19 @@ For a dword store with an implicit zero field offset, [read store32](../referenc
 A [vtable scan using `find_ptr`](../reference/FORMAT.md#pointer-lookup-op-find_ptr) can fail even when several raw slots agree. Check the ID result before using it. Stored exact-build values bypass the scan.
 
 Recipes (`cdal::Recipe::parse`) take the ops in [FORMAT.md](../reference/FORMAT.md); `func_start` and `find_in_func <pattern>` (CDAL 0.8) find a place through the function around the cursor as `.pdata` lists it, and `find_ptr` (CDAL 0.9) finds the one 8-aligned 64-bit pointer to the cursor in readable data sections, each failing closed with the reason in `Resolution::error`. `cdal::Image::pdata_rva()` and `pdata_count()` give the exception directory. A `cdal.dll` older than the op rejects such a recipe, so keep a signature without it in a pack that must run on older ones.
+
+## Game classes: `cdal/game.hpp`
+
+Generated from `db/layouts.json`. How to use it, with an example: [Game classes](../guides/GAME_TYPES.md). Every class in `cdal::game` derives from `Object` and holds one pointer.
+
+- `explicit C(void*)`, `explicit C(std::uintptr_t)`: wrap a pointer you already have. Nothing is checked.
+- `explicit operator bool`, `ptr()`, `address()`, `==`, `!=`. `vtable()` reads the object's first pointer, 0 for a null object.
+- `static C instance()`: the object an address ID's global points to.
+- `Field<T>`: `get()` is a `std::optional<T>`; `value_or(T)`; `set(T)` returns false when there is nothing to write to; `ptr()`.
+- `PointerArray<C>`: `size()`, `empty()`, `[i]` (a null object past the end), `begin()`, `end()`. The count is read once, when you ask for the array.
+- `static std::size_t stride()` on a class that sits in an array of records.
+
+An offset is looked up with `cdal::value` on first use and remembered when found. A missing one is asked for again. Each accessor's comment names its IDs and, for an actor component, the vtable ID to compare first. None of these calls locks anything or proves that the object is alive.
 
 ## Site packs: `cdal::Pack` (CDAL 0.4)
 
@@ -633,6 +647,8 @@ Generate editor-only `bsx/lua/ids.lua` from `docs/reference/ids.json` with `pyth
 ### Lua API 4–10, BSX services & DevBridge v1
 
 The [API 10 development guide](../guides/BSX_ABILITIES.md) covers `game.combat.action`, `game.combat.watch_actions`, `game.targeting.acquire`, `game.equipment.has_item`, `game.abilities.new` (begin, release, tick, cancel) and `game.projectiles.launch_vfx` (step, cancel). The shot and separate damage helpers require Changes approval. With snapshots and ServerCommands, `game.combat.damage_actor(actor_key, hp, source_key)` returns a per-load ticket. A request can expire as `no_scope` if no eligible server status update for that actor arrives within 1.5 seconds. Read `game.combat.damage_result(ticket)` on later frames. Check `pass` and `wait_ms` for the server path and delay. The host marks confirmed HP loss in `combat_damage` with `is_ability=true`. Filter these events out of damage triggers. Observe death separately. On a fault, log `fault_stage` and avoid automatic retries. With Changes and ServerCommands, `game.audio.post_banked(event, bank)` accepts lowercase `sfx_` names or the weather thunderclap pair from the guide and returns a playing ID or nil, plus diagnostic text. An opt-in `fallback_forward` visual has no intended actor and reports `target_key=0`. Homing and `hit_radius` add estimated `proximity` endpoints. Revalidate actors before any separate server requests. A hit skill key comes from a separate observation. Never infer a successful cast from a tag, a contact or an accepted request.
+
+`game.object(class[, address])` (lua_api 10, safe tier) gives an object with `read(path)`, `count(path)`, `at(path, index)`, `each(path)`, `address` and `class`. It reads the classes of `cdal/game.hpp` with the same guards as `mem.read_*`, and compares the vtable of an actor component. Calls return `nil, reason`; the reason lists every ID missing from `needs_ids`. See [Game classes](../guides/GAME_TYPES.md#in-bsx-lua).
 
 On native setter refusal, `game.hooks.add`, `handle:set` and `handle:enable` return `nil, reason` and `handle:remove` returns `false, reason`. Check the first result before saving an edit. The host reapplies active hooks on `world_ready`. A paused script keeps queued `bsx.after` timers. Reload cancels them and also restarts scripts that require the reloaded folder, directly or indirectly. See [Interoperability and Load Order](../guides/INTEROP.md).
 

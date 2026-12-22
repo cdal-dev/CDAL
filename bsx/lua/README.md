@@ -141,6 +141,8 @@ Plugin load only subscribes. At first FRAME the host binds to that thread, inspe
 
 [Experimental Lua API 10](../../docs/guides/BSX_ABILITIES.md) adds controlled action samples, targeting, item key checks, cast timing, guided visual shots, on-demand banked Wwise playback (`game.audio.post_banked`) and player-attributed server HP damage tickets (`game.combat.damage_actor` / `damage_result`). Confirmed ability HP losses feed `combat_damage` with `is_ability=true`; check `is_ability` before triggering another effect from `combat_damage`. [action_inspector](examples/action_inspector) and [arc_beacon](examples/arc_beacon) are minimal experimental API 10 reference examples for exercising these primitives (not finished showcase mods).
 
+API 10 also has `game.object`, which reads named fields of game objects: `game.object("Actor", game.player()):read("components.status.dead_flag")`. It needs no approval. [Game classes](../../docs/guides/GAME_TYPES.md#in-bsx-lua) explains the calls, and [the field list](../../docs/reference/game_types.md) names the IDs for `needs_ids`.
+
 `bsx.on('hit'|'death'|'revive', fn)` also requires native BSX API 3, unless `[BSX] CombatEvents=0` switches them off (default on). These safe-tier callbacks carry copied actor keys on FRAME; see [combat observations](#combat-observations-native-bsx-api-3) for fields and coverage limits.
 
 `bsx.on('key', fn)` and `bsx.hotkey('ctrl+f5', fn)` are now available in the safe

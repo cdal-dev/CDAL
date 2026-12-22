@@ -59,6 +59,12 @@ file(READ "${CMAKE_CURRENT_SOURCE_DIR}/abilities.lua" BSX_ABILITIES)
 # Split at paragraph boundaries to stay below MSVC's single literal limit.
 string(REPLACE "\n\n" "\n\n)BSX_LUA\"\nR\"BSX_LUA(" BSX_ABILITIES "${BSX_ABILITIES}")
 configure_file(cmake/abilities.hpp.in abilities_embedded.hpp @ONLY)
+foreach(part objects layouts)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/game_${part}.lua")
+    file(READ "${CMAKE_CURRENT_SOURCE_DIR}/game_${part}.lua" BSX_GAME_${part})
+    string(REPLACE "\n\n" "\n\n)BSX_LUA\"\nR\"BSX_LUA(" BSX_GAME_${part} "${BSX_GAME_${part}}")
+endforeach()
+configure_file(cmake/game_objects.hpp.in game_objects_embedded.hpp @ONLY)
 target_include_directories(bsx_lua_host PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 target_include_directories(bsx_lua_host PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/../include")
 target_link_libraries(bsx_lua_host PRIVATE bsx_luajit_static bcrypt advapi32 winmm windowscodecs ole32)
@@ -130,6 +136,8 @@ if(CDAL_BUILD_TESTS)
         FAIL_REGULAR_EXPRESSION "shortcut unavailable|last error|needs Changes approval")
     add_test(NAME bsx_lua_abilities COMMAND "${lj_build}/src/luajit.exe"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/abilities.lua" "${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME bsx_lua_game_objects COMMAND "${lj_build}/src/luajit.exe"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/game_objects.lua" "${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME bsx_lua_effect_examples COMMAND "${lj_build}/src/luajit.exe"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/effect_examples.lua" "${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME bsx_lua_run_mock_multi_file_kit COMMAND bsx_lua_run "${CMAKE_CURRENT_SOURCE_DIR}/examples/multi_file_kit" --mock-world --fast --seconds 1)

@@ -281,6 +281,7 @@ HELPERS = {
     "game.targeting.acquire": (10, None, SCOPES),
     "game.equipment.has_item": (10, None, CHECKED_PLAYER + SLOT_LAYOUT + _ids("Actor::Key InventoryItem::ItemNo") + ITEM_DEFINITION),
     "game.abilities.new": (10, None, ()),
+    "game.object": (10, None, ()),
     "game.projectiles.launch_vfx": (10, "changes", SCOPES),
     "game.combat.damage_dealt_scale": (8, None, ()),
     "game.combat.set_damage_dealt_scale": (8, "changes", ()),

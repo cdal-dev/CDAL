@@ -939,6 +939,7 @@ struct Host::Impl : Runtime { using Runtime::Runtime; };
 int setup_sandbox(lua_State*);
 int register_event_callback(lua_State*, uint32_t event, int fn_idx);
 void setup_modules(lua_State*, int globals);
+int read_field(lua_State*);  // the guarded read behind game.object: (address, offset, kind)
 void setup_save_module(lua_State*, int bsx_table);
 void register_save(Script&);
 void setup_bus_module(lua_State*, int bsx_table);

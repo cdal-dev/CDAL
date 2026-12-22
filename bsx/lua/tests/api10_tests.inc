@@ -47,8 +47,74 @@ void action_reader_tests() {
     CHECK(!direct_call(64, Bytes{0xe8, 0xfb}, 0));
 }
 
+// game.object inside the real sandbox: guarded reads, widths and signs, needs_ids and both tiers.
+void game_object_tests(const fs::path& root) {
+    static struct Memory {
+        alignas(8) unsigned char world[64]{}, manager[64]{}, actor[64]{}, entry[64]{}, view[64]{};
+        void* world_slot = world; void* view_slot = view;
+    } m;
+    const auto put = [](unsigned char* at, auto v) { std::memcpy(at, &v, sizeof v); };
+    put(m.world + 8, static_cast<void*>(m.manager));
+    put(m.manager + 16, static_cast<void*>(m.actor));
+    put(m.actor + 4, uint32_t{0xFFFFFFFF});
+    put(m.actor + 8, UINT64_MAX);
+    put(m.entry, int64_t{-2500});
+    put(m.entry + 8, INT64_MAX);
+    put(m.entry + 16, int8_t{-1});
+    put(m.view, std::array<float, 3>{1.5f, -2.0f, 3.0f});
+    Requirements req{nullptr, [](void*, const auto&) { return std::string{}; },
+        [](void*, std::string_view name) -> Address {
+            if (name == "WorldSystem::sInstance") return {reinterpret_cast<std::uintptr_t>(&m.world_slot), "verified"};
+            if (name == "ViewRenderer::sInstance") return {reinterpret_cast<std::uintptr_t>(&m.view_slot), "verified"};
+            return {0, "unresolved"};
+        }};
+    req.value = [](void*, std::string_view name) -> Value {
+        for (const auto& [id, v] : std::initializer_list<std::pair<std::string_view, uint64_t>>{
+                 {"WorldSystem::ActorManager", 8}, {"ClientActorManager::ControlledActor", 16}, {"Actor::Key", 4},
+                 {"Actor::ControlToken", 8}, {"Actor::Components", 1 << 20}, {"StatEntry::Current", 0}, {"StatEntry::RegenRate", 8},
+                 {"StatEntry::RegenHoldCount", 16}, {"ViewRenderer::CameraPosition", 0}})
+            if (id == name) return {true, v, "verified"};
+        return {false, 0, "unresolved"};
+    };
+    std::ostringstream entry; entry << reinterpret_cast<std::uintptr_t>(m.entry);
+    const std::string code = R"lua(
+        local actor = assert(assert(game.object("WorldSystem")):read("actor_manager.controlled_actor"))
+        assert(actor:read("key") == 4294967295 and actor:read("control_token") == "18446744073709551615")
+        local stat = assert(game.object("StatEntry", )lua" + entry.str() + R"lua())
+        assert(stat:read("current") == -2500 and stat:read("regen_hold_count") == -1)
+        local big, why = stat:read("regen_rate")
+        assert(big == nil and why:find("exact numeric range", 1, true))
+        local p = assert(game.object("ViewRenderer")):read("camera_position")
+        assert(p.x == 1.5 and p.y == -2 and p.z == 3)
+        local none, reason = game.object("Actor", 16):read("key")
+        assert(none == nil and reason == "key: unreadable address")
+        none, reason = actor:read("components.status")
+        assert(none == nil and reason == "not listed in script.json needs_ids: ActorComponents::Status, pa::ClientStatusActorComponent::vftable")
+        assert(getmetatable(actor) == false)
+        bsx.log("game objects ok")
+    )lua";
+    const std::string ids = R"("needs_ids":["WorldSystem::sInstance","WorldSystem::ActorManager","ClientActorManager::ControlledActor",
+        "Actor::Key","Actor::ControlToken","Actor::Components","StatEntry::Current","StatEntry::RegenRate","StatEntry::RegenHoldCount",
+        "ViewRenderer::sInstance","ViewRenderer::CameraPosition"])";
+    const auto dir = root / "game_objects";
+    script(dir, "safe", code, R"({"name":"Safe","version":"1","lua_api":10,)" + ids + "}");
+    script(dir, "native", code + "assert(type(cdal.address('WorldSystem::sInstance')) == 'userdata') bsx.log('native objects ok')",
+           R"({"name":"Native","version":"1","lua_api":10,"native":true,)" + ids + "}");
+    script(dir, "old", "assert(game.object == nil) bsx.log('api 9 unchanged')", R"({"name":"Old","version":"1","lua_api":9})");
+    Fake fake;
+    approve_native(fake, dir, "native");
+    Host host(fake.api, dir, req, configured_limits(fake.api));
+    CHECK(host.start());
+    fake.send(BSX_EVENT_PLUGINS_LOADED);
+    fake.frame(1);
+    if (!fake.logged("native objects ok")) for (const auto& msg : fake.logs) std::cerr << msg << '\n';
+    CHECK(fake.logged("game objects ok") && fake.logged("native objects ok") && fake.logged("api 9 unchanged"));
+}
+
 void api10_tests(const fs::path& root) {
     action_reader_tests();
+    game_object_tests(root);
+    fs::remove_all(root / "game_objects");  // the scripts below use root itself
     {
         using namespace audio_banks;
         using Request = BankCache::Request;

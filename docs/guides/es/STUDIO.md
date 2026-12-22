@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ 0f3278f1 -->
+<!-- translated from STUDIO.md @ fb1399bc -->
 # CDAL Companion (antes CDAL Studio)
 
 > Esta página se tradujo automáticamente. La [versión en inglés](../STUDIO.md) es la referencia; avisa de un error en #porting-help en el Discord de CDAL. Las páginas enlazadas están en inglés, salvo las marcadas en español.
@@ -198,7 +198,7 @@ Studio comprueba la lista «Done means» de AGENTS.md contra tu código cuando a
 
 Arriba, Comprobar muestra **Portado por completo** o **Portado en parte** con lo que falta (ID que esperan un valor con **Pedirla**, programas sin portar, trabajo del paquete de direcciones, funciones desactivadas) y notas no bloqueantes del agente en `cdal-port-handover.md`. Las líneas rojas prevalecen sobre una entrega marcada como «totalmente portada».
 
-Las líneas rojas hay que arreglarlas antes de publicar. Las amarillas merecen un vistazo. Cada línea nombra el archivo y la línea donde lo encontró. El paso también calcula la línea **«Requires CDAL x.y»** (p. ej., `0.8` para `func_start` / `find_in_func`, `0.9` para `find_ptr`, `0.9.2` para `read store32`; en un script de BSX Lua, `0.8` para Lua API 1 a 8, `0.8.2` para 9 y `0.10` para 10, o más si usa una función añadida después, como `bsx.mods.caller()`) para la página de tu mod a partir de las funciones que usas, y la compara con el `cdal.dll` de tu juego: si el tuyo es más antiguo, lo dice antes de que pruebes. **Copiar como lista de comprobación** da la lista en Markdown.
+Las líneas rojas hay que arreglarlas antes de publicar. Las amarillas merecen un vistazo. Cada línea nombra el archivo y la línea donde lo encontró. El paso también calcula la línea **«Requires CDAL x.y»** (p. ej., `0.8` para `func_start` / `find_in_func`, `0.9` para `find_ptr`, `0.9.2` para `read store32`; en un script de BSX Lua, `0.8` para Lua API 1 a 8, `0.8.2` para 9 y `0.10` para 10, o más si usa una función añadida después, como `bsx.mods.caller()` y `game.object()`) para la página de tu mod a partir de las funciones que usas, y la compara con el `cdal.dll` de tu juego: si el tuyo es más antiguo, lo dice antes de que pruebes. **Copiar como lista de comprobación** da la lista en Markdown.
 
 Los scripts de Lua comprueban `script.json`, los paquetes sincronizados `uses`/`needs_ids` (incluido `"photo"`), los catálogos `locales/*.json`, las llamadas `game.photo.*` y los ID ausentes o retirados. Studio indica que los scripts que usan `game.focused_player()`, `game.world.tracked_destination()` o `character_changed` requieren `[Lua] SnapshotProvider=1`.
 

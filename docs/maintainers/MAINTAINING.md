@@ -549,6 +549,18 @@ Ops are applied to the match position in order:
 
 `db/candidates/` holds older material that never became symbols: signatures harvested from game builds 1.00 to 1.06 (`harvest-2026-10.json`) and candidates from a 2.03.02 dump (`dump-2.03.02.json`). Use them only as leads: check a candidate against the current build like any new signature before you promote it.
 
+## Adding a game class or a field
+
+`include/cdal/game.hpp`, `bsx/lua/game_layouts.lua` and `docs/reference/game_types.md` are generated from `db/layouts.json` ([format](../reference/FORMAT.md#class-layouts)). A patch day needs no step for it: the offsets are the values of the IDs.
+
+1. Take only fields that have an active `offset` ID. For another field, [add the ID](#adding-a-symbol) first.
+2. Read the ID's description for the width and the sign, and use them as `type`. If the description doesn't say, look at the instruction that reads the field. Don't guess.
+3. Add the field to `db/layouts.json`. Put a limit the caller must know in `note`, in a short sentence.
+4. Run `python -m cdal_tools gen`, then `python -m cdal_tools validate --check-generated`. An overlap error means that a type or a stored value is wrong. Find out which before you change either.
+5. Run `python -m pytest tests/test_game_types.py` in `python/`, the C++ test `game_types` and the Lua test `bsx_lua_game_objects`.
+
+When an ID in a layout is retired, `validate` names the field. Point the field to the replacement, or remove it and say so in `CHANGELOG.md`, because a mod that uses it no longer builds and a script that reads it gets an error.
+
 ## Handling an ID request
 
 Mod authors ask for IDs with the **Request an ID** issue form.

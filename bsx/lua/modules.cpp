@@ -11220,6 +11220,51 @@ int photo_reset(lua_State* L) {
     return 1;
 }
 
+// One field of a game object for the embedded game.object helpers: (address, offset, kind). A u64 comes back as
+// decimal text, like mem.read_u64. "address" reads nothing: it checks and adds.
+int read_field(lua_State* L) {
+    struct Kind { std::string_view name; std::size_t size; };
+    static constexpr Kind kinds[] = {{"u8", 1}, {"i8", 1}, {"u16", 2}, {"i16", 2}, {"u32", 4}, {"i32", 4}, {"u64", 8},
+                                     {"i64", 8}, {"f32", 4}, {"vec3", 12}, {"ptr", 8}, {"part", 0}, {"address", 0}};
+    std::uintptr_t address = 0, offset = 0;
+    if (!memory_address(L, 1, address) || !memory_address(L, 2, offset))
+        return failure(L, "address must be an exact nonnegative integer");
+    const auto name = text(L, 3);
+    const auto kind = std::find_if(std::begin(kinds), std::end(kinds), [&](const Kind& k) { return k.name == name; });
+    if (kind == std::end(kinds)) return failure(L, "unknown field type");
+    if (address > static_cast<std::uintptr_t>(exact_integer) - offset) return failure(L, "address exceeds exact numeric range");
+    address += offset;
+    if (!kind->size) { lua_pushnumber(L, static_cast<double>(address)); return 1; }
+    unsigned char bytes[12]{};
+    if (!guarded_read(address, bytes, kind->size)) return failure(L, "unreadable address");
+    const auto as = [&](auto v) { std::memcpy(&v, bytes, sizeof v); return v; };
+    if (name == "vec3") {
+        float v[3]; std::memcpy(v, bytes, sizeof v);
+        lua_createtable(L, 0, 3);
+        for (int i = 0; i < 3; ++i) { lua_pushnumber(L, v[i]); lua_setfield(L, -2, i == 0 ? "x" : i == 1 ? "y" : "z"); }
+        return 1;
+    }
+    if (name == "u64") {
+        char buffer[32]; std::snprintf(buffer, sizeof buffer, "%llu", static_cast<unsigned long long>(as(std::uint64_t{})));
+        lua_pushstring(L, buffer); return 1;
+    }
+    if (name == "i64") {
+        const auto v = as(std::int64_t{});
+        if (v > static_cast<std::int64_t>(exact_integer) || v < -static_cast<std::int64_t>(exact_integer))
+            return failure(L, "value exceeds exact numeric range");
+        lua_pushnumber(L, static_cast<double>(v)); return 1;
+    }
+    if (name == "ptr") {
+        const auto v = as(std::uint64_t{});
+        if (v > static_cast<std::uint64_t>(exact_integer)) return failure(L, "pointer exceeds exact numeric range");
+        lua_pushnumber(L, static_cast<double>(v)); return 1;
+    }
+    lua_pushnumber(L, name == "u8" ? as(std::uint8_t{}) : name == "i8" ? as(std::int8_t{}) : name == "u16" ? as(std::uint16_t{})
+                      : name == "i16" ? as(std::int16_t{}) : name == "u32" ? double(as(std::uint32_t{}))
+                      : name == "i32" ? double(as(std::int32_t{})) : double(as(float{})));
+    return 1;
+}
+
 void setup_modules(lua_State* L, int globals) {
     register_game_hook_type(L);
     register_vfx_type(L);

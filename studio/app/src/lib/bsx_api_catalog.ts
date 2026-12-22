@@ -140,6 +140,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
     "game.vfx",
     "game.combat",
     "game.targeting",
+    "object",
     "game.abilities",
     "cast",
     "game.projectiles",
@@ -16520,6 +16521,195 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
           "doc": ""
         }
       ]
+    },
+    {
+      "name": "game.object",
+      "category": "game",
+      "detail": "(class, address?, reason?) -> BsxGameObject?, string?",
+      "doc": "The game's one object of a class, or the object at an address. A nil address gives nil and passes the reason on, as in game.object(\"Actor\", game.player()). Safe, Lua API 10+.",
+      "insert": "game.object(",
+      "tier": "safe",
+      "luaApi": "Lua API 10+",
+      "status": "preview",
+      "statusNote": "Experimental API 10. Reads only. The object can go away at any time, so get it again in each callback.",
+      "requires": {
+        "uses": [],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [
+        {
+          "name": "class",
+          "type": "BsxGameClass",
+          "doc": ""
+        },
+        {
+          "name": "address?",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "reason?",
+          "type": "string",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "BsxGameObject?",
+          "name": "object",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "object:read",
+      "category": "object",
+      "detail": "(path) -> integer|number|string|table|BsxGameObject|nil, string?",
+      "doc": "Read a field, or follow fields with dots: \"components.status.dead_flag\". 64-bit unsigned values are decimal text, vectors are {x, y, z}. Every ID on the way must be in needs_ids. Safe, Lua API 10+.",
+      "insert": "object:read(\"",
+      "tier": "safe",
+      "luaApi": "Lua API 10+",
+      "status": "preview",
+      "statusNote": "Experimental API 10. Reads only. The object can go away at any time, so get it again in each callback.",
+      "requires": {
+        "uses": [],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [
+        {
+          "name": "path",
+          "type": "string",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "integer|number|string|table|BsxGameObject|nil",
+          "name": "value",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "object:count",
+      "category": "object",
+      "detail": "(path) -> integer?, string?",
+      "doc": "The number of entries of a list. Null entries count too. Safe, Lua API 10+.",
+      "insert": "object:count(\"",
+      "tier": "safe",
+      "luaApi": "Lua API 10+",
+      "status": "preview",
+      "statusNote": "Experimental API 10. Reads only. The object can go away at any time, so get it again in each callback.",
+      "requires": {
+        "uses": [],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [
+        {
+          "name": "path",
+          "type": "string",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "integer?",
+          "name": "count",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "object:at",
+      "category": "object",
+      "detail": "(path, index) -> BsxGameObject?, string?",
+      "doc": "One entry of a list, from index 0. A list of records has no known length, so check the index yourself. Safe, Lua API 10+.",
+      "insert": "object:at(",
+      "tier": "safe",
+      "luaApi": "Lua API 10+",
+      "status": "preview",
+      "statusNote": "Experimental API 10. Reads only. The object can go away at any time, so get it again in each callback.",
+      "requires": {
+        "uses": [],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [
+        {
+          "name": "path",
+          "type": "string",
+          "doc": ""
+        },
+        {
+          "name": "index",
+          "type": "integer",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "BsxGameObject?",
+          "name": "entry",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "object:each",
+      "category": "object",
+      "detail": "(path)",
+      "doc": "Go through a list of pointers. Null entries are skipped. A list that can't be read has no entries. Safe, Lua API 10+.",
+      "insert": "object:each(\"",
+      "tier": "safe",
+      "luaApi": "Lua API 10+",
+      "status": "preview",
+      "statusNote": "Experimental API 10. Reads only. The object can go away at any time, so get it again in each callback.",
+      "requires": {
+        "uses": [],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [
+        {
+          "name": "path",
+          "type": "string",
+          "doc": ""
+        }
+      ],
+      "returns": []
     },
     {
       "name": "game.abilities.new",
@@ -34297,6 +34487,22 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         }
       ]
     },
+    "BsxGameObject": {
+      "base": "",
+      "doc": "",
+      "fields": [
+        {
+          "name": "class",
+          "type": "string",
+          "doc": "Its class name, or \"Object\" when the class has no named fields"
+        },
+        {
+          "name": "address",
+          "type": "integer",
+          "doc": "For mem and other helpers"
+        }
+      ]
+    },
     "BsxAbilityOptions": {
       "base": "",
       "doc": "",
@@ -34699,6 +34905,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
     "BsxVfxVec3": "{ x?: number, y?: number, z?: number, [1]?: number, [2]?: number, [3]?: number }",
     "BsxVfxEuler": "{ rx?: number, ry?: number, rz?: number, x?: number, y?: number, z?: number, [1]?: number, [2]?: number, [3]?: number }",
     "BsxVfxQuat": "{ qx?: number, qy?: number, qz?: number, qw?: number, x?: number, y?: number, z?: number, w?: number, [1]?: number, [2]?: number, [3]?: number, [4]?: number }",
-    "BsxVfxScaleVec3": "{ x?: number, y?: number, z?: number, scale_x?: number, scale_y?: number, scale_z?: number, [1]?: number, [2]?: number, [3]?: number }"
+    "BsxVfxScaleVec3": "{ x?: number, y?: number, z?: number, scale_x?: number, scale_y?: number, scale_z?: number, [1]?: number, [2]?: number, [3]?: number }",
+    "BsxGameClass": ""
   }
 } as BsxApiCatalog;

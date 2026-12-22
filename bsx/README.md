@@ -18,6 +18,8 @@ Lua API 3 `game.time()` also returns the day counter modulo seven and the raw pr
 
 Lua API 3 can [browse cached item and stat definitions](lua/GAME_READS.md#definition-browsing) in small copied pages. Continue with the returned cursor on a later frame; unloaded rows are not evidence that a definition is absent.
 
+Lua API 10 scripts can read the fields of actors, components and data rows by name with [`game.object`](../docs/guides/GAME_TYPES.md). It only reads.
+
 | Path | What |
 |---|---|
 | `include/bsx/bsx.h` | The C ABI between BSX and plugins. |

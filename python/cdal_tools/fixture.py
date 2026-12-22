@@ -199,6 +199,27 @@ def exact_db() -> bytes:
                                         entries(True), contracts={"2": 1, "layout:Actor": 2}))
 
 
+# Offsets for cdal/game.hpp in tests/cpp/test_game.cpp, under CDAL's own IDs. The numbers are not the game's, so the
+# test sees that an accessor takes its offset from the database.
+GAME_OFFSETS = [(12, "StatusComponent::StatEntries", 0x18), (14, "StatEntry::Current", 0x20),
+                (194, "ClientActorManager::ControlledActor", 0x28), (195, "Actor::Components", 0x30),
+                (197, "ActorComponents::Status", 0x08), (198, "CommonStatusActorComponent::StatContainer", 0x10),
+                (206, "InventoryHolder::Buckets", 0x08), (207, "InventoryHolder::BucketCount", 0x10),
+                (306, "Actor::Key", 0x14), (311, "CommonTransformSyncActorComponent::TransformSnapshot", 0x18),
+                (510, "ClientTransformSyncActorComponent::Owner", 0x08), (511, "TransformSnapshot::RelativeFrame", 0x10),
+                (513, "ViewRenderer::CameraPosition", 0x24), (540, "InventoryBucket::Tag", 0x0),
+                (6450, "StatEntry::Stride", 0x40)]
+GAME_GLOBAL = 0x2F00  # WorldSystem::sInstance: a free place in .data
+
+
+def game_db() -> bytes:
+    rows = [binfmt.Entry(1, "WorldSystem::sInstance", "data", status="verified", value=GAME_GLOBAL),
+            binfmt.Entry(193, "WorldSystem::ActorManager", "offset", status="verified", value=0x38)]
+    rows += [binfmt.Entry(i, name, "offset", status="verified", value=v) for i, name, v in GAME_OFFSETS]
+    return binfmt.write(binfmt.CdalFile("fixture-1.0", TIMESTAMP, SIZE_OF_IMAGE, binfmt.FLAG_HAS_VALUES,
+                                        sorted(rows, key=lambda e: e.id)))
+
+
 def checks_dbs() -> tuple[bytes, bytes]:
     """Two databases for the runtime's safety checks: signatures that agree or disagree, and stored
     values inside or outside the image."""

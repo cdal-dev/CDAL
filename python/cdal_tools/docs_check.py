@@ -34,8 +34,10 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 
-GENERATED = ["include/cdal/ids.hpp", "include/cdal/ids.h", "docs/reference/ids.md", "docs/reference/ids.json",
+GENERATED = ["include/cdal/ids.hpp", "include/cdal/ids.h", "include/cdal/game.hpp",
+             "docs/reference/ids.md", "docs/reference/ids.json",
              "docs/reference/mods.md", "docs/reference/mods.json", "docs/reference/credits.md", "docs/reference/builds.md", "bsx/lua/ids.lua",
+             "bsx/lua/game_layouts.lua", "docs/reference/game_types.md",
              "studio/app/src/lib/bsx_api_catalog.ts"]
 GUIDES = ["README.md", "CONTRIBUTING.md", "AGENTS.md", "CLAUDE.md", "llms.txt", "THIRD_PARTY_NOTICES.md",
           "LICENSE", "SECURITY.md", "ROADMAP.md", "docs/*.md", "docs/*/*.md", "docs/research/witnesses/*.tsv", "bsx/*.md",
@@ -54,6 +56,7 @@ AREAS: list[tuple[list[str], list[str]]] = [
     (["python/cdal_tools/nexus.py", "python/cdal_tools/nexus_cli.py", "python/cdal_tools/mod_review.py",
       "python/cdal_tools/code_reviews.py", "python/cdal_tools/compat.py", "tools/nexus-mods.ps1",
       "tools/mod-lab.ps1", "tools/lab-world.ps1", "tools/lab-play.ps1"], ["docs/maintainers/NEXUS.md"]),
+    (["python/cdal_tools/layouts.py"], ["docs/guides/GAME_TYPES.md", "docs/reference/FORMAT.md", "docs/maintainers/MAINTAINING.md"]),
     (["python/cdal_tools/mod_check.py", ".github/actions/mod-check/*"],
      ["docs/guides/MOD_CHECK.md", "docs/agents/MAINTAINER_NOTES.md"]),
     (["python/cdal_tools/port_scan.py"], ["docs/agents/PORTING.md", "AGENTS.md"]),

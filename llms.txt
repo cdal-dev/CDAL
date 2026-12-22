@@ -23,6 +23,7 @@ AI-assisted inspection and development follow LICENSE. AI or other automated too
 - [include/cdal/cdal.hpp](include/cdal/cdal.hpp): C++17 core (init, address, ptr, value, require, Relocation, find_vtable, class_name)
 - [include/cdal/functions.hpp](include/cdal/functions.hpp): C++ types of the game functions whose arguments CDAL knows, and a compile-time check of a detour ([function types](docs/agents/API.md#function-types-cdalfunctionshpp))
 - [include/cdal/hooks.hpp](include/cdal/hooks.hpp): C++ hook manager wrappers (FunctionHook, MidHook, Patch, HookGroup, list)
+- [include/cdal/game.hpp](include/cdal/game.hpp): generated C++ classes of the game (actor, components, stats, transform, camera, items) with typed fields that look their offset up at run time ([guide](docs/guides/GAME_TYPES.md), which also covers `game.object` in BSX Lua; [every field and its IDs](docs/reference/game_types.md))
 - [include/cdal/loader.hpp](include/cdal/loader.hpp): optional loader for a mod that must start without CDAL (`cdal::loader::load` finds `cdal.dll`, checks its version, and gives the reason when it can't be used)
 - [include/cdal/cdal.h](include/cdal/cdal.h): C ABI of cdal.dll
 - [include/cdal/hooks.h](include/cdal/hooks.h): C ABI of the hook manager

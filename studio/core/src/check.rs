@@ -853,9 +853,10 @@ const LUA_API_RELEASES: [(u32, &str); 3] = [(8, "0.8"), (9, "0.8.2"), (10, "0.10
 
 /// Lua functions added without raising `lua_api`, and the lowest CDAL version that has them. For a function no
 /// release has yet, write the version after the newest release.
-const LUA_FUNCTION_RELEASES: [(&str, &str); 11] = [
+const LUA_FUNCTION_RELEASES: [(&str, &str); 12] = [
     ("bsx.custom_ui.", "0.10.1"),
     ("bsx.mods.caller(", "0.10.1"),
+    ("game.object(", "0.10.1"),
     ("game.world.tracked_destination", "0.10.1"),
     (":begin_disabled(", "0.10.1"),
     (":begin_form(", "0.10.1"),
@@ -1739,10 +1740,11 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, latest: &str) -> Re
     let mut tier_errs: Vec<String> = Vec::new();
     let mut tier_locs: Vec<String> = vec!["script.json".into()];
     if api < 10 && (uses_action_snapshot || lua_text.contains("game.equipment.has_item")
-        || lua_text.contains("game.abilities.new") || lua_text.contains("game.audio.post_banked")) {
-        api_errs.push("Combat action samples, targeting, equipment checks, abilities, VFX projectiles and on-demand sound banks require Lua API 10.".into());
+        || lua_text.contains("game.abilities.new") || lua_text.contains("game.audio.post_banked")
+        || lua_text.contains("game.object(")) {
+        api_errs.push("Combat action samples, targeting, equipment checks, abilities, VFX projectiles, on-demand sound banks and game.object require Lua API 10.".into());
         api_locs.extend(find_lua_locs(&lua_sources, &action_helpers));
-        api_locs.extend(find_lua_locs(&lua_sources, &["game.equipment.has_item", "game.abilities.new", "game.audio.post_banked"]));
+        api_locs.extend(find_lua_locs(&lua_sources, &["game.equipment.has_item", "game.abilities.new", "game.audio.post_banked", "game.object("]));
     }
     if s.needs_ids.is_empty() && api >= 10 {
         if uses_action_snapshot && !lua_uses_has(&s.uses, "snapshots") {

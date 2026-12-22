@@ -361,6 +361,8 @@ static std::uint64_t kZoomFov = *cdal::value(ids::Camera::ZoomFov);
 float zoom = *reinterpret_cast<float*>(reinterpret_cast<std::uint8_t*>(camera) + kZoomFov);
 ```
 
+When the class is in `cdal/game.hpp`, use its accessor instead of the cast, and keep the IDs in `require()`: [Game classes](../guides/GAME_TYPES.md).
+
 Only use an `offset` ID when one exists for that field. Offsets the ID descriptions mention in passing (for example "+0x68 source actor") are not looked up by CDAL: keep those as named constants in the mod (`constexpr std::ptrdiff_t kActorManager = 0x30;`), use the value the description gives for the current build when it names several, and list them for the author as candidates for new `offset` IDs (recipe 9a). This is the one kind of number the checklist allows to stay. A `data` ID whose address resolves on a new build can still describe a different layout there: read the whole description, because table managers such as `CharacterInfoManager::sInstance` (52) and `ItemInfoManager::sInstance` (92) have changed layouts across patches. Choose the constants by `cdal::build()` and switch the feature off on a build the description doesn't cover, or call the table's lookup function (`CharacterInfo::GetByRow`, 53; `ItemInfo::GetByRow`, 95) so the mod needs no layout at all. Before you rely on a layout from a description, look the ID up in the [pitfalls register](../pitfalls/README.md) ([PF-003](../pitfalls/README.md#pf-003-table-manager-descriptions-still-give-the-pre-205-layout)). Don't read a field a description marks "not re-checked": call the table's lookup function, or switch the feature off on that build.
 
 ## Recipe 6. Calling a game function

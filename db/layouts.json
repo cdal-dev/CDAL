@@ -1,0 +1,142 @@
+{
+  "WorldSystem": {
+    "about": "The game's world object. Start here for the client actor manager.",
+    "instance": "WorldSystem::sInstance",
+    "fields": [
+      {"name": "actor_manager", "id": "WorldSystem::ActorManager", "type": "ClientActorManager*"},
+      {"name": "render_manager", "id": "WorldSystem::RenderManager", "type": "Object*", "note": "The name comes from what reads it, not from the game."}
+    ]
+  },
+  "ClientActorManager": {
+    "about": "Keeps the actors on the player's side. The game changes its lists while it holds the manager's lock, so read them where the game does, for example at ClientActorManager::ActorListRead, and copy keys instead of keeping pointers.",
+    "instance": "ClientActorManager::sInstance",
+    "fields": [
+      {"name": "registry", "id": "ClientActorManager::ActorRegistry", "type": "ClientActorRegistry*"},
+      {"name": "controlled_actor", "id": "ClientActorManager::ControlledActor", "type": "Actor*", "note": "Can stay on the main character while the player controls another one. Null or stale during loading."},
+      {"name": "control_roster", "id": "ClientActorManager::ControlRoster", "type": "Actor*", "array": {"count": "ClientActorManager::ControlRosterCount", "count_type": "u32"}, "note": "Entries can be null."},
+      {"name": "control_roster_capacity", "id": "ClientActorManager::ControlRosterCapacity", "type": "u32"}
+    ]
+  },
+  "ClientActorRegistry": {
+    "about": "The list of loaded client actors. Read it under the manager's lock.",
+    "fields": [
+      {"name": "actors", "id": "ClientActorRegistry::Actors", "type": "Actor*", "array": {"count": "ClientActorRegistry::ActorCount", "count_type": "u32"}, "note": "Entries can be null. Unloaded and server-only actors are not in it."}
+    ]
+  },
+  "ClientUserActor": {
+    "about": "The local player's user object. CDAL has no ID yet for the field that points to it: check its vtable with pa::ClientUserActor::vftable.",
+    "fields": [
+      {"name": "controlled_actor", "id": "ClientUserActor::ControlledActorOffset", "type": "Actor*", "note": "The character the player controls now."}
+    ]
+  },
+  "Actor": {
+    "about": "A character, creature or object in the world. Actors go away at any time: get the pointer again each frame.",
+    "fields": [
+      {"name": "key", "id": "Actor::Key", "type": "u32", "note": "Valid until the next world change. The game can reuse keys."},
+      {"name": "components", "id": "Actor::Components", "type": "ActorComponents*"},
+      {"name": "control_token", "id": "Actor::ControlToken", "type": "u64"},
+      {"name": "local_control_flag", "id": "Actor::LocalControlFlag", "type": "u8", "note": "The game tests it next to control_token when it asks who controls the actor."}
+    ]
+  },
+  "ActorComponents": {
+    "about": "The table of an actor's components. A component the actor doesn't have is null, and actors of another class can have a different component in the same place: compare the component's vtable with the ID in the field's note before you use it.",
+    "fields": [
+      {"name": "status", "id": "ActorComponents::Status", "type": "CommonStatusActorComponent*", "vtable": "pa::ClientStatusActorComponent::vftable"},
+      {"name": "equipment", "id": "ActorComponents::Equipment", "type": "Object*", "vtable": "pa::ClientEquipSlotActorComponent::vftable"},
+      {"name": "character_control", "id": "ActorComponents::CharacterControl", "type": "Object*", "vtable": "pa::ClientCharacterControlActorComponent::vftable"},
+      {"name": "ai", "id": "ActorComponents::Ai", "type": "Object*", "vtable": "pa::ClientAiActorComponent::vftable"},
+      {"name": "remote_catch", "id": "ActorComponents::RemoteCatch", "type": "Object*", "vtable": "pa::ClientRemoteCatchActorComponent::vftable"},
+      {"name": "inventory", "id": "ActorComponents::Inventory", "type": "InventoryHolder*", "vtable": "pa::ClientInventoryActorComponent::vftable", "note": "The actor's own holder. Inventory::GetHolder sends some actors to their owner's instead."},
+      {"name": "mercenary_clan", "id": "ActorComponents::MercenaryClan", "type": "Object*", "vtable": "pa::ClientMercenaryClanActorComponent::vftable"},
+      {"name": "self_quest", "id": "ActorComponents::SelfQuest", "type": "Object*", "vtable": "pa::ClientSelfQuestActorComponent::vftable"},
+      {"name": "knowledge", "id": "ActorComponents::Knowledge", "type": "Object*", "vtable": "pa::ClientKnowledgeActorComponent::vftable"},
+      {"name": "transform_sync", "id": "ActorComponents::TransformSync", "type": "CommonTransformSyncActorComponent*", "vtable": "pa::ClientTransformSyncActorComponent::vftable"}
+    ]
+  },
+  "CommonStatusActorComponent": {
+    "about": "Health, faction and the character row of an actor.",
+    "fields": [
+      {"name": "stat_container", "id": "CommonStatusActorComponent::StatContainer", "type": "StatusComponent*", "note": "The object the StatusComponent functions take."},
+      {"name": "character_info_row", "id": "CommonStatusActorComponent::CharacterInfoRow", "type": "u16", "note": "The row CharacterInfo::GetByRow takes."},
+      {"name": "dead_flag", "id": "CommonStatusActorComponent::DeadFlag", "type": "u8", "note": "Not zero means dead. Zero doesn't prove the actor is alive."},
+      {"name": "base_faction", "id": "CommonStatusActorComponent::BaseFaction", "type": "u16"},
+      {"name": "faction_overrides", "id": "CommonStatusActorComponent::FactionOverrides", "type": "Object*", "note": "Records of 8 bytes. The last one wins, with its faction as a u16 at +4."},
+      {"name": "faction_override_count", "id": "CommonStatusActorComponent::FactionOverrideCount", "type": "u32"}
+    ]
+  },
+  "StatusComponent": {
+    "about": "An actor's stats. To read one stat with regeneration included, call StatusComponent::GetStatEntry and StatEntry::GetValueAt instead of the stored value.",
+    "fields": [
+      {"name": "stat_entry", "id": "StatusComponent::StatEntries", "type": "StatEntry", "array": {"stride": "StatEntry::Stride"}, "note": "The game's own code picks the index. The array's length is not known."},
+      {"name": "combo_damage_bonus", "id": "StatusComponent::ComboDamageBonus", "type": "u32", "note": "The scale is not known."}
+    ]
+  },
+  "StatEntry": {
+    "about": "One stat of one actor. Values are times 1000: 2500 is 2.5.",
+    "stride": "StatEntry::Stride",
+    "fields": [
+      {"name": "current", "id": "StatEntry::Current", "type": "i64", "note": "The value at last_update_time. Regeneration since then is not in it."},
+      {"name": "regen_rate", "id": "StatEntry::RegenRate", "type": "i64", "note": "Below zero drains. The game calculates it again, so a written value may not last."},
+      {"name": "maximum", "id": "StatEntry::Max", "type": "i64"},
+      {"name": "overcap", "id": "StatEntry::Overcap", "type": "i64", "note": "How far above maximum the value can go."},
+      {"name": "floor", "id": "StatEntry::Floor", "type": "i64"},
+      {"name": "last_update_time", "id": "StatEntry::LastUpdateTime", "type": "u64"},
+      {"name": "regen_delay_deadline", "id": "StatEntry::RegenDelayDeadline", "type": "u64"},
+      {"name": "regen_hold_count", "id": "StatEntry::RegenHoldCount", "type": "i8", "note": "Regeneration stops while it is above zero."}
+    ]
+  },
+  "CommonTransformSyncActorComponent": {
+    "about": "Where an actor is. For a world position use BSX.World/1: the position here is relative to a moving frame and to map sectors.",
+    "fields": [
+      {"name": "transform_snapshot", "id": "CommonTransformSyncActorComponent::TransformSnapshot", "type": "TransformSnapshot"}
+    ]
+  },
+  "ClientTransformSyncActorComponent": {
+    "about": "The player side's version of CommonTransformSyncActorComponent.",
+    "extends": "CommonTransformSyncActorComponent",
+    "fields": [
+      {"name": "owner", "id": "ClientTransformSyncActorComponent::Owner", "type": "Actor*"}
+    ]
+  },
+  "TransformSnapshot": {
+    "about": "An actor's local transform, followed by the frame it is relative to.",
+    "fields": [
+      {"name": "relative_frame", "id": "TransformSnapshot::RelativeFrame", "type": "Object"}
+    ]
+  },
+  "ViewRenderer": {
+    "about": "The camera the game draws with. It can be a frame behind the selected camera. The class name is ours, not the game's.",
+    "instance": "ViewRenderer::sInstance",
+    "fields": [
+      {"name": "camera_position", "id": "ViewRenderer::CameraPosition", "type": "vec3", "note": "World coordinates."},
+      {"name": "camera_direction", "id": "ViewRenderer::CameraDirection", "type": "vec3"},
+      {"name": "active_camera_reference", "id": "ViewRenderer::ActiveCameraReference", "type": "u64", "note": "Compare it to see that the camera changed. It doesn't point to the start of an object."}
+    ]
+  },
+  "InventoryHolder": {
+    "about": "An actor's bags. Inventory::GetItem finds an item by bag and slot.",
+    "fields": [
+      {"name": "buckets", "id": "InventoryHolder::Buckets", "type": "InventoryBucket*", "array": {"count": "InventoryHolder::BucketCount", "count_type": "u32"}}
+    ]
+  },
+  "InventoryBucket": {
+    "about": "One bag.",
+    "fields": [
+      {"name": "slot_count", "id": "InventoryBucket::SlotCount", "type": "i16", "note": "The number of slots to go through, empty ones included."},
+      {"name": "tag", "id": "InventoryBucket::Tag", "type": "u16", "note": "The bag number Inventory::GetItem takes. Not the index in the holder."},
+      {"name": "used_slot_count", "id": "InventoryBucket::UsedSlotCount", "type": "i16"},
+      {"name": "capacity", "id": "InventoryBucket::Capacity", "type": "i16"}
+    ]
+  },
+  "InventoryItem": {
+    "about": "One item in a bag. Read only: the game keeps other data in step with these fields, so change items through its own functions.",
+    "stride": "InventoryItem::Stride",
+    "fields": [
+      {"name": "item_no", "id": "InventoryItem::ItemNo", "type": "u64"},
+      {"name": "row", "id": "InventoryItem::Row", "type": "u16", "note": "The row ItemInfo::GetByRow takes. 0xFFFF is an empty slot."},
+      {"name": "enchant_level", "id": "InventoryItem::EnchantLevel", "type": "u16"},
+      {"name": "amount", "id": "InventoryItem::Amount", "type": "i64", "note": "Zero or less is an empty slot."},
+      {"name": "durability", "id": "InventoryItem::Durability", "type": "u16"}
+    ]
+  }
+}

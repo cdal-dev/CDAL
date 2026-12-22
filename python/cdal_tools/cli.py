@@ -12,7 +12,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import (__version__, audit, binfmt, bsx_events, catalog, compat, credits, docs_check, fixture, headergen,
-               mod_check, mods, overlay_i18n, pack, pe, pitfalls, port_scan, publish, request, rtti, site, sourcedb)
+               layouts, mod_check, mods, overlay_i18n, pack, pe, pitfalls, port_scan, publish, request, rtti,
+               site, sourcedb)
 from .pattern import parse_ops, resolve_signature
 
 try:
@@ -31,7 +32,7 @@ def _db(args) -> sourcedb.SourceDB:
 
 
 def _fail_on_errors(db: sourcedb.SourceDB) -> bool:
-    errors = sourcedb.validate(db)
+    errors = sourcedb.validate(db) + layouts.errors(db)
     for e in errors:
         print(f"error: {e}", file=sys.stderr)
     return bool(errors)
@@ -92,9 +93,14 @@ def cmd_validate(args) -> int:
 def _generated(db: sourcedb.SourceDB, args) -> dict[Path, str]:
     inc = Path(args.include)
     out = {inc / "ids.hpp": headergen.cpp_header(db), inc / "ids.h": headergen.c_header(db), **catalog.generated(db)}
+    if layouts.load(db.root):
+        out[inc / "game.hpp"] = layouts.cpp_header(db)
+        out[Path(db.root).resolve().parent / "docs" / "reference" / "game_types.md"] = layouts.markdown(db)
     lua_dir = Path(db.root).resolve().parent / "bsx" / "lua"
     if lua_dir.is_dir():
         out[lua_dir / "ids.lua"] = headergen.lua_editor_ids(db)
+        if layouts.load(db.root):
+            out[lua_dir / "game_layouts.lua"] = layouts.lua_table(db)
     overlay_dir = Path(db.root).resolve().parent / "bsx" / "overlay"
     if (overlay_dir / "locales" / "ENG.json").is_file():
         out[overlay_dir / "locale_tables.inc"] = overlay_i18n.render_inc(overlay_dir / "locales")
@@ -1133,6 +1139,8 @@ def cmd_fixture(args) -> int:
     for name, data in (("scan", scan), ("exact", exact)):
         (out / "checks" / name).mkdir(parents=True, exist_ok=True)
         (out / "checks" / name / ("cdal-signatures.cdal" if name == "scan" else "cdal-fixture-1.0.cdal")).write_bytes(data)
+    (out / "game").mkdir(parents=True, exist_ok=True)
+    (out / "game" / "cdal-fixture-1.0.cdal").write_bytes(fixture.game_db())
     (out / "pack-new.exe").write_bytes(fixture.build_pack_image(True))
     fixture.write_pack(out / "pack")
     print(f"wrote fixture to {out}")
@@ -1788,7 +1796,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--build", help="with --image: the build it is (default: the one whose PE header matches)")
     p.set_defaults(fn=cmd_validate)
 
-    p = sub.add_parser("gen", help="regenerate include/cdal/ids.hpp, ids.h and the docs/reference/ids.md catalog")
+    p = sub.add_parser("gen", help="regenerate include/cdal/ids.hpp, ids.h, game.hpp and the docs/reference/ catalogs")
     p.add_argument("--include", default=str(REPO / "include" / "cdal"))
     p.set_defaults(fn=cmd_gen)
 

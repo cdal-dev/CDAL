@@ -1,0 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
+#pragma once
+inline constexpr char bsx_game_objects_source[] = R"BSX_LUA(@BSX_GAME_objects@)BSX_LUA";
+inline constexpr char bsx_game_layouts_source[] = R"BSX_LUA(@BSX_GAME_layouts@)BSX_LUA";

@@ -2746,6 +2746,7 @@ function cdal.clock_rate(factor) end
 ---@field physics BsxPhysics # Lua API 9+, destruction persistence/lifetime, NPC collision, and ragdoll controls.
 ---@field targeting BsxTargeting # Safe, Lua API 10+
 ---@field abilities BsxAbilities # Safe, Lua API 10+
+---@field object fun(class: BsxGameClass, address?: integer, reason?: string): BsxGameObject?, string? # Safe, Lua API 10+
 ---@field projectiles BsxProjectiles # Changes approval, Lua API 10+
 ---@field photo BsxPhoto # Lua API 9+, native Photo Studio posing, expressions, look-at, 19-bone gizmo/IK, cloth/wind, local time scale, and studio lights.
 ---@field text BsxText # Lua API 9+, runtime localized string overrides (`LocalizationStringBase::GetText`).
@@ -4568,6 +4569,63 @@ game.targeting = {}
 ---@return BsxSelectedTarget? target
 ---@return string? reason
 function game.targeting.acquire(opts) end
+
+---A class with named fields. The fields are listed in docs/reference/game_types.md.
+---@alias BsxGameClass
+---| '"WorldSystem"'
+---| '"ClientActorManager"'
+---| '"ClientActorRegistry"'
+---| '"ClientUserActor"'
+---| '"Actor"'
+---| '"ActorComponents"'
+---| '"CommonStatusActorComponent"'
+---| '"StatusComponent"'
+---| '"StatEntry"'
+---| '"CommonTransformSyncActorComponent"'
+---| '"ClientTransformSyncActorComponent"'
+---| '"TransformSnapshot"'
+---| '"ViewRenderer"'
+---| '"InventoryHolder"'
+---| '"InventoryBucket"'
+---| '"InventoryItem"'
+
+---One object in the game's memory. Read it, use it and let it go in the same callback.
+---@class BsxGameObject
+---@field class string # Its class name, or "Object" when the class has no named fields
+---@field address integer # For mem and other helpers
+local object = {}
+
+---The game's one object of a class, or the object at an address. A nil address gives nil and passes the reason on, as in game.object("Actor", game.player()). Safe, Lua API 10+.
+---@param class BsxGameClass
+---@param address? integer
+---@param reason? string
+---@return BsxGameObject? object
+---@return string? reason
+function game.object(class, address, reason) end
+
+---Read a field, or follow fields with dots: "components.status.dead_flag". 64-bit unsigned values are decimal text, vectors are {x, y, z}. Every ID on the way must be in needs_ids. Safe, Lua API 10+.
+---@param path string
+---@return integer|number|string|table|BsxGameObject|nil value
+---@return string? reason
+function object:read(path) end
+
+---The number of entries of a list. Null entries count too. Safe, Lua API 10+.
+---@param path string
+---@return integer? count
+---@return string? reason
+function object:count(path) end
+
+---One entry of a list, from index 0. A list of records has no known length, so check the index yourself. Safe, Lua API 10+.
+---@param path string
+---@param index integer
+---@return BsxGameObject? entry
+---@return string? reason
+function object:at(path, index) end
+
+---Go through a list of pointers. Null entries are skipped. A list that can't be read has no entries. Safe, Lua API 10+.
+---@param path string
+---@return fun(): integer?, BsxGameObject?
+function object:each(path) end
 
 ---@class BsxAbilityOptions
 ---@field cooldown? number # Seconds from the last accepted request

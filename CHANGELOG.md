@@ -4,6 +4,11 @@ Library and tool versions follow the `vX.Y.Z` release tags. Database updates for
 
 ## Unreleased
 
+- **`cdal/game.hpp`: game classes with named fields for C++ mods and BSX Lua scripts** ([guide](docs/guides/GAME_TYPES.md))
+  - `actor.components().status().dead_flag()` instead of offsets and casts, for the world, actors, their components, stats, the transform, the camera and items.
+  - Each field looks its offset up on the running game build, so a mod keeps working when a patch moves the field. A missing field is empty instead of a crash.
+  - BSX Lua has the same classes: `game.object("Actor", game.player()):read("components.status.dead_flag")`. It needs `"lua_api": 10`, only reads, and gives a reason when something is missing.
+  - The C++ header works with every `cdal.dll`. The classes are in `db/layouts.json`, and `validate` checks them on every stored build.
 - **[`BSX.World/1`](bsx/README.md#world-reads-and-bsxworld1)** is now part of `BSX.asi`, so C and C++ plugins and `.asi` mods can read the player, nearby actors, stats and weather without `BSX.Lua.dll`. Its commands (stats, items, time, weather, teleport) still need BSX Lua with `ServerCommands=1`. New switch `[BSX] WorldReads` in `bsx.ini` (on by default). Existing plugins need no change. Install `BSX.asi` and `BSX.Lua.dll` from the same release.
 - **BSX Lua: one bad script no longer holds the game or the other scripts**
   - A script stuck in a loop of `bsx` or `game` calls is switched off after 3 seconds. Before, it froze the game for as long as it ran ([PF-217](docs/pitfalls/README.md#pf-217-a-lua-loop-of-host-calls-froze-the-game)).

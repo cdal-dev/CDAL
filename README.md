@@ -33,7 +33,7 @@ Install CDAL once next to `CrimsonDesert.exe`, run `CDAL\Update CDAL.cmd` (or `C
 
 ### For mod authors and agents
 
-- **Porting & plugins:** [Porting guide](docs/guides/PORTING_GUIDE.md) | [Quickstart for plugin authors](docs/guides/QUICKSTART.md#plugin-authors) | [Mod authors guide](docs/guides/MOD_AUTHORS.md) | [CDAL Companion](docs/guides/STUDIO.md) | [examples/hello_cdal](examples/hello_cdal/hello_cdal.cpp) | [examples/shared_hooks](examples/shared_hooks/shared_hooks.cpp) | [Movement on foot and horseback](docs/guides/HORSE_MOVEMENT.md) | [Capsule sweeps](docs/guides/CAPSULE_SWEEPS.md) | [Changing game files from several mods](docs/guides/BSX_RESOURCE_PROVIDER.md)
+- **Porting & plugins:** [Porting guide](docs/guides/PORTING_GUIDE.md) | [Quickstart for plugin authors](docs/guides/QUICKSTART.md#plugin-authors) | [Mod authors guide](docs/guides/MOD_AUTHORS.md) | [Game classes](docs/guides/GAME_TYPES.md) | [CDAL Companion](docs/guides/STUDIO.md) | [examples/hello_cdal](examples/hello_cdal/hello_cdal.cpp) | [examples/shared_hooks](examples/shared_hooks/shared_hooks.cpp) | [Movement on foot and horseback](docs/guides/HORSE_MOVEMENT.md) | [Capsule sweeps](docs/guides/CAPSULE_SWEEPS.md) | [Changing game files from several mods](docs/guides/BSX_RESOURCE_PROVIDER.md)
 - **Interoperability, requests, packs & status:** [Interoperability](docs/guides/INTEROP.md) | [Request IDs](docs/guides/REQUEST_IDS.md) | [Site packs](docs/guides/PACKS.md) | [Enroll your mod](docs/guides/ENROLL.md) | [Check your mod on GitHub](docs/guides/MOD_CHECK.md) | [Enrolled mods](docs/reference/mods.md)
 - **BSX & BSX Lua:** [BSX](bsx/README.md) ([integration](docs/guides/BSX_INTEGRATION.md), [first plugin](bsx/FIRST_PLUGIN.md), [native hot reload](bsx/examples/reload_starter/README.md), [hello_bsx.c](bsx/examples/hello_bsx.c)) | [BSX Lua](bsx/lua/README.md) ([first Lua mod](bsx/lua/FIRST_MOD.md), [examples](bsx/lua/examples)) | [BSX Overlay](bsx/overlay/README.md)
 - **Reference & AI agents:** [AGENTS.md](AGENTS.md) | [ID catalog](docs/reference/ids.md) | [Research maps](docs/README.md#research-maps) | [ID finding](docs/agents/ID_FINDING.md)
@@ -58,14 +58,14 @@ English is the reference ([TRANSLATING.md](docs/maintainers/TRANSLATING.md)). Tr
 ## Layout
 
 ```
-include/cdal/      C++17 header-only API (cdal.hpp), C ABI (cdal.h), hooks, generated IDs
+include/cdal/      C++17 header-only API (cdal.hpp), C ABI (cdal.h), hooks, generated IDs and game classes
 src/               shared runtime (cdal.dll), including the hook manager
 examples/          sample plugins (hello_cdal, shared_hooks, optional_cdal, standalone horse_input_probe and capsule_sweep_probe)
 bsx/               BSX loader (BSX.asi), BSX Lua (bsx/lua/), BSX Overlay (bsx/overlay/), examples
 studio/            CDAL Companion: core/ (Rust shared crate), cli/ (cdal-studio), app/ (Tauri 2 + Svelte 5)
 tools/             patch-day, request, pack, diagnostics, updater and packaging scripts
 python/cdal_tools  resolver, validator, compiler, request/pack/port-scan, audit, repair and site tools
-db/                symbols/, builds/, candidates/, ids.lock.json, credits.json, mods/ (enrolled)
+db/                symbols/, builds/, candidates/, ids.lock.json, layouts.json, credits.json, mods/ (enrolled)
 tests/             C++, C and Python tests on a synthetic PE image
 docs/              all guides sorted by reader (docs/README.md is the index)
 AGENTS.md          instructions for AI coding agents

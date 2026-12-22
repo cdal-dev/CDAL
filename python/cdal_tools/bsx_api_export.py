@@ -317,6 +317,8 @@ def _infer_fn_status(name: str, category: str, tier: str) -> tuple[str, str]:
         return "preview", "Experimental API 10. Check the ticket for a stored HP change and observe death separately."
     if name == "game.audio.post_banked":
         return "preview", "Experimental API 10. Requests a named game sound bank on demand. Check the playing ID and listen in game."
+    if name == "game.object" or category == "object":
+        return "preview", "Experimental API 10. Reads only. The object can go away at any time, so get it again in each callback."
     if category in {"game.targeting", "game.abilities", "cast"} or name == "game.equipment.has_item":
         return "preview", "Experimental API 10. Check the returned value and reason before continuing a cast."
     if name in {"game.request.equip", "game.request.unequip"}:

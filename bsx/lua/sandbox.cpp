@@ -2,6 +2,7 @@
 #include "host_internal.hpp"
 #include "hotkey.hpp"
 #include "abilities_embedded.hpp"
+#include "game_objects_embedded.hpp"
 #include <chrono>
 #include "json_module.hpp"
 #include <cctype>
@@ -944,6 +945,12 @@ int setup_sandbox(lua_State* L) {
             return lua_error(L);
         lua_pushcfunction(L, ability_session);
         lua_call(L, 1, 0);
+        if (luaL_loadbufferx(L, bsx_game_objects_source, sizeof bsx_game_objects_source - 1, "@bsx/game_objects.lua", "t") ||
+            luaL_loadbufferx(L, bsx_game_layouts_source, sizeof bsx_game_layouts_source - 1, "@bsx/game_layouts.lua", "t"))
+            return lua_error(L);
+        lua_call(L, 0, 1);
+        lua_pushcfunction(L, read_field);
+        lua_call(L, 2, 0);
     }
     if (self(L).console) setup_console(L);
     lua_settop(L, 0);
