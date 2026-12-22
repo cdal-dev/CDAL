@@ -427,7 +427,7 @@ Sort each address with the author first:
 
 A mod can use both, and can move an address from its pack to a CDAL ID later.
 
-Before you request one, run `python -m cdal_tools strings <exe> <english word> <korean word>` to see which functions, classes and IDs use those strings. For condition tests, run `python -m cdal_tools discover <exe>` and check the ID at the Evaluate entry separately from the description getter. Treat a candidate without RTTI as a research lead only. [ID_FINDING.md](ID_FINDING.md#finding-new-ids-no-mod-uses-yet) explains how to check it.
+Before you request one, run `python -m cdal_tools strings <exe> <english word> <korean word>` to see which functions, classes and IDs use those strings. For a field of a data table such as `CharacterInfo`, `python -m cdal_tools fields <exe> <field>` prints its offset. For condition tests, run `python -m cdal_tools discover <exe>` and check the ID at the Evaluate entry separately from the description getter. Treat a candidate without RTTI as a research lead only. [ID_FINDING.md](ID_FINDING.md#finding-new-ids-no-mod-uses-yet) explains how to check it.
 
 When two fields use the same read instruction, match the field name and width before choosing an offset ID. An old displacement can now select a neighbor ([PF-133](../pitfalls/README.md#pf-133-two-inventory-flags-resolved-to-neighboring-fields)).
 

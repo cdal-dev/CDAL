@@ -131,6 +131,7 @@ class AuditResult:
     # ID -> confidence: the function matcher, without using the signatures, puts the value at the same place
     confirmed: dict[int, str] = field(default_factory=dict)
     signature_coverage: dict | None = None  # match data for stored IDs only, including offsets (PF-132)
+    loader_fields: dict[int, bool] = field(default_factory=dict)  # offset ID -> the game's loader names it at this value
 
     @property
     def security_changes(self) -> list[str]:
@@ -165,6 +166,7 @@ class AuditResult:
                               "rechecked": f.rechecked} for f in self.findings],
                 "not_rechecked": [f.id for f in self.not_rechecked], "uncompared": self.uncompared,
                 "confirmed": {str(k): v for k, v in sorted(self.confirmed.items())},
+                "loader_fields": {str(k): v for k, v in sorted(self.loader_fields.items())},
                 "layout_checked": self.layout_checked,
                 "layout": [{"id": d.id, "name": d.name, "kind": d.kind, "offsets": [f"0x{x:X}" for x in d.gone if x],
                             "evidence": d.evidence} for d in self.layout],
@@ -516,6 +518,14 @@ def audit(db: sourcedb.SourceDB, values: dict[int, int], img: pe.Image, prev: so
             log(f"  CHECK {f.id:>6} {f.name:<48} " + "; ".join(f.why))
         for f in stack_slot_findings(db, values, prev, old_view, new_view, build, {f.id for f in res.findings}):
             res.findings.append(f)
+            log(f"  CHECK {f.id:>6} {f.name:<48} " + "; ".join(f.why))
+        flagged = {f.id: f for f in res.findings}
+        for f in loader_findings(db, values, img, prev, prev_img, res.loader_fields):
+            f.rechecked = bool(build) and rechecked(ids[f.id], build)
+            if f.id in flagged:
+                flagged[f.id].why.extend(f.why)
+            else:
+                res.findings.append(f)
             log(f"  CHECK {f.id:>6} {f.name:<48} " + "; ".join(f.why))
     if signature_checks and prev is not None and prev_img is not None:
         if match_meta is None:
@@ -1251,6 +1261,36 @@ def stack_slot_findings(db: sourcedb.SourceDB, values: dict[int, int], prev: sou
     return out
 
 
+def loader_findings(db: sourcedb.SourceDB, values: dict[int, int], img: pe.Image, prev: sourcedb.Build,
+                    prev_img: pe.Image, seen: dict[int, bool]) -> list[Finding]:
+    """Offset IDs of a data table whose field the game's loader now puts somewhere else (loader_fields.py, PF-220).
+
+    Only an ID whose stored value the previous build's loader confirms is compared, so its name or description picks
+    the right field. A field that can't be read on the new build says nothing. `seen` gets each compared ID."""
+    ids = db.by_id()
+    wanted = [sid for sid in sorted(values) if sid in ids and ids[sid].kind == "offset" and sid in prev.values]
+    if not wanted:
+        return []
+    from . import loader_fields
+
+    try:
+        old, new = loader_fields.read(prev_img), loader_fields.read(img)
+    except ImportError:  # no numpy: the second opinion reports that
+        return []
+    out = []
+    for sid in wanted:
+        sym, pv = ids[sid], prev.values[sid].value
+        key = loader_fields.game_field(sym, old, pv)
+        at = new.get(key[0], {}).get(key[1]) if key else None
+        if at is None:
+            continue
+        seen[sid] = at == values[sid]
+        if at != values[sid]:
+            out.append(Finding(sid, sym.name, sym.kind, pv, values[sid],
+                               [f"the game's loader puts {key[0]}.{key[1]} at 0x{at:X}"]))
+    return out
+
+
 def coverage_lines(sc: dict | None) -> list[str]:
     if sc is None:
         return []
@@ -1288,6 +1328,9 @@ def markdown(build: str, res: AuditResult) -> str:
         out += [f"- {len(res.uncompared)} had nothing to compare with: {res.previous_build} has no value for them, so "
                 f"only where they land was checked ({', '.join(map(str, res.uncompared[:40]))}"
                 + (" …" if len(res.uncompared) > 40 else "") + ")", ""]
+    if res.loader_fields:
+        out += [f"- {sum(res.loader_fields.values())} of {len(res.loader_fields)} data-table offsets are where the "
+                "game's own loader puts the field with that name", ""]
     out += coverage_lines(res.signature_coverage)
     if res.findings:
         todo = res.not_rechecked

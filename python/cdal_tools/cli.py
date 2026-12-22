@@ -541,6 +541,45 @@ def cmd_xrefs(args) -> int:
     return 0
 
 
+def cmd_fields(args) -> int:
+    """The data-table fields the game's loaders name, with the offset each is read to. Read-only."""
+    from . import loader_fields
+
+    try:
+        img = pe.load_image(args.image)
+        fields = loader_fields.read(img)
+    except ImportError as e:
+        print(f"error: needs numpy and capstone: python -m pip install numpy capstone ({e})", file=sys.stderr)
+        return 1
+    except (OSError, ValueError, pe.PEError) as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
+    db = _db(args)
+    build = next((b for b in db.builds if (b.pe_timestamp, b.size_of_image) == (img.timestamp, img.size_of_image)), None)
+    ids = {}
+    for s in db.symbols:
+        if build and not s.retired and s.id in build.values:
+            key = loader_fields.game_field(s, fields, build.values[s.id].value)
+            if key:
+                ids[key] = f"{s.name} ({s.id})"
+    words = [w.lower() for w in args.text]
+    found = {c: {n: off for n, off in f.items() if not words or any(w in f"{c}.{n}".lower() for w in words)}
+             for c, f in fields.items()}
+    found = {c: f for c, f in found.items() if f}
+    if args.json:
+        rows = [{"class": c, "field": n, "offset": None if off is None else f"0x{off:X}", "id": ids.get((c, n))}
+                for c, f in found.items() for n, off in f.items()]
+        Path(args.json).write_text(json.dumps({"build": build.build if build else None, "fields": rows},
+                                              ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    for c, f in found.items():
+        print(c)
+        for n, off in sorted(f.items(), key=lambda x: (x[1] is None, x[1])):
+            print(f"  {'?' if off is None else f'+0x{off:X}':>7}  {n:<44} {ids.get((c, n), '')}".rstrip())
+    total = [off for f in found.values() for off in f.values()]
+    print(f"; {len(total)} fields in {len(found)} classes, {sum(o is not None for o in total)} with an offset")
+    return 0
+
+
 def cmd_strings(args) -> int:
     """Search the strings the game's code uses, in ASCII, UTF-8, UTF-16LE and CP949 (Korean included). Read-only."""
     from . import gamestrings
@@ -1802,6 +1841,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("rva", help="the address as an RVA, e.g. 0x1A2B3C")
     p.add_argument("--limit", type=int, default=200, help="print at most this many (default 200)")
     p.set_defaults(fn=cmd_xrefs)
+    p = sub.add_parser("fields", help="list the fields of the game's data tables with their offsets, as the game's own "
+                                      "loaders name them (read-only; needs numpy and capstone)")
+    p.add_argument("image")
+    p.add_argument("text", nargs="*", help="words to look for in Class._field, case-insensitive (none: every field)")
+    p.add_argument("--json", help="also write them as JSON to this file")
+    p.set_defaults(fn=cmd_fields)
     p = sub.add_parser("strings", help="search the strings the game's code uses, in ASCII, UTF-8, UTF-16LE and "
                                        "CP949 (Korean too), with the function, class and CDAL ID that use each "
                                        "(read-only; needs numpy)")

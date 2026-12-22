@@ -64,6 +64,19 @@ Sample string counts from a reference game build. The developers wrote most syst
 
 Words with no Korean string hits (스태미나, 체력, 낚시, 요리, 은신): the code calls those systems by their English names (`Stamina`, `Hp`), so search English.
 
+## Data-table fields
+
+The game loads its data tables (`CharacterInfo`, `ItemInfo` and so on) one field at a time, and each read has an error message with the class and the field in it. `cdal fields` follows those messages to the code that reads the field and prints where it goes:
+
+```
+python -m cdal_tools fields <exe>                      every field, by class
+python -m cdal_tools fields <exe> trapFood ItemInfo    only fields with one of these words in Class._field
+```
+
+It names the CDAL ID when one stores that field, so a field without one is a candidate. `?` means that the tool couldn't tell the offset: read that loader yourself. The offset is where the row in memory holds the field. A field can be converted after it is read, so check its type and meaning in code that uses it. The output counts as one reading, not two: a new ID still needs its second run.
+
+On patch day the value audit reads the same messages on both builds and blocks an offset that the new build's loader puts somewhere else.
+
 ## Repairing an ID a patch broke
 
 1. Run patch day; it resolves, audits, adds the safe repairs and quarantines the rest, and its draft repair pull request (`repair/<build>`) lists what is left, most needed first, with a suggestion for each ([MAINTAINING.md](../maintainers/MAINTAINING.md#after-a-game-patch-one-command)). Work on that branch, and take an ID out of the build's `quarantined` list once it has a value. Take every **high** confidence suggestion after a quick check; `diff-query`'s `test-sig` checks a candidate on both builds at once. Read the open entries of the [pitfalls register](../pitfalls/README.md) first: they name the kinds of change earlier patches made (layouts, calling conventions, renumbered constants) and the IDs still waiting for a check.
