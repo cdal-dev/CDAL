@@ -207,7 +207,10 @@ void fit_labeled_item_width(const char* label) {
 
 constexpr wchar_t kHostWindowClass[] = L"BSXOverlayHostClass";
 constexpr uint32_t kInitialSurfaceSize = 64u;
-constexpr uint64_t kMaxDeviceRecoveries = 5u;
+constexpr const char* kDetachedOn = "on: detached DirectComposition overlay; toggle with configured key";
+// Losses without a stable minute in between; past that the overlay itself may be the cause.
+constexpr unsigned kMaxDeviceRecoveries = 5u;
+constexpr unsigned kMaxFailedRecoveries = 12u; // about five minutes with the back-off
 
 struct DetachedRenderer;
 thread_local DetachedRenderer* tls_detached_renderer = nullptr;
@@ -232,6 +235,9 @@ struct DetachedRenderer {
     std::atomic<HWND> target_hwnd{nullptr};
     std::atomic<bool> target_attached_dirty{false};
     std::atomic<bool> win_ready{false};
+    std::atomic<bool> window_lost{false}; // set on the window thread
+    WindowInputService* input = nullptr;  // set before attach_target
+    WindowFilter filter = nullptr;
     std::atomic<bool> focus_lost{false};
     std::atomic<bool> stale_focus_cleared{false};
     std::atomic<uint64_t> user_open_seq{0};
@@ -239,6 +245,9 @@ struct DetachedRenderer {
     std::atomic<bool> inject_device_removed{false};
 
     // Owned exclusively by DetachedOverlayThread:
+    std::chrono::steady_clock::time_point next_window_check{}, last_recovery{}, next_recovery{};
+    bool target_lost = false;
+    unsigned recent_recoveries = 0, failed_recoveries = 0;
     HWND overlay_hwnd = nullptr;
     HWINEVENTHOOK hook_fg = nullptr;
     HWINEVENTHOOK hook_min = nullptr;
@@ -287,6 +296,7 @@ struct DetachedRenderer {
     PlayerPageHost page_host;
 
     InputQueue input_events;
+    GameReleases game_releases; // window thread only
     std::chrono::steady_clock::time_point ui_time{};
     std::chrono::steady_clock::time_point last_topmost_sync{};
     ULONGLONG diagnostic_time = GetTickCount64();
@@ -923,8 +933,37 @@ struct DetachedRenderer {
         return !was_visible || !win_visible || force_sync || target_above;
     }
 
+    // The game window is gone: hide, and look for its successor every half second.
+    void lose_target() noexcept {
+        win_ready.store(false, std::memory_order_release);
+        target_hwnd.store(nullptr, std::memory_order_release);
+        prev_fg_was_target = false;
+        target_lost = true;
+        uninstall_win_event_hooks();
+        hide_window();
+        next_window_check = std::chrono::steady_clock::now() + std::chrono::milliseconds(500);
+        a.log("Overlay detached: the game window closed; waiting for a new one.");
+        if (a.api.set_status) a.api.set_status(a.api.self, "paused: waiting for the game window");
+        update_diagnostics();
+    }
+    void find_new_target() {
+        const auto now = std::chrono::steady_clock::now();
+        if (!target_lost || now < next_window_check) return;
+        next_window_check = now + std::chrono::milliseconds(500);
+        WindowInputSnapshot snap{};
+        if (!input->snapshot(input->context, &snap) || !snap.attached ||
+            !IsWindow(reinterpret_cast<HWND>(snap.attached)) ||
+            !input->set_filter(input->context, snap.attached, filter, &a)) return;
+        target_lost = false;
+        attach_target(reinterpret_cast<HWND>(snap.attached));
+        a.log("Overlay detached: now on the game's new window.");
+        if (a.api.set_status) a.api.set_status(a.api.self, kDetachedOn);
+    }
+
     bool handle_device_removed() {
-        const uint64_t attempt = device_recoveries.load(std::memory_order_relaxed) + 1;
+        const auto now = std::chrono::steady_clock::now();
+        if (now < next_recovery) return false; // the last try failed; a driver update takes a while
+        if (!failed_recoveries && now - last_recovery > std::chrono::minutes(1)) recent_recoveries = 0;
         hide_window();
         logged_first_present = false;
         logged_first_menu_present = false;
@@ -932,7 +971,7 @@ struct DetachedRenderer {
         const UINT target_w = swap_width > 0 ? swap_width : kInitialSurfaceSize;
         const UINT target_h = swap_height > 0 ? swap_height : kInitialSurfaceSize;
         release_graphics();
-        if (attempt > kMaxDeviceRecoveries) {
+        if (recent_recoveries >= kMaxDeviceRecoveries) {
             a.disable("off: detached D3D11 device removed/reset repeatedly; recovery limit reached");
             update_diagnostics();
             return false;
@@ -940,12 +979,26 @@ struct DetachedRenderer {
         std::string err;
         if (!create_d3d11_and_dcomp(target_w, target_h, err) || !init_imgui_and_fonts(err)) {
             release_graphics();
-            const std::string msg = "off: detached D3D11 device recovery failed (" + err + ")";
-            a.disable(msg.c_str());
+            if (++failed_recoveries >= kMaxFailedRecoveries) {
+                const std::string msg = "off: detached D3D11 device recovery failed (" + err + ")";
+                a.disable(msg.c_str());
+            } else {
+                next_recovery = std::chrono::steady_clock::now() + std::chrono::seconds((std::min)(1u << (failed_recoveries - 1), 30u));
+                if (failed_recoveries == 1) {
+                    const std::string msg = "Overlay detached: graphics device lost and not back yet (" + err + "); trying again.";
+                    a.log(msg.c_str());
+                    if (a.api.set_status) a.api.set_status(a.api.self, "paused: waiting for the graphics device");
+                }
+            }
             update_diagnostics();
             return false;
         }
-        device_recoveries.store(attempt, std::memory_order_release);
+        if (failed_recoveries && a.api.set_status) a.api.set_status(a.api.self, kDetachedOn);
+        failed_recoveries = 0;
+        next_recovery = {};
+        ++recent_recoveries;
+        last_recovery = std::chrono::steady_clock::now();
+        device_recoveries.fetch_add(1, std::memory_order_acq_rel);
         a.log("Overlay detached D3D11 device recovered after DXGI device removal/reset.");
         update_diagnostics();
         return true;
@@ -1811,12 +1864,12 @@ struct DetachedRenderer {
 
             HWND target = target_hwnd.load(std::memory_order_acquire);
             if (!target) {
+                find_new_target();
                 (void)MsgWaitForMultipleObjects(1, &wake_event, FALSE, 50, QS_ALLINPUT);
                 continue;
             }
-            if (!IsWindow(target)) {
-                hide_window();
-                a.disable("off: detached overlay target window destroyed");
+            if (window_lost.exchange(false, std::memory_order_acq_rel) || !IsWindow(target)) {
+                lose_target();
                 continue;
             }
 
@@ -1876,7 +1929,7 @@ struct DetachedRenderer {
                 logged_exclusive_warning = false;
                 a.log("Overlay detached: exclusive fullscreen cleared; detached DirectComposition overlay resumed.");
                 if (a.api.set_status) {
-                    a.api.set_status(a.api.self, "on: detached DirectComposition overlay; toggle with configured key");
+                    a.api.set_status(a.api.self, kDetachedOn);
                 }
                 update_diagnostics();
             }
@@ -2001,11 +2054,13 @@ struct DetachedRenderer {
                 a.close_solo_requested = true;
                 a.clear_input = true;
                 input_events.reset();
+                game_releases.reset();
                 focus_lost.store(true, std::memory_order_release);
                 wake();
                 if (message == WM_NCDESTROY) {
                     win_ready.store(false, std::memory_order_release);
-                    a.disable("off: overlay window destroyed");
+                    window_lost.store(true, std::memory_order_release);
+                    wake();
                 }
                 return false;
             }
@@ -2031,18 +2086,21 @@ struct DetachedRenderer {
                 !a.is_interactive() ||
                 exclusive_fullscreen.load(std::memory_order_relaxed) ||
                 query_foreground_window() != hwnd) {
+                game_releases.reset(); // the game sees everything again
                 return false;
             }
-            bool queued = true;
+            bool queued = true, game_too = false;
             if (message == WM_INPUT) {
                 InputEvent e;
                 if (GET_RAWINPUT_CODE_WPARAM(wparam) == RIM_INPUT && read_raw_mouse(hwnd, lparam, e)) {
                     queued = input_events.push(e);
                 }
+                game_too = game_releases.passes_raw(lparam);
                 // Decode synchronously while HRAWINPUT is valid and let DefWindowProc clean up.
-                result = DefWindowProcW(hwnd, message, wparam, lparam);
+                if (!game_too) result = DefWindowProcW(hwnd, message, wparam, lparam);
             } else if (overlay_input_message(message)) {
                 queued = input_events.push(copy_input_message(hwnd, message, wparam, lparam));
+                game_too = game_releases.passes(message, wparam, lparam);
                 result = (message == WM_UNICHAR || message == WM_XBUTTONDOWN ||
                           message == WM_XBUTTONUP || message == WM_XBUTTONDBLCLK) ? TRUE : 0;
             } else {
@@ -2055,7 +2113,7 @@ struct DetachedRenderer {
                 a.log("Overlay input queue overflow; window closed and input reset.");
             }
             wake();
-            return true;
+            return !game_too;
         } catch (...) {
             a.disable("off: overlay input exception");
         }
@@ -2262,6 +2320,8 @@ bool start_detached_renderer(App& a, HMODULE module) {
 
     // Suppress Frame Generation flicker warning in detached mode (no DXGI/ID-76 hooks).
     a.framegen.rate(false);
+    renderer->input = input;
+    renderer->filter = detached_input_filter;
     renderer->attach_target(game_hwnd);
 
     a.detached = true;
@@ -2276,7 +2336,7 @@ bool start_detached_renderer(App& a, HMODULE module) {
 
     if (a.config.start_open) a.open = true;
     a.log("Detached DirectComposition overlay active (System32 D3D11 + DComp); zero DXGI/DX12/ID-76 hooks.");
-    a.api.set_status(a.api.self, "on: detached DirectComposition overlay; toggle with configured key");
+    a.api.set_status(a.api.self, kDetachedOn);
     renderer->wake();
     return true;
 }

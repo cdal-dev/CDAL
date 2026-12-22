@@ -253,6 +253,8 @@ std::string ui_scale_ini_value(int pct) {
 }
 bool save_overlay_ini_key(const std::string& ini_path, std::string_view key, std::string_view value) {
     if (ini_path.empty() || key.empty() || value.empty()) return false;
+    static std::mutex writing; // read, change, replace: the file worker and FRAME both save here
+    std::lock_guard<std::mutex> lock(writing);
     try {
         const auto target = std::filesystem::u8path(ini_path);
         const auto tmp = std::filesystem::u8path(ini_path + ".tmp");

@@ -24,7 +24,7 @@ target_link_libraries(bsx_reload_tests PRIVATE bsx_headers)
 target_compile_features(bsx_reload_tests PRIVATE cxx_std_17)
 target_compile_options(bsx_reload_tests PRIVATE ${CDAL_WARNINGS})
 target_compile_definitions(bsx_reload_tests PRIVATE BSX_RELOAD_OWNER="Probe" BSX_RELOAD_WATCH=1)
-foreach(case IN ITEMS valid declined revision)
+foreach(case IN ITEMS valid declined revision crash)
     add_library(reload_${case} MODULE logic.c)
     target_link_libraries(reload_${case} PRIVATE bsx_headers)
     target_compile_definitions(reload_${case} PRIVATE BSX_RELOAD_OWNER="Probe" TEST_${case}=1)
@@ -37,7 +37,7 @@ add_test(NAME bsx_reload COMMAND "${Python3_EXECUTABLE}" -I -B
     "${CMAKE_CURRENT_SOURCE_DIR}/run_isolated.py" 30 $<TARGET_FILE:bsx_reload_tests>
     $<TARGET_FILE:reload_valid>
     $<TARGET_FILE:reload_declined> $<TARGET_FILE:reload_revision> $<TARGET_FILE:CombatReport>
-    $<TARGET_FILE:CombatReport_logic>)
+    $<TARGET_FILE:CombatReport_logic> $<TARGET_FILE:reload_crash>)
 set_tests_properties(bsx_reload PROPERTIES TIMEOUT 45)
 
 add_executable(bsx_live_tests test_live.cpp ../../include/bsx/reload/host.cpp ../../include/bsx/reload/live.cpp)

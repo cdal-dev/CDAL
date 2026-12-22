@@ -28,6 +28,8 @@ extern "C" {
  * - Event callbacks (bsx_custom_ui_event_fn) are dispatched on the game FRAME
  *   thread (never from DX12 Present or the DetachedOverlay render thread).
  *   String arguments to the callback are borrowed only for the call duration.
+ *   A callback runs as the plugin whose DLL holds it: a crash in it switches
+ *   that plugin off, not the overlay, and a stopped plugin's documents go away.
  * - poll_events_json is an alternative pull API for callers that prefer
  *   draining JSON event batches without registering a C callback.
  *

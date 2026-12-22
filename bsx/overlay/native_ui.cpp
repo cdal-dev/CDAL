@@ -6,7 +6,7 @@
 
 namespace bsx::overlay {
 namespace {
-constexpr size_t kMaxPendingActions = 64;
+constexpr size_t kMaxPendingActions = 64; // per plugin: a stuck one can't block the others
 
 bool copy_bounded(const char* src, char* dst, size_t cap, bool allow_empty) noexcept {
     if (!dst || !cap) return false;
@@ -61,7 +61,7 @@ NativeUiStore::NativeUiStore() {
     api_.context = this;
     api_.create_panel = [](void* ctx, const char* owner, const char* title, uint64_t* out_id) -> bsx_result {
         auto* s = store_from(ctx);
-        return s ? s->create_panel(owner, title, out_id) : BSX_E_ARGS;
+        return s ? s->create_panel(owner, title, out_id, BSX_OVERLAY_CALLER()) : BSX_E_ARGS;
     };
     api_.remove_panel = [](void* ctx, uint64_t pid) -> bsx_result {
         auto* s = store_from(ctx);
@@ -157,10 +157,9 @@ NativeUiStore::NativeUiStore() {
     };
 }
 
-void NativeUiStore::set_defer(DeferFn fn, void* user) noexcept {
+void NativeUiStore::set_callback_host(const CallbackHost& host) noexcept {
     std::lock_guard<std::mutex> lock(mutex_);
-    defer_fn_ = fn;
-    defer_user_ = user;
+    host_ = host;
 }
 
 NativeUiStore::PanelRecord* NativeUiStore::find_panel(uint64_t panel_id) {
@@ -177,12 +176,13 @@ NativeUiStore::WidgetRecord* NativeUiStore::find_widget(PanelRecord& panel, uint
     return nullptr;
 }
 
-bsx_result NativeUiStore::create_panel(const char* owner, const char* title, uint64_t* out_panel_id) {
+bsx_result NativeUiStore::create_panel(const char* owner, const char* title, uint64_t* out_panel_id, const void* caller) {
     if (!title || !*title || !out_panel_id) return BSX_E_ARGS;
     PanelRecord rec{};
     const char* safe_owner = (owner && *owner) ? owner : "native";
     if (!copy_bounded(safe_owner, rec.owner, sizeof(rec.owner), false)) return BSX_E_ARGS;
     if (!copy_bounded(title, rec.title, sizeof(rec.title), false)) return BSX_E_ARGS;
+    if (host_.owner_of) rec.plugin = host_.owner_of(host_.user, caller);
     std::lock_guard<std::mutex> lock(mutex_);
     if (panels_.size() >= BSX_OVERLAY_UI_MAX_PANELS) return BSX_E_UNAVAILABLE;
     rec.panel_id = next_id_++;
@@ -198,7 +198,7 @@ bsx_result NativeUiStore::remove_panel(uint64_t panel_id) {
     if (it == panels_.end()) return BSX_E_NOT_FOUND;
     panels_.erase(it);
     pending_.erase(std::remove_if(pending_.begin(), pending_.end(),
-                                  [panel_id](const NativeUiAction& a) { return a.panel_id == panel_id; }),
+                                  [panel_id](const Pending& p) { return p.action.panel_id == panel_id; }),
                    pending_.end());
     return BSX_OK;
 }
@@ -209,7 +209,7 @@ bsx_result NativeUiStore::clear_panel(uint64_t panel_id) {
     if (!p) return BSX_E_NOT_FOUND;
     p->widgets.clear();
     pending_.erase(std::remove_if(pending_.begin(), pending_.end(),
-                                  [panel_id](const NativeUiAction& a) { return a.panel_id == panel_id; }),
+                                  [panel_id](const Pending& p) { return p.action.panel_id == panel_id; }),
                    pending_.end());
     return BSX_OK;
 }
@@ -236,10 +236,13 @@ bsx_result NativeUiStore::add_widget(uint64_t panel_id, uint32_t kind, const cha
         if (int_value < 0 || int_value >= w.data.item_count) return BSX_E_ARGS;
         w.data.int_value = int_value;
     }
+    if (callback && host_.owner_of) w.plugin = host_.owner_of(host_.user, code_address(callback));
 
     std::lock_guard<std::mutex> lock(mutex_);
     auto* p = find_panel(panel_id);
     if (!p) return BSX_E_NOT_FOUND;
+    if (!w.plugin) w.plugin = p->plugin;
+    else if (!p->plugin) p->plugin = w.plugin; // made through a helper outside the plugin's DLL
     if (p->widgets.size() >= BSX_OVERLAY_UI_MAX_WIDGETS) return BSX_E_UNAVAILABLE;
     w.data.widget_id = next_id_++;
     p->widgets.push_back(w);
@@ -313,36 +316,28 @@ std::vector<NativeUiPanel> NativeUiStore::snapshot() {
 }
 
 void NativeUiStore::enqueue_action(const NativeUiAction& action) {
-    DeferFn fn = nullptr;
-    void* user = nullptr;
+    void* plugin = nullptr;
     {
         std::lock_guard<std::mutex> lock(mutex_);
-        if (pending_.size() >= kMaxPendingActions) return;
-        if (auto* p = find_panel(action.panel_id)) {
-            if (auto* w = find_widget(*p, action.widget_id)) {
-                if (w->data.kind == BSX_OVERLAY_UI_CHECKBOX) w->data.bool_value = action.bool_value;
-                else if (w->data.kind == BSX_OVERLAY_UI_SLIDER) w->data.float_value = action.float_value;
-                else if (w->data.kind == BSX_OVERLAY_UI_COMBO && w->data.item_count > 0)
-                    w->data.int_value = (std::max)(int32_t{0}, (std::min)(w->data.item_count - 1, action.int_value));
-                else if (w->data.kind == BSX_OVERLAY_UI_INPUT_TEXT)
-                    (void)copy_bounded(action.text_value.c_str(), w->data.text_value, sizeof(w->data.text_value), true);
-            }
-        }
-        pending_.push_back(action);
-        if (defer_fn_ && !defer_queued_.exchange(true)) {
-            fn = defer_fn_;
-            user = defer_user_;
+        auto* p = find_panel(action.panel_id);
+        auto* w = p ? find_widget(*p, action.widget_id) : nullptr;
+        if (!w) return;
+        plugin = w->plugin;
+        const auto queued = std::count_if(pending_.begin(), pending_.end(),
+                                          [plugin](const Pending& q) { return q.plugin == plugin; });
+        // A full queue drops the new action but still asks again: the calls that fill it may be
+        // waiting for a request that was refused.
+        if (static_cast<size_t>(queued) < kMaxPendingActions) {
+            if (w->data.kind == BSX_OVERLAY_UI_CHECKBOX) w->data.bool_value = action.bool_value;
+            else if (w->data.kind == BSX_OVERLAY_UI_SLIDER) w->data.float_value = action.float_value;
+            else if (w->data.kind == BSX_OVERLAY_UI_COMBO && w->data.item_count > 0)
+                w->data.int_value = (std::max)(int32_t{0}, (std::min)(w->data.item_count - 1, action.int_value));
+            else if (w->data.kind == BSX_OVERLAY_UI_INPUT_TEXT)
+                (void)copy_bounded(action.text_value.c_str(), w->data.text_value, sizeof(w->data.text_value), true);
+            pending_.push_back({action, plugin});
         }
     }
-    if (fn) {
-        bool ok = false;
-        try {
-            ok = fn(user);
-        } catch (...) {
-            ok = false;
-        }
-        if (!ok) defer_queued_.store(false);
-    }
+    requests_.ask(host_, {plugin});
 }
 
 bool NativeUiStore::has_pending() const {
@@ -350,40 +345,100 @@ bool NativeUiStore::has_pending() const {
     return !pending_.empty();
 }
 
+void NativeUiStore::request_dispatch() {
+    std::vector<void*> plugins;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        for (const auto& q : pending_)
+            if (std::find(plugins.begin(), plugins.end(), q.plugin) == plugins.end()) plugins.push_back(q.plugin);
+    }
+    requests_.ask(host_, plugins);
+}
+
+int NativeUiStore::remove_plugin(void* plugin) {
+    if (!plugin) return 0;
+    int removed = 0;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        for (auto it = panels_.begin(); it != panels_.end();) {
+            if (it->plugin == plugin) { it = panels_.erase(it); ++removed; continue; }
+            for (auto& w : it->widgets) if (w.plugin == plugin) { w.callback = nullptr; w.plugin = nullptr; }
+            ++it;
+        }
+        pending_.erase(std::remove_if(pending_.begin(), pending_.end(),
+                                      [plugin](const Pending& q) { return q.plugin == plugin; }),
+                       pending_.end());
+    }
+    requests_.done(plugin);
+    return removed;
+}
+
 void NativeUiStore::dispatch_pending() {
-    defer_queued_.store(false);
+    requests_.all_done(); // also of owners whose calls were removed meanwhile
+    std::vector<void*> plugins;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        for (const auto& q : pending_)
+            if (std::find(plugins.begin(), plugins.end(), q.plugin) == plugins.end()) plugins.push_back(q.plugin);
+    }
+    for (void* plugin : plugins) dispatch_pending(plugin);
+}
+
+void NativeUiStore::dispatch_pending(void* plugin) {
+    requests_.done(plugin);
     std::vector<NativeUiAction> batch;
     {
         std::lock_guard<std::mutex> lock(mutex_);
-        batch.swap(pending_);
+        std::vector<Pending> rest;
+        for (auto& q : pending_) {
+            if (q.plugin == plugin) batch.push_back(std::move(q.action));
+            else rest.push_back(std::move(q));
+        }
+        pending_.swap(rest);
     }
-    for (const auto& act : batch) {
+    struct Call {
+        const NativeUiAction& act;
         bsx_overlay_ui_action_fn cb = nullptr;
         void* user = nullptr;
-        std::string text = act.text_value;
+        std::string text;
+        void run() {
+            cb(act.panel_id, act.widget_id, act.kind, act.bool_value ? 1 : 0,
+               act.float_value, act.int_value, text.c_str(), user);
+        }
+    };
+    for (const auto& act : batch) {
+        Call call{act, nullptr, nullptr, act.text_value};
+        char owner[BSX_OVERLAY_UI_MAX_TEXT]{};
         {
             std::lock_guard<std::mutex> lock(mutex_);
             auto* p = find_panel(act.panel_id);
             if (!p) continue;
             auto* w = find_widget(*p, act.widget_id);
             if (!w || w->data.kind != act.kind) continue;
-            cb = w->callback;
-            user = w->user;
+            std::memcpy(owner, p->owner, sizeof(owner));
+            call.cb = w->callback;
+            call.user = w->user;
             if (act.kind == BSX_OVERLAY_UI_COMBO) {
                 int32_t idx = 0;
                 const char* cur = w->data.items_nul;
                 while (cur < w->data.items_nul + BSX_OVERLAY_UI_MAX_ITEMS && *cur) {
-                    if (idx == act.int_value) { text = cur; break; }
+                    if (idx == act.int_value) { call.text = cur; break; }
                     cur += std::strlen(cur) + 1;
                     ++idx;
                 }
             }
         }
-        if (!cb) continue;
-        try {
-            cb(act.panel_id, act.widget_id, act.kind, act.bool_value ? 1 : 0,
-               act.float_value, act.int_value, text.c_str(), user);
-        } catch (...) {}
+        if (!call.cb) continue;
+        if (plugin || !host_.guard) {
+            // The loader is running this as the plugin's own deferred call. Let a fault or
+            // exception reach it: it names that plugin and switches it off.
+            call.run();
+            continue;
+        }
+        if (host_.guard(host_.user, owner, [](void* c) { static_cast<Call*>(c)->run(); }, &call)) continue;
+        // It broke once and nobody can switch the .asi off: keep its panel, stop calling it.
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (auto* p = find_panel(act.panel_id)) for (auto& w : p->widgets) if (!w.plugin) w.callback = nullptr;
     }
 }
 } // namespace bsx::overlay

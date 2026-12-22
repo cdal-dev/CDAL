@@ -618,6 +618,7 @@ def validate(db: SourceDB, need_fallback: bool = True) -> list[str]:
         if bsx_checked is not None and (not isinstance(bsx_checked, str) or not bsx_checked.strip()):
             errors.append(f"{b.file}: bsx_checked must say, in words, which game session or comparison checked BSX "
                           "on this build (bsx/STATUS.md)")
+        errors.extend(_validate_bsx_unapproved(db, b, checked if isinstance(checked, list) else []))
         held = b.meta.get("bsx_held", [])
         if not isinstance(held, list) or any(type(i) is not int for i in held):
             errors.append(f"{b.file}: bsx_held must be a list of integer IDs")
@@ -772,6 +773,34 @@ def missing_reason(b: Build, sid: int) -> str | None:
     if str(sid) in q:
         return quarantine_reason(q[str(sid)])
     return b.meta.get("unavailable", {}).get(str(sid), "not-found")
+
+
+def _validate_bsx_unapproved(db: "SourceDB", b: "Build", checked: list) -> list[str]:
+    """`bsx_unapproved`: the BSX call contracts left out of `checked_ids` on purpose, each with a reason. A build
+    signed off for BSX (`bsx_checked`) has to account for all of them, so none stays off without anyone noticing."""
+    from . import bsx_events  # it imports this module
+
+    raw = b.meta.get("bsx_unapproved", {})
+    if not isinstance(raw, dict):
+        return [f"{b.file}: bsx_unapproved must be an object of ID number -> reason"]
+    left = bsx_events.unapproved(db, b.values, [i for i in checked if type(i) is int])
+    errors = []
+    keys = list(raw)
+    if keys != sorted(keys, key=lambda k: int(k) if str(k).isdigit() else -1):
+        errors.append(f"{b.file}: bsx_unapproved must list its IDs in numeric order")
+    for k, why in raw.items():
+        if not str(k).isdigit() or int(k) not in left:
+            errors.append(f"{b.file}: bsx_unapproved {k}: must be a BSX call contract (bsx_events.PROTOTYPE_IDS) with a "
+                          "stored value on this build that is not in checked_ids")
+        if not isinstance(why, str) or not why.strip():
+            errors.append(f"{b.file}: bsx_unapproved {k}: say in words why the contract isn't approved")
+    if b.meta.get("bsx_checked"):
+        for i, name in left.items():
+            if str(i) not in raw:
+                errors.append(f"{b.file}: {i} {name} has a value but is in neither checked_ids nor bsx_unapproved, so "
+                              "BSX keeps its event off on a build marked bsx_checked; compare its contract and approve "
+                              "it, or record why not (docs/maintainers/MAINTAINING.md, \"BSX on a new build\")")
+    return errors
 
 
 def carried_unavailable(prev: "Build | None") -> dict[int, str]:

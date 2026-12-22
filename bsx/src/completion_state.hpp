@@ -107,15 +107,16 @@ public:
         ready_ = {};
         terminal_ = false;
         save_pending_ = carry;
-        field_actor_ = 0;
+        field_actors_ = {};
         input_ = camera_ = {};
         queued_ = 0;
+        queue_lost_ = ui_lost_ = false; // a new load starts with whole observations again
         world_stage_ = requested_stage;
         world_save_ = carry;
         world_terminal_ = world_sent_ = world_saved_ = false;
         world_save_expired_ = false;
         world_save_player_ = {};
-        // Active UI roots and any observation fault survive the generation change.
+        // Active UI roots and an unreadable-memory fault survive the generation change.
     }
     void tick(std::uintptr_t manager, bool terminal) {
         if (manager != manager_) begin(manager, 0);
@@ -135,18 +136,40 @@ public:
         argument_ = argument;
         world_save_ = true;
     }
-    void field_success(std::uintptr_t actor) { if (actor) field_actor_ = actor; }
-    void ui_open(std::uintptr_t control) {
-        if (std::find(ui_.begin(), ui_.end(), control) != ui_.end()) return;
+    // One load can report success for the save's own actor and for the one the player controls,
+    // in either order, so the two newest are kept. field_actors_[0] is the newest.
+    void field_success(std::uintptr_t actor) {
+        if (!actor || field_actors_[0] == actor) return;
+        field_actors_[1] = field_actors_[0];
+        field_actors_[0] = actor;
+    }
+    // vtable: the control's first pointer when it opened, for prune_ui(). 0 when unknown.
+    void ui_open(std::uintptr_t control, std::uintptr_t vtable = 0) {
+        for (std::size_t i = 0; i < ui_.size(); ++i)
+            if (ui_[i] == control) { ui_vtables_[i] = vtable; return; }
         const auto free = std::find(ui_.begin(), ui_.end(), std::uintptr_t(0));
-        if (free == ui_.end()) { fault_ = true; return; }
+        if (free == ui_.end()) {
+            // An untracked open root: no completion until the next load request.
+            ui_lost_ = lost_unreported_ = true;
+            return;
+        }
         *free = control;
+        ui_vtables_[static_cast<std::size_t>(free - ui_.begin())] = vtable;
         ready_ = {};
         input_ = camera_ = {};
         queued_ = 0;
     }
     void ui_closed(std::uintptr_t control) {
         for (auto& entry : ui_) if (entry == control) entry = 0;
+    }
+    // A root destroyed without its close phase never reports closing. gone(control, vtable) says
+    // that the memory no longer holds the control that opened. Returns how many were dropped.
+    template<class Gone>
+    std::size_t prune_ui(Gone&& gone) {
+        std::size_t dropped = 0;
+        for (std::size_t i = 0; i < ui_.size(); ++i)
+            if (ui_[i] && ui_vtables_[i] && gone(ui_[i], ui_vtables_[i])) { ui_[i] = 0; ++dropped; }
+        return dropped;
     }
     void witness(bool camera, std::uintptr_t actor, std::uint64_t frame) {
         if (!actor || !terminal_ || fault_ || !ui_closed()) return;
@@ -164,7 +187,7 @@ public:
         if (!success || !c.generation || c.generation != generation_ ||
             !(player == c.player) || !can_capture(player) || !c.before.readable || !after.readable) return;
         if (inserting ? (!after.valid() || c.before.same_item(after)) : (!c.before.valid() || after.present)) return;
-        if (queued_ == queue_.size()) { fault_ = true; return; }
+        if (queued_ == queue_.size()) { queue_lost_ = lost_unreported_ = true; return; }
         const auto& item = inserting ? after : c.before;
         auto& q = queue_[queued_++];
         q.event = inserting ? BSX_EVENT_EQUIP_APPLIED : BSX_EVENT_UNEQUIP_APPLIED;
@@ -228,7 +251,7 @@ public:
         const bool base = player.actor && terminal_ && native_terminal && reasons_clear && !fault_ && ui_closed();
         if (!base || !(ready_ == player)) ready_ = {};
         if (base && fresh(input_, player.actor, frame_number) && fresh(camera_, player.actor, frame_number) &&
-            (!save_pending_ || (local_actor && field_actor_ == local_actor))) {
+            (!save_pending_ || field_seen(local_actor))) {
             ready_ = player;
             if (save_pending_) {
                 batch.saved = true;
@@ -236,13 +259,25 @@ public:
                 save_pending_ = false;
             }
         }
-        if (can_capture(player)) {
+        // An overflowed frame is dropped whole, never sent as a partial list.
+        if (can_capture(player) && !queue_lost_) {
             for (std::size_t i = 0; i < queued_; ++i)
                 if (queue_[i].data.generation == generation_ && queue_[i].player == player)
                     batch.equipment[batch.count++] = queue_[i];
         }
         queued_ = 0;
+        queue_lost_ = false;
         return batch;
+    }
+    // The adapter checks readiness again just before it sends. When that check fails and no new
+    // load has started, the event is still owed: arm it again for a later FRAME.
+    void retry_saved(std::uint64_t generation) {
+        if (generation != generation_ || save_pending_ || !world_save_ || world_saved_) return;
+        save_pending_ = true;
+        ready_ = {};
+    }
+    void retry_world(std::uint64_t generation) {
+        if (generation == generation_) world_sent_ = false; // a save's 120-frame limit still counts
     }
     // Separate from events 6-8: the property adds a WORLD_READY witness only.
     // begin() rearms the edge even when a new request follows a terminal tick immediately.
@@ -277,10 +312,10 @@ public:
         if (world_save_) {
             if (!world_saved_ || frame <= world_save_frame_ || !(player == world_save_player_)) return {};
         } else {
-            const bool matching_actor = local_actor == player.actor && field_actor_ == player.actor;
+            const bool matching_actor = local_actor == player.actor && field_seen(player.actor);
             const bool verified_split = verified_split_owner && local_actor != 0 &&
                 local_actor != player.actor &&
-                (field_actor_ == local_actor || field_actor_ == player.actor);
+                (field_seen(local_actor) || field_seen(player.actor));
             if (save_pending_ || !(matching_actor || verified_split) ||
                 !fresh(input_, player.actor, frame) || !fresh(camera_, player.actor, frame)) return {};
         }
@@ -315,7 +350,7 @@ public:
         if (!can_capture(player)) {
             if (!fresh(input_, player.actor, frame)) return "input_stale";
             if (!fresh(camera_, player.actor, frame)) return "camera_stale";
-            if (save_pending_ && (!local_actor || field_actor_ != local_actor)) return "save_field_mismatch";
+            if (save_pending_ && !field_seen(local_actor)) return "save_field_mismatch";
             return "not_ready";
         }
         if (world_save_) {
@@ -331,10 +366,10 @@ public:
             if (!local_actor) return "no_local_actor";
             if (!split_enabled) return "split_actor_disabled";
             if (!verified_split_owner) return "split_owner_unverified";
-            if (field_actor_ != local_actor && field_actor_ != player.actor) return "split_field_mismatch";
+            if (!field_seen(local_actor) && !field_seen(player.actor)) return "split_field_mismatch";
             return "none";
         }
-        if (field_actor_ != player.actor) return "field_mismatch";
+        if (!field_seen(player.actor)) return "field_mismatch";
         return "none";
     }
     bool report_world_save_timeout() {
@@ -357,7 +392,7 @@ public:
         bool world_save, world_terminal, world_saved, world_sent;
     };
     Snapshot snapshot() const {
-        return {generation_, input_.frame, camera_.frame, manager_, request_, field_actor_, ready_.actor,
+        return {generation_, input_.frame, camera_.frame, manager_, request_, field_actors_[0], ready_.actor,
                 input_.actor, camera_.actor, terminal_, save_pending_, fault_,
                 static_cast<std::size_t>(std::count_if(ui_.begin(), ui_.end(), [](auto p) { return p != 0; })),
                 queued_, world_stage_, world_save_, world_terminal_, world_saved_, world_sent_};
@@ -368,6 +403,12 @@ public:
         warned_ = true;
         return true;
     }
+    // True once for each time observations were lost to a full table or queue.
+    bool report_lost() {
+        const bool lost = lost_unreported_;
+        lost_unreported_ = false;
+        return lost;
+    }
 
 private:
     struct Witness { std::uint64_t generation{}, frame{}; std::uintptr_t actor{}; };
@@ -375,14 +416,21 @@ private:
         return w.generation == generation_ && w.actor == actor &&
             (w.frame == frame || (frame && w.frame == frame - 1));
     }
-    bool ui_closed() const { return std::all_of(ui_.begin(), ui_.end(), [](auto p) { return !p; }); }
+    bool ui_closed() const {
+        return !ui_lost_ && std::all_of(ui_.begin(), ui_.end(), [](auto p) { return !p; });
+    }
+    bool field_seen(std::uintptr_t actor) const {
+        return actor && (field_actors_[0] == actor || field_actors_[1] == actor);
+    }
     std::uint64_t generation_{1}, key_{};
     std::uint32_t argument_{}, save_followups_{};
-    std::uintptr_t manager_{}, request_{}, field_actor_{};
+    std::uintptr_t manager_{}, request_{};
+    std::array<std::uintptr_t, 2> field_actors_{};
     CompletionPlayer ready_{};
     bool terminal_{}, save_pending_{}, fault_{}, warned_{};
+    bool ui_lost_{}, queue_lost_{}, lost_unreported_{};
     Witness input_{}, camera_{};
-    std::array<std::uintptr_t, 32> ui_{};
+    std::array<std::uintptr_t, 32> ui_{}, ui_vtables_{};
     std::array<Queued, 128> queue_{};
     std::size_t queued_{};
     std::uint8_t world_stage_{0xFF};

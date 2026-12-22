@@ -235,6 +235,8 @@ public:
 
     // Polls <skins_dir> for added, modified, or deleted *.json files at most
     // once every 500 ms (unless force == true). Returns true if any skin changed.
+    // Reads the files without the store's lock, so find() never waits for the disk.
+    bool disk_poll_due(std::chrono::steady_clock::time_point now) const;
     bool poll_disk_changes(std::chrono::steady_clock::time_point now, bool force = false);
 
     bool set_skin_json(const char* owner,
@@ -263,8 +265,9 @@ private:
     bool write_skin_file_atomic_locked(const std::string& owner,
                                        const std::string& json_utf8,
                                        std::string* err_out);
-    bool scan_disk_locked();
+    bool scan_disk();
 
+    std::mutex scan_mutex_; // one scan at a time; taken before mutex_
     mutable std::mutex mutex_;
     std::filesystem::path skins_dir_;
     std::map<std::string, std::shared_ptr<const UiSkin>, std::less<>> skins_;

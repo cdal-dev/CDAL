@@ -50,76 +50,82 @@ void App::disable(const char* reason) {
         api.set_status(api.self, reason);
     }
 }
+void App::request_hotkey(const std::string& owner, const std::string& doc_id, const std::string& surface_id) {
+    std::lock_guard<std::mutex> lock(hotkey_requests_mutex);
+    if (hotkey_requests.size() < 64) hotkey_requests.push_back({owner, doc_id, surface_id});
+}
 void mod_hotkey_callback(uint32_t, const void*, void* user) {
     if (!app || !user || app->off || !app->startup.ready()) return;
-    const auto* owner_ptr = static_cast<const std::string*>(user);
-    if (!owner_ptr || owner_ptr->empty()) return;
-    std::lock_guard<std::recursive_mutex> lock(app->mutex);
-    if (app->off || app->capturing_hotkey) return;
-    const std::string owner = *owner_ptr;
-    bool opened_surface = false;
-    if (app->is_owner_solo_effective(owner)) {
-        const bool skin_solo = [&]() {
-            const auto sk = app->ui_skins.find(owner);
-            return sk && sk->enabled && sk->window.mode == UiSkinWindowMode::Solo;
-        }();
-        const bool currently_open = app->open_solo_owners.count(owner) > 0 ||
-            (skin_solo && app->open.load(std::memory_order_relaxed) && app->skin_solo_dismissed.count(owner) == 0);
-        if (currently_open) {
-            app->open_solo_owners.erase(owner);
-            if (skin_solo) app->skin_solo_dismissed.insert(owner);
-        } else {
-            app->skin_solo_dismissed.erase(owner);
-            app->open_solo_owners.insert(owner);
-            app->force_refresh.store(true, std::memory_order_release);
-            app->force_locale_refresh.store(true, std::memory_order_release);
-            opened_surface = true;
-        }
-        app->sync_surface_flags();
-        if (opened_surface && !app->play_owners.count(owner)) app->has_interactive_solo = true;
-        opened_surface = opened_surface && app->is_interactive();
-    } else {
-        const bool same_open = app->open.load(std::memory_order_relaxed) &&
-            !app->play_through.load(std::memory_order_relaxed) &&
-            app->active_tab == 1 && app->selected_mod_owner == owner;
-        if (same_open) {
-            if (app->keep_visible.load(std::memory_order_relaxed)) {
-                app->play_through.store(true, std::memory_order_relaxed);
-            } else {
-                app->open.store(false, std::memory_order_relaxed);
-                app->play_through.store(false, std::memory_order_relaxed);
-            }
-        } else {
-            app->active_tab = 1;
-            app->selected_mod_owner = owner;
-            app->play_through.store(false, std::memory_order_relaxed);
-            app->open.store(true, std::memory_order_relaxed);
-            app->force_refresh.store(true, std::memory_order_release);
-            app->force_locale_refresh.store(true, std::memory_order_release);
-            opened_surface = true;
-        }
-    }
-    app->clear_input.store(true, std::memory_order_relaxed);
-    if (app->detached) {
-        if (opened_surface) detached_renderer_notify_user_open(*app);
-        else detached_renderer_frame(*app);
-    }
+    const auto& owner = *static_cast<const std::string*>(user);
+    if (!owner.empty()) app->request_hotkey(owner, {}, {});
 }
 void custom_surface_hotkey_callback(uint32_t, const void*, void* user) {
     if (!app || !user || app->off || !app->startup.ready()) return;
-    const auto* binding = static_cast<const App::CustomHotkeyBinding*>(user);
-    if (!binding || binding->owner.empty() || binding->doc_id.empty() || binding->surface_id.empty()) return;
-    std::lock_guard<std::recursive_mutex> lock(app->mutex);
-    if (app->off || app->capturing_hotkey) return;
-    bool became_interactive = false;
-    if (app->custom_ui.toggle_surface_visible(binding->owner.c_str(), binding->doc_id.c_str(),
-                                              binding->surface_id.c_str(), &became_interactive)) {
-        app->clear_input.store(true, std::memory_order_relaxed);
-        if (app->detached) {
-            if (became_interactive) detached_renderer_notify_user_open(*app);
-            else detached_renderer_frame(*app);
+    const auto& b = *static_cast<const App::CustomHotkeyBinding*>(user);
+    if (!b.owner.empty() && !b.doc_id.empty() && !b.surface_id.empty()) app->request_hotkey(b.owner, b.doc_id, b.surface_id);
+}
+// Returns whether an interactive window opened.
+bool App::toggle_mod_surface(const std::string& owner) {
+    bool opened_surface = false;
+    if (is_owner_solo_effective(owner)) {
+        const bool skin_solo = [&]() {
+            const auto sk = ui_skins.find(owner);
+            return sk && sk->enabled && sk->window.mode == UiSkinWindowMode::Solo;
+        }();
+        const bool currently_open = open_solo_owners.count(owner) > 0 ||
+            (skin_solo && open.load(std::memory_order_relaxed) && skin_solo_dismissed.count(owner) == 0);
+        if (currently_open) {
+            open_solo_owners.erase(owner);
+            if (skin_solo) skin_solo_dismissed.insert(owner);
+        } else {
+            skin_solo_dismissed.erase(owner);
+            open_solo_owners.insert(owner);
+            force_refresh.store(true, std::memory_order_release);
+            force_locale_refresh.store(true, std::memory_order_release);
+            opened_surface = true;
+        }
+        sync_surface_flags();
+        if (opened_surface && !play_owners.count(owner)) has_interactive_solo = true;
+        opened_surface = opened_surface && is_interactive();
+    } else {
+        const bool same_open = open.load(std::memory_order_relaxed) &&
+            !play_through.load(std::memory_order_relaxed) &&
+            active_tab == 1 && selected_mod_owner == owner;
+        if (same_open) {
+            if (keep_visible.load(std::memory_order_relaxed)) {
+                play_through.store(true, std::memory_order_relaxed);
+            } else {
+                open.store(false, std::memory_order_relaxed);
+                play_through.store(false, std::memory_order_relaxed);
+            }
+        } else {
+            active_tab = 1;
+            selected_mod_owner = owner;
+            play_through.store(false, std::memory_order_relaxed);
+            open.store(true, std::memory_order_relaxed);
+            force_refresh.store(true, std::memory_order_release);
+            force_locale_refresh.store(true, std::memory_order_release);
+            opened_surface = true;
         }
     }
+    return opened_surface;
+}
+void App::apply_hotkey_requests() {
+    std::vector<HotkeyRequest> requests;
+    {
+        std::lock_guard<std::mutex> lock(hotkey_requests_mutex);
+        requests.swap(hotkey_requests);
+    }
+    if (requests.empty() || capturing_hotkey) return; // a chord being captured isn't a command
+    bool opened = false;
+    for (const auto& r : requests) {
+        bool interactive = false;
+        if (r.doc_id.empty()) interactive = toggle_mod_surface(r.owner);
+        else if (!custom_ui.toggle_surface_visible(r.owner.c_str(), r.doc_id.c_str(), r.surface_id.c_str(), &interactive)) continue;
+        opened = opened || interactive;
+        clear_input.store(true, std::memory_order_relaxed);
+    }
+    if (detached && opened) detached_renderer_notify_user_open(*this); // frame() wakes it otherwise
 }
 void sync_custom_surface_hotkeys_locked(App& a) {
     const auto* hotkeys = a.api.get_service
@@ -192,7 +198,13 @@ void App::frame() {
     if (off) return;
     const auto thread = GetCurrentThreadId(); DWORD unbound = 0;
     frame_thread.compare_exchange_strong(unbound, thread);
-    if (frame_thread.load() != thread) return;
+    if (frame_thread.load() != thread) {
+        if (!frame_thread_warned.exchange(true)) {
+            api.log(api.self, BSX_LOG_WARN, "the game moved FRAME to another thread; the overlay stops updating until the game restarts");
+            api.set_status(api.self, "stopped: the game's FRAME thread changed; restart the game");
+        }
+        return;
+    }
     // Count game FRAMEs even when UI work skips a busy renderer. Otherwise a
     // busy renderer itself would create a false presents/FRAME > 1 signal.
     if (++game_frames == 1) startup.first_frame(Startup::Clock::now());
@@ -208,6 +220,8 @@ void App::frame() {
     } else if (toggle_pin_visibility_requested.exchange(false)) {
         toggle_pin_visibility();
     }
+    apply_hotkey_requests();
+    files.deliver();
     if (mod_hotkeys_dirty) {
         sync_mod_hotkeys_locked(*this);
     }
@@ -310,10 +324,14 @@ void App::frame() {
         pending_toggle_key_name.clear();
         const unsigned new_vk = toggle_key(key_name);
         const std::string canonical = toggle_key_name(new_vk);
+        const auto save_toggle_key = [&](StrId failed) {
+            files.post("ToggleKey", [path = overlay_ini_path, canonical] { return save_overlay_toggle_key(path, canonical); },
+                       [this, lang_idx, canonical, failed](bool saved) {
+                           toggle_key_notice = tr_fmt(lang_idx, saved ? StrId::OverlayToggleSet : failed, {{"key", canonical}});
+                       });
+        };
         if (new_vk == config.toggle_key) {
-            const bool saved = save_overlay_toggle_key(overlay_ini_path, canonical);
-            toggle_key_notice = tr_fmt(lang_idx, saved ? StrId::OverlayToggleSet : StrId::OverlayToggleActiveSkip,
-                                       {{"key", canonical}});
+            save_toggle_key(StrId::OverlayToggleActiveSkip);
         } else {
             const auto* hotkeys = api.get_service
                 ? static_cast<const bsx_hotkeys_service_v1*>(api.get_service(BSX_HOTKEYS_SERVICE))
@@ -326,9 +344,7 @@ void App::frame() {
                     if (toggle_registration) hotkeys->remove(api.self, toggle_registration);
                     toggle_registration = next_reg;
                     config.toggle_key = new_vk;
-                    const bool saved = save_overlay_toggle_key(overlay_ini_path, canonical);
-                    toggle_key_notice = tr_fmt(lang_idx, saved ? StrId::OverlayToggleSet : StrId::OverlayToggleActiveFail,
-                                               {{"key", canonical}});
+                    save_toggle_key(StrId::OverlayToggleActiveFail);
                 } else {
                     toggle_key_notice = tr_fmt(lang_idx, StrId::OverlayToggleRegFail, {{"key", canonical}});
                 }
@@ -338,30 +354,29 @@ void App::frame() {
         }
         force_refresh.store(true, std::memory_order_release);
     }
+    const auto save_key = [this](const char* key, std::string value) {
+        files.post(key, [path = overlay_ini_path, key, value = std::move(value)] { return save_overlay_ini_key(path, key, value); });
+    };
     if (pending_keep_visible_save.exchange(false, std::memory_order_acq_rel)) {
-        (void)save_overlay_ini_key(overlay_ini_path, "KeepVisible",
-                                   keep_visible.load(std::memory_order_relaxed) ? "1" : "0");
+        save_key("KeepVisible", keep_visible.load(std::memory_order_relaxed) ? "1" : "0");
     }
     if (pending_pinned_alpha_save.exchange(false, std::memory_order_acq_rel)) {
-        (void)save_overlay_ini_key(overlay_ini_path, "PinnedAlpha",
-                                   std::to_string(std::clamp(config.pinned_alpha, 20, 100)));
+        save_key("PinnedAlpha", std::to_string(std::clamp(config.pinned_alpha, 20, 100)));
     }
     if (pending_theme_save.exchange(false, std::memory_order_acq_rel)) {
-        (void)save_overlay_ini_key(overlay_ini_path, "Theme", theme_name(config.theme));
+        save_key("Theme", theme_name(config.theme));
     }
     if (pending_ui_scale_save.exchange(false, std::memory_order_acq_rel)) {
-        (void)save_overlay_ini_key(overlay_ini_path, "UiScale", ui_scale_ini_value(config.ui_scale_pct));
+        save_key("UiScale", ui_scale_ini_value(config.ui_scale_pct));
     }
     if (pending_overlay_alpha_save.exchange(false, std::memory_order_acq_rel)) {
-        (void)save_overlay_ini_key(overlay_ini_path, "OverlayAlpha",
-                                   std::to_string(std::clamp(config.overlay_alpha, 50, 100)));
+        save_key("OverlayAlpha", std::to_string(std::clamp(config.overlay_alpha, 50, 100)));
     }
     if (pending_show_dev_tabs_save.exchange(false, std::memory_order_acq_rel)) {
-        (void)save_overlay_ini_key(overlay_ini_path, "ShowDevTabs",
-                                   config.show_dev_tabs ? "1" : "0");
+        save_key("ShowDevTabs", config.show_dev_tabs ? "1" : "0");
     }
     if (pending_backend_save.exchange(false, std::memory_order_acq_rel)) {
-        (void)save_overlay_ini_key(overlay_ini_path, "Backend", backend_name(config.backend));
+        save_key("Backend", backend_name(config.backend));
     }
     if (settings_refresh_requested && !settings_folder.empty()) {
         settings_rows = list_script_settings(api, settings_folder);
@@ -400,7 +415,7 @@ void App::frame() {
         st.mod_hotkeys = mod_hotkeys;
         hud_positions_dirty = false;
         hud_positions_saved = now;
-        (void)save_hud_state(hud_ini_path, st);
+        files.post("hud", [path = hud_ini_path, st = std::move(st)] { return save_hud_state(path, st); });
     }
     const bool is_open = open.load(std::memory_order_relaxed) || !open_solo_owners.empty();
     static bool prev_menu_open = false;
@@ -410,8 +425,8 @@ void App::frame() {
         sync_surface_flags();
     }
     prev_menu_open = menu_open_now;
-    if (is_open || has_hud.load(std::memory_order_relaxed)) {
-        (void)ui_skins.poll_disk_changes(now);
+    if ((is_open || has_hud.load(std::memory_order_relaxed)) && ui_skins.disk_poll_due(now)) {
+        files.post("skins", [this, now] { return ui_skins.poll_disk_changes(now); }); // revision() tells FRAME
     }
     if (ui_skins.revision() != last_skin_revision) {
         sync_ui_skins_state();
@@ -522,10 +537,27 @@ void App::frame() {
     if (!api.defer || !api.self) {
         native_ui.dispatch_pending();
         custom_ui.dispatch_pending();
+    } else {
+        native_ui.request_dispatch();
+        custom_ui.request_dispatch();
     }
     if (detached) detached_renderer_frame(*this);
     else if (reshade) record_ui(*this);
     else renderer_frame(*this);
+}
+// A callback from a standalone .asi: no plugin to switch off, so contain it here. guarded()
+// catches C++ exceptions too, as Windows exception code 0xE06D7363.
+bool guard_unowned(void* user, const char* label, void (*fn)(void*), void* call) noexcept {
+    auto& a = *static_cast<App*>(user);
+    NativeFaultInfo fault{};
+    if (guarded(fn, call, &fault)) return true;
+    char what[128]{}, line[320]{};
+    if (fault.code == 0xE06D7363u) std::snprintf(what, sizeof what, "threw a C++ exception");
+    else std::snprintf(what, sizeof what, "faulted (code=0x%08lX mod=%s rva=0x%llX)", static_cast<unsigned long>(fault.code),
+                       fault.module[0] ? fault.module : "unknown", static_cast<unsigned long long>(fault.rva));
+    std::snprintf(line, sizeof line, "a UI callback of %s %s; its controls do nothing until it registers them again", label, what);
+    a.api.log(a.api.self, BSX_LOG_ERROR, line);
+    return false;
 }
 void frame_callback(uint32_t type, const void*, void*) {
     if (type != BSX_EVENT_FRAME || !app || app->off) return;
@@ -674,6 +706,15 @@ extern "C" BSX_EXPORT int bsx_plugin_load(const bsx_interface* api) {
         app->solo_owners = hud_state.solo_owners;
         app->mod_hotkeys = hud_state.mod_hotkeys;
         app->mod_hotkeys_dirty = !app->mod_hotkeys.empty();
+        app->callback_guard = guard_unowned;
+        if (const auto* host = static_cast<const bsx_overlay_host_service_v1*>(api->get_service(BSX_OVERLAY_HOST_SERVICE_V1));
+            host && host->struct_size >= sizeof(*host) && host->api_version == BSX_OVERLAY_HOST_VERSION &&
+            host->plugin_from_address && host->watch_stopped) {
+            app->overlay_host = host;
+            (void)host->watch_stopped(host->context, api->self, [](void* user, bsx_plugin* stopped, const char* name) {
+                static_cast<App*>(user)->plugin_stopped(stopped, name);
+            }, app);
+        }
         app->init_native_ui();
         app->init_custom_ui();
         if (const auto skins_dir = resolve_bsx_skins_dir(api->plugin_dir_utf8); !skins_dir.empty()) {

@@ -64,6 +64,8 @@ int main(int argc, char** argv) {
     config.enable_event = [&](std::uint32_t) { ++hooks; return std::string(); };
     if (crash) { bsx::Loader loader(config); loader.run(); return 98; }
     std::filesystem::remove(marker); std::filesystem::remove(ini);
+    const auto skipped = scratch / "skipped-plugins.txt";
+    std::filesystem::remove(skipped);
     std::filesystem::remove(load_ini); std::filesystem::remove(deferred_ini);
     {
         bsx::Loader loader(config); loader.run();
@@ -71,11 +73,28 @@ int main(int argc, char** argv) {
         const auto* faulty = static_cast<const bsx_interface*>(loader.get_service("Faulty"));
         CHECK(healthy && faulty);
         if (!healthy || !faulty) return 1;
+        // BSX.Overlay.Host/1: which plugin an address belongs to, and who was switched off.
+        const auto* host = static_cast<const bsx_overlay_host_service_v1*>(loader.get_service(BSX_OVERLAY_HOST_SERVICE_V1));
+        CHECK(host && host->struct_size == sizeof(*host) && !loader.get_public_service(BSX_OVERLAY_HOST_SERVICE_V1));
+        if (!host) return 1;
+        int host_local = 0;
+        auto* healthy_plugin = host->plugin_from_address(host->context, healthy);
+        CHECK(healthy_plugin && healthy_plugin->name == "Healthy");
+        CHECK(!host->plugin_from_address(host->context, nullptr) && !host->plugin_from_address(host->context, &host_local));
+        CHECK(!host->plugin_from_address(host->context, reinterpret_cast<const void*>(&child)));
+        CHECK(loader.register_service(healthy_plugin, BSX_OVERLAY_HOST_SERVICE_V1, &host_local) == BSX_E_ARGS);
+        static std::vector<std::string> stopped;
+        stopped.clear();
+        CHECK(host->watch_stopped(host->context, nullptr, nullptr, nullptr) == BSX_E_ARGS);
+        CHECK(host->watch_stopped(host->context, healthy_plugin, [](void* user, bsx_plugin* p, const char* name) {
+            if (p->name == name) static_cast<std::vector<std::string>*>(user)->push_back(name);
+        }, &stopped) == BSX_OK);
         const int before = *healthy;
         loader.send(BSX_EVENT_FRAME, nullptr);
         loader.send(BSX_EVENT_FRAME, nullptr);
         CHECK(*healthy == before + 2);
         CHECK(!loader.get_service("Faulty") && faulty->self->callbacks_off);
+        CHECK(stopped == std::vector<std::string>{"Faulty"});
         const int enabled = hooks;
         CHECK(faulty->subscribe(faulty->self, BSX_EVENT_SAVE_LOAD, [](uint32_t, const void*, void*) {}, nullptr) == BSX_E_ARGS);
         CHECK(hooks == enabled); // rejected subscriptions must not install a hook
@@ -136,16 +155,53 @@ int main(int argc, char** argv) {
     CHECK(read(marker).find("Interrupted (c_interrupted.") != std::string::npos);
     {
         bsx::Loader loader(config); loader.run();
-        CHECK(loader.plugin_count() == 3 && !loader.is_loaded("Interrupted"));
+        // Only the interrupted plugin is held back; the others load.
+        CHECK(loader.plugin_count() == 3 && !loader.is_loaded("Interrupted") && loader.is_loaded("Healthy"));
         loader.flush_log();
-        CHECK(read(config.log_path).find("SafeMode: interrupted plugin load: Interrupted") != std::string::npos);
-        CHECK(std::filesystem::exists(marker)); // persists until the player explicitly clears it
+        CHECK(read(config.log_path).find("interrupted plugin load: Interrupted") != std::string::npos);
+        CHECK(!std::filesystem::exists(marker) && std::filesystem::exists(skipped));
     }
-    std::filesystem::remove(load_ini); std::filesystem::remove(marker);
-    {
+    // That start was clean, so the next one tries again. A second death holds it until it changes.
+    CHECK(child(argv[0], plugins, scratch) == 86);
+    for (int start = 0; start < 2; ++start) {
+        bsx::Loader loader(config); loader.run();
+        CHECK(!loader.is_loaded("Interrupted") && loader.is_loaded("Healthy"));
+        loader.flush_log();
+        CHECK(read(config.log_path).find("the game stopped twice while it was loading") != std::string::npos);
+        CHECK(!std::filesystem::exists(marker) && std::filesystem::exists(skipped));
+    }
+    std::filesystem::remove(load_ini);
+    {   // An updated DLL is tried again at once, and a clean load forgets the interruption.
+        // This process has the DLL loaded, so the remembered copy is the one made different here.
+        auto text = read(skipped);
+        const auto name = text.find(load_ini.stem().u8string());
+        CHECK(name != std::string::npos && text[name - 1] == '\t');
+        text.insert(name - 1, "9");
+        { std::ofstream f(skipped, std::ios::binary); f << text; }
         bsx::Loader loader(config); loader.run();
         CHECK(loader.plugin_count() == 3 && loader.is_loaded("Interrupted"));
-        CHECK(!std::filesystem::exists(marker));
+        CHECK(!std::filesystem::exists(marker) && !std::filesystem::exists(skipped));
+    }
+    {   // One interruption, one skipped start, then a start that works.
+        { std::ofstream f(load_ini); f << "[Test]\nExitDuringLoad=1\n"; }
+        CHECK(child(argv[0], plugins, scratch) == 86);
+        std::filesystem::remove(load_ini);
+        { bsx::Loader loader(config); loader.run(); CHECK(!loader.is_loaded("Interrupted")); }
+        { bsx::Loader loader(config); loader.run(); CHECK(loader.is_loaded("Interrupted")); }
+        CHECK(!std::filesystem::exists(skipped));
+    }
+    {   // A marker that names no plugin file still loads nothing, and stays until it is deleted.
+        for (const char* text : {"damaged", "Odd (x)\n../x.dll", ""}) {
+            { std::ofstream f(marker, std::ios::binary); f << text; }
+            bsx::Loader loader(config); loader.run();
+            CHECK(loader.plugin_count() == 3 && !loader.is_loaded("Healthy"));
+            loader.flush_log();
+            CHECK(read(config.log_path).find("SafeMode: interrupted plugin load: ") != std::string::npos);
+            CHECK(std::filesystem::exists(marker) && !std::filesystem::exists(skipped));
+        }
+        std::filesystem::remove(marker);
+        bsx::Loader loader(config); loader.run();
+        CHECK(loader.is_loaded("Healthy") && loader.is_loaded("Interrupted"));
     }
     if (!failures) std::puts("BSX safety checks passed (callback/defer faults, SafeMode, process-death marker recovery)");
     return failures ? 1 : 0;

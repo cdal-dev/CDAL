@@ -4,6 +4,7 @@
 #include "completion.hpp"
 #include "completion_state.hpp"
 #include "focus_ready.hpp"
+#include "last_error.hpp"
 #include "loader.hpp"
 #include "game_events.hpp"
 #include "../lua/transform_math.hpp"
@@ -360,7 +361,10 @@ void queue_entry(P manager, P address) {
 void queue_hook(cdal_context& c) { queue_entry(c.rcx, c.rdx); }
 void queue_out_hook(cdal_context& c) { queue_entry(c.rcx, c.r8); }
 void tick_hook(P manager, float delta) {
+    LastError last_error;
+    last_error.restore();
     hooks().tick.original()(manager, delta);
+    last_error.capture();
     if (!enabled.load(std::memory_order_acquire)) return;
     seen(S_TICK);
     const bool done = terminal(manager);
@@ -431,7 +435,7 @@ void ui_open(cdal_context& c) {
     if (!kind) return;
     kept(S_UI_OPEN);
     std::lock_guard<std::mutex> lock(state_mutex);
-    state.ui_open(c.rbx);
+    state.ui_open(c.rbx, ptr(c.rbx, 0));
 }
 void ui_closed(cdal_context& c) {
     if (!enabled.load(std::memory_order_acquire)) return;
@@ -491,20 +495,27 @@ void applied(const CompletionState::Capture& c, I* result, bool inserting) {
     state.applied(c, p, slot(p.storage, c.tag), true, inserting);
 }
 I* insert_hook(P component, I* result, const void* item, std::uint16_t tag) {
+    LastError last_error;
     const auto c = capture(component, tag, true);
+    last_error.restore();
     I* returned = hooks().insert.original()(component, result, item, tag);
+    last_error.capture();
     applied(c, returned, true);
     if (ack_scope.depth > 0) ack_scope.mark(tag);
     return returned;
 }
 I* remove_hook(P component, I* result, std::uint16_t tag, std::uint8_t visuals) {
+    LastError last_error;
     const auto c = capture(component, tag, false); // copies the old record before native compaction
+    last_error.restore();
     I* returned = hooks().remove.original()(component, result, tag, visuals);
+    last_error.capture();
     applied(c, returned, false);
     if (ack_scope.depth > 0) ack_scope.mark(tag);
     return returned;
 }
 I* equip_ack_hook(P component, I* result, std::uint32_t arg3, const void* arg4, std::uint8_t arg5) {
+    LastError last_error;
     std::uint64_t cap_gen = 0;
     CompletionPlayer cap_player{};
     std::array<CompletionState::TaggedSlot, 64> before{};
@@ -530,7 +541,9 @@ I* equip_ack_hook(P component, I* result, std::uint32_t arg3, const void* arg4, 
         int pop() noexcept { active = false; return --s.depth; }
         ~DepthGuard() { if (active) --s.depth; }
     } depth_guard{ack_scope};
+    last_error.restore();
     I* returned = hooks().equip_ack.original()(component, result, arg3, arg4, arg5);
+    last_error.capture();
     const int remaining = depth_guard.pop();
     if (remaining == 0 && cap_gen && read<I>(reinterpret_cast<P>(returned), I(-1)) == 0) {
         std::lock_guard<std::mutex> lock(state_mutex);
@@ -839,12 +852,15 @@ void completion_frame(std::uint64_t frame) {
     bsx_world_ready_event world{};
     CompletionPlayer p;
     OwnershipProof proof{};
-    bool fault{}, world_save_timeout{}, world_used_split{};
+    bool fault{}, lost{}, world_save_timeout{}, world_used_split{};
+    std::size_t stale_ui{};
     const char* blocker = "none";
     const bool split_on = split_world_ready_enabled.load(std::memory_order_acquire);
     const bool tracing = trace_on.load(std::memory_order_relaxed);
     {
         std::lock_guard<std::mutex> lock(state_mutex);
+        // A loading screen freed without its close phase would hold every later event back.
+        stale_ui = state.prune_ui([](P control, P vtable) { return ptr(control, 0) != vtable; });
         p = player();
         const P local = local_actor(state.manager());
         const bool reasons_ok = p.actor && no_loading_reason(p.actor);
@@ -859,10 +875,16 @@ void completion_frame(std::uint64_t frame) {
             world_used_split = world.struct_size != 0 && !world.follows_save && allow_split;
         }
         fault = state.report_fault();
+        lost = state.report_lost();
         world_save_timeout = state.report_world_save_timeout();
     }
     if (fault) event_loader->log(nullptr, BSX_LOG_ERROR,
-        "completion events stopped: unreadable UI or observation capacity exceeded");
+        "completion events stopped: unreadable UI");
+    if (lost) event_loader->log(nullptr, BSX_LOG_WARN,
+        "completion: too many equipment changes in one frame or loading screens at once; that frame's equipment "
+        "events were dropped, or readiness waits for the next load");
+    if (stale_ui) event_loader->log(nullptr, BSX_LOG_INFO,
+        "completion: " + std::to_string(stale_ui) + " loading screen(s) went away without closing");
     if (world_save_timeout) event_loader->log(nullptr, BSX_LOG_WARN,
         "WORLD_READY gave up: readiness was not established within 120 frames after SAVE_LOADED");
     const auto current = [&](std::uint64_t generation, CompletionPlayer expected) {
@@ -878,6 +900,10 @@ void completion_frame(std::uint64_t frame) {
             std::lock_guard<std::mutex> lock(state_mutex);
             state.save_dispatched(batch.save.generation, p, frame);
         }
+    } else if (batch.saved) {
+        // Readiness slipped between the two checks. Unless a new load began, try again.
+        std::lock_guard<std::mutex> lock(state_mutex);
+        state.retry_saved(batch.save.generation);
     }
     for (std::size_t i = 0; i < batch.count; ++i) {
         auto& q = batch.equipment[i];
@@ -927,6 +953,10 @@ void completion_frame(std::uint64_t frame) {
         event_loader->log(nullptr,BSX_LOG_INFO,std::string("FocusReady: ")+
             (choice==Decision::restored ? "restored" : "primary retained")+
             " save_gen="+std::to_string(world.generation)+" stage=12");
+    if (world.struct_size && !send_world && choice==Decision::normal) {
+        std::lock_guard<std::mutex> lock(state_mutex);
+        state.retry_world(world.generation);
+    }
     if (send_world) {
         dispatched = choice==Decision::restored ? "world_ready_recovered_save"
                    : world.follows_save ? "world_ready_save"

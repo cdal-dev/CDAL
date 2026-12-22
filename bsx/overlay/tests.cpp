@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cstring>
 #include <fstream>
+#include <future>
 #include <iostream>
 #include <iterator>
 #include <memory>
@@ -544,6 +545,129 @@ int main(int argc, char** argv) {
             CHECK(svc->create_panel(ctx, "NativeMod", "Overflow", &tmp_pid) == BSX_E_UNAVAILABLE);
             CHECK(svc->remove_panel(ctx, pid) == BSX_OK);
             CHECK(svc->create_panel(ctx, "NativeMod", "Reclaimed", &tmp_pid) == BSX_OK);
+        }
+        // File work runs in order on its own thread, the newest save of a file wins, results reach FRAME.
+        {
+            std::vector<int> ran;
+            std::vector<bool> told;
+            std::promise<void> gate;
+            {
+                FileWorker worker;
+                worker.post("slow", [&, open = gate.get_future().share()] { open.wait(); ran.push_back(1); return true; });
+                Sleep(20); // the first job is running and blocked
+                worker.post("ini", [&] { ran.push_back(2); return true; }, [&](bool ok) { told.push_back(ok); });
+                worker.post("hud", [&]() -> bool { ran.push_back(3); throw std::runtime_error("disk"); }, [&](bool ok) { told.push_back(ok); });
+                worker.post("ini", [&] { ran.push_back(4); return true; }, [&](bool ok) { told.push_back(ok); });
+                worker.deliver();
+                CHECK(told.empty());
+                gate.set_value();
+                worker.wait_idle();
+                CHECK((ran == std::vector<int>{1, 4, 3}) && told.empty());
+                worker.deliver();
+                CHECK((told == std::vector<bool>{true, false}));
+                worker.post("last", [&] { Sleep(20); ran.push_back(5); return true; });
+            }
+            CHECK(ran.back() == 5); // a queued save survives shutdown
+        }
+        // A button runs as the plugin that registered it, and goes away with that plugin.
+        {
+            struct Asked { bsx_plugin* self; void (*fn)(void*); void* user; };
+            static std::vector<Asked> asked;
+            static std::vector<int> calls;
+            static bool refuse = false;
+            static std::string logged;
+            asked.clear(); calls.clear(); logged.clear();
+            auto* const overlay = reinterpret_cast<bsx_plugin*>(0x1000);
+            static auto* const mod_a = reinterpret_cast<bsx_plugin*>(0xA000);
+            static auto* const mod_b = reinterpret_cast<bsx_plugin*>(0xB000);
+            const bsx_overlay_ui_action_fn a_cb = [](uint64_t, uint64_t, uint32_t, uint8_t, float, int32_t, const char*, void*) { calls.push_back(1); };
+            const bsx_overlay_ui_action_fn b_cb = [](uint64_t, uint64_t, uint32_t, uint8_t, float, int32_t, const char*, void*) {
+                calls.push_back(2); throw std::runtime_error("mod B broke");
+            };
+            const bsx_overlay_ui_action_fn asi_cb = [](uint64_t, uint64_t, uint32_t, uint8_t, float, int32_t, const char*, void*) {
+                calls.push_back(3); throw std::runtime_error("asi broke");
+            };
+            static const void *a_code, *b_code;
+            a_code = code_address(a_cb); b_code = code_address(b_cb);
+            const bsx_overlay_host_service_v1 host{sizeof(host), BSX_OVERLAY_HOST_VERSION, nullptr,
+                [](void*, const void* p) { return p == a_code ? mod_a : p == b_code ? mod_b : nullptr; },
+                [](void*, bsx_plugin*, bsx_overlay_plugin_stopped_fn, void*) { return BSX_OK; }};
+            App app_;
+            app_.api = api;
+            app_.api.self = overlay;
+            app_.api.log = [](bsx_plugin*, bsx_log_level, const char* text) { logged += text; };
+            app_.api.defer = [](bsx_plugin* self, void (*fn)(void*), void* user) -> bsx_result {
+                if (refuse) return BSX_E_ARGS;
+                asked.push_back({self, fn, user});
+                return BSX_OK;
+            };
+            app_.overlay_host = &host;
+            app_.callback_guard = [](void*, const char* label, void (*fn)(void*), void* call) noexcept {
+                try { fn(call); return true; } catch (...) { logged += label; return false; }
+            };
+            app_.init_native_ui();
+            app_.init_custom_ui();
+            auto& ui = app_.native_ui;
+            const auto button = [&](const char* owner, bsx_overlay_ui_action_fn cb) {
+                uint64_t p = 0, w = 0;
+                CHECK(ui.create_panel(owner, "Panel", &p) == BSX_OK);
+                CHECK(ui.add_widget(p, BSX_OVERLAY_UI_BUTTON, "Go", nullptr, nullptr, false, 0, 0, 1, 0, cb, nullptr, &w) == BSX_OK);
+                return NativeUiAction{p, w, BSX_OVERLAY_UI_BUTTON};
+            };
+            const auto run_asked = [&] { auto work = std::move(asked); asked.clear(); for (auto& d : work) d.fn(d.user); };
+            const auto a_btn = button("A", a_cb), b_btn = button("B", b_cb), asi_btn = button("Asi", asi_cb);
+            ui.enqueue_action(b_btn); ui.enqueue_action(a_btn); ui.enqueue_action(a_btn); ui.enqueue_action(asi_btn);
+            CHECK(asked.size() == 3 && asked[0].self == mod_b && asked[1].self == mod_a && asked[2].self == overlay);
+            // B's exception reaches the loader, which knows it is running B. A is untouched.
+            bool reached = false;
+            const auto b_call = asked[0];
+            asked.erase(asked.begin());
+            try { b_call.fn(b_call.user); } catch (const std::runtime_error&) { reached = true; }
+            CHECK(reached && calls == std::vector<int>{2});
+            app_.plugin_stopped(mod_b, "Mod B");
+            CHECK(logged.find("removed 1 panel(s)") != std::string::npos && logged.find("Mod B") != std::string::npos);
+            CHECK(ui.snapshot().size() == 2);
+            run_asked();
+            CHECK((calls == std::vector<int>{2, 1, 1, 3}) && logged.find("Asi") != std::string::npos);
+            // A broken standalone callback is contained and not called again.
+            ui.enqueue_action(asi_btn);
+            run_asked();
+            CHECK(calls.size() == 4 && !ui.has_pending());
+            // Refused requests: a full queue never leaves the buttons dead, and one plugin's
+            // full queue doesn't take the other's room.
+            refuse = true;
+            for (int i = 0; i < 70; ++i) ui.enqueue_action(a_btn);
+            CHECK(asked.empty() && ui.has_pending());
+            refuse = false;
+            ui.enqueue_action(a_btn);
+            CHECK(asked.size() == 1 && asked[0].self == mod_a);
+            calls.clear();
+            run_asked();
+            CHECK(calls.size() == 64 && !ui.has_pending());
+            refuse = true;
+            ui.enqueue_action(a_btn);
+            refuse = false;
+            ui.request_dispatch();
+            run_asked();
+            CHECK(calls.size() == 65);
+
+            // The same for a custom page.
+            static int page_calls = 0;
+            page_calls = 0;
+            const bsx_custom_ui_event_fn page_cb = [](void*, const char*, const char*, const char*, const char*, const char*) { ++page_calls; };
+            a_code = code_address(page_cb);
+            const char* doc = R"({"schema":"bsx.ui/1","surfaces":[{"id":"w","kind":"window","visible":true,"children":[{"kind":"button","id":"go","text":"Go"}]}]})";
+            std::string err;
+            CHECK(app_.custom_ui.mount_json("A", "page", doc, "", page_cb, nullptr, &err));
+            CHECK(app_.custom_ui.mount_json("Asi", "page", doc, "", nullptr, nullptr, &err));
+            app_.custom_ui.emit_event("A", "page", "w", "go", "click", "{}");
+            CHECK(asked.size() == 1 && asked[0].self == mod_a);
+            run_asked();
+            CHECK(page_calls == 1);
+            app_.custom_ui.emit_event("A", "page", "w", "go", "click", "{}");
+            app_.plugin_stopped(mod_a, "Mod A");
+            run_asked();
+            CHECK(page_calls == 1 && app_.custom_ui.list_surfaces().size() == 1);
         }
         // Console history (32 cap, dedup, Up/Down + draft restoration) and Clear anchor.
         {

@@ -28,7 +28,9 @@ struct Overlay {
     bsx::Loader* loader;
     bsx_plugin* provider;
     NativeUiStore* store;
-    static bool schedule(void* p) noexcept {
+    // No owner_of: every callback runs as the provider's own work, like a standalone .asi's.
+    bsx::overlay::CallbackHost host() { return {this, nullptr, schedule, nullptr}; }
+    static bool schedule(void* p, void*) noexcept {
         auto& self = *static_cast<Overlay*>(p);
         return self.loader->defer(self.provider, [](void* data) {
             static_cast<NativeUiStore*>(data)->dispatch_pending();

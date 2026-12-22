@@ -85,6 +85,7 @@ bool start_renderer(App& a, HMODULE) {
     return true;
 }
 void discover_renderer(App&) { check_thread(); }
+void mod_hotkey_callback(uint32_t, const void*, void*);
 void renderer_frame(App&) { ++frame_calls; }
 }
 int main(int argc, char** argv) {
@@ -107,6 +108,7 @@ int main(int argc, char** argv) {
             return BSX_OK;
         };
         api.get_service = [](const char* name) -> void* {
+            if (std::strcmp(name, BSX_OVERLAY_HOST_SERVICE_V1) == 0) return nullptr; // a table in BSX.asi: no wait, fine at load
             check_thread(); return mode != "no_keys" && std::strcmp(name, BSX_HOTKEYS_SERVICE) == 0 ? &hotkeys : nullptr;
         };
         api.subscribe = [](bsx_plugin*, uint32_t, bsx_event_fn, void*) { check_thread(); return BSX_OK; };
@@ -230,6 +232,36 @@ int main(int argc, char** argv) {
             pointer_service->mouse_state(pointer_service->context, &x, &y, &buttons);
             CHECK(!buttons && !pointer_service->is_ui_hovered(pointer_service->context));
         }
+        if (app->startup.ready() && mode != "success") {
+            // A mod hotkey never waits for a renderer that holds the lock; the next free FRAME acts on it.
+            HANDLE held = CreateEventW(nullptr, TRUE, FALSE, nullptr), release = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+            CHECK(held && release);
+            std::thread renderer([&] {
+                std::lock_guard<std::recursive_mutex> lock(app->mutex);
+                SetEvent(held); WaitForSingleObject(release, 5000);
+            });
+            const bool locked = WaitForSingleObject(held, 5000) == WAIT_OBJECT_0;
+            const std::string owner = "SomeMod";
+            const auto pressed = Startup::Clock::now();
+            mod_hotkey_callback(BSX_EVENT_KEY, nullptr, const_cast<std::string*>(&owner));
+            frame_callback(BSX_EVENT_FRAME, nullptr, nullptr);
+            const auto took = Startup::Clock::now() - pressed;
+            const bool opened_early = app->open;
+            SetEvent(release); renderer.join();
+            CloseHandle(held); CloseHandle(release);
+            CHECK(locked && took < std::chrono::seconds(2) && !opened_early);
+            frame_callback(BSX_EVENT_FRAME, nullptr, nullptr);
+            CHECK(app->open && app->selected_mod_owner == owner && app->hotkey_requests.empty());
+            mod_hotkey_callback(BSX_EVENT_KEY, nullptr, const_cast<std::string*>(&owner));
+            frame_callback(BSX_EVENT_FRAME, nullptr, nullptr);
+            CHECK(!app->open);
+            for (int i = 0; i < 2; ++i)
+                std::thread([] { frame_callback(BSX_EVENT_FRAME, nullptr, nullptr); }).join();
+            CHECK(logged("the game moved FRAME to another thread"));
+            const std::string all = [] { std::lock_guard<std::mutex> lock(messages_mutex); return messages; }();
+            CHECK(all.find("moved FRAME") == all.rfind("moved FRAME")); // said once
+            app->files.wait_idle();
+        }
         if (mode == "detached_auto" || mode == "detached_explicit") {
             CHECK(detached_calls == 1 && reshade_calls == 0 && renderer_calls == 0 && framegen_calls == 0);
         }
@@ -260,7 +292,7 @@ int main(int argc, char** argv) {
             SetEvent(unlock); renderer.join();
             CloseHandle(locked); CloseHandle(unlock);
         }
-        CHECK(caller_calls == 0);
+        if (mode == "success" || !app->startup.ready()) CHECK(caller_calls == 0);
         CHECK(GetModuleHandleW(L"dxgi.dll") == nullptr && GetModuleHandleW(L"d3d12.dll") == nullptr);
         std::cout << "PASS startup " << mode << ": after opt-in read, load only schedules; no DXGI or discovery wait\n";
         return 0;

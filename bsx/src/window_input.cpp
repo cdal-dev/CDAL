@@ -29,7 +29,7 @@ struct WindowInput::Impl {
     std::atomic<uint64_t> raw{0}, raw_keyboard{0}, focus_changes{0}, consumed_messages{0};
     std::atomic<uint32_t> last_message{0}, last_key{0}, last_modifiers{0};
     std::string status;
-    struct Filter { HWND window; WindowFilter fn; void* user; };
+    struct Filter { std::atomic<HWND> window; WindowFilter fn; void* user; };
     std::atomic<Filter*> filter{nullptr};
     WindowInputService api{};
     static std::atomic<Impl*> installing;
@@ -38,9 +38,15 @@ struct WindowInput::Impl {
         api = {sizeof api, 1, this, [](void* p, uintptr_t w, WindowFilter fn, void* user) {
             auto& self = *static_cast<Impl*>(p);
             if (!fn || !self.request(reinterpret_cast<HWND>(w))) return false;
-            auto f = std::make_unique<Filter>(Filter{reinterpret_cast<HWND>(w), fn, user});
+            const auto window = reinterpret_cast<HWND>(w);
+            auto f = std::unique_ptr<Filter>(new Filter{{window}, fn, user});
             Filter* empty = nullptr;
-            if (!self.filter.compare_exchange_strong(empty, f.get())) return false;
+            if (!self.filter.compare_exchange_strong(empty, f.get())) {
+                // The same handler may follow the game to a new window once its old one is gone.
+                if (empty->fn != fn || empty->user != user) return false;
+                auto old = empty->window.load();
+                return old == window || (!IsWindow(old) && empty->window.compare_exchange_strong(old, window));
+            }
             f.release(); // handler and its module must remain resident
             return true;
         }, [](void* p, WindowInputSnapshot* out) {

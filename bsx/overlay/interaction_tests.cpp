@@ -167,6 +167,40 @@ int main() {
         CHECK(input.push(message(WM_KEYDOWN, 'B'))); input.reset();
         frame(false); CHECK(!io.MouseDrawCursor && !ImGui::IsKeyDown(ImGuiKey_B) && !io.MouseDown[0]); ImGui::EndFrame();
         frame(); CHECK(io.MousePos.x == 400 && io.MousePos.y == 300); ImGui::EndFrame();
+        // A slow frame with a fast mouse keeps every step and never overflows; a press keeps its place.
+        input.reset(); frame(); ImGui::EndFrame();
+        for (unsigned i = 0; i < 2000; ++i) {
+            CHECK(input.push(raw(i % 2 ? 1 : -1, 0)) && input.push(message(WM_MOUSEMOVE, 0, MAKELPARAM(400, 300))));
+            if (i == 999) CHECK(input.push(raw(50, 0)) && input.push(message(WM_LBUTTONDOWN)));
+        }
+        CHECK(input.push(raw(0, 25)) && input.push(raw(5, 0)) && input.push(message(WM_LBUTTONUP)));
+        CHECK(input.overflows == 0);
+        frame(); ImGui::EndFrame(); // ImGui spreads the press, move and release over frames
+        for (int i = 0; i < 4; ++i) { frame(); ImGui::EndFrame(); }
+        CHECK(io.MousePos.x == 455 && io.MousePos.y == 325 && !io.MouseDown[0] && io.MouseClickedPos[0].x == 450);
+        // The game gets the release of what it saw pressed, and nothing the menu took from the start.
+        {
+            GameReleases game;
+            const auto key = [](UINT scan, bool repeat = false) { return LPARAM(scan) << 16 | LPARAM(repeat) << 30 | 1; };
+            CHECK(!game.passes(WM_KEYDOWN, 'W', key(0x11, true)));   // held as the menu opened
+            CHECK(game.passes(WM_KEYUP, 'W', key(0x11, true)));
+            CHECK(!game.passes(WM_KEYDOWN, 'S', key(0x1f)) && !game.passes(WM_KEYDOWN, 'S', key(0x1f, true)));
+            CHECK(!game.passes(WM_KEYUP, 'S', key(0x1f, true)));
+            CHECK(game.passes(WM_LBUTTONUP, 0, 0));
+            CHECK(!game.passes(WM_LBUTTONDOWN, 0, 0) && !game.passes(WM_LBUTTONUP, 0, 0));
+            CHECK(!game.passes(WM_XBUTTONDOWN, MAKEWPARAM(0, XBUTTON1), 0) && game.passes(WM_XBUTTONUP, MAKEWPARAM(0, XBUTTON2), 0));
+            CHECK(!game.passes(WM_CHAR, 'x', 0) && !game.passes(WM_MOUSEMOVE, 0, 0));
+            RAWINPUT r{}; r.header.dwType = RIM_TYPEKEYBOARD;
+            CHECK(!game.passes_raw(r));
+            r.data.keyboard.Flags = RI_KEY_BREAK; CHECK(game.passes_raw(r));
+            r = {}; r.header.dwType = RIM_TYPEMOUSE; CHECK(!game.passes_raw(r));
+            r.data.mouse.usButtonFlags = RI_MOUSE_RIGHT_BUTTON_UP; CHECK(game.passes_raw(r));
+            r.data.mouse.usButtonFlags = RI_MOUSE_RIGHT_BUTTON_DOWN; CHECK(!game.passes_raw(r));
+            r.data.mouse.usButtonFlags = RI_MOUSE_RIGHT_BUTTON_UP; CHECK(!game.passes_raw(r));
+            CHECK(!game.passes(WM_KEYDOWN, 'S', key(0x1f))); game.reset();
+            CHECK(game.passes(WM_KEYUP, 'S', key(0x1f, true)));
+        }
+        input.reset(); frame(); ImGui::EndFrame();
         for (unsigned i = 0; i < 512; ++i) CHECK(input.push(message(WM_CHAR, 'x')));
         CHECK(!input.push(message(WM_LBUTTONDOWN)) && input.overflows == 1);
         frame(); CHECK(io.InputQueueCharacters.Size == 0 && !io.MouseDown[0]); ImGui::EndFrame();

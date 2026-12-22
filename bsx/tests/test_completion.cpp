@@ -328,7 +328,89 @@ void test_ui_and_capacity() {
     const auto c = s.capture(player, absent, 7);
     for (int i = 0; i < 129; ++i) s.applied(c, player, item, true, true);
     CHECK(s.frame(player, 600, true, true, 15).count == 0); // bounded queue fails closed
-    CHECK(s.report_fault() && !s.report_fault()); // one diagnostic
+    CHECK(s.report_lost() && !s.report_lost() && !s.report_fault()); // one diagnostic, no lasting fault
+    // Only the overflowed frame is dropped: the next one delivers again.
+    witnesses(s, 15);
+    s.frame(player, 600, true, true, 16);
+    s.applied(s.capture(player, absent, 7), player, item, true, true);
+    CHECK(s.frame(player, 600, true, true, 17).count == 1);
+}
+void test_loading_roots() {
+    // A root freed without its close phase is dropped once its memory holds something else.
+    CompletionState s;
+    ready(s);
+    s.ui_open(700, 0x1111);
+    s.ui_open(701);         // no vtable known: never pruned
+    CHECK(s.prune_ui([](auto, auto) { return false; }) == 0);
+    CHECK(!s.can_capture(player));
+    CHECK(s.prune_ui([](auto control, auto vtable) { return control == 700 && vtable == 0x1111; }) == 1);
+    CHECK(!s.can_capture(player));
+    s.ui_closed(701);
+    witnesses(s, 20);
+    s.frame(player, 600, true, true, 21);
+    CHECK(s.can_capture(player));
+    // More open roots than the table holds: closed to events, then whole again on the next load.
+    for (std::uintptr_t i = 0; i < 33; ++i) s.ui_open(800 + i, 1);
+    CHECK(s.report_lost() && !s.report_fault());
+    for (std::uintptr_t i = 0; i < 33; ++i) s.ui_closed(800 + i);
+    witnesses(s, 22);
+    s.frame(player, 600, true, true, 23);
+    CHECK(!s.can_capture(player));
+    s.begin(400, 502, 4);
+    s.tick(400, true);
+    witnesses(s, 24);
+    s.frame(player, 600, true, true, 25);
+    CHECK(s.can_capture(player));
+}
+void test_split_save_field_order() {
+    // Both actors can report field success for one save, in either order.
+    constexpr std::uintptr_t primary = 0xA100;
+    constexpr CompletionPlayer focused{0xA200, 0x2200, 0x3200};
+    for (const bool local_first : {true, false}) {
+        CompletionState s;
+        s.begin(400, 500, 3);
+        s.save_queued(400, 500, 9, 1);
+        s.tick(400, true);
+        s.field_success(local_first ? primary : focused.actor);
+        s.field_success(local_first ? focused.actor : primary);
+        witnesses(s, 10, focused);
+        CHECK(s.frame(focused, primary, true, true, 11).saved);
+        // The next load needs its own successes.
+        s.begin(400, 501, 3);
+        s.save_queued(400, 501, 9, 1);
+        s.tick(400, true);
+        witnesses(s, 12, focused);
+        CHECK(!s.frame(focused, primary, true, true, 13).saved);
+    }
+}
+void test_retry_after_failed_recheck() {
+    CompletionState s;
+    s.begin(400, 500, 3);
+    s.save_queued(400, 500, 9, 1);
+    s.tick(400, true);
+    s.world_tick(true, 10);
+    s.field_success(player.actor);
+    witnesses(s, 10);
+    auto batch = s.frame(player, player.actor, true, true, 11);
+    CHECK(batch.saved);
+    s.retry_saved(batch.save.generation + 1); // another load: nothing owed
+    CHECK(!s.frame(player, player.actor, true, true, 11).saved);
+    s.retry_saved(batch.save.generation);
+    CHECK(!s.can_capture(player));
+    witnesses(s, 12);
+    batch = s.frame(player, player.actor, true, true, 12);
+    CHECK(batch.saved);
+    s.save_dispatched(batch.save.generation, player, 12);
+    s.retry_saved(batch.save.generation); // delivered: must not be sent twice
+    CHECK(!s.frame(player, player.actor, true, true, 13).saved);
+    auto world = s.world_frame(player, player.actor, true, true, 13);
+    CHECK(world.struct_size && !s.world_frame(player, player.actor, true, true, 14).struct_size);
+    s.retry_world(world.generation + 1);
+    CHECK(!s.world_frame(player, player.actor, true, true, 14).struct_size);
+    s.retry_world(world.generation);
+    CHECK(s.world_frame(player, player.actor, true, true, 15).struct_size);
+    s.retry_world(world.generation);
+    CHECK(!s.world_frame(player, player.actor, true, true, 12 + 121).struct_size); // the limit still ends it
 }
 void test_split_actor_world_ready() {
     constexpr std::uintptr_t primary = 0xA100, npc = 0xB900;
@@ -403,6 +485,7 @@ void test_split_actor_world_ready() {
 }
 int main() {
     test_layouts(); test_save(); test_equipment(); test_ui_and_capacity(); test_split_actor_world_ready();
+    test_loading_roots(); test_split_save_field_order(); test_retry_after_failed_recheck();
     std::printf("BSX completion layouts (including 3460/3462) and state: %d failure(s)\n", failures);
     return failures ? 1 : 0;
 }

@@ -297,8 +297,10 @@ buffer ring, independently of the swap-chain index. Present obtains
 buffer with GetBuffer, transitions that buffer
 from PRESENT to RENDER_TARGET and back, then submits on the exact witnessed queue.
 It waits only when reusing a busy slot, for at most 500 ms; it no longer skips
-draws merely because the previous submission is pending. Timeout disables the
-overlay and retains its own in-flight GPU allocations. The borrowed swap-chain
+draws merely because the previous submission is pending. After a timeout it skips
+overlay frames, checks without waiting and draws again when the GPU catches up.
+Only after 30 seconds without progress does it switch off and retain its own
+in-flight GPU allocations. The borrowed swap-chain
 interfaces and back buffer are released before the native Present call, including
 on draw exceptions. No chain or back-buffer ComPtr persists between Presents.
 Resize waits for submitted work before dropping overlay GPU state and rebuilding
@@ -307,15 +309,19 @@ calls native ResizeBuffers/1 with the original arguments and returns its result*
 Only overlay-owned command/upload/font/descriptor allocations may be retained
 when their fence cannot complete, never a game chain or buffer. This cannot
 guarantee GPU recovery following an actual timeout. Nonblocking `DXGI_PRESENT_DO_NOT_WAIT` while drawing
-refuses instead of intermittently omitting the UI. Device removal/reset disables
-drawing, restores owned input interception and logs the reason. Restart to retry.
+refuses instead of intermittently omitting the UI. After a device removal/reset the
+menu closes, the overlay drops its GPU state, logs the reason and shows `paused` in
+its status. It draws again when the game creates a new swap chain. The detached
+backend creates its own device again, with growing pauses while that fails. It
+switches off after five losses without a stable minute in between.
 
 Creation inspection replaces the previous record for the same HWND (or reused
 interface address), discards its readiness/queue association and retires its
 GPU state. Rendering pauses while new creation metadata is pending. The new
 chain needs its own successful Present before drawing; old identities are never
-dereferenced or rendered from a background callback. A different HWND still
-refuses input reassociation with a clear status. No swap-chain Release hook is
+dereferenced or rendered from a background callback. When the game closes its
+window and opens another, both backends follow it: input moves over once the old
+window is gone, and until then the log says that the overlay is waiting. No swap-chain Release hook is
 needed to clear references: none persist. The direct queue/device remain owned
 while needed for submissions; native D3D12 queues/devices are parent objects,
 not swap-chain/back-buffer owners. They are dropped on normal retirement.
@@ -464,7 +470,8 @@ messages and raw-input dispatch, preserving foreground `DefWindowProc` cleanup
 ([Windows requirement](https://learn.microsoft.com/en-us/windows/win32/inputdev/wm-input)).
 It copies keyboard/modifier state, UTF-16 `WM_CHAR`, Unicode messages, mouse
 buttons/wheel and decoded raw mouse data into 512 fixed slots. Raw handles never
-survive their message. FRAME drains the queue into ImGui; WndProc takes no renderer
+survive their message. A run of mouse moves shares one slot, so a fast mouse can't fill
+the queue. FRAME drains the queue into ImGui; WndProc takes no renderer
 mutex and does not call ImGui, Lua or GPU code. Overflow closes the UI and clears
 queued/held input. Focus loss and close do the same. Lifecycle messages forward.
 
@@ -478,7 +485,8 @@ positive elapsed time and queued input before each ImGui NewFrame. The initializ
 Win32 backend retains platform/IME services with coordinated cursor ownership so no duplicate OS/software cursor appears while the overlay is open, leaving hardware/OS cursor position and clipping intact on close.
 
 It does not block DirectInput, XInput, polling, already-held keys or the game's
-own input layer. Release movement keys before toggling. It does not pause the
+own input layer. If a key or mouse button is down when the menu opens, the game
+still gets its release, so the character stops when you let go. The menu does not pause the
 game. The [input ownership research](../../docs/research/INPUT_SYSTEM.md#passive-hotkeys-and-menu-capture)
 does not establish a safe gameplay-context lease or cached-action reset, so this
 fix does not write `AcceptEvents` or use movement gates as universal capture.

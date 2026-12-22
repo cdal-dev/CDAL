@@ -4,6 +4,7 @@
 #include <imgui.h>
 #include <array>
 #include <atomic>
+#include <bitset>
 #include <mutex>
 
 namespace bsx::overlay {
@@ -36,6 +37,18 @@ public:
     void frame(ImGuiIO&, float width, float height, float seconds, bool open,
                bool os_cursor_visible = false, bool has_os_pos = false,
                float os_x = 0.0f, float os_y = 0.0f);
+};
+// While a menu takes input, the game still gets the release of everything it saw pressed;
+// otherwise a key held as the menu opens stays down for the game. Window thread only.
+class GameReleases {
+    std::bitset<512> keys_;  // pressed in the menu, by scan code and extended bit
+    unsigned buttons_ = 0, raw_buttons_ = 0;
+public:
+    void reset() { keys_.reset(); buttons_ = raw_buttons_ = 0; }
+    // Each message the menu takes goes through here; true: hand it to the game as well.
+    bool passes(UINT, WPARAM, LPARAM);
+    bool passes_raw(const RAWINPUT&);
+    bool passes_raw(LPARAM); // while the raw-input handle is still valid
 };
 bool overlay_input_message(UINT);
 unsigned input_modifiers(); // message-time state, on the window thread

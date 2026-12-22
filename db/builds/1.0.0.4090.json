@@ -21529,6 +21529,7 @@
   "checked_ids": [
     34,
     35,
+    41,
     58,
     80,
     101,
@@ -21536,7 +21537,8 @@
     319,
     381,
     387,
-    391
+    391,
+    6322
   ],
   "arguments": {
     "10": {
@@ -21562,11 +21564,6 @@
     "38": {
       "result": "same_code",
       "shape": "void(ptr, ptr, ptr, u8)",
-      "from": "1.0.0.3999"
-    },
-    "41": {
-      "result": "agrees",
-      "shape": "ptr(ptr, out-pointer, ptr, u32, u64)",
       "from": "1.0.0.3999"
     },
     "45": {
@@ -22311,11 +22308,6 @@
     "6176": {
       "result": "agrees",
       "shape": "ptr(ptr, out-pointer, ptr)",
-      "from": "1.0.0.3999"
-    },
-    "6322": {
-      "result": "same_code",
-      "shape": "ptr(ptr, ptr, ptr)",
       "from": "1.0.0.3999"
     },
     "6324": {

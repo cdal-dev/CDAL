@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #pragma once
+#include "callback_host.hpp"
 #include <bsx/custom_ui.h>
 #include "../src/json.hpp"
 #include <array>
@@ -504,16 +505,14 @@ struct CustomUiSurfaceHotkey {
 
 class CustomUiStore {
 public:
-    using DeferFn = bool (*)(void* user) noexcept;
-
     CustomUiStore();
     bsx_custom_ui_service_v1* service() noexcept { return &api_; }
-    void set_defer(DeferFn fn, void* user) noexcept;
+    void set_callback_host(const CallbackHost& host) noexcept;
 
     bool mount_json(const char* owner, const char* doc_id,
                     const char* json_utf8, const char* asset_root_utf8,
                     bsx_custom_ui_event_fn cb, void* user,
-                    std::string* err_out = nullptr);
+                    std::string* err_out = nullptr, const void* caller = nullptr);
     bool unmount(const char* owner, const char* doc_id);
     int unmount_owner(const char* owner);
     bool set_state_json(const char* owner, const char* doc_id, const char* state_json_utf8);
@@ -540,7 +539,10 @@ public:
     void close_closable_interactive_surfaces();
 
     // Frame dispatch for registered C callbacks.
-    void dispatch_pending();
+    void dispatch_pending(void* plugin); // one plugin's calls; null: the calls no plugin owns
+    void dispatch_pending();             // all of them
+    void request_dispatch();             // FRAME: ask again where an earlier request was refused
+    int unmount_plugin(void* plugin);    // it was switched off: its documents go
     bool has_pending_callbacks() const noexcept;
 
     // Fast lock-free queries for DetachedRenderer / DX12 Renderer / App::is_interactive().
@@ -563,21 +565,22 @@ private:
         std::map<std::string, std::pair<float, float>> surface_drag_offsets;
         bsx_custom_ui_event_fn callback = nullptr;
         void* user = nullptr;
+        void* plugin = nullptr; // owns the document and its callback
     };
 
     MountedDoc* find_doc_locked(std::string_view owner, std::string_view doc_id);
     const MountedDoc* find_doc_locked(std::string_view owner, std::string_view doc_id) const;
     void recompute_flags_locked() noexcept;
     void push_event_locked(const CustomUiEvent& ev, bool has_cb);
-    void schedule_defer_if_needed(DeferFn& out_fn, void*& out_user);
+    std::vector<void*> pending_plugins_locked() const;
+    template <class Match> int unmount_if(Match match);
 
     mutable std::mutex mutex_;
     std::vector<MountedDoc> docs_;
     std::deque<CustomUiEvent> poll_queue_;
     std::deque<CustomUiEvent> callback_queue_;
-    DeferFn defer_fn_ = nullptr;
-    void* defer_user_ = nullptr;
-    std::atomic<bool> defer_queued_{false};
+    CallbackHost host_;
+    DispatchRequests requests_;
     std::atomic<bool> has_visible_{false};
     std::atomic<bool> has_interactive_{false};
     std::atomic<uint64_t> font_generation_{0};

@@ -12,6 +12,12 @@
 #include <sstream>
 #include <string>
 #include <vector>
+#if defined(_WIN32)
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 
 static int failures = 0;
 #define CHECK(cond)                                                    \
@@ -56,6 +62,14 @@ void test_thunk() {
     CHECK(reinterpret_cast<Five>(t)(1, 2, 3, 4, 5) == 12345);
     CHECK(g_seen_user == reinterpret_cast<void*>(0x5EED));
     CHECK(g_seen[0] == 1 && g_seen[1] == 2 && g_seen[2] == 3 && g_seen[3] == 4 && g_seen[4] == 5 && g_seen[5] == 3);
+
+#if defined(_WIN32)
+    // An observer that changes LastError doesn't change what the game function sees.
+    static void* original_error = reinterpret_cast<void*>(+[]() -> std::uint64_t { return ::GetLastError(); });
+    void* e = bsx::make_notify_thunk(+[](void*, const std::uint64_t*) BSX_MSABI { ::SetLastError(77); }, nullptr, &original_error);
+    ::SetLastError(1234);
+    CHECK(e && reinterpret_cast<std::uint64_t (*)()>(e)() == 1234);
+#endif
 
     static void* original_floats = reinterpret_cast<void*>(&floats);
     void* f = bsx::make_notify_thunk(notify, nullptr, &original_floats);

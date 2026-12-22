@@ -974,7 +974,8 @@ def _analyze(db_root: Path, new_img: pe.Image, old_img: pe.Image, build: str, pr
                 if prev_adapters[sid].get("checked") and spec["target"] in checked_set:
                     spec["checked"] = True
             out.bsx_checked_reason, out.bsx_checked_blockers = bsx_events.offline_bsx_checked(
-                db, final, prev, last, checked_ids=out.bsx_checked, held=held
+                db, final, prev, last, checked_ids=out.bsx_checked, held=held,
+                decisions=bsx_events.decided_unapproved(current)
             )
         path = _write_build(db, build, new_img.timestamp, new_img.size_of_image, final,
                             {"source": "cdal patch-analyze"}, replace=True, quarantined=out.quarantined,
@@ -982,7 +983,7 @@ def _analyze(db_root: Path, new_img: pe.Image, old_img: pe.Image, build: str, pr
         out.wrote_build = True
         if write_bsx_checks:
             doc = json.loads(path.read_text(encoding="utf-8"))
-            doc["checked_ids"] = out.bsx_checked
+            bsx_events.record_checks(db, doc, final, prev, out.bsx_checked)
             wrote_auto_bsx = bsx_events.apply_offline_bsx_checked(doc, out.bsx_checked_reason)
             path.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
             log(f"wrote {len(out.bsx_checked)} BSX checked IDs; {len(out.bsx_unchecked)} contracts held for review")

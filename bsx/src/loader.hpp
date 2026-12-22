@@ -13,6 +13,7 @@
 #include <bsx/hotkeys.h>
 #include <bsx/settings.h>
 #include "key_observer.hpp"
+#include "overlay_host_abi.h"
 #include "gamepad.hpp"
 #include "settings.hpp"
 #include "version_rule.hpp"
@@ -125,6 +126,9 @@ public:
     bsx_result register_service(bsx_plugin* plugin, const char* name, void* ptr);
     void* get_service(const char* name);
     void* get_public_service(const char* name);
+    // BSX.Overlay.Host/1: which plugin owns an overlay button or page (overlay_host_abi.h).
+    bsx_plugin* plugin_from_address(const void* address);
+    bsx_result watch_stopped(bsx_plugin* self, bsx_overlay_plugin_stopped_fn fn, void* user);
     bsx_result register_external_menu(bsx_plugin* plugin, const bsx_external_menu_registration* registration);
     bsx_result unregister_external_menu(bsx_plugin* plugin);
     void external_menu_fault(bsx_plugin& plugin, const std::string& reason);
@@ -186,6 +190,18 @@ private:
         void* ptr;
     };
 
+    // A plugin whose load was interrupted is held back alone, in BSX/skipped-plugins.txt.
+    struct Skipped {
+        std::string file, fingerprint; // the DLL's size and write time: an updated DLL is tried again
+        unsigned interruptions = 0;
+        bool retry = false; // one clean start has passed since the interruption
+    };
+    bool hold_interrupted(const std::string& file);
+    std::filesystem::path marker_path() const;
+    void read_skipped();
+    bool write_skipped();
+    void apply_skipped();
+    void finish_skipped();
     void discover();
     void query(bsx_plugin& p);
     void read_description(bsx_plugin& p);
@@ -201,6 +217,7 @@ private:
     void drain_external_menu();
     void callback_failed(bsx_plugin& plugin, const std::string& reason);
     void log_dropped(bsx_plugin& plugin, std::size_t count);
+    void plugin_stopped(bsx_plugin& plugin, const char* why); // outside mutex_
     void publish_locked();
     void reclaim_snapshots();
     void drain_deferred();
@@ -226,9 +243,16 @@ private:
     std::atomic<bool> deferred_pending_{false};
     std::atomic_flag draining_deferred_ = ATOMIC_FLAG_INIT;
     std::map<std::string, Service> services_;
+    struct StopWatcher {
+        bsx_plugin* plugin = nullptr;
+        bsx_overlay_plugin_stopped_fn fn = nullptr;
+        void* user = nullptr;
+    } stop_watcher_; // under mutex_
     std::unique_ptr<ExternalMenuState> external_menu_;
     bool loading_ = false;  // past ordering: decided plugins go to published_
     std::vector<bsx_plugin*> ordered_;
+    std::vector<Skipped> skipped_; // loader thread only
+    bool skipped_changed_ = false, ordered_ready_ = false;
     bool prepared_ = false, early_done_ = false, rest_done_ = false;
     std::atomic<bool> summary_ready_{false}, summary_written_{false};
     std::mutex events_mutex_;                      // held while a game hook is placed
@@ -257,8 +281,8 @@ private:
     std::atomic<bool> keys_requested_{false};
     std::atomic_flag draining_keys_ = ATOMIC_FLAG_INIT;
     std::thread::id key_thread_;
+    bool key_thread_warned_ = false; // under draining_keys_
     std::array<bsx_key_event, 256> held_keys_{};    // FRAME consumer only
-    std::array<bsx_key_event, 256> held_gamepad_{}; // kept separate so keyboard reset does not dupe gamepad UP
     uint64_t next_hotkey_ = 1; // under mutex_
 };
 

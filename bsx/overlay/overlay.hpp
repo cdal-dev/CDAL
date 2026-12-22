@@ -7,6 +7,8 @@
 #include "startup.hpp"
 #include "frame_generation.hpp"
 #include "discovery.hpp"
+#include "file_worker.hpp"
+#include "../src/overlay_host_abi.h"
 #include <bsx/hotkeys.h>
 #include <Windows.h>
 #include <array>
@@ -417,6 +419,20 @@ struct App {
     void init_native_ui();
     CustomUiStore custom_ui;
     void init_custom_ui();
+    // Buttons and pages belong to the plugin that registered them (callback_host.hpp). Without
+    // the host service (an older BSX.asi) everything counts as unowned.
+    const bsx_overlay_host_service_v1* overlay_host = nullptr;
+    bool (*callback_guard)(void* user, const char* label, void (*fn)(void*), void* call) noexcept = nullptr;
+    void plugin_stopped(bsx_plugin* plugin, const char* name);
+    CallbackHost callback_host(bool (*defer)(void* user, void* owner) noexcept) noexcept;
+    struct UiDispatch {
+        App* app;
+        void* plugin;
+        bool custom;
+    };
+    bool defer_ui(void* plugin, bool custom) noexcept;
+    std::mutex ui_dispatches_mutex;
+    std::vector<std::unique_ptr<UiDispatch>> ui_dispatches; // one per plugin and kind, kept for the session
     UiSkinStore ui_skins;
     struct DefaultPage {
         std::shared_ptr<PlayerPage> content;
@@ -432,9 +448,21 @@ struct App {
         uint64_t token = 0;
     };
     std::vector<std::unique_ptr<CustomHotkeyBinding>> custom_hotkey_bindings;
+    // Hotkeys arrive on FRAME, where nothing may wait for the renderer's lock: the callbacks
+    // only record the request and frame() acts on it once the lock is free. doc_id empty: a mod.
+    struct HotkeyRequest {
+        std::string owner, doc_id, surface_id;
+    };
+    std::mutex hotkey_requests_mutex; // held only to push or take the list
+    std::vector<HotkeyRequest> hotkey_requests;
+    void request_hotkey(const std::string& owner, const std::string& doc_id, const std::string& surface_id);
+    void apply_hotkey_requests();        // frame(), under mutex
+    bool toggle_mod_surface(const std::string& owner);
+    std::atomic<bool> frame_thread_warned{false};
     void log(const char*);
     void disable(const char*);
     void frame();
+    FileWorker files; // last: its thread stops before the state above goes away
 };
 extern App* app;
 std::string filter_log_text(std::string_view log_text, int filter, std::string_view clear_anchor, size_t lang_idx = 0);

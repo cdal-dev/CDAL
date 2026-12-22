@@ -362,7 +362,7 @@ function Get-InstalledFiles([bool]$userFiles, [bool]$bsxOnly) {
                    'session.json', 'session-prev.json', 'crash-*.txt', 'hang-*.txt', 'exit-*.txt')
     $bsxFiles = @('Approve BSX scripts.cmd', 'Approve BSX scripts.cmd.new', 'approve-bsx-scripts-linux',
                   'bsx-approve.ps1', 'Approve_BSX_scripts.sh', 'bsx-approve.py', 'LICENSE', 'THIRD_PARTY_NOTICES.md',
-                  'bsx.log', 'bsx.old.log', 'cdal-report.json', 'loading-plugin.txt')
+                  'bsx.log', 'bsx.old.log', 'cdal-report.json', 'loading-plugin.txt', 'skipped-plugins.txt')
     $pluginFiles = @('BSX.Lua.dll', 'BSX.Overlay.dll')
     $whole = @('CDAL\runs', 'CDAL\cache')
     if ($userFiles) {

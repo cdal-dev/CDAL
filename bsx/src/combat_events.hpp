@@ -26,7 +26,7 @@ private:
         std::uint32_t event{}, actor{}, other{}, skill{}, thread{};
         std::uint64_t generation{}, sequence{};
     };
-    struct ActorState { std::uint32_t key{}; std::uint64_t generation{}; bool dead{}; };
+    struct ActorState { std::uint32_t key{}; std::uint64_t generation{}; bool dead{}; std::uint64_t changed{}; };
     struct Site {
         bool tried{};
         std::string error;
@@ -58,7 +58,8 @@ private:
     std::array<Record, capacity> pending_{};
     std::array<ActorState, actor_capacity> actors_{};
     std::size_t count_{};
-    std::uint64_t sequence_{};
+    std::uint64_t sequence_{}, transitions_{};
+    std::uint64_t dropped_unlogged_{}, dropped_logged_ms_{}; // FRAME consumer only
     cdal::hooks::FunctionHook<HitFn> hit_;
     cdal::hooks::FunctionHook<DeathFn> death_;
     cdal::hooks::FunctionHook<ReviveFn> revive_;

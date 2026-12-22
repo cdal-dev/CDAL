@@ -176,6 +176,7 @@ struct Renderer {
     std::vector<Buffer> buffers;
     SubmissionRing submissions;
     InputQueue input_events;
+    GameReleases game_releases; // window thread only
     std::array<PresentCounter, 16> counters{};
     ULONGLONG diagnostic_time = GetTickCount64();
     uint64_t input_received = 0, input_forwarded = 0, diagnostic_frames = 0;
@@ -195,6 +196,9 @@ struct Renderer {
     std::atomic<HRESULT> last_create{S_OK};
     HRESULT last_resize = S_OK;
     bool gpu_abandoned = false;
+    ULONGLONG gpu_stalled = 0;             // tick of the first fence wait that ran out
+    std::atomic<bool> window_lost{false};  // set on the window thread
+    HWND waiting_window = nullptr;         // logged once
     std::vector<ComPtr<IUnknown>> abandoned_resources;
     std::vector<uint64_t> pending_texture_uploads;
     std::vector<bsx_lua_draw_primitive_v4> present_draws;
@@ -296,16 +300,10 @@ struct Renderer {
         if (wanted == loaded_font_profile && wanted_px == loaded_font_px &&
             wanted_cfont_gen == loaded_custom_font_gen) return true;
         if (FAILED(device->GetDeviceRemovedReason())) {
-            stop("off: DX12 device removed before font rebuild");
-            retire_gpu();
+            lose_chain("DX12 device removed");
             return false;
         }
-        if (!idle(true)) {
-            gpu_abandoned = true;
-            draw_ready = false;
-            stop("off: overlay GPU fence timeout before font rebuild; in-flight resources retained");
-            return false;
-        }
+        if (!gpu_ready(submitted)) return false;
         draw_ready = false;
         Context current(context);
         shutdown_dx12_and_win32_backends();
@@ -798,6 +796,47 @@ struct Renderer {
         }
     }
     bool idle(bool wait) { return completed(submitted, wait); }
+    // Before a frame reuses what the GPU may still read. A long stall (shader compilation, a
+    // loading screen) costs overlay frames, not the overlay: wait once, then only poll.
+    bool gpu_ready(UINT64 value) {
+        if (completed(value, false)) {
+            if (gpu_stalled) a.log("Overlay: the GPU caught up; drawing again.");
+            gpu_stalled = 0;
+            return true;
+        }
+        const auto now = GetTickCount64();
+        if (!gpu_stalled) {
+            if (completed(value, true)) return true;
+            gpu_stalled = now;
+            a.log("Overlay: the GPU is busy; overlay frames are skipped until it catches up.");
+        } else if (now - gpu_stalled > 30000) {
+            gpu_abandoned = true; draw_ready = false;
+            stop("off: overlay GPU work never finished; in-flight resources retained");
+        }
+        return false;
+    }
+    // The device or the game window behind the selected chain is gone. Forget that chain; the
+    // game's next one is witnessed and selected like the first.
+    void lose_chain(const char* why) {
+        const auto gone = chain;
+        chain = 0; rate = {};
+        a.close_solo_requested = true; a.clear_input = true;
+        release_input();
+        retire_gpu(); // switches the overlay off when it can't release its own work
+        witnesses.erase(gone);
+        for (auto it = queues.begin(); it != queues.end();) it = it->chain == gone ? queues.erase(it) : std::next(it);
+        warned_queue = false;
+        if (a.off) return;
+        const auto line = std::string("Overlay: ") + why + "; waiting for the game's new swap chain.";
+        a.log(line.c_str());
+        a.api.set_status(a.api.self, "paused: waiting for the game to restore its graphics");
+    }
+    bool attach_input() {
+        auto* input = static_cast<WindowInputService*>(a.api.get_service(window_input_service));
+        win_ready = input && input->struct_size >= offsetof(WindowInputService, snapshot) && input->version == 1 && input->set_filter &&
+            input->set_filter(input->context, reinterpret_cast<uintptr_t>(window), input_filter, this);
+        return win_ready;
+    }
     void release_buffers() {
         draw_ready = false;
         clear_lua_textures();
@@ -818,7 +857,7 @@ struct Renderer {
             bool released = false;
             observe_noexcept([&] { release_buffers(); released = true; });
             if (released) {
-                fence.Reset(); queue.Reset(); device.Reset(); submitted = 0;
+                fence.Reset(); queue.Reset(); device.Reset(); submitted = 0; gpu_stalled = 0;
                 if (event) { CloseHandle(event); event = nullptr; }
                 return;
             }
@@ -927,13 +966,29 @@ struct Renderer {
                 if (!warned_queue) { a.log("DX12 overlay waiting: exact swap-chain creation queue and successful Present must be witnessed; no queue guessing."); warned_queue = true; }
                 return false;
             }
+            if (context && (window != desc.OutputWindow || !win_ready)) {
+                // The game made a new window. Its input arrives once the old one is gone.
+                const HWND before = window;
+                window = desc.OutputWindow;
+                if (!attach_input()) {
+                    window = before;
+                    if (waiting_window != desc.OutputWindow) {
+                        waiting_window = desc.OutputWindow;
+                        a.log("Overlay: the game draws to a new window; waiting until its input can be followed.");
+                    }
+                    return false;
+                }
+                waiting_window = nullptr;
+                Context current(context);
+                if (ImGui::GetIO().BackendPlatformUserData) ImGui_ImplWin32_Shutdown(); // it holds the old window
+                a.log("Overlay: now on the game's new window.");
+            }
             chain = key;
             queue = found->queue;
             if (queue->GetDesc().NodeMask > 1) throw std::runtime_error("linked-adapter overlay queues are not supported");
             check(swap->GetDevice(IID_PPV_ARGS(&device)), "DX12 swap-chain device unavailable");
             ComPtr<ID3D12Device> queue_device; check(queue->GetDevice(IID_PPV_ARGS(&queue_device)), "DX12 queue device unavailable");
             if (identity(device.Get()) != identity(queue_device.Get())) throw std::runtime_error("DX12 queue/device mismatch");
-            if (context && window != desc.OutputWindow) throw std::runtime_error("off: replacement HWND differs from shared input window; restart to rediscover");
             window = desc.OutputWindow;
             check(device->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&fence)), "DX12 fence creation failed");
             event = CreateEventW(nullptr, FALSE, FALSE, nullptr);
@@ -955,10 +1010,7 @@ struct Renderer {
             loaded_overlay_alpha = std::clamp(a.config.overlay_alpha, 50, 100);
             apply_bsx_style(ImGui::GetStyle(), loaded_theme, loaded_ui_scale, static_cast<float>(loaded_overlay_alpha) / 100.0f);
             if (!ensure_win32_backend()) throw std::runtime_error("ImGui Win32 initialization failed");
-            win_ready = true;
-            auto* input = static_cast<WindowInputService*>(a.api.get_service(window_input_service));
-            if (!input || input->struct_size < offsetof(WindowInputService, snapshot) || input->version != 1 || !input->set_filter ||
-                !input->set_filter(input->context, reinterpret_cast<uintptr_t>(window), input_filter, this))
+            if (!attach_input())
                 throw std::runtime_error("overlay shared window input unavailable or window mismatch");
             }
         }
@@ -1214,6 +1266,7 @@ struct Renderer {
         std::lock_guard<std::recursive_mutex> lock(a.mutex);
         auto* counter = count_present(swap, outer);
         diagnostics();
+        if (window_lost.exchange(false) && !a.off && chain) lose_chain("the game window closed");
         if (missed_creation || creation_epoch != inspected_epoch) return; // replacement unknown or inspection pending
         if (outer && !a.off && (!hooks_ready.load(std::memory_order_acquire) || has_unbound_queues.load(std::memory_order_acquire))) {
             observe_present(swap);
@@ -1227,7 +1280,7 @@ struct Renderer {
         if (!chain && !overlay_active) return; // discovery never creates overlay GPU objects; wait for F10 or HUD
         ComPtr<IDXGISwapChain3> live;
         if (FAILED(swap->QueryInterface(IID_PPV_ARGS(&live))) || !initialize(live.Get())) return;
-        if (FAILED(device->GetDeviceRemovedReason())) { stop("off: DX12 device removed"); retire_gpu(); return; }
+        if (FAILED(device->GetDeviceRemovedReason())) { lose_chain("DX12 device removed"); return; }
         if (!rebuild_fonts_if_needed()) return;
         // Refresh script foreground primitives at Present time when the menu is not
         // taking interactive input. BSX.Overlay (BSX_PLUGIN_EARLY) subscribes to FRAME
@@ -1281,14 +1334,8 @@ struct Renderer {
         auto& slot = buffers[submissions.slot()];
         // Wait for both the submission allocator slot and the back-buffer RTV before reuse.
         const UINT64 required_fence = (std::max)(submissions.required(), b.last_fence);
-        if (!completed(required_fence, false)) {
-            if (counter) ++counter->waits;
-            if (!completed(required_fence, true)) {
-                gpu_abandoned = true;
-                stop("off: overlay GPU fence timeout; in-flight resources retained");
-                return;
-            }
-        }
+        if (counter && !completed(required_fence, false)) ++counter->waits;
+        if (!gpu_ready(required_fence)) return;
         // Borrow just this buffer. The game owns its lifetime after Present;
         // D3D12 command lists and descriptors do not AddRef resources.
         with_back_buffer(live.Get(), index, [&](ID3D12Resource* resource) {
@@ -1954,23 +2001,28 @@ struct Renderer {
             // work, including messages dispatched on this very window thread.
             if (message == WM_KILLFOCUS || message == WM_NCDESTROY || (message == WM_ACTIVATEAPP && !wparam)) {
                 a.open = false; a.play_through = false; a.solo_show_main = false; a.has_interactive_solo = false; a.close_solo_requested = true;
-                a.clear_input = true; input_events.reset();
-                if (message == WM_NCDESTROY) { win_ready = false; a.disable("off: overlay window destroyed"); }
+                a.clear_input = true; input_events.reset(); game_releases.reset();
+                if (message == WM_NCDESTROY) { win_ready = false; window_lost = true; } // render() drops the chain
                 return false;
             }
-            if (a.off || !win_ready || !a.is_interactive() || GetForegroundWindow() != hwnd) return false;
-            bool queued = true;
+            if (a.off || !win_ready || !a.is_interactive() || GetForegroundWindow() != hwnd) {
+                game_releases.reset(); // the game sees everything again
+                return false;
+            }
+            bool queued = true, game_too = false;
             if (message == WM_INPUT) {
                 InputEvent e;
                 if (GET_RAWINPUT_CODE_WPARAM(wparam) == RIM_INPUT && read_raw_mouse(hwnd, lparam, e)) queued = input_events.push(e);
+                game_too = game_releases.passes_raw(lparam);
                 // The handle has been decoded, never queued. Preserve cleanup.
-                result = DefWindowProcW(hwnd, message, wparam, lparam);
+                if (!game_too) result = DefWindowProcW(hwnd, message, wparam, lparam);
             } else if (overlay_input_message(message)) {
                 queued = input_events.push(copy_input_message(hwnd, message, wparam, lparam));
+                game_too = game_releases.passes(message, wparam, lparam);
                 result = message == WM_UNICHAR || message == WM_XBUTTONDOWN || message == WM_XBUTTONUP || message == WM_XBUTTONDBLCLK ? TRUE : 0;
             } else return false;
             if (!queued) { a.open = false; a.play_through = false; a.solo_show_main = false; a.clear_input = true; a.log("Overlay input queue overflow; window closed and input reset."); }
-            return true;
+            return !game_too;
         } catch (...) { a.disable("off: overlay input exception"); }
         return false;
     }
@@ -2008,8 +2060,7 @@ void after_present(IDXGISwapChain* swap, HRESULT hr, bool outer, UINT flags) {
     if (hr == DXGI_ERROR_DEVICE_REMOVED || hr == DXGI_ERROR_DEVICE_RESET) {
         auto& r = renderer(); std::lock_guard<std::recursive_mutex> lock(r.a.mutex);
         if (!r.chain || r.chain != identity(swap)) return;
-        r.stop("off: Present reported device removal/reset");
-        r.retire_gpu();
+        r.lose_chain("Present reported a removed or reset device");
     }
 }
 void presented(IDXGISwapChain* swap, HRESULT hr, bool outer = false, UINT flags = 0) noexcept {

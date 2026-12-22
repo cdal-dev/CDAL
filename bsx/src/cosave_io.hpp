@@ -33,7 +33,8 @@ private:
     std::array<Identity, 2> identities_{};
 };
 Digest digest(const Bytes&);
-struct Loaded { std::uint32_t status; Bytes bytes; };
+// other_save: a whole, uncorrupted file that belongs to another version of this native save.
+struct Loaded { std::uint32_t status; Bytes bytes; bool other_save{}; };
 class Store {
 public:
     explicit Store(std::filesystem::path root) : root_(std::move(root)) {}
@@ -41,6 +42,8 @@ public:
     std::filesystem::path write_temp(const Target&, const std::string&, const Digest&, const Bytes&);
     void commit(const std::filesystem::path& temporary);
     Loaded load(const Target&, const std::string&, const Digest&);
+    void discard(const std::filesystem::path& temporary) noexcept;
+    std::vector<std::string> owners(const Target&); // names with a current file; bounded
     void erase(const Target&);
 private:
     std::filesystem::path directory(const Target&, bool create);

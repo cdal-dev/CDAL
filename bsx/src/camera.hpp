@@ -59,6 +59,10 @@ struct CameraBackend {
     std::function<bool()> has_pose_hook;
     std::function<bool()> has_compose_hook;
     std::function<bool()> has_fov_hook;
+    // Why the rotation or input flag, or depth of field, can't work here; "" when it can.
+    std::function<std::string()> rotation_unavailable;
+    std::function<std::string()> input_unavailable;
+    std::function<std::string()> dof_unavailable;
     // Double-checked SEH read of controlled character world position and yaw (degrees).
     std::function<bool(double out_pos[3], bool& out_has_yaw, double& out_yaw_deg, std::string& err)> read_player_pose;
     // Fast SEH read of controlled character position for locking camera direction sign.
@@ -89,7 +93,8 @@ public:
     bsx_camera_host_service_v1* host_service() noexcept { return &host_service_; }
 
     // Lock-free hint called by Loader::get_service / get_public_service when a consumer
-    // discovers BSX.Camera/1 so the next FRAME arms hooks on the game thread.
+    // discovers BSX.Camera/1 so the next FRAME arms the passive observers on the game thread.
+    // The hooks that can change the camera wait for is_available() or a call that needs them.
     void note_service_queried() noexcept;
 
     // Called by Loader::send for game lifecycle events.
@@ -184,6 +189,8 @@ public:
 
 private:
     static std::uint32_t current_thread_id() noexcept;
+    // Why `flags` asks for suppression this build or hook set can't give; "" when it can.
+    std::string flags_unavailable(std::uint32_t flags) const;
     bool ensure_hooks_ready(bool full_mutators, std::string& err);
     void request_lifecycle_events_once();
     void sync_hot_atomics_locked() noexcept;

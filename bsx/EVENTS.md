@@ -126,10 +126,11 @@ Native signatures (`p` is pointer, `u16`/`u32`/`u64` integer width, `i32*` retur
 
 | ID / event suffix | Native signature, including all parameters |
 |---|---|
-| 41 / SAVE_LOAD_AFTER | `u32* (p, u32*, const u64*, u32)`; 4 register args |
+| 41 / SAVE_LOAD_AFTER | `u32* (p, u32*, const u64*, u32)`; 4 register args. From 1.0.0.3999 the game also writes to entry RSP+28, so a caller has to reserve a fifth argument there. One direct call in the game skips this entry and raises no event |
 | 34 / EQUIP_AFTER | `i32* (p, i32*, u16, u16, u16)`; arg 5 at entry RSP+28 |
 | 35 / UNEQUIP_AFTER | `i32* (p, i32*, u16)`; 3 register args |
 | 39 / LOAD_REQUEST_AFTER | `void (p, const void*)`; 2 register args |
+| 6322 / LOAD_REQUEST_AFTER, instead of 39 from 1.0.0.3999 | `u32* (p, u32*, const void*)`; 3 register args |
 | 101 / WEAPON_SWAP_AFTER | `i32* (p, i32*, u16, u16)`; 4 register args |
 | 126 / QUICK_SLOT_USE_AFTER | `i32* (p, i32*, p, u16, u16, u64, u16, p)`; args 5-8 at entry RSP+28/+30/+38/+40 |
 | 58 / MOVIE_AFTER | `bool (p, const char*)`; 2 register args, AL result |
@@ -273,7 +274,7 @@ Typed CDAL detours forward all arguments and return values, including death's th
 
 **Delivery:** client realm does not establish the producer's OS thread. Every observation is queued to a later FRAME before FRAME subscribers, including native subscribers; Lua runs on its bound FRAME thread. `producer_thread` identifies the original caller. `sequence` orders accepted enqueue attempts across the three event types. `generation` is a local cancellation epoch, not WORLD_READY's generation. Save/load-request entries and title ticks cancel pending and in-flight old-epoch captures; save replays do not reset it. A callback already admitted may finish. No synthetic replay is sent to late subscribers.
 
-Storage is bounded to 256 queued records and 1024 tracked actor keys per epoch. Contention, capacity or unreadable captures drop observations and log the loss on FRAME. Tracking never evicts an actor to invent another transition. Death and revive require both native sites so either can rearm tracking even when only one event is subscribed. Repeated notifications and already-dead first sightings are suppressed. This can miss deaths marked earlier by HP handling, transitions whose sampling failed, or reused keys within an epoch.
+Storage is bounded to 256 queued records and 1024 tracked actor keys per epoch. Contention, a full queue or unreadable captures drop observations, and FRAME logs the number at most once every five seconds. When 1024 actors are tracked, a new one replaces the actor whose last transition is oldest, so events keep arriving in a long session. The sampled dead byte must still change around the native call, so forgetting an actor can't invent a transition. Death and revive require both native sites so either can rearm tracking even when only one event is subscribed. Repeated notifications and already-dead first sightings are suppressed. This can miss deaths marked earlier by HP handling, transitions whose sampling failed, or reused keys within an epoch.
 
 Cleared dead state does not prove full alive state, relocation or regained control. Damage, weapon, critical/block/parry flags and credited-killer identity are omitted. `source_key` is not killer credit; no native BSX C `KILL` or `RESPAWN` event is implemented (BSX Lua API 8 adds a Lua-level `kill` event). BATTLE_STATE, STAT_CHANGE, after events, WORLD_READY and stat-mutation permissions keep their separate contracts.
 

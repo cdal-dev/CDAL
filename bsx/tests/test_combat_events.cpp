@@ -232,6 +232,22 @@ void exercise(const std::filesystem::path& path, const char* name) {
     frame(loader); CHECK(seen.hits == hits + 1 + bsx::CombatEvents::capacity);
     loader.flush_log(); std::ifstream log(path / "combat.log"); std::string text((std::istreambuf_iterator<char>(log)), {});
     CHECK(text.find("combat observations dropped") != std::string::npos);
+    // More actors than the table remembers: the oldest are forgotten, new deaths still arrive.
+    {
+        const auto before = seen.deaths;
+        constexpr std::uint32_t crowd = 1500;
+        for (std::uint32_t i = 0; i < crowd; ++i) {
+            Objects one(0x10000 + i);
+            call_death(one.component.data(), &out, 1, 1, 2, 3, 4);
+            if (i % 100 == 99) frame(loader);
+        }
+        frame(loader); CHECK(seen.deaths == before + crowd);
+    }
+    // The game function and its caller see LastError as if BSX were not there.
+#if defined(_WIN32)
+    SetLastError(1234); call_hit(objects.component.data(), objects.result.data()); CHECK(GetLastError() == 1234);
+    frame(loader);
+#endif
     // Callback fault recovery stays in Loader, with no native lock held.
     CHECK(loader.subscribe(&faulty, BSX_EVENT_HIT, throwing, nullptr) == BSX_OK);
     call_hit(objects.component.data(), objects.result.data()); frame(loader); CHECK(faulty.callbacks_off);

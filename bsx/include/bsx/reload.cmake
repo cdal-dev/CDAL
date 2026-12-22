@@ -80,6 +80,23 @@ function(bsx_enable_reload target)
             add_dependencies(${target}_logic ${target}_refresh)
             set_property(SOURCE ${arg_LOGIC} APPEND PROPERTY OBJECT_DEPENDS "${stamp}")
         endif()
+        # A debugger keeps the PDB of a DLL it has seen open, and the next link of the same
+        # name fails, so every link gets its own. MSBuild makes the name up: it puts all options
+        # in one response file, and the linker can't read a second one from there. Other
+        # generators read the last /PDB from a file written before each link.
+        if(MSVC)
+            set(pdb "${CMAKE_CURRENT_BINARY_DIR}/${target}_pdb")
+            file(MAKE_DIRECTORY "${pdb}")
+            add_custom_command(TARGET ${target}_logic PRE_LINK
+                COMMAND "${CMAKE_COMMAND}" "-Dfolder=${pdb}" "-Dname=${target}"
+                    -P "${here}/reload/pdb.cmake" VERBATIM)
+            if(CMAKE_GENERATOR MATCHES "^Visual Studio")
+                set_target_properties(${target}_logic PROPERTIES PDB_OUTPUT_DIRECTORY "$<1:${pdb}>"
+                    PDB_NAME "${target}.$([System.Guid]::NewGuid().ToString('N'))")
+            else()
+                target_link_options(${target}_logic PRIVATE "@${pdb}/${target}.rsp")
+            endif()
+        endif()
         # Reuse the install component so the first deployment includes the
         # author's resources. Never install anything as part of a normal build.
         get_filename_component(plugins "${BSX_RELOAD_PLUGINS}" ABSOLUTE)

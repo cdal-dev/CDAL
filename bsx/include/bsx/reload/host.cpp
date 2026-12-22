@@ -10,6 +10,7 @@
 #include <windows.h>
 #include <bsx/reload_hook.h>
 #include "dispatch.hpp"
+#include <algorithm>
 #include <atomic>
 #include <cstdio>
 #include <cstring>
@@ -55,8 +56,66 @@ bool updating = false;
 Image active;
 SRWLOCK readers = SRWLOCK_INIT;
 thread_local bool in_hook = false;
+// Recorded on whatever thread the hook decision ran, reported on FRAME.
+std::atomic<DWORD> hook_fault{0};
+std::atomic<void*> hook_fault_at{nullptr};
+std::atomic<bool> hook_off{false};
+// FRAME only: a first DLL that declines, perhaps because the world isn't ready, gets more chances.
+struct {
+    char slot = '-';
+    DWORD delay = 0;
+    ULONGLONG at = 0;
+} retry;
 uint64_t generation = 0;
 char message[160] = "Waiting for DLL A";
+
+struct Fault {
+    DWORD code = 0;
+    void* at = nullptr;
+};
+// The logic DLL is code that was just edited. A crash in it is caught here, before it can leave
+// this helper's locks taken; what it already changed outside its own copy stays changed.
+#if defined(_MSC_VER) || defined(__clang__)
+int caught(EXCEPTION_POINTERS* info, Fault* fault) {
+    switch (info->ExceptionRecord->ExceptionCode) {
+    case EXCEPTION_ACCESS_VIOLATION:
+    case EXCEPTION_IN_PAGE_ERROR:
+    case EXCEPTION_ILLEGAL_INSTRUCTION:
+    case EXCEPTION_PRIV_INSTRUCTION:
+    case EXCEPTION_INT_DIVIDE_BY_ZERO:
+    case EXCEPTION_INT_OVERFLOW:
+    case EXCEPTION_FLT_DIVIDE_BY_ZERO:
+    case EXCEPTION_FLT_INVALID_OPERATION:
+    case EXCEPTION_FLT_OVERFLOW:
+        fault->code = info->ExceptionRecord->ExceptionCode;
+        fault->at = info->ExceptionRecord->ExceptionAddress;
+        return EXCEPTION_EXECUTE_HANDLER;
+    default: // C++ exceptions reach catch; a debugger's or a fatal one reaches Windows
+        return EXCEPTION_CONTINUE_SEARCH;
+    }
+}
+int call_update(int (*update)(void*), void* data, bsx_reload_detail::Dispatch dispatch, bool trial,
+                char slot, uint64_t next, Fault* fault) {
+    __try {
+        return dispatch ? dispatch(update, data, trial, slot, next) : update(data);
+    } __except (caught(GetExceptionInformation(), fault)) {
+        return 0;
+    }
+}
+int call_hook(int (*hook)(bsx_reload_hook*), bsx_reload_hook* packet, Fault* fault) {
+    __try {
+        return hook(packet);
+    } __except (caught(GetExceptionInformation(), fault)) {
+        return 0;
+    }
+}
+#else // GCC has no __try: C++ exceptions only
+int call_update(int (*update)(void*), void* data, bsx_reload_detail::Dispatch dispatch, bool trial,
+                char slot, uint64_t next, Fault*) {
+    return dispatch ? dispatch(update, data, trial, slot, next) : update(data);
+}
+int call_hook(int (*hook)(bsx_reload_hook*), bsx_reload_hook* packet, Fault*) { return hook(packet); }
+#endif
 
 bool configure(const char* root) {
     wchar_t input[1024]{}, full[1024]{};
@@ -165,6 +224,16 @@ void report(bsx_log_level level, const char* fmt, Args... args) {
     bsx->log(bsx->self, level, line);
 }
 
+void report_crash(const char* what, char slot, HMODULE dll, const Fault& fault, const char* now) {
+    HMODULE at = nullptr;
+    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                       static_cast<LPCWSTR>(fault.at), &at);
+    const bool inside = at && at == dll;
+    const auto address = reinterpret_cast<uintptr_t>(fault.at) - (inside ? reinterpret_cast<uintptr_t>(dll) : 0);
+    report(BSX_LOG_ERROR, "%s in DLL %c crashed (0x%08lX at %s0x%llx). %s", what, slot, fault.code,
+           inside ? "DLL+" : "", static_cast<unsigned long long>(address), now);
+}
+
 void stop(DWORD error) {
     phase.store(Phase::stopped, std::memory_order_release);
     report(BSX_LOG_ERROR, "DLL release uncertain (%lu). Restart to reload.", error);
@@ -195,9 +264,15 @@ const char* reason(DWORD error) {
 }
 
 void pump() {
+    if (const auto code = hook_fault.exchange(0))
+        report_crash("The hook decision", active.slot, active.handle, {code, hook_fault_at.load()},
+                     "It stays off until the next reload.");
     switch (phase.load(std::memory_order_acquire)) {
     case Phase::prepared:
         if (job.release_failed) return stop(job.error);
+        if (!job.absent) {
+            if (job.watch || job.error) retry = {}; // a new build, or nothing left to retry
+        }
         if (job.error) {
             report(BSX_LOG_WARN, "DLL %c rejected (%lu). %s %s", job.image.slot, job.error,
                    reason(job.error), active.handle ? "Previous DLL kept." : "No active DLL.");
@@ -219,9 +294,15 @@ void pump() {
     }
     phase.store(Phase::idle, std::memory_order_release);
     if (requested.exchange(false)) {
+        retry = {};
         job = {};
         job.image.slot = active.slot == 'A' ? 'B' : 'A';
         std::snprintf(message, sizeof(message), "Loading DLL %c...", job.image.slot);
+        submit(Phase::loading);
+    } else if (retry.at && GetTickCount64() >= retry.at) {
+        retry.at = 0;
+        job = {};
+        job.image.slot = retry.slot;
         submit(Phase::loading);
     }
 #ifdef BSX_RELOAD_WATCH
@@ -251,14 +332,35 @@ void frame(uint32_t event, const void* data, void*) {
     callback(event, data, context);
 }
 
-bool invoke(const Image& image, void* data, bsx_reload_detail::Dispatch dispatch, bool trial) {
+bool invoke(const Image& image, void* data, bsx_reload_detail::Dispatch dispatch, bool trial, Fault& fault) {
     if (!image.update) return false;
     try {
-        if (dispatch) return dispatch(image.update, data, trial, image.slot, generation + trial) == 1;
-        return image.update(data) == 1;
+        return call_update(image.update, data, dispatch, trial, image.slot, generation + trial, &fault) == 1;
     } catch (...) {
         return false;
     }
+}
+
+// The accepted DLL. One that crashes isn't called again until a reload replaces it.
+bool run_active(void* data, bsx_reload_detail::Dispatch dispatch) {
+    Fault fault;
+    const bool ok = invoke(active, data, dispatch, false, fault);
+    if (fault.code) {
+        active.update = nullptr;
+        report_crash("The update", active.slot, active.handle, fault, "It stays off until the next reload.");
+    }
+    return ok;
+}
+
+// While no DLL is active, a declined one is loaded again after 0.5 s, 1 s, 2 s, up to every 30 s.
+bool try_again_later(char slot) {
+    if (active.handle) return false;
+    if (retry.slot != slot) retry = {};
+    const bool first = !retry.delay;
+    retry.slot = slot;
+    retry.delay = first ? 500 : (std::min)(retry.delay * 2, DWORD{30000});
+    retry.at = GetTickCount64() + retry.delay;
+    return !first;
 }
 } // namespace
 
@@ -285,10 +387,17 @@ int bsx_reload_hook_call(bsx_reload_hook* packet) {
     struct Exit {
         ~Exit() { in_hook = false; ReleaseSRWLockShared(&readers); }
     } guard;
-    if (!active.hook) return 0;
+    if (!active.hook || hook_off.load()) return 0;
     auto copy = *packet;
+    Fault fault;
     try {
-        if (active.hook(&copy) != 1) return 0;
+        if (call_hook(active.hook, &copy, &fault) != 1) {
+            if (fault.code && !hook_off.exchange(true)) {
+                hook_fault_at.store(fault.at);
+                hook_fault.store(fault.code); // the next FRAME reports it
+            }
+            return 0;
+        }
     } catch (...) {
         return 0;
     }
@@ -316,30 +425,39 @@ int bsx_reload_detail::run(void* data, uint32_t revision, uint32_t bytes, uint32
     if (!data || !ready(revision, bytes, alignment)) return 0;
     updating = true;
     struct Exit { ~Exit() { updating = false; } } guard;
-    if (phase.load(std::memory_order_acquire) != Phase::trial) return invoke(active, data, dispatch, false);
+    if (phase.load(std::memory_order_acquire) != Phase::trial) return run_active(data, dispatch);
 
     // A caller-thread decision may still be executing the old image. Defer
     // the trial by one FRAME instead of blocking either thread. Once the
     // exclusive lock is released, no new reader can enter a retired image.
-    if (!TryAcquireSRWLockExclusive(&readers)) return invoke(active, data, dispatch, false);
-    const bool accepted = invoke(job.image, data, dispatch, true);
+    if (!TryAcquireSRWLockExclusive(&readers)) return run_active(data, dispatch);
+    Fault fault;
+    const bool accepted = invoke(job.image, data, dispatch, true, fault);
     if (accepted) {
         auto old = active;
         active = job.image;
         job.image = old;
         ++generation;
+        retry = {};
+        hook_fault.store(0);
+        hook_off.store(false);
     }
     ReleaseSRWLockExclusive(&readers);
     if (accepted) {
         report(BSX_LOG_INFO, "DLL %c active.", active.slot);
     } else {
         job.declined = true;
-        report(BSX_LOG_WARN, "DLL %c declined update. %s", job.image.slot,
-               active.handle ? "Previous DLL kept." : "No active DLL.");
+        const char* now = active.handle ? "Previous DLL kept." : "No active DLL.";
+        if (fault.code) {
+            report_crash("The first update", job.image.slot, job.image.handle, fault, now);
+        } else if (!try_again_later(job.image.slot)) { // later tries that decline too stay quiet
+            report(BSX_LOG_WARN, "DLL %c declined update. %s", job.image.slot,
+                   active.handle ? now : "No active DLL. Trying again.");
+        }
     }
     job.image.update = nullptr;
     job.image.hook = nullptr;
     if (job.image.handle) submit(Phase::retiring);
     else phase.store(Phase::idle, std::memory_order_release);
-    return accepted || invoke(active, data, dispatch, false);
+    return accepted || run_active(data, dispatch);
 }

@@ -22,6 +22,17 @@ backup), or `MoveFileExW` for the first generation. A temporary file is never re
 as committed data. Recovery accepts the current file or previous file only when
 its fingerprint and full envelope checksum match. Mismatches/corruption log
 `no data` and leave the files in place. A missing file also initializes defaults.
+
+A plugin that writes nothing for a save keeps its last data. This happens when the
+player saves with the plugin switched off or missing, or when its `save` callback
+refuses or crashes. BSX writes the data that matched the loaded save again, for the
+new native save, and logs `keeps the earlier data of owners that wrote none this
+time`. The plugin then gets it as PRESENT on the next load, as it was when the plugin
+last wrote it, so it can be older than the world around it. BSX has to be running with
+`CoSave=1` for that. After a save made without BSX, or with `CoSave=0`, the data no
+longer matches: the log says `was saved without BSX co-saves since`, the plugin gets
+MISMATCH, and the files stay where they are.
+
 Replacing a game save and replacing co-saves are separate transactions; there
 is no claim of atomicity across the game and plugins, or guaranteed power-loss
 survival. Quit can interrupt queued work; the previous generation remains usable
@@ -61,9 +72,9 @@ never admits this layout. It uses CDAL hooks with owner `BSX.CoSave`, priority
    (`WriteSlot`) asks for a snapshot, the next FRAME calls each ready owner's
    `save` there, and publication uses that snapshot, so plugin data can be one
    frame newer than the moment the save started, never older.
-   The saving thread waits at most 250 ms for that FRAME; the FRAME thread never
-   waits for it. With no FRAME in that time, or no save start seen, the save is
-   refused and the previous co-save stays. A save whose start came before a save
+   Neither thread waits for the other. A save that finishes before that FRAME is
+   committed by it. With no save start seen, or a save load or title screen before
+   that FRAME, the save is refused and the previous co-save stays. A save whose start came before a save
    load, the title screen or another reset is refused too, even when a later save's
    snapshot is ready: that snapshot belongs to the newly loaded save. Plugin and Lua
    callbacks still run only on the FRAME thread. Later partitions reuse the
@@ -110,7 +121,8 @@ co-save subdirectories are refused (under Wine/Proton only, Wine's drive root
 and Linux host mount points with `IO_REPARSE_TAG_MOUNT_POINT` strictly above
 `BSX/cosave` or the save slot directory are accepted; the store root, slot
 directory, and everything below them keep strict reparse rejection, and native
-Windows behavior is unchanged). File payload I/O runs on the worker;
+Windows behavior is unchanged). Co-save file paths may be longer than 260
+characters. File payload I/O runs on the worker;
 bounded native identity reads, handle/metadata capture and plugin snapshots run
 at observation points. No worker invokes plugin or Lua callbacks.
 
@@ -151,7 +163,7 @@ static void load_data(void* user, const bsx_cosave_reader* reader) {
 ```
 
 `write` copies one complete blob and rejects a second write or overflow. Returning
-zero discards only that registration. Empty PRESENT blobs differ from missing
+zero discards only that registration's new data; its earlier data is kept. Empty PRESENT blobs differ from missing
 data. The loader's callback fault guard applies; a plugin fault disables that
 plugin and its pending writes. Do not retain reader/writer pointers, invoke native
 save operations from callbacks, or assume a snapshot means persistence succeeded.
@@ -161,7 +173,9 @@ that callback. Each registration gets at most one reset per load token. A plugin
 that finishes loading later cannot reset another plugin's restored data.
 
 Call `unregister_data(self, handle)` before releasing callback user data or hot
-reloading. It cancels queued work and drains callbacks. Registration after
+reloading. It cancels queued work and, from another thread, waits for this
+registration's running callback. Callbacks run without any BSX lock, so another
+thread can raise events and use the service meanwhile. Registration after
 readiness receives matching data asynchronously on FRAME. A committed co-save
 updates the fingerprint for the active account, slot and native folder. Saving
 elsewhere leaves that selection unchanged. In a new game, the first committed

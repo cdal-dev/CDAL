@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #include "after_events.hpp"
 #include "guarded_read.hpp"
+#include "last_error.hpp"
 #include "loader.hpp"
 #include <cdal/ids.h>
 #include <cstring>
@@ -109,6 +110,7 @@ void AfterEvents::result(std::uint32_t event, Event& payload, Result* native) {
 }
 
 std::uint32_t* BSX_MSABI AfterEvents::save(void* object, std::uint32_t* out, const std::uint64_t* key, std::uint32_t arg) {
+    LastError last_error;
     auto& s = *active_;
     constexpr auto event = BSX_EVENT_SAVE_LOAD_AFTER;
     bsx_save_load_after_event e{sizeof e, 0, arg, 0, nullptr, 0};
@@ -120,12 +122,15 @@ std::uint32_t* BSX_MSABI AfterEvents::save(void* object, std::uint32_t* out, con
     // scratch out-value on 1.0.0.3999 (PF-039). Call through a five-argument type so this frame
     // always reserves that slot; older builds ignore the extra argument.
     using Save5 = std::uint32_t* (BSX_MSABI *)(void*, std::uint32_t*, const std::uint64_t*, std::uint32_t, std::uint64_t);
+    last_error.restore();
     auto* result = reinterpret_cast<Save5>(s.save_.original())(object, out, key, arg, 0);
+    last_error.capture();
     if (capture) s.result(event, e, result);
     return result;
 }
 std::int32_t* BSX_MSABI AfterEvents::equip(void* object, std::int32_t* out, std::uint16_t bucket,
                                          std::uint16_t index, std::uint16_t tag) {
+    LastError last_error;
     auto& s = *active_;
     constexpr auto event = BSX_EVENT_EQUIP_AFTER;
     bsx_equip_after_event e{sizeof e, object, bucket, index, tag, nullptr, 0};
@@ -134,21 +139,27 @@ std::int32_t* BSX_MSABI AfterEvents::equip(void* object, std::int32_t* out, std:
     // out-value on 3576 and 3732 (PF-039). Call it through a six-argument type so this frame always
     // reserves that slot; the game never reads the dummy value.
     using Equip6 = std::int32_t* (BSX_MSABI *)(void*, std::int32_t*, std::uint16_t, std::uint16_t, std::uint16_t, std::uint64_t);
+    last_error.restore();
     auto* result = reinterpret_cast<Equip6>(s.equip_.original())(object, out, bucket, index, tag, 0);
+    last_error.capture();
     if (capture) s.result(event, e, result);
     return result;
 }
 std::int32_t* BSX_MSABI AfterEvents::unequip(void* object, std::int32_t* out, std::uint16_t tag) {
+    LastError last_error;
     auto& s = *active_;
     constexpr auto event = BSX_EVENT_UNEQUIP_AFTER;
     bsx_unequip_after_event e{sizeof e, object, 0xFFFF, 0xFFFF, tag, nullptr, 0};
     const bool capture = s.receiver(event, object, true);
+    last_error.restore();
     auto* result = s.unequip_.original()(object, out, tag);
+    last_error.capture();
     if (capture) s.result(event, e, result);
     return result;
 }
 template<class Call>
 auto AfterEvents::observe_queue(void* object, const void* request, Call&& call) {
+    LastError last_error;
     constexpr auto event = BSX_EVENT_LOAD_REQUEST_AFTER;
     bsx_load_request_after_event e{sizeof e, object, 0, 0, 0};
     bool capture = receiver(event, object);
@@ -156,9 +167,10 @@ auto AfterEvents::observe_queue(void* object, const void* request, Call&& call) 
                     !guarded_member(reinterpret_cast<std::uintptr_t>(object), manager_stage_, e.previous_stage))) {
         fail(event, "unreadable before-call loading selector"); capture = false;
     }
-    auto invoke = [&]() { return call(); };
+    auto invoke = [&]() { last_error.restore(); return call(); };
     if constexpr (std::is_void_v<decltype(invoke())>) {
         invoke();
+        last_error.capture();
         if (capture && loader_.event_enabled(event)) {
             if (!guarded_member(reinterpret_cast<std::uintptr_t>(object), manager_stage_, e.current_stage))
                 fail(event, "unreadable after-call loading selector");
@@ -166,6 +178,7 @@ auto AfterEvents::observe_queue(void* object, const void* request, Call&& call) 
         }
     } else {
         auto* r = invoke();
+        last_error.capture();
         if (capture && loader_.event_enabled(event)) {
             if (!guarded_member(reinterpret_cast<std::uintptr_t>(object), manager_stage_, e.current_stage))
                 fail(event, "unreadable after-call loading selector");
@@ -183,25 +196,32 @@ std::uint32_t* BSX_MSABI AfterEvents::queue_out(void* object, std::uint32_t* out
     return s.observe_queue(object, request, [&] { return s.queue_out_.original()(object, out, request); });
 }
 std::int32_t* BSX_MSABI AfterEvents::swap(void* object, std::int32_t* out, std::uint16_t slot, std::uint16_t slot2) {
+    LastError last_error;
     auto& s = *active_;
     constexpr auto event = BSX_EVENT_WEAPON_SWAP_AFTER;
     bsx_weapon_swap_after_event e{sizeof e, object, slot, slot2, nullptr, 0};
     const bool capture = s.receiver(event, object, true);
+    last_error.restore();
     auto* result = s.swap_.original()(object, out, slot, slot2);
+    last_error.capture();
     if (capture) s.result(event, e, result);
     return result;
 }
 std::int32_t* BSX_MSABI AfterEvents::use(void* object, std::int32_t* out, void* actor, std::uint16_t storage,
     std::uint16_t index, std::uint64_t amount, std::uint16_t parameter, void* auxiliary) {
+    LastError last_error;
     auto& s = *active_;
     constexpr auto event = BSX_EVENT_QUICK_SLOT_USE_AFTER;
     bsx_quick_slot_use_after_event e{sizeof e, object, actor, storage, index, parameter, amount, nullptr, 0};
     const bool capture = s.receiver(event, object) && s.receiver(event, actor);
+    last_error.restore();
     auto* result = s.use_.original()(object, out, actor, storage, index, amount, parameter, auxiliary);
+    last_error.capture();
     if (capture) s.result(event, e, result);
     return result;
 }
 bool BSX_MSABI AfterEvents::movie(void* object, const char* path) {
+    LastError last_error;
     auto& s = *active_;
     constexpr auto event = BSX_EVENT_MOVIE_AFTER;
     bsx_movie_after_event e{};
@@ -216,18 +236,23 @@ bool BSX_MSABI AfterEvents::movie(void* object, const char* path) {
         e.path[i] = byte;
         if (!byte) break;
     }
+    last_error.restore();
     const bool result = s.movie_.original()(object, path);
+    last_error.capture();
     e.result = result ? 1 : 0;
     if (capture) s.loader_.send(event, &e);
     return result;
 }
 void BSX_MSABI AfterEvents::battle(void* object, std::uint8_t in_battle) {
+    LastError last_error;
     auto& s = *active_;
     constexpr auto event = BSX_EVENT_BATTLE_STATE_AFTER;
     const bsx_battle_state_after_event e{sizeof e, object, in_battle};
     bool capture = s.receiver(event, object);
     if (capture && in_battle > 1) { s.fail(event, "after-call battle argument is not a bool"); capture = false; }
+    last_error.restore();
     s.battle_.original()(object, in_battle);
+    last_error.capture();
     if (capture) s.loader_.send(event, &e);
 }
 #endif

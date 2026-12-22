@@ -52,14 +52,23 @@ bool wine_host_mount_ancestor(HANDLE h, const BY_HANDLE_FILE_INFORMATION& i) {
            (tag.FileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) &&
            tag.ReparseTag == IO_REPARSE_TAG_MOUNT_POINT;
 }
+// Owner names make co-save paths longer than MAX_PATH in a deep game folder. The \\?\ form lifts
+// that limit; it takes the path as it is, so it must be absolute and normalized.
+fs::path extended(const fs::path& path) {
+    auto text = fs::absolute(path).lexically_normal().make_preferred().wstring();
+    if (text.rfind(L"\\\\?\\", 0) == 0 || text.rfind(L"\\\\.\\", 0) == 0) return text;
+    if (text.rfind(L"\\\\", 0) == 0) return L"\\\\?\\UNC\\" + text.substr(2);
+    return L"\\\\?\\" + text;
+}
 void check_path_component(const fs::path& part, bool allow_missing, bool allow_wine_mount_ancestor) {
-    const auto attr = GetFileAttributesW(part.c_str());
+    const auto wide = extended(part);
+    const auto attr = GetFileAttributesW(wide.c_str());
     if (attr == INVALID_FILE_ATTRIBUTES) {
         const DWORD err = GetLastError();
         if (allow_missing && (err == ERROR_FILE_NOT_FOUND || err == ERROR_PATH_NOT_FOUND)) return;
         throw std::runtime_error("co-save path inaccessible");
     }
-    HANDLE h = CreateFileW(part.c_str(), FILE_READ_ATTRIBUTES,
+    HANDLE h = CreateFileW(wide.c_str(), FILE_READ_ATTRIBUTES,
         FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
         FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS, nullptr);
     if (h == INVALID_HANDLE_VALUE) {
@@ -126,17 +135,17 @@ Bytes envelope(const Target& t, const std::string& owner, const Digest& fp, cons
 }
 Loaded decode(const fs::path& file, const fs::path& strict_root, const Target& t, const std::string& owner, const Digest& fp) {
     safe_path(file, strict_root);
+    const auto wide = extended(file);
     std::error_code ec;
-    const auto length = fs::file_size(file, ec);
+    const auto length = fs::file_size(wide, ec);
     if (ec) return {BSX_COSAVE_MISSING, {}};
     if (length < 80 || length > BSX_COSAVE_MAX_BYTES + 512) return {BSX_COSAVE_MISMATCH, {}};
-    std::ifstream input(file, std::ios::binary);
+    std::ifstream input(wide, std::ios::binary);
     Bytes bytes(static_cast<std::size_t>(length));
     if (!input.read(reinterpret_cast<char*>(bytes.data()), bytes.size()) || input.peek() != EOF)
         return {BSX_COSAVE_MISMATCH, {}};
     Digest stored{}; std::copy(bytes.end()-32, bytes.end(), stored.begin()); bytes.resize(bytes.size()-32);
-    if (digest(bytes) != stored || std::memcmp(bytes.data(), "BSXCS001", 8) ||
-        !std::equal(fp.begin(), fp.end(), bytes.begin()+8)) return {BSX_COSAVE_MISMATCH, {}};
+    if (digest(bytes) != stored || std::memcmp(bytes.data(), "BSXCS001", 8)) return {BSX_COSAVE_MISMATCH, {}};
     const auto u32 = [&](unsigned offset) {
         std::uint32_t n=0; for(unsigned i=0;i<4;++i) n |= std::uint32_t(bytes[offset+i]) << (8*i); return n;
     };
@@ -144,6 +153,7 @@ Loaded decode(const fs::path& file, const fs::path& strict_root, const Target& t
     const auto identity = t.key() + "/" + owner;
     if (names != identity.size() || size > BSX_COSAVE_MAX_BYTES || 48ull+names+size != bytes.size() ||
         std::memcmp(bytes.data()+48, identity.data(), names)) return {BSX_COSAVE_MISMATCH, {}};
+    if (!std::equal(fp.begin(), fp.end(), bytes.begin()+8)) return {BSX_COSAVE_MISMATCH, {}, true};
     return {BSX_COSAVE_PRESENT, Bytes(bytes.begin()+48+names, bytes.end())};
 }
 }
@@ -231,14 +241,18 @@ fs::path Store::directory(const Target& t, bool create) {
         [](char c) { return c>='0'&&c<='9'; }) && valid_slot(t.slot), "co-save target refused");
     const auto dir = root_ / t.account / ("slot" + std::to_string(t.slot));
     safe_path(dir, root_);
-    if (create) fs::create_directories(dir);
+    if (create) {
+        fs::create_directories(root_);
+        for (const auto& part : {dir.parent_path(), dir})
+            check(CreateDirectoryW(extended(part).c_str(), nullptr) || GetLastError() == ERROR_ALREADY_EXISTS, "co-save folder");
+    }
     safe_path(dir, root_); return dir;
 }
 fs::path Store::write_temp(const Target& t, const std::string& owner, const Digest& fp, const Bytes& blob) {
     check(safe_name(owner), "co-save owner refused");
     const auto path = directory(t,true) / (owner+".bin.tmp"); safe_path(path, root_);
     const auto bytes=envelope(t,owner,fp,blob);
-    HANDLE h=CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
+    HANDLE h=CreateFileW(extended(path).c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
                          FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
     check(h!=INVALID_HANDLE_VALUE, "co-save temporary open");
     DWORD count=0;
@@ -250,9 +264,27 @@ void Store::commit(const fs::path& temporary) {
     auto final=temporary; final.replace_extension(); // owner.bin.tmp -> owner.bin
     const auto backup=fs::path(final.wstring()+L".prev");
     safe_path(temporary, root_); safe_path(final, root_); safe_path(backup, root_);
-    if (fs::exists(final)) {
-        check(ReplaceFileW(final.c_str(),temporary.c_str(),backup.c_str(),0,nullptr,nullptr)!=0, "co-save replace failed; previous generation retained");
-    } else check(MoveFileExW(temporary.c_str(),final.c_str(),MOVEFILE_WRITE_THROUGH)!=0, "co-save publish failed");
+    const auto from=extended(temporary), to=extended(final);
+    if (fs::exists(to)) {
+        check(ReplaceFileW(to.c_str(),from.c_str(),extended(backup).c_str(),0,nullptr,nullptr)!=0, "co-save replace failed; previous generation retained");
+    } else check(MoveFileExW(from.c_str(),to.c_str(),MOVEFILE_WRITE_THROUGH)!=0, "co-save publish failed");
+}
+void Store::discard(const fs::path& temporary) noexcept {
+    try { safe_path(temporary, root_); std::error_code ec; fs::remove(extended(temporary), ec); } catch (...) {}
+}
+std::vector<std::string> Store::owners(const Target& t) {
+    constexpr std::size_t limit = 256;
+    std::vector<std::string> names;
+    const auto dir=directory(t,false);
+    std::error_code ec;
+    for (fs::directory_iterator it(extended(dir), ec), end; !ec && it != end && names.size() < limit; it.increment(ec)) {
+        const auto file = it->path().filename().u8string();
+        if (file.size() < 5 || file.compare(file.size()-4, 4, ".bin")) continue;
+        auto name = file.substr(0, file.size()-4);
+        if (safe_name(name)) names.push_back(std::move(name));
+    }
+    std::sort(names.begin(), names.end());
+    return names;
 }
 Loaded Store::load(const Target& t, const std::string& owner, const Digest& fp) {
     check(safe_name(owner), "co-save owner refused");
@@ -261,16 +293,17 @@ Loaded Store::load(const Target& t, const std::string& owner, const Digest& fp) 
     if(result.status==BSX_COSAVE_PRESENT) return result;
     auto previous=decode(fs::path(file.wstring()+L".prev"),root_,t,owner,fp);
     if(previous.status==BSX_COSAVE_PRESENT) return previous;
-    return {static_cast<std::uint32_t>(result.status==BSX_COSAVE_MISMATCH || previous.status==BSX_COSAVE_MISMATCH ? BSX_COSAVE_MISMATCH : BSX_COSAVE_MISSING),{}};
+    return {static_cast<std::uint32_t>(result.status==BSX_COSAVE_MISMATCH || previous.status==BSX_COSAVE_MISMATCH ? BSX_COSAVE_MISMATCH : BSX_COSAVE_MISSING),{},
+            result.other_save || previous.other_save};
 }
 void Store::erase(const Target& t) {
-    const auto dir=directory(t,false);
-    if(!fs::exists(dir)) return;
+    const auto dir=directory(t,false), wide=extended(dir);
+    if(!fs::exists(wide)) return;
     // Flat owner files only. Never traverse a child directory/reparse point.
-    for(const auto& file:fs::directory_iterator(dir)) {
-        safe_path(file.path(), root_); check(file.is_regular_file(), "co-save deletion refused unexpected directory");
+    for(const auto& file:fs::directory_iterator(wide)) {
+        safe_path(dir/file.path().filename(), root_); check(file.is_regular_file(), "co-save deletion refused unexpected directory");
     }
-    for(const auto& file:fs::directory_iterator(dir)) fs::remove(file.path());
-    fs::remove(dir);
+    for(const auto& file:fs::directory_iterator(wide)) fs::remove(file.path());
+    fs::remove(wide);
 }
 }

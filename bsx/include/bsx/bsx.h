@@ -483,8 +483,9 @@ typedef struct bsx_battle_state_after_event {
 /* API 3: optional host-owned service. No bsx_interface layout change.
  * get_service(BSX_COSAVE_SERVICE) returns NULL unless CoSave=1, WorldReady=1 and
  * the native observations installed. All callbacks run on the observed FRAME
- * thread; save is synchronous at publication, data loads at/after matching
- * WORLD_READY. A PENDING reset can arrive earlier on FRAME during a slot switch.
+ * thread; save runs at publication or on the FRAME after an off-thread save
+ * starts, data loads at/after matching WORLD_READY. An owner that wrote nothing
+ * for a save gets its earlier data as PRESENT when that save loads. A PENDING reset can arrive earlier on FRAME during a slot switch.
  * Readers/writers and their bytes are borrowed for that callback only. */
 #define BSX_COSAVE_SERVICE "BSX.CoSave/1"
 #define BSX_COSAVE_MAX_BYTES 65536u
@@ -510,7 +511,7 @@ typedef struct bsx_cosave_reader {
 } bsx_cosave_reader;
 typedef struct bsx_cosave_callbacks {
     uint32_t struct_size;
-    int (*save)(void* user, bsx_cosave_writer* writer); /* zero discards this owner */
+    int (*save)(void* user, bsx_cosave_writer* writer); /* zero: no new data, the earlier data is kept */
     void (*load)(void* user, const bsx_cosave_reader* reader); /* reset on no data */
     void* user;
 } bsx_cosave_callbacks;
@@ -522,7 +523,7 @@ typedef struct bsx_cosave_service_v1 {
      * Lua uses a separate registration per script. At most 128 registrations. */
     bsx_result (*register_data)(bsx_plugin* owner, const char* name,
                                const bsx_cosave_callbacks*, bsx_cosave_handle* out);
-    /* Cancels work and drains callbacks. Call before freeing user or reloading. */
+    /* Cancels work and waits for a callback on another thread. Call before freeing user or reloading. */
     bsx_result (*unregister_data)(bsx_plugin* owner, bsx_cosave_handle);
     /* True only after this registration received the current slot's load/reset.
      * False while loading/deleted/unavailable. Does not promise disk persistence. */

@@ -79,11 +79,13 @@ void window_test(bsx::Config config) {
         CHECK(seen.keys.size() == 2 && seen.thread == std::this_thread::get_id());
         CHECK(service->snapshot(service->context, &diagnostic));
         CHECK(diagnostic.keys_before == 2 && diagnostic.keys_forwarded == 2 && diagnostic.keys_focus_dropped == 0);
-        CHECK(service->set_filter(service->context, reinterpret_cast<uintptr_t>(w),
-            [](uintptr_t, uint32_t msg, uintptr_t key, intptr_t, intptr_t* result, void*) {
-                if (msg == WM_KEYDOWN && key == VK_F6) { *result = 6789; return true; }
-                return false;
-            }, nullptr));
+        const bsx::WindowFilter filter = [](uintptr_t, uint32_t msg, uintptr_t key, intptr_t, intptr_t* result, void*) {
+            if (msg == WM_KEYDOWN && key == VK_F6) { *result = 6789; return true; }
+            return false;
+        };
+        CHECK(service->set_filter(service->context, reinterpret_cast<uintptr_t>(w), filter, nullptr));
+        CHECK(service->set_filter(service->context, reinterpret_cast<uintptr_t>(w), filter, nullptr)); // the same again
+        CHECK(!service->set_filter(service->context, reinterpret_cast<uintptr_t>(w), filter, &seen));  // one handler only
         CHECK(SendMessageW(w, WM_KEYDOWN, VK_F6, scan) == 6789);
         CHECK(forwarded == before + 2); // overlay-like handling, same observer still sees F6
         frame(loader); CHECK(seen.keys.back().virtual_key == VK_F6);
@@ -111,6 +113,15 @@ void window_test(bsx::Config config) {
         bsx::set_foreground_source_for_tests(nullptr);
         PostMessageW(w, WM_CLOSE, 0, 0);
         window_thread.join(); CHECK(!input.window());
+        // The game makes a new window: the same handler follows it there, another one can't.
+        HWND next = CreateWindowExW(0, L"STATIC", L"", WS_POPUP, 0, 0, 640, 480, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
+        CHECK(next && !service->set_filter(service->context, reinterpret_cast<uintptr_t>(next), filter, &seen));
+        CHECK(service->set_filter(service->context, reinterpret_cast<uintptr_t>(next), filter, nullptr));
+        const auto pump = [] { MSG m; while (PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE)) DispatchMessageW(&m); };
+        for (int i = 0; i < 400 && !input.window(); ++i) { input.poll(); pump(); Sleep(5); }
+        CHECK(input.window() == reinterpret_cast<uintptr_t>(next));
+        CHECK(SendMessageW(next, WM_KEYDOWN, VK_F6, scan) == 6789);
+        DestroyWindow(next); CHECK(!input.window());
     } else { // only the synthetic test thread is addressed
         PostThreadMessageW(GetThreadId(window_thread.native_handle()), WM_QUIT, 0, 0); window_thread.join();
     }

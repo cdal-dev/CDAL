@@ -216,7 +216,18 @@ void CameraManager::set_backend(CameraBackend backend) {
 
 void CameraManager::note_service_queried() noexcept {
     arm_requested_.store(true, std::memory_order_release);
-    want_full_mutators_.store(true, std::memory_order_release);
+}
+
+std::string CameraManager::flags_unavailable(std::uint32_t flags) const {
+    if ((flags & BSX_CAMERA_FLAG_SUPPRESS_ROTATION) && backend_.rotation_unavailable) {
+        const auto why = backend_.rotation_unavailable();
+        if (!why.empty()) return "BSX_CAMERA_FLAG_SUPPRESS_ROTATION unavailable: " + why;
+    }
+    if ((flags & BSX_CAMERA_FLAG_SUPPRESS_INPUT) && backend_.input_unavailable) {
+        const auto why = backend_.input_unavailable();
+        if (!why.empty()) return "BSX_CAMERA_FLAG_SUPPRESS_INPUT unavailable: " + why;
+    }
+    return {};
 }
 
 void CameraManager::emit_log(bsx_log_level level, const std::string& msg) const {
@@ -953,6 +964,11 @@ bsx_result CameraManager::acquire(bsx_plugin* owner_plugin, const char* owner_la
         write_err(err_out, err_cap, "camera pose hook unavailable on this build");
         return BSX_E_UNAVAILABLE;
     }
+    err = flags_unavailable(flags);
+    if (!err.empty()) {
+        write_err(err_out, err_cap, err);
+        return BSX_E_UNAVAILABLE;
+    }
     if (backend_.require_world_ready && !world_ready_.load(std::memory_order_acquire)) {
         write_err(err_out, err_cap, "world is not ready");
         return BSX_E_UNAVAILABLE;
@@ -1046,6 +1062,11 @@ bsx_result CameraManager::set_flags(bsx_camera_lease lease, std::uint32_t flags,
     if ((flags & ~kKnownAcquireFlags) != 0) {
         write_err(err_out, err_cap, "unknown bsx_camera_acquire_flags bits");
         return BSX_E_ARGS;
+    }
+    const std::string unavailable = is_active(lease) ? flags_unavailable(flags) : std::string{};
+    if (!unavailable.empty()) {
+        write_err(err_out, err_cap, unavailable);
+        return BSX_E_UNAVAILABLE;
     }
     bsx_camera_pose_v1 cur_pose{};
     cur_pose.struct_size = sizeof(cur_pose);
@@ -1497,6 +1518,13 @@ bsx_result CameraManager::host_set_dof(bsx_plugin* requester, bool override_acti
     if (backend_.has_compose_hook && !backend_.has_compose_hook()) {
         write_err(err_out, err_cap, "compose camera ID unavailable on this build");
         return BSX_E_UNAVAILABLE;
+    }
+    if (backend_.dof_unavailable) {
+        const std::string why = backend_.dof_unavailable();
+        if (!why.empty()) {
+            write_err(err_out, err_cap, "depth of field unavailable: " + why);
+            return BSX_E_UNAVAILABLE;
+        }
     }
     if (override_active) {
         if (!std::isfinite(focus_distance) || focus_distance < 0.1f || focus_distance > 5000.0f) {

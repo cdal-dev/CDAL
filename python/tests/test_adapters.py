@@ -213,6 +213,7 @@ def _make_source_db(tmp_path: Path, adapters: dict | None = None, *, checked: li
         "pe_timestamp": 1774000000,
         "size_of_image": 0x10000000,
         "bsx_checked": "synthetic baseline build",
+        "checked_ids": [39],
         "values": {
             "39": {"status": "verified", "value": "0x800000"},
             "43": {"status": "verified", "value": "0x810000"},

@@ -2,6 +2,7 @@
 #include "../src/cosave.hpp"
 #include "../src/focus_ready.hpp"
 #include <windows.h>
+#include <algorithm>
 #include <atomic>
 #include <fstream>
 #include <thread>
@@ -60,13 +61,14 @@ void load(CoSave& service,const Target& t,std::uint64_t generation,bool ready=tr
     if(ready)world(service,generation);
 }
 int main(int argc,char** argv) {
+    std::vector<std::string> logs;
     try {
         CHECK(argc==2);
         const auto root=fs::absolute(fs::u8path(argv[1]))/std::to_string(GetCurrentProcessId());fs::create_directories(root);
         Target t{"42",100,root/"native"/"save"/"42"/"slot100"};native_pair(t,'A');
         Target parsed;CHECK(target_from_path(t.directory,parsed));CHECK(!target_from_path(t.directory.parent_path()/"slot0100",parsed));
         CHECK(!target_from_path(t.directory.parent_path()/".."/"slot100",parsed));
-        Owner owner,other;std::vector<std::string> logs;
+        Owner owner,other;
         CoSave::Options options;
         options.root=root/"BSX"/"cosave";
         options.owner=[&](bsx_plugin* p){return p==owner.identity()?"plugin":p==other.identity()?"other":"";};
@@ -116,13 +118,21 @@ int main(int argc,char** argv) {
             CHECK(owner.saves==before+1);CHECK(!w.failed);
             service.finish(w,true);service.wait_idle();
             load(service,t,9);CHECK(owner.value==Bytes({'f'}));
-            // Without a FRAME after the save starts, the save is refused and the old data stays.
+            // The saving thread never waits for FRAME. A save that finishes first is committed
+            // with the data of the FRAME that follows.
             owner.value={'g'};before=owner.saves;
             CoSave::Write late;late.slot=t.slot;
-            std::thread lone([&]{service.begin_write(late);service.target(late,t);service.publish(late);});
-            lone.join();CHECK(owner.saves==before);CHECK(late.failed);
-            service.finish(late,true);service.wait_idle();
-            load(service,t,9);CHECK(owner.value==Bytes({'f'}));
+            const auto lone=[&]{
+                std::thread saver([&]{service.begin_write(late);service.target(late,t);service.publish(late);service.finish(late,true);});
+                saver.join();
+            };
+            lone();CHECK(owner.saves==before);CHECK(!late.failed);
+            owner.value={'i'};frame(service);CHECK(owner.saves==before+1);service.wait_idle();
+            load(service,t,9);CHECK(owner.value==Bytes({'i'}));
+            // A load before that FRAME drops the save: the snapshot would show the loaded save.
+            owner.value={'j'};late={};late.slot=t.slot;
+            lone();before=owner.saves;load(service,t,9);frame(service);service.wait_idle();
+            CHECK(owner.saves==before);CHECK(owner.value==Bytes({'i'}));
             // A save that started before a load is refused even when a later save's FRAME snapshot
             // (taken in the newly loaded save) would satisfy it; the old data stays.
             CoSave::Write old;old.slot=t.slot;
@@ -133,7 +143,7 @@ int main(int argc,char** argv) {
             frame(service);CHECK(owner.saves>before);
             std::thread stale([&]{service.publish(old);});stale.join();
             CHECK(old.failed);service.finish(old,true);service.wait_idle();
-            load(service,t,9);CHECK(owner.value==Bytes({'f'}));
+            load(service,t,9);CHECK(owner.value==Bytes({'i'}));
             before=owner.saves;
         }
         native_pair(t,'B');load(service,t,10);CHECK(owner.value.empty());CHECK(owner.status==BSX_COSAVE_MISMATCH);
@@ -198,6 +208,81 @@ int main(int argc,char** argv) {
             CHECK(!service.ready(owner.identity(),handle));
             CHECK(logs.size()>before_logs && logs.back()=="CoSave: title screen; no slot active");
         }
+        // Other events don't touch CoSave's lock, and no lock is held while a plugin's callback runs:
+        // another thread can raise any event meanwhile.
+        {
+            struct Blocking { CoSave* service; Target target; bool done{}; } blocking{&service,second};
+            auto cb=other.callbacks();cb.user=&blocking;
+            cb.load=[](void*,const bsx_cosave_reader*){};
+            cb.save=[](void* p,bsx_cosave_writer* w)->int {
+                auto& b=*static_cast<Blocking*>(p);
+                std::thread peer([&]{
+                    bsx_save_load_event replay{sizeof(replay),1,0,BSX_EVENT_FLAG_REPLAYED};
+                    b.service->event(BSX_EVENT_SAVE_LOAD,&replay);
+                    b.service->event(BSX_EVENT_EQUIP,nullptr);
+                    CHECK(!b.service->ready(nullptr,0));
+                });
+                peer.join();b.done=true;
+                return w->write(w->context,"z",1)==BSX_OK;
+            };
+            load(service,second,30);
+            bsx_cosave_handle h=0;CHECK(service.add(other.identity(),"blocking",&cb,&h)==BSX_OK);
+            service.wait_idle();frame(service);CHECK(service.ready(other.identity(),h));
+            publish(service,second);CHECK(blocking.done);
+            // Unregistering from another thread waits for the callback that is running.
+            struct Slow { std::atomic<bool> entered{false},left{false}; } slow;
+            CHECK(service.remove(other.identity(),h)==BSX_OK);
+            cb.user=&slow;
+            cb.save=[](void* p,bsx_cosave_writer*)->int {
+                auto& s=*static_cast<Slow*>(p);s.entered=true;
+                std::this_thread::sleep_for(std::chrono::milliseconds(50));s.left=true;return 0;
+            };
+            CHECK(service.add(other.identity(),"slow",&cb,&h)==BSX_OK);service.wait_idle();frame(service);
+            std::thread remover([&]{while(!slow.entered)std::this_thread::yield();
+                CHECK(service.remove(other.identity(),h)==BSX_OK);CHECK(slow.left);});
+            publish(service,second);remover.join();
+        }
+        // A plugin that sits out some saves keeps its last data, in the same slot and in another one.
+        {
+            Target other_slot{"43",101,root/"native"/"save"/"43"/"slot101"};
+            owner.value={'k'};publish(service,second);
+            CHECK(service.remove(owner.identity(),handle)==BSX_OK);
+            native_pair(second,'E');publish(service,second);
+            native_pair(second,'F');publish(service,second);
+            native_pair(other_slot,'G');publish(service,other_slot);
+            CHECK(std::any_of(logs.begin(),logs.end(),[](const std::string& l){
+                return l.find("slot101 keeps the earlier data of owners that wrote none this time: ")!=std::string::npos;}));
+            CHECK(service.add(owner.identity(),"test",&callbacks,&handle)==BSX_OK);
+            owner.value.clear();load(service,second,31);
+            CHECK(owner.status==BSX_COSAVE_PRESENT && owner.value==Bytes({'k'}));
+            owner.value.clear();load(service,other_slot,32);
+            CHECK(owner.status==BSX_COSAVE_PRESENT && owner.value==Bytes({'k'}));
+            // A save callback that refuses keeps it too.
+            owner.overflow=true;native_pair(other_slot,'H');publish(service,other_slot);owner.overflow=false;
+            load(service,other_slot,33);CHECK(owner.status==BSX_COSAVE_PRESENT && owner.value==Bytes({'k'}));
+            // Another world's save never receives it.
+            Target fresh{"43",102,root/"native"/"save"/"43"/"slot102"};native_pair(fresh,'I');
+            load(service,fresh,34);CHECK(owner.status==BSX_COSAVE_MISSING);
+            owner.overflow=true;publish(service,fresh);owner.overflow=false;
+            CHECK(!fs::exists(options.root/"43"/"slot102"/"plugin--test.bin"));
+            // A save written with BSX away is still a mismatch, and the log says why.
+            native_pair(other_slot,'J');load(service,other_slot,35);
+            CHECK(owner.status==BSX_COSAVE_MISMATCH && owner.value.empty());
+            CHECK(std::any_of(logs.begin(),logs.end(),[](const std::string& l){
+                return l.find("slot101 was saved without BSX co-saves since plugin--test")!=std::string::npos;}));
+            load(service,second,36);CHECK(owner.value==Bytes({'k'}));
+        }
+        // Owner names push a co-save past MAX_PATH in a deep folder.
+        {
+            Store deep(root/std::string(60,'d')/std::string(60,'e')/"cosave");
+            const std::string name(150,'n');const Digest any{};
+            for(const char byte:{'1','2'}) deep.commit(deep.write_temp(second,name,any,Bytes{static_cast<std::uint8_t>(byte)}));
+            CHECK(deep.load(second,name,any).bytes==Bytes({'2'}));
+            CHECK(deep.owners(second)==std::vector<std::string>{name});
+            deep.discard(deep.write_temp(second,name,any,Bytes{'3'}));
+            deep.erase(second);CHECK(deep.load(second,name,any).status==BSX_COSAVE_MISSING);
+        }
+        {bsx_title_screen_event title{sizeof(title),nullptr};service.event(BSX_EVENT_TITLE_SCREEN,&title);frame(service);}
         // A held observation never denies a native replacement/in-place write.
         auto observed=Pair::open(second);
         {std::ofstream f(second.directory/"save.save",std::ios::binary|std::ios::app);f<<"changed";CHECK(f.good());}
@@ -410,5 +495,8 @@ int main(int argc,char** argv) {
         for(const auto& line : logs) CHECK(line.find("CoSave trace:") == std::string::npos);
         std::cout<<"PASS co-save publish, no-op, failure-after-publish, delete/tombstone, mismatch, crash recovery, bounds, thread, off-thread FRAME snapshot, save across a load, late registration\n";
         return 0;
-    } catch(const std::exception& e) {std::cerr<<e.what()<<'\n';return 1;}
+    } catch(const std::exception& e) {
+        for(const auto& line:logs) std::cerr<<line<<'\n';
+        std::cerr<<e.what()<<'\n';return 1;
+    }
 }

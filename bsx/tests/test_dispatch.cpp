@@ -108,19 +108,20 @@ int main(int argc, char** argv) {
     count_allocations = false;
     CHECK(allocations == 0 && healthy.calls == 20000 && deferred_calls == 1);
     std::atomic<bool> start{false}, stop{false};
-    std::atomic<unsigned> sent{0}, dispatch_allocations{0}, mutation_errors{0};
+    std::atomic<unsigned> sending{0}, sent{0}, dispatch_allocations{0}, mutation_errors{0};
     auto send = [&] {
         while (!start.load()) std::this_thread::yield();
         allocations = 0; count_allocations = true;
         unsigned n = 0;
-        while (!stop.load()) { loader.send(BSX_EVENT_STAT_CHANGE, nullptr); ++n; }
+        while (!stop.load()) { loader.send(BSX_EVENT_STAT_CHANGE, nullptr); if (++n == 1) ++sending; }
         count_allocations = false;
         sent += n; dispatch_allocations += allocations;
     };
     std::vector<std::unique_ptr<Cookie>> cookies[2];
     auto mutate = [&](int index) {
         auto* plugin = &changing[index];
-        while (!start.load()) std::this_thread::yield();
+        // On a busy PC the senders can start last: without this, every change could be over before the first send.
+        while (sending.load() < 2) std::this_thread::yield();
         for (int i = 0; i < 2500; ++i) {
             auto cookie = std::make_unique<Cookie>();
             if (loader.subscribe(plugin, BSX_EVENT_STAT_CHANGE, count, cookie.get()) != BSX_OK) ++mutation_errors;
@@ -132,7 +133,10 @@ int main(int argc, char** argv) {
     std::thread first(send), second(send), change1(mutate, 0), change2(mutate, 1);
     start = true;
     change1.join(); change2.join(); stop = true; first.join(); second.join();
-    CHECK(sent > 0 && healthy.calls == 20000 + sent.load());
+    if (sent == 0 || healthy.calls != 20000 + sent.load())
+        std::fprintf(stderr, "sent %u, delivered %u\n", sent.load(), healthy.calls.load() - 20000);
+    CHECK(sent > 0);
+    CHECK(healthy.calls == 20000 + sent.load());
     CHECK(dispatch_allocations == 0 && mutation_errors == 0);
     for (const auto& list : cookies) for (const auto& cookie : list) CHECK(cookie->late == 0);
     CHECK(loader.unsubscribe(&stable, BSX_EVENT_STAT_CHANGE, count) == BSX_OK);

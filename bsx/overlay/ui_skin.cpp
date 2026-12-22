@@ -1364,97 +1364,113 @@ bool UiSkinStore::write_skin_file_atomic_locked(const std::string& owner,
     return true;
 }
 
-bool UiSkinStore::scan_disk_locked() {
-    if (skins_dir_.empty()) return false;
+bool UiSkinStore::scan_disk() {
+    std::lock_guard<std::mutex> scanning(scan_mutex_);
+    std::filesystem::path dir;
+    std::map<std::string, DiskStamp> known; // as the scan starts; loaded skins only
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        dir = skins_dir_;
+        known = disk_stamps_;
+        for (auto it = known.begin(); it != known.end();)
+            it = skins_.count(it->first) ? std::next(it) : known.erase(it);
+    }
+    if (dir.empty()) return false;
+    const auto same = [](const DiskStamp& a, const DiskStamp& b) { return a.mtime == b.mtime && a.size == b.size; };
 
+    std::set<std::string> seen_owners;
+    struct Loaded {
+        std::string owner;
+        DiskStamp stamp;
+        UiSkin skin;
+    };
+    std::vector<Loaded> loaded;
     std::error_code ec;
-    const bool dir_exists = std::filesystem::exists(skins_dir_, ec);
-    if (ec || !dir_exists || !std::filesystem::is_directory(skins_dir_, ec) || is_reparse_point(skins_dir_)) {
-        if (disk_stamps_.empty()) return false;
-        for (const auto& [owner, _] : disk_stamps_) {
-            skins_.erase(owner);
+    const bool dir_exists = std::filesystem::exists(dir, ec);
+    if (!ec && dir_exists && std::filesystem::is_directory(dir, ec) && !is_reparse_point(dir)) {
+        std::filesystem::directory_iterator it(dir, std::filesystem::directory_options::skip_permission_denied, ec);
+        const std::filesystem::directory_iterator end;
+        for (; !ec && it != end; it.increment(ec)) {
+            const auto& entry = *it;
+            std::error_code eec;
+            if (!entry.is_regular_file(eec) || eec) continue;
+            const auto path = entry.path();
+            if (is_reparse_point(path)) continue;
+            const std::string ext = to_lower_ascii(path.extension().u8string());
+            if (ext != ".json") continue;
+            const std::string owner = path.stem().u8string();
+            if (!is_valid_skin_owner(owner)) continue;
+
+            seen_owners.insert(owner);
+            const auto mtime = std::filesystem::last_write_time(path, eec);
+            if (eec) continue;
+            const auto fsz = std::filesystem::file_size(path, eec);
+            if (eec || fsz == 0 || fsz > BSX_UI_SKIN_MAX_JSON_BYTES) continue;
+            const DiskStamp stamp{mtime, fsz};
+            if (const auto prev = known.find(owner); prev != known.end() && same(prev->second, stamp)) continue;
+
+            std::string raw;
+            if (!read_bounded_file(path, BSX_UI_SKIN_MAX_JSON_BYTES, raw)) continue;
+            UiSkin parsed;
+            std::string perr;
+            // Retain prior valid skin if file is mid-write or malformed.
+            if (!parse_ui_skin_json(owner, raw, parsed, perr)) continue;
+            loaded.push_back({owner, stamp, std::move(parsed)});
         }
-        disk_stamps_.clear();
-        revision_.fetch_add(1, std::memory_order_acq_rel);
-        return true;
     }
 
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (skins_dir_ != dir) return false; // set_skins_dir() while scanning: the next poll reads the new one
+    // A skin saved or cleared through the service while the files were read is newer than this scan.
+    const auto touched = [&](const std::string& owner) {
+        const auto now = disk_stamps_.find(owner);
+        const auto then = known.find(owner);
+        if (now == disk_stamps_.end()) return then != known.end();
+        return then != known.end() ? !same(now->second, then->second) : skins_.count(owner) != 0;
+    };
     bool changed = false;
-    std::set<std::string> seen_owners;
-
-    std::filesystem::directory_iterator it(skins_dir_, std::filesystem::directory_options::skip_permission_denied, ec);
-    const std::filesystem::directory_iterator end;
-    for (; !ec && it != end; it.increment(ec)) {
-        const auto& entry = *it;
-        std::error_code eec;
-        if (!entry.is_regular_file(eec) || eec) continue;
-        const auto path = entry.path();
-        if (is_reparse_point(path)) continue;
-        const std::string ext = to_lower_ascii(path.extension().u8string());
-        if (ext != ".json") continue;
-        const std::string owner = path.stem().u8string();
-        if (!is_valid_skin_owner(owner)) continue;
-
-        seen_owners.insert(owner);
-        const auto mtime = std::filesystem::last_write_time(path, eec);
-        if (eec) continue;
-        const auto fsz = std::filesystem::file_size(path, eec);
-        if (eec || fsz == 0 || fsz > BSX_UI_SKIN_MAX_JSON_BYTES) continue;
-
-        const auto prev_it = disk_stamps_.find(owner);
-        if (prev_it != disk_stamps_.end() &&
-            prev_it->second.mtime == mtime &&
-            prev_it->second.size == fsz &&
-            skins_.find(owner) != skins_.end()) {
-            continue;
-        }
-
-        std::string raw;
-        if (!read_bounded_file(path, BSX_UI_SKIN_MAX_JSON_BYTES, raw)) continue;
-        UiSkin parsed;
-        std::string perr;
-        if (!parse_ui_skin_json(owner, raw, parsed, perr)) {
-            // Retain prior valid skin if file is mid-write or malformed.
-            continue;
-        }
-        const uint64_t next_rev = revision_.fetch_add(1, std::memory_order_acq_rel) + 1;
-        parsed.revision = next_rev;
-        skins_[owner] = std::make_shared<const UiSkin>(std::move(parsed));
-        disk_stamps_[owner] = {mtime, fsz};
+    for (auto& l : loaded) {
+        if (touched(l.owner)) continue;
+        l.skin.revision = revision_.fetch_add(1, std::memory_order_acq_rel) + 1;
+        skins_[l.owner] = std::make_shared<const UiSkin>(std::move(l.skin));
+        disk_stamps_[l.owner] = l.stamp;
         changed = true;
     }
-
     for (auto dit = disk_stamps_.begin(); dit != disk_stamps_.end();) {
-        if (seen_owners.count(dit->first) == 0) {
-            skins_.erase(dit->first);
-            dit = disk_stamps_.erase(dit);
-            revision_.fetch_add(1, std::memory_order_acq_rel);
-            changed = true;
-        } else {
+        if (seen_owners.count(dit->first) || touched(dit->first)) {
             ++dit;
+            continue;
         }
+        skins_.erase(dit->first);
+        dit = disk_stamps_.erase(dit);
+        revision_.fetch_add(1, std::memory_order_acq_rel);
+        changed = true;
     }
-
     return changed;
 }
 
 size_t UiSkinStore::load_all_from_disk() {
+    (void)scan_disk();
     std::lock_guard<std::mutex> lock(mutex_);
-    (void)scan_disk_locked();
     last_poll_ = std::chrono::steady_clock::now();
     has_polled_ = true;
     return skins_.size();
 }
 
-bool UiSkinStore::poll_disk_changes(std::chrono::steady_clock::time_point now, bool force) {
+bool UiSkinStore::disk_poll_due(std::chrono::steady_clock::time_point now) const {
     std::lock_guard<std::mutex> lock(mutex_);
-    if (skins_dir_.empty()) return false;
-    if (!force && has_polled_ && (now - last_poll_) < kDiskPollInterval) {
-        return false;
+    return !skins_dir_.empty() && (!has_polled_ || now - last_poll_ >= kDiskPollInterval);
+}
+
+bool UiSkinStore::poll_disk_changes(std::chrono::steady_clock::time_point now, bool force) {
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (skins_dir_.empty()) return false;
+        if (!force && has_polled_ && (now - last_poll_) < kDiskPollInterval) return false;
+        last_poll_ = now;
+        has_polled_ = true;
     }
-    last_poll_ = now;
-    has_polled_ = true;
-    return scan_disk_locked();
+    return scan_disk();
 }
 
 bool UiSkinStore::set_skin_json(const char* owner,

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #include "../src/camera.hpp"
+#include "../src/camera_witness.hpp"
 #include "../src/loader.hpp"
 
 #include <atomic>
@@ -98,13 +99,68 @@ void send_save_load(bsx::Loader& loader, std::uint32_t flags = 0) {
 
 }  // namespace
 
+// Finding the service must not place the hooks that change the camera; asking for control does.
+int test_observers_first(const fs::path& root) {
+    bsx::Config cfg;
+    cfg.plugin_dir = root / "plugins";
+    cfg.log_path = root / "observers.log";
+    cfg.cdal_ready = true;
+    cfg.enable_event = [](std::uint32_t) -> std::string { return {}; };
+    bsx::Loader loader(cfg);
+    int observers = 0, mutators = 0;
+    bsx::CameraBackend backend;
+    backend.install_hooks = [&](bool full) -> std::string { ++(full ? mutators : observers); return {}; };
+    backend.has_pose_hook = []() { return true; };
+    loader.set_camera_backend(backend);
+    auto* cam = static_cast<const bsx_camera_service_v1*>(loader.get_service(BSX_CAMERA_SERVICE_V1));
+    CHECK(cam != nullptr && observers == 0);
+    send_frame(loader, 1);
+    CHECK(observers == 1 && mutators == 0);
+    char err[256]{};
+    bsx_camera_pose_v1 pose{sizeof pose};
+    (void)cam->get_pose(cam->context, &pose, err, sizeof err);
+    send_frame(loader, 2);
+    CHECK(observers == 1 && mutators == 0);
+    bsx_plugin plugin{};
+    make_plugin(plugin, "Tool");
+    bsx_camera_lease lease = 0;
+    (void)cam->acquire(cam->context, &plugin, nullptr, BSX_CAMERA_FLAG_NONE, &lease, err, sizeof err);
+    CHECK(mutators == 1);
+    return 0;
+}
+
+// The game's instructions around the fields that have no offset ID, read from 1.0.0.4090 (the same
+// on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4084).
+int test_layout_witnesses() {
+    using namespace bsx::camera_witness;
+    const Bytes slot2{0x48, 0x81, 0xEC, 0xD0, 0, 0, 0, 0xC5, 0xFA, 0x10, 0x81, 0x58, 0x03, 0, 0, 0xC5, 0xF8, 0x29,
+                      0x70, 0xE8, 0xC5, 0xFA, 0x10, 0x81, 0x5C, 0x03, 0, 0, 0xC5, 0xF8, 0x2E, 0xC6};
+    CHECK(rotation(slot2));
+    auto moved = slot2;
+    moved[24] = 0x60;
+    CHECK(!rotation(moved) && !rotation({}));
+    const Bytes gate{0x0F, 0x85, 0x84, 0, 0, 0, 0x48, 0x8B, 0x08, 0x48, 0x89, 0x4F, 0x48, 0x48, 0x8D, 0x77, 0x50};
+    CHECK(move_vector(gate));
+    CHECK(!move_vector({0x48, 0x8B, 0x08, 0x48, 0x89, 0x4F, 0x50}));
+    Bytes compose;
+    for (std::uint8_t field : {0x9C, 0xA0, 0xA4, 0xA8, 0xAC, 0xB0}) {
+        CHECK(!depth_of_field(compose));
+        const Bytes store{static_cast<std::uint8_t>(field == 0xA0 ? 0x88 : 0x89), 0x83, field, 0, 0, 0, 0x48, 0x8B, 0x07};
+        compose.insert(compose.end(), store.begin(), store.end());
+    }
+    CHECK(depth_of_field(compose));
+    return 0;
+}
+
 int main(int argc, char** argv) {
     try {
         CHECK(argc >= 2);
+        if (test_layout_witnesses()) return 1;
         const fs::path root = fs::path(argv[1]);
         std::error_code ec;
         fs::remove_all(root, ec);
         fs::create_directories(root / "plugins", ec);
+        if (test_observers_first(root)) return 1;
 
         bsx::Config cfg;
         cfg.plugin_dir = root / "plugins";
@@ -121,6 +177,7 @@ int main(int argc, char** argv) {
         std::atomic<int> freecam_step_calls{0};
         std::string gate_error;
         bool fov_hook_present = true;
+        std::string rotation_reason, input_reason, dof_reason;
 
         bsx::CameraBackend backend;
         backend.require_world_ready = true;
@@ -132,6 +189,9 @@ int main(int argc, char** argv) {
         backend.has_pose_hook = []() { return true; };
         backend.has_compose_hook = []() { return true; };
         backend.has_fov_hook = [&]() { return fov_hook_present; };
+        backend.rotation_unavailable = [&]() { return rotation_reason; };
+        backend.input_unavailable = [&]() { return input_reason; };
+        backend.dof_unavailable = [&]() { return dof_reason; };
         backend.read_player_pose = [](double out_pos[3], bool& has_yaw, double& yaw_deg, std::string&) {
             out_pos[0] = 100.0; out_pos[1] = 12.5; out_pos[2] = -250.0;
             has_yaw = true;
@@ -241,6 +301,27 @@ int main(int argc, char** argv) {
         CHECK(nearf(screen[0], 960.0f, 0.5f) && nearf(screen[1], 540.0f, 0.5f) && nearf(screen[2], 10.0f));
         const float target_behind[3] = {0.0f, 2.0f, -20.0f};
         CHECK(cam->world_to_screen(cam->context, target_behind, 1920.0f, 1080.0f, screen, err, sizeof err) == BSX_E_UNAVAILABLE);
+
+        // A flag whose hooks are missing is refused with the reason, and nothing is acquired.
+        bsx_camera_lease refused_lease = 0;
+        rotation_reason = "another mod's hook is in the way";
+        CHECK(cam->acquire(cam->context, &editor_plugin, nullptr, BSX_CAMERA_FLAG_SUPPRESS_ROTATION,
+                           &refused_lease, err, sizeof err) == BSX_E_UNAVAILABLE);
+        CHECK(refused_lease == 0 && std::strstr(err, "SUPPRESS_ROTATION unavailable: another mod's hook") != nullptr);
+        CHECK(cam->acquire(cam->context, &editor_plugin, nullptr, BSX_CAMERA_FLAG_SUPPRESS_INPUT,
+                           &refused_lease, err, sizeof err) == BSX_OK);
+        CHECK(cam->set_flags(cam->context, refused_lease, BSX_CAMERA_FLAG_SUPPRESS_ROTATION, err, sizeof err) == BSX_E_UNAVAILABLE);
+        CHECK(mgr->should_suppress_input() && !mgr->should_suppress_rotation()); // the lease keeps its flags
+        rotation_reason.clear();
+        input_reason = "no address on this build";
+        CHECK(cam->set_flags(cam->context, refused_lease, BSX_CAMERA_FLAG_SUPPRESS_INPUT, err, sizeof err) == BSX_E_UNAVAILABLE);
+        CHECK(cam->set_flags(cam->context, refused_lease, BSX_CAMERA_FLAG_NONE, err, sizeof err) == BSX_OK);
+        input_reason.clear();
+        CHECK(cam->release(cam->context, refused_lease) == BSX_OK);
+        CHECK(cam->set_flags(cam->context, refused_lease, BSX_CAMERA_FLAG_NONE, err, sizeof err) == BSX_E_NOT_FOUND);
+        dof_reason = "fields moved";
+        CHECK(cam_host->set_dof(cam_host->context, &lua_plugin, 1, 1, 8.0f, 50.0f, 2.0f, 5.0f, err, sizeof err) == BSX_E_UNAVAILABLE);
+        dof_reason.clear();
 
         // 6. Exclusive ownership, conflict detection, and direct pose override (no WASD, no drift).
         bsx_camera_lease lease_a = 0;

@@ -2,6 +2,7 @@
 #pragma once
 #include "cosave_io.hpp"
 #include <bsx/bsx.h>
+#include <chrono>
 #include <condition_variable>
 #include <deque>
 #include <functional>
@@ -25,6 +26,8 @@ public:
     explicit CoSave(Options);
     ~CoSave();
     bsx_cosave_service_v1* service() { return &service_; }
+    // gate_ guards state only. It is never held while a plugin callback runs, while the worker
+    // reads, replaces or deletes files, or while an event CoSave doesn't use goes by.
     void bind_thread();
     void event(std::uint32_t, const void*);
     bsx_result add(bsx_plugin*, const char*, const bsx_cosave_callbacks*, bsx_cosave_handle*);
@@ -39,6 +42,7 @@ public:
         std::uint64_t seq{};   // set by begin_write; 0 means no save start was seen
         std::uint64_t token{}; // the load token when the save started; a load since then refuses it
         bool published{}, failed{}, refused{};
+        bool off_thread{};     // publishes away from FRAME: finish() uses the snapshot a FRAME takes
         std::shared_ptr<cosave::Pair> pair;
         std::vector<Blob> blobs;
     };
@@ -64,12 +68,19 @@ private:
         std::vector<Blob> blobs;
         std::vector<std::shared_ptr<Registration>> registrations;
     };
+    // An off-thread save that finished before a FRAME took its snapshot. No game thread waits for it.
+    struct Awaiting { Job job; std::uint64_t seq{}; };
+    // Worker only: the save this world last came from, and the digest its co-saves match.
+    struct Lineage { std::uint64_t token{}; cosave::Target target; cosave::Digest fingerprint{}; };
+    using Lock = std::unique_lock<std::recursive_mutex>;
     struct Delivery { std::shared_ptr<Registration> owner; cosave::Loaded data; };
     void enqueue(Job);
     void queue_load();
     void request_late(const std::shared_ptr<Registration>&);
-    void frame();
-    void snapshot(std::vector<Blob>&);
+    void frame(Lock&);
+    void snapshot(Lock&, std::vector<Blob>&);
+    bool call(Lock&, Registration&, void (*)(void*), void*);
+    void settle_awaiting();
     void invalidate();
     void worker();
     void run(Job&);
@@ -81,7 +92,9 @@ private:
     cosave::Store store_;
     bsx_cosave_service_v1 service_{};
     std::recursive_mutex gate_;
-    std::condition_variable_any wake_, idle_;
+    std::condition_variable_any wake_, idle_, called_;
+    Registration* calling_{};  // its callback is running on the FRAME thread, without gate_
+    Lineage lineage_;
     std::thread worker_;
     std::thread::id game_thread_;
     bool stopping_{}, busy_{}, in_callback_{};
@@ -100,8 +113,7 @@ private:
     std::vector<Delivery> deliveries_;
     std::chrono::steady_clock::time_point load_started_;
     // Snapshot taken on FRAME for a save that publishes on another thread.
-    static constexpr unsigned snapshot_wait_ms = 250;
-    std::condition_variable_any snapshot_ready_;
+    std::vector<Awaiting> awaiting_;
     std::uint64_t save_seq_{}, snapshot_seq_{}, snapshot_token_{};
     bool snapshot_wanted_{};
     std::vector<Blob> snapshot_;

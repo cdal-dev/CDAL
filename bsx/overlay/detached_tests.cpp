@@ -657,6 +657,25 @@ void test_detached_lifecycle_and_rendering() {
     }));
     CHECK(log.contains("exclusive fullscreen cleared"));
 
+    // 8c. The game replaces its window: the overlay hides, then follows to the new one.
+    SyntheticTargetWindow second;
+    CHECK(second.start(140, 140, 640, 480));
+    CHECK(!wi.filter(reinterpret_cast<uintptr_t>(target_hwnd), WM_NCDESTROY, 0, 0, &filter_res, wi.filter_user));
+    wi.attached = nullptr;
+    CHECK(wait_until([&] {
+        return detached_renderer_diagnostics(a, diag) && !diag.visible && !diag.target_hwnd;
+    }));
+    CHECK(!a.off && !a.open && log.contains("the game window closed"));
+    const HWND second_hwnd = second.hwnd.load();
+    wi.attached = second_hwnd;
+    g_fake_fg = second_hwnd;
+    a.open = true;
+    detached_renderer_frame(a);
+    CHECK(wait_until([&] {
+        return detached_renderer_diagnostics(a, diag) && diag.visible && diag.target_hwnd == second_hwnd;
+    }, 5000));
+    CHECK(log.contains("now on the game's new window"));
+
     // 9. Clean shutdown destroys host window, joins thread, and renders late filter calls safe.
     const HWND saved_overlay_hwnd = diag.overlay_hwnd;
     detached_renderer_shutdown(a);

@@ -253,6 +253,16 @@ It is for everyone who handles a report or a patch: the maintainer, AI agents wo
 | [PF-223](#pf-223-visual-equipment-removal-can-clear-another-look-with-the-same-row) | Visual equipment removal can clear another look with the same row | contract | investigating |
 | [PF-224](#pf-224-two-functions-write-to-a-stack-slot-their-callers-did-not-reserve) | Two functions write to a stack slot their callers did not reserve | contract | fixed |
 | [PF-225](#pf-225-a-function-gained-an-eighth-argument-and-its-description-said-it-had-not) | A function gained an eighth argument, and its description said it had not | contract | fixed |
+| [PF-226](#pf-226-a-mods-button-switched-the-overlay-off-for-everyone) | A mod's button switched the overlay off for everyone | contract | fixed |
+| [PF-227](#pf-227-one-interrupted-start-switched-every-bsx-plugin-off) | One interrupted start switched every BSX plugin off | process | fixed |
+| [PF-228](#pf-228-events-stopped-for-the-rest-of-a-session) | Events stopped for the rest of a session | contract | fixed |
+| [PF-229](#pf-229-a-co-save-lost-its-data-when-the-mod-sat-out-one-save) | A co-save lost its data when the mod sat out one save | contract | fixed |
+| [PF-230](#pf-230-the-camera-service-promised-what-it-couldnt-do) | The camera service promised what it couldn't do | contract | fixed |
+| [PF-231](#pf-231-the-overlay-stayed-off-after-one-graphics-hiccup) | The overlay stayed off after one graphics hiccup | contract | fixed |
+| [PF-232](#pf-232-the-overlay-made-the-game-wait-and-keys-stuck) | The overlay made the game wait, and keys stuck | contract | fixed |
+| [PF-233](#pf-233-a-crash-in-hot-reloaded-code-ended-the-session) | A crash in hot-reloaded code ended the session | contract | fixed |
+| [PF-234](#pf-234-two-events-stayed-off-for-four-builds-and-nothing-said-so) | Two events stayed off for four builds and nothing said so | process | fixed |
+| [PF-235](#pf-235-the-patch-day-gate-didnt-know-all-ids-bsx-uses) | The patch-day gate didn't know all IDs BSX uses | process | fixed |
 
 Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the wrong address), **contract** (registers, arguments or meaning), **hook** (the hook manager), **tool** (CDAL's own tools), **process** (how we work), **other mod** (a clash with, or a bug in, another mod or loader).
 
@@ -3224,3 +3234,133 @@ Recompose active hooks after restoring persistent tweaks, propagate refused sett
 - **Fix or workaround:** The list has eight arguments and names the builds it is right on, and the description says what older builds take. Passing the eighth argument on those does no harm. A caller with nothing to pass gives the address of a zero, as four of the game's five direct callers do. No adapter hides the change, because mods that already pass eight arguments would break.
 - **Check that catches it now:** `cdal arguments` compares the function's code with its callers on every new build and records `changed` in the build file. [mods.md](../reference/mods.md) then names the enrolled mods that use the ID.
 - **Lessons:** An address that resolves says nothing about the arguments. A sentence such as "same arguments on every build" needs the builds it was checked on.
+
+### PF-226: A mod's button switched the overlay off for everyone
+
+- **Status:** fixed
+- **Kind:** contract
+- **Reported:** 2026-12-22, our own review of the BSX native code.
+- **Builds:** all builds, with BSX Overlay on
+- **IDs:** none
+- **What broke:** A crash in one plugin's button or page callback switched BSX.Overlay off for every mod until a restart, and the log named the overlay. A C++ exception was dropped without a line. The panels of a plugin that had been switched off stayed, and their buttons still ran its code.
+- **Root cause:** The overlay deferred every callback as its own work, and a panel knew only an owner text, not a plugin.
+- **Fix or workaround:** Callbacks run as the plugin whose DLL holds them, found through the internal `BSX.Overlay.Host/1`. The loader tells the overlay when a plugin stops, and its panels and pages go. A crashing callback of a standalone `.asi` is logged and not called again.
+- **Check that catches it now:** `bsx_safety` (address to plugin, stop notice) and `bsx_overlay_model` (`bsx/overlay/tests.cpp`: one queue per plugin, removal on stop).
+- **Lessons:** Code that calls back into a plugin has to run under that plugin's name. Otherwise the guard blames, and stops, the wrong one.
+
+### PF-227: One interrupted start switched every BSX plugin off
+
+- **Status:** fixed
+- **Kind:** process
+- **Reported:** 2026-12-22, our own review of the BSX native code. Also in the review of 2026-11-29.
+- **Builds:** all builds
+- **IDs:** none
+- **What broke:** When the game was closed or killed while a plugin loaded, the next starts loaded no plugins at all until the player deleted `BSX/loading-plugin.txt`.
+- **Root cause:** The marker named the plugin, but BSX used it only as a switch for safe mode.
+- **Fix or workaround:** BSX skips the named plugin once, then tries it again. After a second interrupted load it stays off until its DLL changes or the player deletes `BSX/skipped-plugins.txt`. Safe mode for everything is left for a marker that names nothing BSX can use.
+- **Check that catches it now:** `bsx_safety`: first and second interruption, a changed DLL, an unreadable marker, a list that can't be written.
+- **Lessons:** A safety switch should cover the smallest thing it can name. Players don't read the log to find out why everything is off.
+
+### PF-228: Events stopped for the rest of a session
+
+- **Status:** fixed
+- **Kind:** contract
+- **Reported:** 2026-12-22, our own review of the BSX native code.
+- **Builds:** all builds
+- **IDs:** none
+- **What broke:** `DEATH` and `REVIVE` stopped after 1,024 different actors without a load. Completion events stopped after 32 loading screens the game destroyed without closing, or 128 waiting equipment changes. `WORLD_READY` and `SAVE_LOADED` were lost for a load when the last check failed late, and with `SplitActorWorldReady=1` when the local actor became ready before the focused one.
+- **Root cause:** Fixed tables were never cleared or reused, and one result field was overwritten by a later one of the other kind.
+- **Fix or workaround:** The death table replaces the actor that changed longest ago. Loading screens and equipment entries are cleared at the next load. An event is marked as sent only after its last check. The two actor results are kept apart.
+- **Check that catches it now:** `bsx_combat_events` with 1,500 actors, `bsx_completion` with full tables, a late failing check and both actor orders.
+- **Lessons:** For each fixed-size table, write down what empties it, and test it one entry past full.
+
+### PF-229: A co-save lost its data when the mod sat out one save
+
+- **Status:** fixed
+- **Kind:** contract
+- **Reported:** 2026-12-22, our own review of the BSX native code.
+- **Builds:** all builds, with `CoSave=1`
+- **IDs:** none
+- **What broke:** A player saved with a mod switched off, switched it back on, and the mod's stored data was gone: the next load answered MISMATCH. Separately, every event on every thread took CoSave's lock, which was also held during file work and while plugins ran, so a save could stutter or, with a plugin that waits for a game lock, freeze.
+- **Root cause:** Each co-save belongs to one native save by fingerprint, and only plugins that wrote something got a new file. One lock covered state, callbacks and disk.
+- **Fix or workaround:** The worker writes the last matching data again for owners that wrote nothing. The lock covers state only: callbacks and file work run outside it and check the save again afterwards.
+- **Check that catches it now:** `bsx_cosave`: a save with a missing, refusing and crashing owner, callbacks that raise events from another thread, a save during slow file work.
+- **Lessons:** Data tied to a fingerprint needs a rule for the saves its owner doesn't take part in.
+
+### PF-230: The camera service promised what it couldn't do
+
+- **Status:** fixed
+- **Kind:** contract
+- **Reported:** 2026-12-22, our own review of the BSX native code.
+- **Builds:** all builds
+- **IDs:** none
+- **What broke:** Nothing reported yet. With a camera hook missing (a clash with another mod, or an ID a patch breaks), `BSX.Camera/1` still accepted `SUPPRESS_ROTATION` and `SUPPRESS_INPUT`. The free camera would fly while the character walked and turned with it, and nothing in the log said why.
+- **Root cause:** The extra hooks were best effort, their error texts were thrown away, and `acquire` checked only the main hook. A few fields used offsets with no ID and no check.
+- **Fix or workaround:** `acquire` and `set_flags` return `BSX_E_UNAVAILABLE` with the reason. Each hook that fails is logged with what stops working. The game code that uses an unnumbered field is compared before the field is written.
+- **Check that catches it now:** `bsx_camera`: each hook refused in turn, both flags, and changed code around each field.
+- **Lessons:** Best effort is fine for a hook, not for the answer about it: a call must report what it can't do.
+
+### PF-231: The overlay stayed off after one graphics hiccup
+
+- **Status:** fixed
+- **Kind:** contract
+- **Reported:** 2026-12-22, our own review of the BSX native code.
+- **Builds:** all builds, with BSX Overlay on
+- **IDs:** none
+- **What broke:** One GPU wait over 500 ms, a lost graphics device or a new game window switched the overlay off until a restart.
+- **Root cause:** Each of them was treated as a reason to stop, because the state behind it could not be trusted. The input filter was tied to one window for the whole process.
+- **Fix or workaround:** A stall skips frames until the GPU catches up. A lost device or window drops the swap chain, and the next one is witnessed like the first. The same input handler may move to a new window once the old one is gone. The detached backend creates its device again with growing pauses.
+- **Check that catches it now:** `bsx_overlay_renderer` (stall, lost device, closed window), `bsx_overlay_detached` (device and window) and `bsx_keys` (a second window). None of it has been seen in game.
+- **Lessons:** Not trusting old state is right. Throw it away and start again, and stop only when starting again keeps failing.
+
+### PF-232: The overlay made the game wait, and keys stuck
+
+- **Status:** fixed
+- **Kind:** contract
+- **Reported:** 2026-12-22, our own review of the BSX native code.
+- **Builds:** all builds, with BSX Overlay on
+- **IDs:** none
+- **What broke:** A mod's hotkey waited for a renderer that was drawing. Settings, HUD positions and skins were read and written on the game's frame thread. A key held while the menu opened stayed down for the game. An 8 kHz mouse could fill the input queue in one slow frame and close the menu.
+- **Root cause:** The hotkey callbacks took the renderer's lock, which FRAME itself only tries. The menu took every input message, also the release of a key the game had seen pressed.
+- **Fix or workaround:** Hotkeys leave a request for the next free frame. A worker thread does the file work. Releases of what the game saw pressed go through to it. A run of mouse moves takes one slot.
+- **Check that catches it now:** the `bsx_overlay_startup` tests (a hotkey while the renderer holds the lock), `bsx_overlay_model` (file worker) and `bsx_overlay_interaction` (mouse runs, releases).
+- **Lessons:** Whoever takes input away from the game has to give back the releases.
+
+### PF-233: A crash in hot-reloaded code ended the session
+
+- **Status:** fixed
+- **Kind:** contract
+- **Reported:** 2026-12-22, our own review of the BSX native code.
+- **Builds:** all builds, development builds only
+- **IDs:** none
+- **What broke:** A null pointer in freshly built logic switched the resident plugin off until a restart, with the helper's lock still held. A first DLL that declined because the world wasn't ready was never tried again.
+- **Root cause:** The trial caught C++ exceptions only, and nothing scheduled a second try while no DLL was active.
+- **Fix or workaround:** Processor faults in the update and in a hook decision are caught. A trial that crashes counts as declined, an active update that crashes stays off until the next reload, and the log gives the place in the DLL. A declined first DLL is tried again with growing pauses.
+- **Check that catches it now:** `bsx_reload`: a crash in the trial, in the active update and in a hook decision, and a first DLL that declines.
+- **Lessons:** Code that was edited a second ago is the code most likely to crash. Guard it there, not two layers up.
+
+### PF-234: Two events stayed off for four builds and nothing said so
+
+- **Status:** fixed
+- **Kind:** process
+- **Reported:** 2026-12-22, our own review of the BSX native code.
+- **Builds:** 1.0.0.3999, 1.0.0.4014, 1.0.0.4084, 1.0.0.4090
+- **IDs:** 41, 6322
+- **What broke:** `SAVE_LOAD_AFTER` and `LOAD_REQUEST_AFTER` never came on 1.0.0.3999 and later. The builds counted as checked for BSX, and patch day reported `10/10` contracts.
+- **Root cause:** On 1.0.0.3999, 41 was left out of `checked_ids` for a good reason (the PF-039 pattern) and 6322 was new. BSX 0.7.0 fixed the reason the same day, but nobody approved them. The automatic sign-off compared each build's list only with the list of the build before, so a contract that was missing once stayed missing.
+- **Fix or workaround:** Both contracts were compared on the four builds and approved ([the comparison](../research/BUILD_EVIDENCE.md#builds-3999-to-4090-loading-functions)). The sign-off now compares with every contract BSX calls. One left out on purpose needs a reason in `bsx_unapproved`. BSX 0.6.0 and older call 41 without the extra stack slot and need an update.
+- **Check that catches it now:** `validate` refuses a build with `bsx_checked` that has an unexplained gap, and `test_build_gates.py` covers the sign-off.
+- **Lessons:** Compare with the full list of what is needed, not with last time. Record a decision to leave something out where the next run reads it.
+
+### PF-235: The patch-day gate didn't know all IDs BSX uses
+
+- **Status:** fixed
+- **Kind:** process
+- **Reported:** 2026-12-22, our own review of the BSX native code.
+- **Builds:** all builds
+- **IDs:** 412, 701, 1209, 2239, 2242, 3157, 3357, 3416, 6139, 6486
+- **What broke:** Nothing seen. A patch that broke one of these IDs would still have signed the build off for BSX, while the camera service, or an equipment or world event, had stopped working.
+- **Root cause:** The gate's lists are kept by hand. The camera service and three completion checks were added to BSX without them. A function, global or vtable with no value on the build before also passed, although there was nothing to compare it with.
+- **Fix or workaround:** The lists have the IDs, and an ID without an earlier value stops the automatic sign-off.
+- **Check that catches it now:** `test_build_gates.py` reads `bsx/src` and fails when it names an ID that is neither listed nor marked optional with a reason.
+- **Lessons:** A list that mirrors code needs a test that reads the code.

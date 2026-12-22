@@ -131,7 +131,8 @@ typedef struct bsx_camera_service_v1 {
      * - flags: bsx_camera_acquire_flags bitmask (0 = direct pose override, no built-in
      *   Free Cam movement bindings).
      * Returns BSX_E_BUSY if another owner holds the camera (err_out names the owner),
-     * BSX_E_UNAVAILABLE if camera control is unavailable in the current state. */
+     * BSX_E_UNAVAILABLE if camera control, or the suppression a flag asks for, is
+     * unavailable (err_out says why; nothing is acquired). */
     bsx_result (*acquire)(void* context, bsx_plugin* owner_plugin,
                           const char* owner_label, uint32_t flags,
                           bsx_camera_lease* out_lease,
@@ -144,7 +145,8 @@ typedef struct bsx_camera_service_v1 {
     /* Returns 1 iff lease is nonzero and currently owns camera control. */
     uint8_t (*is_active)(void* context, bsx_camera_lease lease);
 
-    /* Updates bsx_camera_acquire_flags on an active lease without releasing it. */
+    /* Updates bsx_camera_acquire_flags on an active lease without releasing it.
+     * BSX_E_UNAVAILABLE, with the old flags kept, if a flag's hooks are missing. */
     bsx_result (*set_flags)(void* context, bsx_camera_lease lease, uint32_t flags,
                             char* err_out, size_t err_cap);
 

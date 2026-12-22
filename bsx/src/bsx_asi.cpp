@@ -28,6 +28,7 @@
 #define WIN32_LEAN_AND_MEAN
 #endif
 #include <windows.h>
+#include <share.h>
 
 #include <cdal/cdal.h>
 #include <cdal/ids.h>
@@ -339,8 +340,9 @@ void report_second_copy() {
     ::GetLocalTime(&t);
     char stamp[32];
     std::snprintf(stamp, sizeof stamp, "%02u:%02u:%02u.%03u", t.wHour, t.wMinute, t.wSecond, t.wMilliseconds);
-    std::FILE* f = nullptr;
-    if (::_wfopen_s(&f, (g_dir / L"bsx.log").c_str(), L"ab") != 0 || !f) return;
+    // Shared: the first copy keeps the log open, and _wfopen_s would refuse to open it beside that.
+    std::FILE* f = ::_wfsopen((g_dir / L"bsx.log").c_str(), L"ab", _SH_DENYNO);
+    if (!f) return;
     char path[MAX_PATH * 4] = {};
     ::WideCharToMultiByte(CP_UTF8, 0, g_module_path.c_str(), -1, path, sizeof path - 1, nullptr, nullptr);
     std::fprintf(f, "%s warn  a second copy of BSX was loaded (%s); it stays idle\n", stamp, path);

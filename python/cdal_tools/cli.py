@@ -264,6 +264,9 @@ def _write_build(db: sourcedb.SourceDB, name: str, img_ts: int, img_size: int, v
         bsx_events.OFFLINE_BSX_CHECKED_PREFIX
     ):
         doc.pop("bsx_checked", None)
+    unapproved = {k: why for k, why in doc.pop("bsx_unapproved", {}).items() if k in new_values}
+    if unapproved:
+        doc["bsx_unapproved"] = unapproved
     # Contract adapters: explicit dict replaces; otherwise preserve valid existing ones with checked=False.
     raw_adapters = doc.pop("adapters", {})
     source_adapters = adapters if adapters is not None else {
@@ -815,14 +818,15 @@ def cmd_audit(args) -> int:
             print(line)
     checked_ids = bsx_events.checked_after_audit(db, values, prev, res)
     unchecked = [n for n in bsx_events.PROTOTYPE_IDS if n not in db.by_name() or db.by_name()[n].id not in checked_ids]
+    decided = {**bsx_events.decided_unapproved(prev), **bsx_events.decided_unapproved(new)}
     bsx_reason, bsx_blockers = bsx_events.offline_bsx_checked(
-        db, values, prev, res, checked_ids=checked_ids, held=set(new.meta.get("bsx_held", []))
+        db, values, prev, res, checked_ids=checked_ids, held=set(new.meta.get("bsx_held", [])), decisions=decided
     )
     bsx_checked_val = new.meta.get("bsx_checked")
     if write_checked:
         path = db.root / "builds" / new.file
         doc = json.loads(path.read_text(encoding="utf-8"))
-        doc["checked_ids"] = checked_ids
+        bsx_events.record_checks(db, doc, values, prev, checked_ids)
         wrote_auto_bsx = bsx_events.apply_offline_bsx_checked(doc, bsx_reason)
         bsx_checked_val = doc.get("bsx_checked")
         path.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
@@ -847,7 +851,7 @@ def cmd_audit(args) -> int:
           + ("" if res.compared else " (not compared with the previous build: no image of it)"))
     if args.out:
         Path(args.out).write_text(audit.markdown(new.build, res) + "\n" +
-                                 "\n".join(bsx_events.audit_lines(db, checked_ids)), encoding="utf-8", newline="\n")
+                                 "\n".join(bsx_events.audit_lines(db, checked_ids, decided)), encoding="utf-8", newline="\n")
         print(f"wrote {args.out}")
     if args.json:
         Path(args.json).write_text(json.dumps({**res.to_json(), "bsx_checked_ids": checked_ids,

@@ -46,7 +46,10 @@ def test_layout_missing_and_crash_marker(tmp_path):
     assert report.problems == 4
     root = install(tmp_path)
     (root / "BSX/loading-plugin.txt").write_text("interrupted")
-    assert "SafeMode" in "\n".join(doctor.diagnose(root).lines)
+    (root / "BSX/skipped-plugins.txt").write_text("2\t0\t1-2\tbad.dll\n")
+    lines = "\n".join(doctor.diagnose(root).lines)
+    assert "the next start skips that plugin" in lines
+    assert "BSX/skipped-plugins.txt is present" in lines
 
 
 def test_ini_nearest_keys_ranges_and_defaults(tmp_path):

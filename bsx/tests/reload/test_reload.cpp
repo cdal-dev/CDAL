@@ -6,6 +6,7 @@
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <string>
 #include <thread>
@@ -20,7 +21,8 @@ using namespace std::chrono_literals;
 namespace {
 bsx_event_fn send = nullptr;
 uint32_t model = 0;
-bool allow = false;
+bool allow = false, crashing = false;
+unsigned declines = 0;
 bsx_reload_info state{};
 const auto owner = GetCurrentThreadId();
 
@@ -47,6 +49,10 @@ void frame(uint32_t, const void*, void* user) {
     const auto previous = model;
     const auto ok = bsx_reload_update(&model);
     state = bsx_reload_status();
+    if (crashing) {
+        CHECK(ok == (state.generation > 4) && (ok || model == previous));
+        return;
+    }
     CHECK(ok == (state.generation != 0));
     CHECK(model == previous + (ok ? 1u : 0u)); // declined trials never leak their writes
 }
@@ -64,7 +70,7 @@ void wait(Ready ready) {
 }
 
 int main(int argc, char** argv) {
-    CHECK(argc == 6);
+    CHECK(argc == 7);
     auto root = fs::absolute("reload " + std::to_string(GetCurrentProcessId()) + "-" +
                              std::to_string(GetTickCount64()));
     CHECK(fs::create_directory(root));
@@ -81,6 +87,7 @@ int main(int argc, char** argv) {
     api.log = [](bsx_plugin*, bsx_log_level, const char* text) {
         CHECK(GetCurrentThreadId() == owner);
         std::puts(text);
+        declines += std::strstr(text, "declined") != nullptr;
     };
     bsx_reload_hook packet{1, {12}, -1};
     CHECK(!bsx_reload_hook_call(&packet) && packet.result == -1);
@@ -90,6 +97,12 @@ int main(int argc, char** argv) {
     allow = true;
     CHECK(bsx_reload_subscribe(&api, frame, &model) == BSX_OK);
     CHECK(bsx_reload_subscribe(&api, frame, &model) == BSX_E_BUSY);
+    // A first DLL that declines is tried again, with one log line, until it accepts.
+    wait([] { return declines != 0; });
+    const auto pause = std::chrono::steady_clock::now() + 1200ms;
+    while (std::chrono::steady_clock::now() < pause) wait([] { return true; });
+    CHECK(declines == 1 && !model && state.slot == '-');
+    CHECK(SetEnvironmentVariableA("BSX_RELOAD_TEST_READY", "1"));
     wait([] { return state.slot == 'A'; });
     CHECK(model >= 1 && !bsx_reload_update(&model));
     CHECK(bsx_reload_status().generation == 0);
@@ -98,12 +111,18 @@ int main(int argc, char** argv) {
     packet.kind = 3;
     packet.result = -1;
     CHECK(!bsx_reload_hook_call(&packet) && packet.result == -1);
-    for (int i = 2; i < argc; ++i) {
+    for (int i = 2; i < 6; ++i) {
         CHECK(fs::copy_file(argv[i], b, fs::copy_options::overwrite_existing));
         bsx_reload_request();
         wait([&] { return std::string(state.message).find(i == 2 ? "declined" : "rejected") != std::string::npos; });
         CHECK(state.generation == 1 && !GetModuleHandleW(b.c_str()) && GetModuleHandleW(a.c_str()));
     }
+
+    // New code that crashes in its trial counts as declined: the previous DLL runs that same frame.
+    CHECK(fs::copy_file(argv[6], b, fs::copy_options::overwrite_existing));
+    bsx_reload_request();
+    wait([&] { return std::string(state.message).find("crashed (0xC0000005 at DLL+0x") != std::string::npos; });
+    CHECK(state.generation == 1 && state.slot == 'A' && !GetModuleHandleW(b.c_str()));
 
     auto publish = [&] {
         CHECK(fs::copy_file(argv[1], dir / "stage.tmp"));
@@ -132,20 +151,40 @@ int main(int argc, char** argv) {
     CHECK(packet.result == 13);
     wait([] { return state.generation == 2; });
     CHECK(state.slot == '1' && !GetModuleHandleW(a.c_str()));
+    // A crash in the hook decision keeps the resident fallback until the next reload.
+    packet = {4, {12}, -1};
+    std::thread([&] { CHECK(!bsx_reload_hook_call(&packet)); }).join();
+    packet.kind = 1;
+    CHECK(!bsx_reload_hook_call(&packet) && packet.result == -1);
+    send(BSX_EVENT_FRAME, nullptr, nullptr);
+    CHECK(std::string(state.message).find("hook decision in DLL 1 crashed") != std::string::npos);
     for (unsigned n = 3; n <= 4; ++n) {
         publish();
         wait([&] { return state.generation == n; });
         CHECK(state.slot == (n % 2 ? '2' : '1'));
         CHECK(!GetModuleHandleW(a.c_str()));
+        CHECK(bsx_reload_hook_call(&packet) && packet.result == 13);
+        packet.result = -1;
     }
+    // The accepted DLL crashes later: it isn't called again, and the next build takes over.
+    crashing = true;
+    model = 500000;
+    send(BSX_EVENT_FRAME, nullptr, nullptr);
+    CHECK(std::string(state.message).find("update in DLL 1 crashed") != std::string::npos && state.generation == 4);
+    model = 1;
+    send(BSX_EVENT_FRAME, nullptr, nullptr);
+    publish();
+    wait([] { return state.generation == 5; });
+    crashing = false;
+    CHECK(state.slot == '2' && model > 1);
     // A foreign reference must stop future reloads without touching the live image.
-    HMODULE held = LoadLibraryW((dir / "Probe.1.dll").c_str());
+    HMODULE held = LoadLibraryW((dir / "Probe.2.dll").c_str());
     CHECK(held);
     bsx_reload_request();
     wait([] { return state.stopped; });
-    CHECK(state.slot == 'A' && state.generation == 5 && FreeLibrary(held));
+    CHECK(state.slot == 'A' && state.generation == 6 && FreeLibrary(held));
     bsx_reload_request();
     for (int i = 0; i < 10; ++i) send(BSX_EVENT_FRAME, nullptr, nullptr);
-    CHECK(state.stopped && state.slot == 'A' && state.generation == 5);
-    std::puts("PASS: FRAME bounds, rollback, schema, owner, watch slots and uncertain release");
+    CHECK(state.stopped && state.slot == 'A' && state.generation == 6);
+    std::puts("PASS: FRAME bounds, rollback, schema, owner, crashes, retries, watch slots and uncertain release");
 }

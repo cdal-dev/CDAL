@@ -2,12 +2,13 @@
 
 import copy
 import json
+import re
 import struct
 from pathlib import Path
 
 import pytest
 
-from cdal_tools import audit, binfmt, bsx_events, cli, fixture, layout, match, pe, sourcedb
+from cdal_tools import audit, binfmt, bsx_events, cli, fixture, headergen, layout, match, pe, sourcedb
 from cdal_tools.pattern import PatternError, parse_ops, recipe_text, resolve_signature
 
 REPO = Path(__file__).resolve().parents[2]
@@ -557,6 +558,24 @@ def test_offline_bsx_checked_requires_clean_comparison_and_blocks_changes():
     reason_drop, blockers_drop = bsx_events.offline_bsx_checked(db, values, prev, res, checked_ids=checked[1:])
     assert reason_drop is None and any("checked_ids lost" in b for b in blockers_drop)
 
+    # A contract dropped on an earlier build is still missing: comparing with the previous list alone hid it
+    gone = checked[0]
+    earlier = copy.deepcopy(prev)
+    earlier.meta["checked_ids"].remove(gone)
+    reason_gap, blockers_gap = bsx_events.offline_bsx_checked(db, values, earlier, res, checked_ids=checked[1:])
+    assert reason_gap is None and any("neither checked_ids nor bsx_unapproved" in b and str(gone) in b for b in blockers_gap)
+    # ... unless a person left it out on purpose, on this build or the one before
+    assert bsx_events.offline_bsx_checked(db, values, earlier, res, checked_ids=checked[1:],
+                                          decisions={gone: "needs a new adapter"})[1] == []
+    earlier.meta["bsx_unapproved"] = {str(gone): "needs a new adapter"}
+    assert bsx_events.offline_bsx_checked(db, values, earlier, res, checked_ids=checked[1:])[1] == []
+
+    # A required function the previous build had no value for can't have been compared, so it DOES block
+    newcomer = copy.deepcopy(prev)
+    newcomer.values.pop(db.by_name()["Game::Update"].id)
+    reason_new, blockers_new = bsx_events.offline_bsx_checked(db, values, newcomer, res, checked_ids=checked)
+    assert reason_new is None and any("to compare with" in b and "Game::Update" in b for b in blockers_new)
+
     # Changed code or layout drift on a BSX ID DOES block
     fn_id = db.by_name()["Game::Update"].id
     res.changed_code = [audit.Finding(fn_id, "Game::Update", "function", 1, 2, ["body changed"])]
@@ -578,3 +597,45 @@ def test_offline_bsx_checked_requires_clean_comparison_and_blocks_changes():
     assert auto_doc["bsx_checked"] == reason
     assert bsx_events.apply_offline_bsx_checked(auto_doc, None) is False
     assert "bsx_checked" not in auto_doc
+
+
+def test_signed_off_build_accounts_for_every_bsx_contract():
+    db = sourcedb.load(REPO / "db")
+    build = next(b for b in db.builds if b.build == "1.0.0.4014")
+    assert bsx_events.unapproved(db, build.values, build.meta["checked_ids"]) == {}
+    gone = build.meta["checked_ids"].pop(0)
+    assert any(f"{gone} " in e and "bsx_unapproved" in e for e in sourcedb.validate(db))
+    build.meta["bsx_unapproved"] = {str(gone): "needs a new adapter"}
+    assert not [e for e in sourcedb.validate(db) if "bsx_unapproved" in e]
+    build.meta["bsx_unapproved"] = {str(gone): " ", str(build.meta["checked_ids"][0]): "approved already"}
+    errors = [e for e in sourcedb.validate(db) if "bsx_unapproved" in e]
+    assert any("say in words" in e for e in errors) and any("must be a BSX call contract" in e for e in errors)
+
+
+def test_record_checks_keeps_decisions_until_the_contract_is_approved():
+    db = sourcedb.load(REPO / "db")
+    prev = next(b for b in db.builds if b.build == "1.0.0.4014")
+    checked = list(prev.meta["checked_ids"])
+    first, second = checked[:2]
+    prev.meta["bsx_unapproved"] = {str(first): "from the build before", str(second): "from the build before"}
+    doc = {"bsx_unapproved": {str(second): "from this build"}}
+    bsx_events.record_checks(db, doc, prev.values, prev, checked[2:])
+    assert doc == {"checked_ids": checked[2:],
+                   "bsx_unapproved": {str(first): "from the build before", str(second): "from this build"}}
+    bsx_events.record_checks(db, doc, prev.values, prev, checked)
+    assert doc == {"checked_ids": checked}
+
+
+def test_patch_day_knows_every_id_the_native_bsx_code_uses():
+    """An ID that bsx/src looks up but the gate doesn't list can break on a patch without holding the sign-off."""
+    db = sourcedb.load(REPO / "db")
+    text = "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in (REPO / "bsx/src").rglob("*")
+                     if p.suffix in (".cpp", ".hpp", ".h", ".c", ".inc"))
+    used = set(re.findall(r"ids::([A-Za-z0-9_:]+)", text)) | set(re.findall(r"\b(CDAL_ID_[A-Za-z0-9_]+)", text))
+    listed = bsx_events.required_names() | set(bsx_events.OPTIONAL_IDS) | {
+        *bsx_events.DEFINITION_ROWS_205, bsx_events.DEFINITION_NAME_206, *bsx_events.CUTSCENE_OWNER_PATH,
+        bsx_events.FINISH_AFTER_COMPLETION_BROADCAST}
+    found = [s for s in db.symbols if headergen.cpp_name(s.name) in used or headergen.c_name(s.name) in used]
+    assert len(found) > 50
+    assert [f"{s.id} {s.name}" for s in found if s.name not in listed] == []
+    assert not set(bsx_events.OPTIONAL_IDS) & bsx_events.required_names()

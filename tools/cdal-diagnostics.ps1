@@ -319,7 +319,7 @@ function Get-RunFiles($run, [string]$cdalDir, [string]$bin64) {
         }
     }
     if ($null -ne $part) { $files["hooks.log"] = $part }
-    foreach ($rel in @("BSX\bsx.log", "BSX\bsx.old.log", "BSX\loading-plugin.txt")) {
+    foreach ($rel in @("BSX\bsx.log", "BSX\bsx.old.log", "BSX\loading-plugin.txt", "BSX\skipped-plugins.txt")) {
         $p = Join-Path $bin64 $rel
         $leaf = Split-Path -Leaf $rel
         if (Test-Path -LiteralPath $p) { try { $files[$leaf] = Read-Shared $p } catch { } }
@@ -713,7 +713,7 @@ try {
     # Not CDAL\runs\ (the chosen run goes into run\ below) and not CDAL\backup\. With a kept run chosen, not
     # the live session files either: everything about the run comes from its own folder.
     $runsRoot = Join-Path $cdalDir "runs"
-    $liveRun = @("CDAL\hooks.log", "CDAL\hooks.old.log", "CDAL\session.json", "CDAL\session-prev.json", "BSX\bsx.log", "BSX\bsx.old.log", "BSX\loading-plugin.txt")
+    $liveRun = @("CDAL\hooks.log", "CDAL\hooks.old.log", "CDAL\session.json", "CDAL\session-prev.json", "BSX\bsx.log", "BSX\bsx.old.log", "BSX\loading-plugin.txt", "BSX\skipped-plugins.txt")
     $texts = @(Get-ChildItem -LiteralPath $bin64 -Recurse -File -ErrorAction SilentlyContinue | Where-Object {
         $rel = $_.FullName.Substring($bin64.Length + 1)
         $_.Extension -in $textExtensions -and -not (Test-InBackup $_.FullName) -and
@@ -749,12 +749,16 @@ try {
     if ($gameLogs.Count) { Ok "$($gameLogs.Count) game log(s) from the newest game starts" }
     if ($skipped.Count) { $facts.logs_left_out = $skipped.ToArray() }
     Ok "$($collected.Count) text file(s) from bin64 ($([math]::Round($textTotal / 1MB, 1)) MB)"
-    foreach ($want in @("CDAL\hooks.log", "CDAL\cdal-report.json", "BSX\bsx.log", "BSX\bsx.old.log", "BSX\loading-plugin.txt", "BSX\cdal-report.json", "CDAL\cdal.log")) {
+    foreach ($want in @("CDAL\hooks.log", "CDAL\cdal-report.json", "BSX\bsx.log", "BSX\bsx.old.log", "BSX\loading-plugin.txt", "BSX\skipped-plugins.txt", "BSX\cdal-report.json", "CDAL\cdal.log")) {
         if (Test-Path -LiteralPath (Join-Path $bin64 $want)) { Info "  $want" }
     }
     if (Test-Path -LiteralPath (Join-Path $bin64 "BSX\loading-plugin.txt")) {
-        Note "BSX\loading-plugin.txt exists: BSX plugins are currently held off."
-        $problems.Add("BSX\loading-plugin.txt is present (a previous crash while loading a BSX plugin left BSX plugins disabled until this file is removed).")
+        Note "BSX\loading-plugin.txt exists: the game stopped while a BSX plugin was loading."
+        $problems.Add("BSX\loading-plugin.txt is present (the game stopped while the BSX plugin it names was loading; the next start skips that plugin).")
+    }
+    if (Test-Path -LiteralPath (Join-Path $bin64 "BSX\skipped-plugins.txt")) {
+        Note "BSX\skipped-plugins.txt exists: BSX skips the plugins it lists."
+        $problems.Add("BSX\skipped-plugins.txt is present (the game stopped while a BSX plugin was loading, so BSX skips it; update that plugin, or delete the file to try it again).")
     }
     if ($cdal.installed -and -not (Test-Path -LiteralPath (Join-Path $cdalDir "hooks.log"))) {
         Note "there is no CDAL\hooks.log yet: no mod has hooked through CDAL since it was installed."

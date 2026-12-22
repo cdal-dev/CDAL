@@ -200,7 +200,11 @@ void* open_module(const std::filesystem::path& path, std::string& err) {
 void* module_symbol(void* module, const char* name) {
     return reinterpret_cast<void*>(::GetProcAddress(static_cast<HMODULE>(module), name));
 }
-void close_module(void* module) { ::FreeLibrary(static_cast<HMODULE>(module)); }
+void* module_from_address(const void* address) {
+    HMODULE m = nullptr;
+    return ::GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                                static_cast<LPCWSTR>(address), &m) ? m : nullptr;
+}
 #else
 constexpr const char* kPluginExtension = ".so";
 
@@ -210,7 +214,13 @@ void* open_module(const std::filesystem::path& path, std::string& err) {
     return m;
 }
 void* module_symbol(void* module, const char* name) { return ::dlsym(module, name); }
-void close_module(void* module) { ::dlclose(module); }
+void* module_from_address(const void* address) {
+    Dl_info info{};
+    if (!::dladdr(address, &info) || !info.dli_fname) return nullptr;
+    void* m = ::dlopen(info.dli_fname, RTLD_NOW | RTLD_NOLOAD);
+    if (m) ::dlclose(m); // the plugin's own handle keeps it loaded
+    return m;
+}
 #endif
 
 // UTF-8 in C++17 and C++20, where u8string() returns std::u8string.
@@ -263,7 +273,7 @@ bool remove_marker_file(const std::filesystem::path& path, std::error_code& last
 }
 
 // Covers DLL initialization, query/metadata, and load. A process death leaves the last
-// filename/phase on disk; successful completion (including a handled failure) clears it.
+// filename/phase on disk, then the DLL's name alone on a second line; successful completion (including a handled failure) clears it.
 struct LoadMarker {
     std::filesystem::path path;
     Loader* loader = nullptr;
@@ -292,7 +302,7 @@ struct LoadMarker {
             if (!remove_marker_file(path, ec) && loader) {
                 loader->log(nullptr, BSX_LOG_WARN,
                             "could not remove BSX/loading-plugin.txt (" + ec.message() +
-                                "); next launch may enter SafeMode until it is deleted");
+                                "); the next start may skip this plugin");
             }
         }
     }
@@ -359,6 +369,12 @@ bsx_result api_status_at(std::uint32_t index, bsx_status_row_v1* out) {
 }
 bsx_status_service_v1 status_service{sizeof(bsx_status_service_v1), 1,
     []() { return g_loader ? g_loader->status_count() : 0; }, api_status_at};
+bsx_overlay_host_service_v1 overlay_host_service{
+    sizeof(bsx_overlay_host_service_v1), BSX_OVERLAY_HOST_VERSION, nullptr,
+    [](void*, const void* address) { return g_loader ? g_loader->plugin_from_address(address) : nullptr; },
+    [](void*, bsx_plugin* self, bsx_overlay_plugin_stopped_fn fn, void* user) {
+        return g_loader ? g_loader->watch_stopped(self, fn, user) : BSX_E_ARGS;
+    }};
 bsx_hotkeys_service_v1 hotkeys_service{sizeof(bsx_hotkeys_service_v1), 1,
     [](bsx_plugin* self, uint32_t key, uint32_t modifiers, bsx_event_fn fn, void* user,
        const char* label, uint64_t* token) {
@@ -597,19 +613,29 @@ void Loader::prepare() {
         log(nullptr, BSX_LOG_WARN, "CDAL is not ready (" + config_.cdal_error +
                                        "): plugins that list CDAL ids stay disabled");
 
-    const auto marker = config_.log_path.parent_path() / "loading-plugin.txt";
+    const auto marker = marker_path();
+    read_skipped();
     std::error_code marker_error;
     const bool interrupted = std::filesystem::exists(marker, marker_error);
     if (interrupted || marker_error) {
         char name[1024]{};
         std::ifstream previous(marker);
         previous.getline(name, sizeof name);
-        log(nullptr, BSX_LOG_ERROR, std::string("SafeMode: interrupted plugin load: ") +
-            (name[0] ? name : "unreadable loading-plugin.txt") +
-            "; no plugins loaded. Remove/update that plugin, then delete BSX/loading-plugin.txt to retry.");
-        discover();
-        for (auto& p : plugins_) decide(*p, BSX_PLUGIN_DISABLED, "SafeMode: interrupted plugin load");
-        return;
+        std::string file;
+        std::getline(previous, file);
+        previous.close();
+        std::error_code removed;
+        // Remember the plugin first, then clear the marker: a failure between the two repeats this.
+        if (marker_error || !hold_interrupted(file) || !remove_marker_file(marker, removed)) {
+            log(nullptr, BSX_LOG_ERROR, std::string("SafeMode: interrupted plugin load: ") +
+                (name[0] ? name : "unreadable loading-plugin.txt") +
+                "; no plugins loaded. Remove/update that plugin, then delete BSX/loading-plugin.txt to retry.");
+            discover();
+            for (auto& p : plugins_) decide(*p, BSX_PLUGIN_DISABLED, "SafeMode: interrupted plugin load");
+            return;
+        }
+        log(nullptr, BSX_LOG_ERROR, "interrupted plugin load: " + std::string(name) +
+            "; the last start ended there, so this start skips that plugin and loads the others");
     }
     if (config_.settings->get("BSX", "SafeMode", 0) == 1) {
         log(nullptr, BSX_LOG_WARN, "SafeMode=1: no plugins loaded. Set [BSX] SafeMode=0 to retry.");
@@ -618,8 +644,10 @@ void Loader::prepare() {
         return;
     }
     discover();
-    for (auto& p : plugins_) query(*p);
+    apply_skipped();
+    for (auto& p : plugins_) if (!p->decided) query(*p);
     ordered_ = order();
+    ordered_ready_ = true;
     std::lock_guard<std::mutex> lock(mutex_);
     loading_ = true;  // from here plugin_at lists plugins as they are decided
 }
@@ -653,6 +681,7 @@ void Loader::load_rest() {
                 published_.push_back(p.get());
     }
 
+    finish_skipped();
     check_conflicts();
 
     std::size_t loaded = 0;
@@ -662,6 +691,104 @@ void Loader::load_rest() {
     send(BSX_EVENT_PLUGINS_LOADED, nullptr);
     summary_ready_.store(true);
     startup_summary();
+}
+
+std::filesystem::path Loader::marker_path() const { return config_.log_path.parent_path() / "loading-plugin.txt"; }
+
+namespace {
+// Size and write time tell an updated DLL from the one whose load was interrupted.
+std::string dll_fingerprint(const std::filesystem::path& path) {
+    std::error_code ec;
+    const auto size = std::filesystem::file_size(path, ec);
+    if (ec) return {};
+    const auto time = std::filesystem::last_write_time(path, ec);
+    if (ec) return {};
+    return std::to_string(size) + "-" + std::to_string(time.time_since_epoch().count());
+}
+// The marker's second line. A plain DLL name; anything else is not trusted.
+bool plugin_file_name(const std::string& file) {
+    const std::string extension = kPluginExtension;
+    return file.size() > extension.size() && file.find_first_of("/\\\t\r\n") == std::string::npos &&
+           lower(file).compare(file.size() - extension.size(), extension.size(), extension) == 0;
+}
+}  // namespace
+
+// Lines: interruptions, 1 when the next start may try again, fingerprint, file. Tab separated.
+void Loader::read_skipped() {
+    std::ifstream in(config_.log_path.parent_path() / "skipped-plugins.txt");
+    std::string line;
+    while (skipped_.size() < 256 && std::getline(in, line)) {
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (line.empty() || line[0] == '#') continue;
+        const auto a = line.find('\t'), b = a == std::string::npos ? a : line.find('\t', a + 1),
+                   c = b == std::string::npos ? b : line.find('\t', b + 1);
+        if (c == std::string::npos || c + 1 >= line.size()) continue;
+        Skipped s;
+        s.interruptions = line.compare(0, a, "1") == 0 ? 1u : 2u;
+        s.retry = line.compare(a + 1, b - a - 1, "1") == 0;
+        s.fingerprint = line.substr(b + 1, c - b - 1);
+        s.file = line.substr(c + 1);
+        skipped_.push_back(std::move(s));
+    }
+}
+bool Loader::write_skipped() {
+    const auto path = config_.log_path.parent_path() / "skipped-plugins.txt";
+    if (skipped_.empty()) {
+        std::error_code ec;
+        std::filesystem::remove(path, ec);
+        return !ec;
+    }
+    std::ofstream out(path, std::ios::binary | std::ios::trunc);
+    out << "# BSX skips these plugins because the game stopped while one was loading.\n"
+           "# Update the plugin, or delete this file, to load it again.\n";
+    for (const auto& s : skipped_)
+        out << s.interruptions << '\t' << (s.retry ? 1 : 0) << '\t' << s.fingerprint << '\t' << s.file << '\n';
+    out.flush();
+    return out.good();
+}
+bool Loader::hold_interrupted(const std::string& file) {
+    if (!plugin_file_name(file)) return false;
+    const auto fingerprint = dll_fingerprint(config_.plugin_dir / std::filesystem::u8path(file));
+    auto it = std::find_if(skipped_.begin(), skipped_.end(), [&](const Skipped& s) { return lower(s.file) == lower(file); });
+    if (it == skipped_.end()) it = skipped_.insert(skipped_.end(), Skipped{file, fingerprint, 0, false});
+    if (it->fingerprint != fingerprint) *it = {file, fingerprint, 0, false};
+    it->interruptions = (std::min)(it->interruptions + 1, 2u);
+    it->retry = false;
+    return write_skipped();
+}
+void Loader::apply_skipped() {
+    for (auto& p : plugins_) {
+        const auto it = std::find_if(skipped_.begin(), skipped_.end(),
+                                     [&](const Skipped& s) { return lower(s.file) == lower(p->file); });
+        if (it == skipped_.end()) continue;
+        if (it->fingerprint != dll_fingerprint(p->path)) {
+            log(nullptr, BSX_LOG_INFO, p->file + " changed since its load was interrupted: trying it again");
+            it->file.clear();
+            skipped_changed_ = true;
+        } else if (it->retry) {
+            log(nullptr, BSX_LOG_INFO, p->file + " was skipped once after an interrupted load: trying it again");
+        } else {
+            decide(*p, BSX_PLUGIN_DISABLED, it->interruptions < 2
+                ? "skipped once: the last start ended while it was loading; the next start tries it again"
+                : "skipped: the game stopped twice while it was loading; update it, or delete BSX/skipped-plugins.txt to try again");
+        }
+    }
+    skipped_.erase(std::remove_if(skipped_.begin(), skipped_.end(), [](const Skipped& s) { return s.file.empty(); }),
+                   skipped_.end());
+}
+// Every plugin has loaded or been refused, so this start was clean. A plugin that was tried again
+// and got through is cleared; one that was skipped for the first time gets its second chance.
+void Loader::finish_skipped() {
+    if (!ordered_ready_) return;
+    const auto before = skipped_.size();
+    bool changed = false;
+    skipped_.erase(std::remove_if(skipped_.begin(), skipped_.end(), [&](const Skipped& s) {
+        return s.retry || std::none_of(plugins_.begin(), plugins_.end(),
+                                       [&](const auto& p) { return lower(p->file) == lower(s.file); });
+    }), skipped_.end());
+    for (auto& s : skipped_) if (s.interruptions < 2) { s.retry = true; changed = true; }
+    if ((changed || before != skipped_.size() || skipped_changed_) && !write_skipped())
+        log(nullptr, BSX_LOG_WARN, "can't update BSX/skipped-plugins.txt");
 }
 
 void Loader::discover() {
@@ -687,7 +814,7 @@ void Loader::discover() {
 }
 
 void Loader::query(bsx_plugin& p) {
-    LoadMarker marker(config_.log_path.parent_path() / "loading-plugin.txt", p.file + " (DLL/query)", this);
+    LoadMarker marker(marker_path(), p.file + " (DLL/query)\n" + p.file, this);
     if (!marker.written) return decide(p, BSX_PLUGIN_DISABLED, "cannot write plugin-load recovery marker");
     CrashContextScope crash_ctx(config_.crash_context_sink, "BSX plugin query: ", p.file.c_str());
     std::string err;
@@ -868,7 +995,7 @@ void Loader::load(bsx_plugin& p) {
     i.get_service = api_get_service;
     log(nullptr, BSX_LOG_INFO, std::string(p.early ? "loading early " : "loading ") + p.name +
                                    (p.version.empty() ? "" : " " + p.version) + " (" + p.file + ")");
-    LoadMarker marker(config_.log_path.parent_path() / "loading-plugin.txt", p.name + " (" + p.file + ", load)", this);
+    LoadMarker marker(marker_path(), p.name + " (" + p.file + ", load)\n" + p.file, this);
     if (!marker.written) return decide(p, BSX_PLUGIN_DISABLED, "cannot write plugin-load recovery marker");
     int loaded = 0;
     std::string failure = "bsx_plugin_load returned 0";
@@ -885,7 +1012,6 @@ void Loader::load(bsx_plugin& p) {
 }
 
 void Loader::decide(bsx_plugin& p, bsx_plugin_state state, std::string reason) {
-    void* unload = nullptr;
     std::size_t dropped = 0;
     bool need_drain_external_menu = false;
     std::vector<std::shared_ptr<Subscription>> replay_saves;
@@ -906,18 +1032,14 @@ void Loader::decide(bsx_plugin& p, bsx_plugin_state state, std::string reason) {
             }
         }
         if (loading_) published_.push_back(&p);
-        // No plugin code has run beyond its query, so a disabled plugin can leave memory.
-        if (state == BSX_PLUGIN_DISABLED && p.module) {
-            unload = p.module;
-            p.module = nullptr;
-            p.load = nullptr;
-        }
+        // Its DllMain and query have run and may have started a thread or placed a hook, so the
+        // DLL stays in memory for the session. A disabled plugin just never gets loaded.
+        if (state == BSX_PLUGIN_DISABLED) p.load = nullptr;
     }
     if (need_drain_external_menu) drain_external_menu();
-    if (state != BSX_PLUGIN_LOADED && camera_) camera_->on_plugin_stopped(&p, "plugin stopped");
+    if (state != BSX_PLUGIN_LOADED) plugin_stopped(p, "plugin stopped");
     for (const auto& s : replay_saves) queue_save_replay(&p, s);
     log_dropped(p, dropped);
-    if (unload) close_module(unload);  // not under mutex_: its DllMain may call into BSX
     if (state == BSX_PLUGIN_LOADED)
         log(nullptr, BSX_LOG_INFO, "loaded " + p.name);
     else
@@ -1135,7 +1257,13 @@ void Loader::drain_keys() {
         log(nullptr, BSX_LOG_INFO, "keys: callbacks bound to FRAME thread " + std::to_string(GetCurrentThreadId()));
 #endif
     }
-    if (key_thread_ != std::this_thread::get_id()) return;
+    if (key_thread_ != std::this_thread::get_id()) {
+        if (!key_thread_warned_) {
+            key_thread_warned_ = true;
+            log(nullptr, BSX_LOG_WARN, "keys: FRAME moved to another thread; key events and hotkeys stay off on it");
+        }
+        return;
+    }
 #if defined(_WIN32)
     if (window_input_) window_input_->poll();
 #endif
@@ -1178,7 +1306,6 @@ void Loader::drain_gamepad() {
     GamepadObserver::Events events;
     const size_t n = gamepad_.poll(focused, events);
     for (size_t i = 0; i < n; ++i) {
-        held_gamepad_[events[i].virtual_key] = events[i];
         send(BSX_EVENT_KEY, &events[i]);
     }
 }
@@ -1241,6 +1368,32 @@ void Loader::log_dropped(bsx_plugin& plugin, std::size_t count) {
                   " deferred call(s): plugin is switched off");
 }
 
+void Loader::plugin_stopped(bsx_plugin& plugin, const char* why) {
+    if (camera_) camera_->on_plugin_stopped(&plugin, why);
+    StopWatcher watcher;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        watcher = stop_watcher_;
+    }
+    if (!watcher.fn || watcher.plugin == &plugin || watcher.plugin->callbacks_off.load()) return;
+    try { watcher.fn(watcher.user, &plugin, plugin.name.c_str()); }
+    catch (...) { log(nullptr, BSX_LOG_ERROR, "the overlay couldn't remove the panels of " + plugin.name); }
+}
+
+bsx_plugin* Loader::plugin_from_address(const void* address) {
+    if (void* module = address ? module_from_address(address) : nullptr) {
+        for (const auto& p : plugins_) if (p->module == module) return p.get(); // fixed after discover()
+    }
+    return CallbackScope::current ? &CallbackScope::current->plugin : nullptr;
+}
+
+bsx_result Loader::watch_stopped(bsx_plugin* self, bsx_overlay_plugin_stopped_fn fn, void* user) {
+    if (!self || !fn) return BSX_E_ARGS;
+    std::lock_guard<std::mutex> lock(mutex_);
+    stop_watcher_ = {self, fn, user};
+    return BSX_OK;
+}
+
 void Loader::callback_failed(bsx_plugin& plugin, const std::string& reason) {
     std::size_t dropped;
     bool need_drain_external_menu = false;
@@ -1250,7 +1403,7 @@ void Loader::callback_failed(bsx_plugin& plugin, const std::string& reason) {
         dropped = stop_callbacks_locked(plugin, &need_drain_external_menu);
     }
     if (need_drain_external_menu) drain_external_menu();
-    if (camera_) camera_->on_plugin_stopped(&plugin, "plugin callback failed");
+    plugin_stopped(plugin, "plugin callback failed");
     log_dropped(plugin, dropped);
     // Host fault diagnostics bypass plugin rate limiting and flush all preceding lines.
     if (log_) log_->write(plugin.name, BSX_LOG_ERROR, reason, true);
@@ -1417,6 +1570,7 @@ bsx_result Loader::register_service(bsx_plugin* plugin, const char* name, void* 
         std::strcmp(name, BSX_LOCALE_CONTROL_SERVICE_V1) == 0 ||
         std::strcmp(name, BSX_CAMERA_SERVICE_V1) == 0 ||
         std::strcmp(name, BSX_CAMERA_HOST_SERVICE_V1) == 0 ||
+        std::strcmp(name, BSX_OVERLAY_HOST_SERVICE_V1) == 0 ||
         std::strcmp(name, BSX_COSAVE_SERVICE) == 0 || std::strcmp(name, window_input_service) == 0) return BSX_E_ARGS;
     std::lock_guard<std::mutex> lock(mutex_);
     if (!accepting_work(*plugin)) return BSX_E_ARGS;
@@ -1480,6 +1634,7 @@ void* Loader::get_service(const char* name) {
     if (std::strcmp(name, focus_ready::service)==0) return &focus_ready::signal();
     if (std::strcmp(name, "BSX.Status/1") == 0) return &status_service;
     if (std::strcmp(name, BSX_HOTKEYS_SERVICE) == 0) return &hotkeys_service;
+    if (std::strcmp(name, BSX_OVERLAY_HOST_SERVICE_V1) == 0) return &overlay_host_service;
     if (std::strcmp(name, BSX_SETTINGS_SERVICE) == 0) return &settings_service;
     if (std::strcmp(name, BSX_EXTERNAL_MENU_HOST_SERVICE) == 0) return &external_menu_host_service;
     if (std::strcmp(name, BSX_LOCALE_SERVICE_V1) == 0) return locale_ ? locale_->service() : nullptr;
@@ -1520,6 +1675,7 @@ void* Loader::get_public_service(const char* name) {
     if (std::strcmp(name, BSX_EXTERNAL_MENU_HOST_SERVICE) == 0 ||
         std::strcmp(name, BSX_LOCALE_CONTROL_SERVICE_V1) == 0 ||
         std::strcmp(name, BSX_CAMERA_HOST_SERVICE_V1) == 0 ||
+        std::strcmp(name, BSX_OVERLAY_HOST_SERVICE_V1) == 0 ||
         std::strcmp(name, "BSX.Lua.Approval/1") == 0 ||
         std::strcmp(name, "BSX.Lua.Approval/2") == 0 ||
         std::strcmp(name, "BSX.Lua.Approval/3") == 0 ||

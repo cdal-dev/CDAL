@@ -41,7 +41,7 @@ add_library(bsx_overlay_model STATIC model.cpp native_ui.cpp custom_ui_schema.cp
 target_include_directories(bsx_overlay_model PUBLIC . ../include ../lua PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 target_compile_features(bsx_overlay_model PUBLIC cxx_std_17)
 target_compile_definitions(bsx_overlay_model PUBLIC WIN32_LEAN_AND_MEAN NOMINMAX)
-target_compile_options(bsx_overlay_model PRIVATE ${CDAL_WARNINGS})
+target_compile_options(bsx_overlay_model PRIVATE ${CDAL_WARNINGS} /EHa)
 add_library(bsx_overlay_imgui STATIC
     ${bsx_imgui_SOURCE_DIR}/imgui.cpp ${bsx_imgui_SOURCE_DIR}/imgui_draw.cpp
     ${bsx_imgui_SOURCE_DIR}/imgui_tables.cpp ${bsx_imgui_SOURCE_DIR}/imgui_widgets.cpp
@@ -56,12 +56,12 @@ add_library(bsx_overlay_input STATIC input.cpp)
 target_link_libraries(bsx_overlay_input PUBLIC bsx_overlay_imgui)
 target_compile_features(bsx_overlay_input PUBLIC cxx_std_17)
 target_compile_definitions(bsx_overlay_input PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
-target_compile_options(bsx_overlay_input PRIVATE ${CDAL_WARNINGS})
+target_compile_options(bsx_overlay_input PRIVATE ${CDAL_WARNINGS} /EHa)
 add_library(bsx_overlay_custom_ui STATIC custom_ui_renderer.cpp)
 target_link_libraries(bsx_overlay_custom_ui PUBLIC bsx_overlay_model bsx_overlay_imgui PRIVATE ole32)
 target_compile_features(bsx_overlay_custom_ui PUBLIC cxx_std_17)
 target_compile_definitions(bsx_overlay_custom_ui PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
-target_compile_options(bsx_overlay_custom_ui PRIVATE ${CDAL_WARNINGS})
+target_compile_options(bsx_overlay_custom_ui PRIVATE ${CDAL_WARNINGS} /EHa)
 add_library(bsx_overlay MODULE plugin.cpp startup.cpp renderer.cpp detached_renderer.cpp reshade.cpp frame_generation.cpp)
 target_include_directories(bsx_overlay PRIVATE ${bsx_reshade_SOURCE_DIR}/include ${bsx_ffx_headers})
 target_link_libraries(bsx_overlay PRIVATE bsx_overlay_model bsx_overlay_custom_ui bsx_overlay_input cdal_runtime d3d12 d3dcompiler dxgi dwmapi comctl32 shell32 ole32)

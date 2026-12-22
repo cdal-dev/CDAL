@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #include "combat_events.hpp"
 #include "guarded_read.hpp"
+#include "last_error.hpp"
 #include "loader.hpp"
 #include <cdal/ids.h>
+#include <chrono>
 #include <cstdio>
 #include <cstring>
 #if !defined(_WIN32)
@@ -138,19 +140,25 @@ void CombatEvents::enqueue(Record record, const Sample* before, const Sample* af
         const bool dead = record.event == BSX_EVENT_DEATH;
         if (before->key != after->key || (before->dead != 0) == dead || (after->dead != 0) != dead) return;
         ActorState* state = nullptr;
+        ActorState* oldest = nullptr;
         for (std::size_t n = 0; n < actors_.size(); ++n) {
             auto& slot = actors_[(record.actor + n) % actors_.size()];
             if (slot.generation != record.generation || slot.key == record.actor) { state = &slot; break; }
+            if (!oldest || slot.changed < oldest->changed) oldest = &slot;
         }
-        if (!state) { ++dropped_; return; } // never evict a live deduplication entry
+        // Full: forget the actor whose last transition is oldest, so later deaths still count.
+        // The sampled edge above, not this table, is what proves a transition; the table only
+        // hides a repeat, and an actor that is still dead has no new edge to repeat.
+        if (!state) state = oldest;
         if (state->generation == record.generation && state->key == record.actor && state->dead == dead) return;
-        *state = {record.actor, record.generation, dead};
+        *state = {record.actor, record.generation, dead, ++transitions_};
     }
     record.sequence = ++sequence_;
     pending_[count_++] = record;
 }
 
 void BSX_MSABI CombatEvents::hit(void* object, const void* result) {
+    LastError last_error;
     auto& s = *active_;
     Record record{BSX_EVENT_HIT}; record.generation = s.generation_.load(); record.thread = thread_id();
     Sample before{};
@@ -159,17 +167,22 @@ void BSX_MSABI CombatEvents::hit(void* object, const void* result) {
         guarded_member(reinterpret_cast<std::uintptr_t>(result), result_attacker, record.other) &&
         guarded_member(reinterpret_cast<std::uintptr_t>(result), result_skill, record.skill);
     if (enabled && !capture) ++s.dropped_;
+    last_error.restore();
     s.hit_.original()(object, result);
+    last_error.capture();
     if (capture) { record.actor = before.key; s.enqueue(record); }
 }
 std::int32_t* BSX_MSABI CombatEvents::death(void* object, std::int32_t* out, std::uint32_t source,
     std::uint8_t reason, std::uint8_t a, std::uint64_t scalar, std::uint8_t b) {
+    LastError last_error;
     auto& s = *active_;
     Record record{BSX_EVENT_DEATH}; record.generation = s.generation_.load(); record.thread = thread_id(); record.other = source;
     Sample before{}, after{};
     const bool enabled = s.capturing(BSX_EVENT_DEATH);
     const bool capture = enabled && s.sample(object, true, before);
+    last_error.restore();
     auto* result = s.death_.original()(object, out, source, reason, a, scalar, b);
+    last_error.capture();
     std::int32_t code{};
     if (capture && guarded_read(reinterpret_cast<std::uintptr_t>(result), code)) {
         if (!code) {
@@ -180,12 +193,15 @@ std::int32_t* BSX_MSABI CombatEvents::death(void* object, std::int32_t* out, std
     return result;
 }
 std::int32_t* BSX_MSABI CombatEvents::revive(void* object, std::int32_t* out, std::uint64_t scalar) {
+    LastError last_error;
     auto& s = *active_;
     Record record{BSX_EVENT_REVIVE}; record.generation = s.generation_.load(); record.thread = thread_id();
     Sample before{}, after{};
     const bool enabled = s.capturing(BSX_EVENT_REVIVE);
     const bool capture = enabled && s.sample(object, true, before);
+    last_error.restore();
     auto* result = s.revive_.original()(object, out, scalar);
+    last_error.capture();
     std::int32_t code{};
     if (capture && guarded_read(reinterpret_cast<std::uintptr_t>(result), code)) {
         if (!code) {
@@ -224,8 +240,18 @@ void CombatEvents::frame() {
         for (std::size_t i = 0; i < count; ++i) batch[i] = pending_[i];
         count_ = 0;
     }
-    const auto dropped = dropped_.exchange(0);
-    if (dropped) loader_.log(nullptr, BSX_LOG_WARN, "combat observations dropped (unreadable capture, contention or capacity): " + std::to_string(dropped));
+    // The first loss is logged at once, then at most one line every five seconds.
+    dropped_unlogged_ += dropped_.exchange(0);
+    if (dropped_unlogged_) {
+        const auto now = static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::steady_clock::now().time_since_epoch()).count());
+        if (!dropped_logged_ms_ || now - dropped_logged_ms_ >= 5000) {
+            loader_.log(nullptr, BSX_LOG_WARN, "combat observations dropped (unreadable capture, contention or a full queue): " +
+                                                   std::to_string(dropped_unlogged_));
+            dropped_unlogged_ = 0;
+            dropped_logged_ms_ = now;
+        }
+    }
     for (std::size_t i = 0; i < count; ++i) {
         const auto& r = batch[i];
         if (r.generation != generation_.load() || !capturing(r.event)) continue;

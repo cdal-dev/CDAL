@@ -58,9 +58,76 @@ bool read_raw_mouse(HWND hwnd, LPARAM lp, InputEvent& e) {
             e.no_legacy = (devices[i].dwFlags & RIDEV_NOLEGACY) == RIDEV_NOLEGACY;
     return true;
 }
+bool GameReleases::passes(UINT msg, WPARAM wp, LPARAM lp) {
+    const auto button = [&](unsigned n, bool down) {
+        const unsigned bit = 1u << n;
+        if (down) { buttons_ |= bit; return false; }
+        const bool menu = (buttons_ & bit) != 0;
+        buttons_ &= ~bit;
+        return !menu;
+    };
+    const unsigned x = HIWORD(wp) == XBUTTON1 ? 3 : 4;
+    switch (msg) {
+    case WM_LBUTTONDOWN: case WM_LBUTTONDBLCLK: return button(0, true);
+    case WM_LBUTTONUP: return button(0, false);
+    case WM_RBUTTONDOWN: case WM_RBUTTONDBLCLK: return button(1, true);
+    case WM_RBUTTONUP: return button(1, false);
+    case WM_MBUTTONDOWN: case WM_MBUTTONDBLCLK: return button(2, true);
+    case WM_MBUTTONUP: return button(2, false);
+    case WM_XBUTTONDOWN: case WM_XBUTTONDBLCLK: return button(x, true);
+    case WM_XBUTTONUP: return button(x, false);
+    case WM_KEYDOWN: case WM_SYSKEYDOWN:
+        // Bit 30: it was already down. A repeat of a key the game saw pressed stays the game's.
+        if (!(lp & (LPARAM(1) << 30))) keys_.set((lp >> 16) & 0x1ff);
+        return false;
+    case WM_KEYUP: case WM_SYSKEYUP: {
+        const size_t key = (lp >> 16) & 0x1ff;
+        const bool menu = keys_.test(key);
+        keys_.reset(key);
+        return !menu;
+    }
+    default: return false;
+    }
+}
+bool GameReleases::passes_raw(const RAWINPUT& raw) {
+    // A raw key press doesn't say whether it is a repeat, so every raw key release passes.
+    if (raw.header.dwType == RIM_TYPEKEYBOARD) return (raw.data.keyboard.Flags & RI_KEY_BREAK) != 0;
+    if (raw.header.dwType != RIM_TYPEMOUSE) return false;
+    bool pass = false;
+    for (unsigned n = 0; n < 5; ++n) {
+        const unsigned bit = 1u << n;
+        if (raw.data.mouse.usButtonFlags & (1u << (n * 2))) raw_buttons_ |= bit;
+        if (raw.data.mouse.usButtonFlags & (2u << (n * 2))) {
+            pass = pass || !(raw_buttons_ & bit);
+            raw_buttons_ &= ~bit;
+        }
+    }
+    return pass;
+}
+bool GameReleases::passes_raw(LPARAM lp) {
+    RAWINPUT raw{}; UINT bytes = sizeof raw;
+    const auto read = GetRawInputData(reinterpret_cast<HRAWINPUT>(lp), RID_INPUT, &raw, &bytes, sizeof(RAWINPUTHEADER));
+    return read != UINT(-1) && read >= sizeof(RAWINPUTHEADER) && passes_raw(raw);
+}
+namespace {
+bool only_moves(const InputEvent& e) {
+    return e.kind == InputEvent::raw_mouse ? !e.buttons && !e.wheel : e.msg == WM_MOUSEMOVE;
+}
+}
 bool InputQueue::push(const InputEvent& e) {
     std::lock_guard<std::mutex> lock(mutex_);
     ++received;
+    // A fast mouse sends thousands of moves a second: a run of moves takes one slot of each
+    // kind, so a slow frame can't fill the queue with them. Presses keep their place.
+    if (only_moves(e)) for (size_t i = count_; i-- && only_moves(events_[i]);) {
+        auto& last = events_[i];
+        if (last.kind != e.kind) continue; // raw and window moves are never both used
+        if (e.kind == InputEvent::raw_mouse) {
+            if (last.absolute != e.absolute || last.no_legacy != e.no_legacy) break;
+            if (!e.absolute) { last.x += e.x; last.y += e.y; return true; }
+        }
+        last = e; return true;
+    }
     if (count_ == events_.size()) { count_ = 0; reset_ = true; ++overflows; return false; }
     events_[count_++] = e; return true;
 }

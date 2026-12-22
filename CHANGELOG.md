@@ -49,11 +49,28 @@ Library and tool versions follow the `vX.Y.Z` release tags. Database updates for
 - **SDK**: every link between its guides works in the zip.
 - **Enrolled mods with their own site pack** now show how the pack did on each game build. `cdal enroll --pack` records how many of its addresses were found, and the Hub shows a red **Site pack failed** when none were ([ENROLLMENT.md](docs/reference/ENROLLMENT.md#how-the-status-is-worked-out), [PF-173](docs/pitfalls/README.md#pf-173-enrolled-site-pack-mods-showed-requirements-met-when-their-pack-failed-completely)). A build without a result stays **pack unchecked**.
 
+- **BSX** fixes from a review of the native code:
+  - An [interrupted load](bsx/README.md#recovering-from-a-plugin-problem) skips only the plugin that was loading. Before, one game start that ended early switched every plugin off until you deleted a file.
+  - `DEATH`, `REVIVE`, `SAVE_LOADED`, `WORLD_READY` and the equipment events no longer stop for the rest of the session when an internal list fills up or one check fails late. With `SplitActorWorldReady=1`, a load is announced whichever character becomes ready first.
+  - Keys and the overlay say so in `bsx.log` when the game moves its frame thread, instead of stopping silently. The warning about a second copy of BSX reaches the log.
+  - Hooks that only watch a game function keep its Windows error code.
+- **[CoSave](bsx/COSAVE.md)** (default off) keeps a mod's stored data when you save while that mod is off, missing or refuses. Before, the next load gave the mod nothing. Saving no longer waits for a slow disk or for other mods, and long folder names work.
+- **[`BSX.Camera/1`](bsx/README.md)** returns an error when it can't hold back the camera or the player's input, and `bsx.log` names each camera hook that is missing. Before, it said yes and the character walked along with the free camera.
+- **[BSX Overlay](bsx/overlay/README.md)**:
+  - A mod's button or page that crashes switches off that mod, not the overlay for every mod. A mod that stops takes its panels with it.
+  - It keeps working after a long GPU stall, a lost graphics device and a new game window. Before, each of them switched it off until a restart.
+  - A key you hold while opening the menu is released in the game when you let go. A very fast mouse no longer closes the menu.
+  - Hotkeys and saving settings no longer make the game wait for the disk or the renderer.
+- **[Native hot reload](bsx/examples/reload_starter/README.md#when-a-reload-fails)** catches a crash in reloaded code and logs where it happened, tries a first DLL that declines again, logs an invalid panel once, and links while a debugger is attached.
+
 - **BSX**: a C or C++ plugin can [describe its settings once](bsx/README.md#settings-for-c-and-c-plugins) with `BSX_PLUGIN_SETTINGS` (`bsx/include/bsx/settings.h`), in the format of `bsx.ui.mcm`. Players then change them on a page in the overlay while playing, or in **CDAL Companion → Status → Mod settings** before the game starts. BSX checks and saves the values, keeps the comments in the INI file, and tells the plugin about a change through `BSX.Settings/1`. The Fight Tally sample uses it: its key is now `Hotkey=Ctrl+Alt+T` instead of `Key` and `Modifiers`.
 
 - **BSX Lua**: saving a setting that stands above the first `[section]` of `settings.ini` no longer adds a second copy of it to the last section.
 
 - **BSX and BSX Lua**: a plugin or script can state [which versions of another mod it needs, which mods it only uses when they are there, and which it clashes with](docs/guides/INTEROP.md#versions-optional-mods-and-known-conflicts). BSX writes one plain sentence with both versions when something doesn't fit, and CDAL Companion shows the same for installed scripts before the game starts. A known conflict is a warning; both mods still load. The plugin API is now 4: set `min_api_version` in your plugin, or older BSX versions refuse it once you build with the new header. Scripts that use this need CDAL 0.10.1, and `cdal-studio check` says so.
+
+- **BSX** sends `SAVE_LOAD_AFTER` and `LOAD_REQUEST_AFTER` again on game builds 1.0.0.3999, 1.0.0.4014, 1.0.0.4084 and 1.0.0.4090 (`save_load_after` and `load_request_after` in Lua). The functions behind them are now approved there, after an offline comparison. Use BSX 0.7.0 or newer. Not yet seen in game ([PF-234](docs/pitfalls/README.md#pf-234-two-events-stayed-off-for-four-builds-and-nothing-said-so)).
+- **For maintainers:** patch day no longer signs off BSX by itself while a function BSX calls waits for approval, or when a BSX ID had no value on the build before. Leave one out on purpose with a reason in [`bsx_unapproved`](docs/reference/FORMAT.md). The IDs of the camera service are part of the check.
 
 - **BSX Lua** adds [`game.world.tracked_destination()`](bsx/lua/GAME_READS.md#tracked-quest-or-bounty): the quest or bounty the player tracks and the position the map guides to, read only. It uses seven new IDs (6672-6678), so it needs a database that has them. Checked in game on 1.0.0.4090 on 2026-12-21 with quests, bounties, missions without a position, untracking, a map pin and a save load; a quest step change has not been tested.
 

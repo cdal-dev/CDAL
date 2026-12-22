@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #include "camera_native.hpp"
 #include "camera.hpp"
+#include "camera_witness.hpp"
 #include "loader.hpp"
 
 #if defined(_WIN32) && defined(CDAL_HAS_HOOKS)
@@ -22,8 +23,12 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <functional>
+#include <initializer_list>
 #include <mutex>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace bsx {
 namespace {
@@ -152,6 +157,13 @@ struct NativeCameraState {
     std::atomic<bool> has_pose_hook_flag{false};
     std::atomic<bool> has_compose_hook_flag{false};
     std::atomic<bool> has_fov_hook_flag{false};
+    std::atomic<bool> dof_layout_ok{false};
+
+    // Why a part of the camera service is off; empty when it works. Written under init_mutex.
+    std::string rotation_error = "not installed yet";
+    std::string input_error = "not installed yet";
+    std::string dof_error = "not installed yet";
+    std::function<void(bsx_log_level, const std::string&)> log;
 
     std::atomic<std::int64_t> last_freecam_qpc{0};
 };
@@ -245,6 +257,7 @@ void seh_compose_camera_apply(void* composed_cam, bool ov_active, bool ov_enable
         if (std::isfinite(fov) && fov > 1.0f && fov < 179.0f) {
             out_fov = fov;
         }
+        if (!g_cam.dof_layout_ok.load(std::memory_order_acquire)) return;
         if (ov_active) {
             const std::uint8_t flag = ov_enabled ? 1u : 0u;
             std::memcpy(base + 0xA0, &flag, sizeof flag);
@@ -649,6 +662,79 @@ bool publish_and_install(HookT*& slot, std::uint32_t id, Fn detour,
     return true;
 }
 
+// The bytes at an ID's address as the game had them; empty, with the reason, if they can't be used.
+std::vector<std::uint8_t> game_code(std::uint32_t id, std::size_t size, std::string& why) {
+    const auto addr = cdal_build_supports(id, 0) ? cdal_address(id) : 0;
+    if (!addr) {
+        why = "no address on this build";
+        return {};
+    }
+    auto code = cdal::hooks::read_original(addr, size, nullptr, &why);
+    if (code.size() != size) {
+        if (why.empty()) why = "its code can't be read";
+        code.clear();
+    }
+    return code;
+}
+
+bool starts_with(std::uint32_t id, std::initializer_list<std::uint8_t> expected, std::string& why) {
+    const auto code = game_code(id, expected.size(), why);
+    if (code.empty()) return false;
+    if (std::equal(expected.begin(), expected.end(), code.begin())) return true;
+    why = "the game's code there has another shape on this build";
+    return false;
+}
+
+template <typename Body>
+bool install_mid(cdal::hooks::MidHook*& slot, std::uint32_t id, Body body, std::string& why) {
+    auto hook = cdal::hooks::MidHook::create(id, body, {"BSX.Camera", 0}, &why);
+    if (!hook) return false;
+    slot = new cdal::hooks::MidHook(std::move(hook));
+    return true;
+}
+
+// Movement stops at the gate branch, actions stop through the block flags: input suppression
+// needs both. Returns why it is off, or nothing.
+std::string install_input_hooks() {
+    std::uint64_t flags = 0;
+    if (!cdal_build_supports(cdal::ids::ClientInputActorComponent::BlockFlags, 0) ||
+        cdal_value(cdal::ids::ClientInputActorComponent::BlockFlags, &flags) != CDAL_OK || flags > 0x2000)
+        return "ClientInputActorComponent::BlockFlags has no value on this build";
+    if (!g_cam.addr_world_global || !g_cam.off_world_actor_mgr || !g_cam.off_mgr_controlled)
+        return "the controlled character can't be identified on this build";
+    std::string why;
+    const auto gate = game_code(cdal::ids::ClientInputActorComponent::ControlGateBranch,
+                                camera_witness::move_vector_span, why);
+    if (gate.empty()) return "ClientInputActorComponent::ControlGateBranch: " + why;
+    if (!camera_witness::move_vector(gate)) return "the move vector moved on this build";
+    if (!starts_with(cdal::ids::ClientInputActorComponent::RefreshBlockFlags,
+                     {0x48, 0x89, 0x5C, 0x24, 0x10, 0x57, 0x48, 0x83, 0xEC, 0x40}, why))
+        return "ClientInputActorComponent::RefreshBlockFlags: " + why;
+    g_cam.off_input_block_flags = static_cast<std::uintptr_t>(flags);
+    if (!publish_and_install(g_cam.input_refresh_hook, cdal::ids::ClientInputActorComponent::RefreshBlockFlags,
+                             &refresh_block_flags_detour, {"BSX.Camera", 0}, why))
+        return "ClientInputActorComponent::RefreshBlockFlags: " + (why.empty() ? std::string("hook failed") : why);
+    if (!install_mid(g_cam.input_gate_hook, cdal::ids::ClientInputActorComponent::ControlGateBranch,
+            [](cdal_context& ctx) {
+                auto* mgr = g_cam.mgr.load(std::memory_order_acquire);
+                if (!mgr || !mgr->should_suppress_input()) return;
+                if (resolve_player_input_owner(ctx.rdi)) {
+                    (void)seh_zero_move_vec(ctx.rdi);
+                    ctx.rflags &= ~std::uint64_t{0x40u};
+                }
+            }, why))
+        return "ClientInputActorComponent::ControlGateBranch: " + (why.empty() ? std::string("hook failed") : why);
+    return {};
+}
+
+// One line per part that stays off, with the reason and what it means for a plugin.
+void log_part(const char* part, const std::string& why, const char* effect) {
+    if (why.empty() || !g_cam.log) return;
+    try {
+        g_cam.log(BSX_LOG_WARN, std::string("BSX.Camera: ") + part + " is off: " + why + "; " + effect);
+    } catch (...) {}
+}
+
 std::string install_native_hooks(bool full_mutators) {
     std::lock_guard<std::mutex> lock(g_cam.init_mutex);
     if (!cdal_build_matched()) {
@@ -658,46 +744,37 @@ std::string install_native_hooks(bool full_mutators) {
 
     if (!g_cam.observer_attempted) {
         g_cam.observer_attempted = true;
-        std::string h_err;
-        if (!g_cam.write_pose_hook && cdal_build_supports(cdal::ids::ViewRenderer::WriteCameraPose, 0)) {
-            const auto addr = cdal_address(cdal::ids::ViewRenderer::WriteCameraPose);
-            if (addr) {
-                std::string why;
-                const auto orig = cdal::hooks::read_original(addr, 7, nullptr, &why);
-                if (orig.size() == 7 &&
-                    orig[0] == 0x48 && orig[1] == 0x81 && orig[2] == 0xEC && orig[3] == 0x88 &&
-                    orig[4] == 0x00 && orig[5] == 0x00 && orig[6] == 0x00) {
-                    (void)publish_and_install(g_cam.write_pose_hook, cdal::ids::ViewRenderer::WriteCameraPose,
-                                              &write_camera_pose_detour, {"BSX.Camera", 0}, h_err);
-                } else if (!why.empty()) {
-                    h_err = why;
-                }
-            }
-        }
-        if (!g_cam.compose_hook && cdal_build_supports(cdal::ids::ViewRenderer::ComposeCamera, 0)) {
-            const auto addr = cdal_address(cdal::ids::ViewRenderer::ComposeCamera);
-            if (addr) {
-                std::string why;
-                const auto orig = cdal::hooks::read_original(addr, 7, nullptr, &why);
-                if (orig.size() == 7 &&
-                    orig[0] == 0x48 && orig[1] == 0x8B && orig[2] == 0xC4 && orig[3] == 0x4C &&
-                    orig[4] == 0x89 && orig[5] == 0x40 && orig[6] == 0x18) {
-                    std::string comp_err;
-                    (void)publish_and_install(g_cam.compose_hook, cdal::ids::ViewRenderer::ComposeCamera,
-                                              &compose_camera_detour, {"BSX.Camera", 0}, comp_err);
-                }
-            }
+        std::string why;
+        if (starts_with(cdal::ids::ViewRenderer::WriteCameraPose, {0x48, 0x81, 0xEC, 0x88, 0x00, 0x00, 0x00}, why)) {
+            (void)publish_and_install(g_cam.write_pose_hook, cdal::ids::ViewRenderer::WriteCameraPose,
+                                      &write_camera_pose_detour, {"BSX.Camera", 0}, why);
         }
         if (!g_cam.write_pose_hook) {
-            g_cam.observer_error = !h_err.empty() ? h_err : "ViewRenderer::WriteCameraPose ID unavailable on this build";
+            g_cam.observer_error = "ViewRenderer::WriteCameraPose: " + (why.empty() ? std::string("hook failed") : why);
             return g_cam.observer_error;
         }
         g_cam.has_pose_hook_flag.store(true, std::memory_order_release);
-        if (g_cam.compose_hook) g_cam.has_compose_hook_flag.store(true, std::memory_order_release);
+
+        why.clear();
+        if (starts_with(cdal::ids::ViewRenderer::ComposeCamera, {0x48, 0x8B, 0xC4, 0x4C, 0x89, 0x40, 0x18}, why)) {
+            std::string layout;
+            const bool dof = camera_witness::depth_of_field(
+                game_code(cdal::ids::ViewRenderer::ComposeCamera, camera_witness::compose_span, layout));
+            if (!dof && layout.empty()) layout = "the depth-of-field fields moved on this build";
+            g_cam.dof_error = dof ? std::string{} : layout;
+            g_cam.dof_layout_ok.store(dof, std::memory_order_release);
+            if (publish_and_install(g_cam.compose_hook, cdal::ids::ViewRenderer::ComposeCamera,
+                                    &compose_camera_detour, {"BSX.Camera", 0}, why)) {
+                g_cam.has_compose_hook_flag.store(true, std::memory_order_release);
+                why.clear();
+            } else if (why.empty()) why = "hook failed";
+        }
+        if (!g_cam.compose_hook) g_cam.dof_error = why;
+        log_part("ViewRenderer::ComposeCamera", why, "live FOV, projection and depth of field are unavailable");
+        if (g_cam.compose_hook) log_part("depth of field", g_cam.dof_error, "it can't be read or overridden");
         g_cam.observer_error.clear();
     } else if (!g_cam.write_pose_hook) {
-        return g_cam.observer_error.empty() ? "ViewRenderer::WriteCameraPose ID unavailable on this build"
-                                            : g_cam.observer_error;
+        return g_cam.observer_error;
     }
 
     if (!full_mutators || g_cam.mutators_attempted) {
@@ -705,122 +782,59 @@ std::string install_native_hooks(bool full_mutators) {
     }
     g_cam.mutators_attempted = true;
 
-    // Companion hooks: installed best-effort when supported on this build.
-    if (!g_cam.get_xform_hook && cdal_build_supports(cdal::ids::ICamera::GetTransform, 0)) {
-        const auto addr = cdal_address(cdal::ids::ICamera::GetTransform);
-        if (addr) {
-            std::string why;
-            const auto orig = cdal::hooks::read_original(addr, 10, nullptr, &why);
-            if (orig.size() == 10 &&
-                orig[0] == 0x48 && orig[1] == 0x89 && orig[2] == 0x5C && orig[3] == 0x24 && orig[4] == 0x10 &&
-                orig[5] == 0x57 && orig[6] == 0x48 && orig[7] == 0x83 && orig[8] == 0xEC && orig[9] == 0x70) {
-                std::string x_err;
-                (void)publish_and_install(g_cam.get_xform_hook, cdal::ids::ICamera::GetTransform,
-                                          &get_camera_transform_detour, {"BSX.Camera", 0}, x_err);
-            }
-        }
+    // Companion hooks. A plugin can still move the camera without them, so each one that fails is
+    // logged, and the call or flag that needs it returns an error.
+    std::string why;
+    if (starts_with(cdal::ids::ICamera::GetTransform, {0x48, 0x89, 0x5C, 0x24, 0x10, 0x57, 0x48, 0x83, 0xEC, 0x70}, why)) {
+        (void)publish_and_install(g_cam.get_xform_hook, cdal::ids::ICamera::GetTransform,
+                                  &get_camera_transform_detour, {"BSX.Camera", 0}, why);
     }
+    if (g_cam.get_xform_hook) why.clear();
+    log_part("ICamera::GetTransform", why, "game systems that ask for the camera position get the game's own");
 
-    if (!g_cam.fov_store_hook && cdal_build_supports(cdal::ids::ViewRenderer::ComposeCamera_FovStore, 0)) {
-        const auto addr = cdal_address(cdal::ids::ViewRenderer::ComposeCamera_FovStore);
-        if (addr) {
-            std::string why;
-            const auto orig = cdal::hooks::read_original(addr, 6, nullptr, &why);
-            if (orig.size() == 6 &&
-                orig[0] == 0x89 && orig[1] == 0x83 && orig[2] == 0x9C &&
-                orig[3] == 0x00 && orig[4] == 0x00 && orig[5] == 0x00) {
-                std::string f_err;
-                auto hook = cdal::hooks::MidHook::create(
-                    cdal::ids::ViewRenderer::ComposeCamera_FovStore,
-                    [](cdal_context& ctx) {
-                        auto* mgr = g_cam.mgr.load(std::memory_order_acquire);
-                        float deg = 0.0f;
-                        if (!mgr || !mgr->should_override_fov(deg)) return;
-                        std::uint32_t bits = 0;
-                        std::memcpy(&bits, &deg, sizeof bits);
-                        ctx.rax = bits;
-                    },
-                    {"BSX.Camera", 0}, &f_err);
-                if (hook) g_cam.fov_store_hook = new cdal::hooks::MidHook(std::move(hook));
-            }
-        }
+    std::string store_why, blend_why;
+    if (starts_with(cdal::ids::ViewRenderer::ComposeCamera_FovStore, {0x89, 0x83, 0x9C, 0x00, 0x00, 0x00}, store_why)) {
+        (void)install_mid(g_cam.fov_store_hook, cdal::ids::ViewRenderer::ComposeCamera_FovStore,
+            [](cdal_context& ctx) {
+                auto* mgr = g_cam.mgr.load(std::memory_order_acquire);
+                float deg = 0.0f;
+                if (!mgr || !mgr->should_override_fov(deg)) return;
+                std::uint32_t bits = 0;
+                std::memcpy(&bits, &deg, sizeof bits);
+                ctx.rax = bits;
+            }, store_why);
     }
-
-    if (!g_cam.fov_blend_hook && cdal_build_supports(cdal::ids::ViewRenderer::ComposeCamera_FovBlendStore, 0)) {
-        const auto addr = cdal_address(cdal::ids::ViewRenderer::ComposeCamera_FovBlendStore);
-        if (addr) {
-            std::string why;
-            const auto orig = cdal::hooks::read_original(addr, 12, nullptr, &why);
-            if (orig.size() == 12 &&
-                orig[0] == 0xC5 && orig[1] == 0xEA && orig[2] == 0x58 && orig[3] == 0xDB &&
-                orig[4] == 0xC5 && orig[5] == 0xFA && orig[6] == 0x11 && orig[7] == 0x9B &&
-                orig[8] == 0x9C && orig[9] == 0x00 && orig[10] == 0x00 && orig[11] == 0x00) {
-                std::string f_err;
-                auto hook = cdal::hooks::MidHook::create(
-                    cdal::ids::ViewRenderer::ComposeCamera_FovBlendStore,
-                    [](cdal_context& ctx) {
-                        auto* mgr = g_cam.mgr.load(std::memory_order_acquire);
-                        float deg = 0.0f;
-                        if (!mgr || !mgr->should_override_fov(deg)) return;
-                        ctx.xmm2.f32[0] = deg;
-                        ctx.xmm3.f32[0] = 0.0f;
-                    },
-                    {"BSX.Camera", 0}, &f_err);
-                if (hook) g_cam.fov_blend_hook = new cdal::hooks::MidHook(std::move(hook));
-            }
-        }
+    if (starts_with(cdal::ids::ViewRenderer::ComposeCamera_FovBlendStore,
+                    {0xC5, 0xEA, 0x58, 0xDB, 0xC5, 0xFA, 0x11, 0x9B, 0x9C, 0x00, 0x00, 0x00}, blend_why)) {
+        (void)install_mid(g_cam.fov_blend_hook, cdal::ids::ViewRenderer::ComposeCamera_FovBlendStore,
+            [](cdal_context& ctx) {
+                auto* mgr = g_cam.mgr.load(std::memory_order_acquire);
+                float deg = 0.0f;
+                if (!mgr || !mgr->should_override_fov(deg)) return;
+                ctx.xmm2.f32[0] = deg;
+                ctx.xmm3.f32[0] = 0.0f;
+            }, blend_why);
     }
-    if (g_cam.fov_store_hook || g_cam.fov_blend_hook) {
-        g_cam.has_fov_hook_flag.store(true, std::memory_order_release);
+    const bool any_fov = g_cam.fov_store_hook || g_cam.fov_blend_hook;
+    if (any_fov) g_cam.has_fov_hook_flag.store(true, std::memory_order_release);
+    const char* fov_effect = any_fov ? "an FOV override can flicker while cameras blend" : "FOV can't be overridden";
+    if (!g_cam.fov_store_hook) log_part("ViewRenderer::ComposeCamera_FovStore", store_why, fov_effect);
+    if (!g_cam.fov_blend_hook) log_part("ViewRenderer::ComposeCamera_FovBlendStore", blend_why, fov_effect);
+
+    why.clear();
+    const auto slot2 = game_code(cdal::ids::PlayerCameraTPSMode::Slot2, camera_witness::rotation_span, why);
+    if (!slot2.empty()) {
+        if (!camera_witness::rotation(slot2)) why = "the pending yaw and pitch moved on this build";
+        else (void)publish_and_install(g_cam.tps_slot2_hook, cdal::ids::PlayerCameraTPSMode::Slot2,
+                                       &tps_slot2_detour, {"BSX.Camera", 500}, why);
     }
+    if (g_cam.tps_slot2_hook) why.clear();
+    else if (why.empty()) why = "hook failed";
+    g_cam.rotation_error = why.empty() ? why : "PlayerCameraTPSMode::Slot2: " + why;
+    log_part("rotation suppression", g_cam.rotation_error, "BSX_CAMERA_FLAG_SUPPRESS_ROTATION is refused");
 
-    if (!g_cam.tps_slot2_hook && cdal_build_supports(cdal::ids::PlayerCameraTPSMode::Slot2, 0)) {
-        std::string t_err;
-        (void)publish_and_install(g_cam.tps_slot2_hook, cdal::ids::PlayerCameraTPSMode::Slot2,
-                                  &tps_slot2_detour, {"BSX.Camera", 500}, t_err);
-    }
-
-    if (!g_cam.input_gate_hook &&
-        cdal_build_supports(cdal::ids::ClientInputActorComponent::ControlGateBranch, 0) &&
-        cdal_build_supports(cdal::ids::ClientInputActorComponent::BlockFlags, 0) &&
-        g_cam.addr_world_global != 0) {
-        std::uint64_t off_bf = 0;
-        if (cdal_value(cdal::ids::ClientInputActorComponent::BlockFlags, &off_bf) == CDAL_OK &&
-            off_bf <= 0x2000) {
-            g_cam.off_input_block_flags = static_cast<std::uintptr_t>(off_bf);
-            std::string i_err;
-            auto hook = cdal::hooks::MidHook::create(
-                cdal::ids::ClientInputActorComponent::ControlGateBranch,
-                [](cdal_context& ctx) {
-                    auto* mgr = g_cam.mgr.load(std::memory_order_acquire);
-                    if (!mgr || !mgr->should_suppress_input()) return;
-                    if (resolve_player_input_owner(ctx.rdi)) {
-                        (void)seh_zero_move_vec(ctx.rdi);
-                        ctx.rflags &= ~std::uint64_t{0x40u};
-                    }
-                },
-                {"BSX.Camera", 0}, &i_err);
-            if (hook) g_cam.input_gate_hook = new cdal::hooks::MidHook(std::move(hook));
-
-            if (!g_cam.input_refresh_hook &&
-                cdal_build_supports(cdal::ids::ClientInputActorComponent::RefreshBlockFlags, 0)) {
-                const auto raddr = cdal_address(cdal::ids::ClientInputActorComponent::RefreshBlockFlags);
-                if (raddr) {
-                    std::string why;
-                    const auto orig = cdal::hooks::read_original(raddr, 10, nullptr, &why);
-                    if (orig.size() == 10 &&
-                        orig[0] == 0x48 && orig[1] == 0x89 && orig[2] == 0x5C && orig[3] == 0x24 && orig[4] == 0x10 &&
-                        orig[5] == 0x57 && orig[6] == 0x48 && orig[7] == 0x83 && orig[8] == 0xEC && orig[9] == 0x40) {
-                        std::string r_err;
-                        (void)publish_and_install(g_cam.input_refresh_hook,
-                                                  cdal::ids::ClientInputActorComponent::RefreshBlockFlags,
-                                                  &refresh_block_flags_detour, {"BSX.Camera", 0}, r_err);
-                    }
-                }
-            }
-        }
-    }
-
+    g_cam.input_error = install_input_hooks();
+    log_part("input suppression", g_cam.input_error, "BSX_CAMERA_FLAG_SUPPRESS_INPUT is refused");
     return {};
 }
 
@@ -836,6 +850,13 @@ void attach_native_camera(Loader& loader, bool require_world_ready,
     backend.has_pose_hook = []() { return g_cam.has_pose_hook_flag.load(std::memory_order_acquire); };
     backend.has_compose_hook = []() { return g_cam.has_compose_hook_flag.load(std::memory_order_acquire); };
     backend.has_fov_hook = []() { return g_cam.has_fov_hook_flag.load(std::memory_order_acquire); };
+    backend.rotation_unavailable = []() { std::lock_guard<std::mutex> lock(g_cam.init_mutex); return g_cam.rotation_error; };
+    backend.input_unavailable = []() { std::lock_guard<std::mutex> lock(g_cam.init_mutex); return g_cam.input_error; };
+    backend.dof_unavailable = []() { std::lock_guard<std::mutex> lock(g_cam.init_mutex); return g_cam.dof_error; };
+    {
+        std::lock_guard<std::mutex> lock(g_cam.init_mutex);
+        g_cam.log = [&loader](bsx_log_level level, const std::string& text) { loader.log(nullptr, level, text); };
+    }
     backend.read_player_pose = &read_controlled_player_pose_native;
     backend.read_player_pos_fast = &read_controlled_player_pos_fast;
     backend.step_free_cam_keys = &step_free_cam_keys_native;

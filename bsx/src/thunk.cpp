@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #include "thunk.hpp"
+#include "last_error.hpp"
 
 #include <cstring>
 #include <vector>
@@ -83,6 +84,12 @@ void* executable_copy(std::vector<std::uint8_t> code, std::size_t fn_bytes) {
 #endif
 }
 
+// The game function runs next, on this thread: it must see the caller's LastError.
+void BSX_MSABI notify_keeping_last_error(void* user, const std::uint64_t* args, NotifyFn notify) {
+    LastError last_error;
+    notify(user, args);
+}
+
 }  // namespace
 
 void* make_notify_thunk(NotifyFn notify, void* user, void* const* original) {
@@ -112,8 +119,10 @@ void* make_notify_thunk(NotifyFn notify, void* user, void* const* original) {
     };
     code.insert(code.end(), {0x48, 0xB9});  // mov rcx, user
     put64(code, reinterpret_cast<std::uint64_t>(user));
-    code.insert(code.end(), {0x48, 0xB8});  // mov rax, notify
+    code.insert(code.end(), {0x49, 0xB8});  // mov r8, notify
     put64(code, reinterpret_cast<std::uint64_t>(notify));
+    code.insert(code.end(), {0x48, 0xB8});  // mov rax, notify_keeping_last_error
+    put64(code, reinterpret_cast<std::uint64_t>(&notify_keeping_last_error));
     code.insert(code.end(), {
         0xFF, 0xD0,                                      // call rax
         0xF3, 0x0F, 0x6F, 0x44, 0x24, 0x20,              // movdqu xmm0, [rsp+0x20]

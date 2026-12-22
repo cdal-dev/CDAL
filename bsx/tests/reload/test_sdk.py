@@ -24,6 +24,20 @@ def wait_for(process, log, message):
     raise RuntimeError(f"Missing log message: {message}")
 
 
+def pdb_name(build):
+    """The PDB name the last link of the live DLL was given (a Release build writes no PDB). None: not MSVC."""
+    if (build / "ReloadStarter_logic.vcxproj").exists():
+        logs = (build / "ReloadStarter_logic.dir").rglob("link.command.1.tlog")
+        text = "".join(p.read_text(encoding="utf-16") for p in logs)
+    elif (build / "ReloadStarter_pdb/ReloadStarter.rsp").exists():
+        text = (build / "ReloadStarter_pdb/ReloadStarter.rsp").read_text(encoding="utf-8")
+    else:
+        return None
+    names = re.findall(r"ReloadStarter\.[0-9a-f]{8,32}\.pdb", text, re.IGNORECASE)
+    assert names, f"The live link has no PDB name of its own: {text}"
+    return names[-1]
+
+
 def run_sdk(root, cmake, generator, platform, config, runner, report_runner, hud_runner):
     sdk, build, game = root / "SDK copy", root / "build", root / "test game"
     plugins = game / "BSX/plugins"
@@ -56,7 +70,15 @@ def run_sdk(root, cmake, generator, platform, config, runner, report_runner, hud
             wait_for(process, log, "points=20 updates=1")
             logic = source / "logic.c"
             logic.write_text(logic.read_text(encoding="utf-8").replace("* 10u", "* 20u"), encoding="utf-8")
+            # An attached debugger holds the PDB of the build it saw: the next build uses another name.
+            name = pdb_name(build)
+            held = [open(p, "rb") for p in (build / "ReloadStarter_pdb").glob("*.pdb")]
             subprocess.run(publish, check=True, timeout=40)
+            if name:
+                assert pdb_name(build) != name
+                assert held or config not in ("Debug", "RelWithDebInfo"), "The build wrote no PDB"
+            for f in held:
+                f.close()
             text = wait_for(process, log, "#2 [1] DLL A unloaded. Ready.")
             assert re.search(r"points=40 updates=([2-9]|\d{2,})\b", text), text
             assert not pending.exists() and (folder / "ReloadStarter.1.dll").read_bytes() != original[1]

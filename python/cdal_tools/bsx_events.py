@@ -184,6 +184,27 @@ FEATURE_IDS = {
         'pa::ClientTransformSyncActorComponent::vftable',
         'pa::ItemInfoManager::vftable',
     ),
+    'Camera service': (
+        'Actor::Components',
+        'ActorComponents::TransformSync',
+        'ClientActorManager::ControlledActor',
+        'ClientInputActorComponent::BlockFlags',
+        'ClientInputActorComponent::RefreshBlockFlags',
+        'CommonTransformSyncActorComponent::TransformSnapshot',
+        'ICamera::GetTransform',
+        'PlayerCameraTPSMode::Slot2',
+        'ViewRenderer::ComposeCamera',
+        'ViewRenderer::ComposeCamera_FovBlendStore',
+        'ViewRenderer::ComposeCamera_FovStore',
+        'ViewRenderer::WriteCameraPose',
+        'WorldSystem::ActorManager',
+        'WorldSystem::sInstance',
+    ),
+    'Completion checks and one-character worlds': (
+        'Actor::ControlToken',
+        'ClientEquipSlotActorComponent::EquipAck',
+        'CommonStatusActorComponent::CharacterInfoRow',
+    ),
     'Overlay frame generation': (
         'FrameGeneration::Configure_Call',
     ),
@@ -219,6 +240,13 @@ FEATURE_IDS = {
         'TrocTrVaryStatCheatReq::Receive',
         'UsableItem::Use',
     ),
+}
+
+
+# IDs BSX looks up that must not hold back a build's sign-off, with the reason. Every other ID that bsx/src
+# names has to be in one of the lists above (test_build_gates.py).
+OPTIONAL_IDS = {
+    'SaveLoad::RequestLoadSlot': "a second way in for co-save's load request; SaveGame::LoadSlot alone is enough",
 }
 
 
@@ -302,6 +330,30 @@ def checked_after_audit(db: SourceDB, values, previous, result) -> list[int]:
                   and names[n].id in known and names[n].id not in blocked)
 
 
+def unapproved(db: SourceDB, values, checked) -> dict[int, str]:
+    """PROTOTYPE_IDS with a value on this build that `checked` doesn't approve: BSX keeps their events off."""
+    names, approved = db.by_name(), set(checked or [])
+    found = (names[n] for n in PROTOTYPE_IDS if n in names and not names[n].retired)
+    return {s.id: s.name for s in sorted(found, key=lambda s: s.id) if s.id in values and s.id not in approved}
+
+
+def decided_unapproved(build) -> dict[int, str]:
+    """The contracts a person left out of `checked_ids` on purpose on this build (`bsx_unapproved`), with the reason."""
+    raw = build.meta.get("bsx_unapproved", {}) if build else {}
+    return {int(k): why for k, why in raw.items() if str(k).isdigit()} if isinstance(raw, dict) else {}
+
+
+def record_checks(db: SourceDB, doc: dict, values, previous, checked: list[int]) -> None:
+    """Write `checked_ids` into a build file. A decision to leave a contract out (`bsx_unapproved`) stays, also
+    from the previous build, until the contract is approved or has no value."""
+    doc["checked_ids"] = checked
+    own = {int(k): why for k, why in doc.pop("bsx_unapproved", {}).items()}
+    decided = {**decided_unapproved(previous), **own}
+    left = {str(i): decided[i] for i in unapproved(db, values, checked) if i in decided}
+    if left:
+        doc["bsx_unapproved"] = left
+
+
 OFFLINE_BSX_CHECKED_PREFIX = "offline clean comparison against "
 
 
@@ -348,7 +400,8 @@ def _is_vtable_slots_only(finding) -> bool:
 
 def offline_bsx_checked(db: SourceDB, values, previous, result, *,
                         checked_ids: list[int] | None = None,
-                        held: set[int] | None = None) -> tuple[str | None, list[str]]:
+                        held: set[int] | None = None,
+                        decisions: dict[int, str] | None = None) -> tuple[str | None, list[str]]:
     """Decide whether a minor build qualifies for automatic offline `bsx_checked` admission.
 
     Returns `(reason, [])` only when:
@@ -356,8 +409,10 @@ def offline_bsx_checked(db: SourceDB, values, previous, result, *,
       2. `result` is a complete compared audit with zero security changes;
       3. every required BSX ID has a stored value (`missing_required == []`) and none is `bsx_held`;
       4. BSX's stand-in layout shapes match `previous` (no 2.05/2.06/3999-style layout switch);
-      5. 100% of `previous`'s `checked_ids` carried forward cleanly;
-      6. every active required BSX `offset` ID kept the exact same value as `previous`;
+      5. 100% of `previous`'s `checked_ids` carried forward cleanly, and every other PROTOTYPE_IDS entry with a
+         value is one a person left out on purpose (`bsx_unapproved` here or on `previous`). Comparing with the
+         previous list alone would keep a contract that was dropped once off on every later build;
+      6. every active required BSX ID had a value on `previous` to compare with, and every `offset` ID kept it;
       7. no active required BSX ID has a layout drift, strong matcher doubt, non-protector code change,
          or non-`slots`-only audit finding.
 
@@ -391,8 +446,18 @@ def offline_bsx_checked(db: SourceDB, values, previous, result, *,
         dropped = sorted(set(prev_checked) - set(new_checked))
         if dropped:
             blockers.append(f"checked_ids lost {len(dropped)} contract(s): {', '.join(map(str, dropped[:6]))}")
+    decided = {**decided_unapproved(previous), **(decisions or {})}
+    left_out = [f"{i} {name}" for i, name in unapproved(db, values, new_checked).items()
+                if i not in decided and i not in prev_checked]
+    if left_out:
+        blockers.append(f"{len(left_out)} contract(s) in neither checked_ids nor bsx_unapproved: {', '.join(left_out[:6])}")
     active = active_required_ids(db, values)
     by_id = db.by_id()
+    uncompared = [f"{sid} {by_id[sid].name}" for sid in sorted(active)
+                  if sid in by_id and by_id[sid].kind != "offset" and sid not in previous.values]
+    if uncompared:
+        sample = ", ".join(uncompared[:5]) + (f" (+{len(uncompared) - 5} more)" if len(uncompared) > 5 else "")
+        blockers.append(f"{len(uncompared)} BSX ID(s) without a value on {previous.build} to compare with: {sample}")
     moved_offsets = []
     for sid in sorted(active):
         sym = by_id.get(sid)
@@ -467,14 +532,19 @@ def apply_offline_bsx_checked(doc: dict, reason: str | None) -> bool:
     return True
 
 
-def audit_lines(db: SourceDB, checked: list[int]) -> list[str]:
-    names = db.by_name()
+def audit_lines(db: SourceDB, checked: list[int], decided: dict[int, str] | None = None) -> list[str]:
+    names, decided = db.by_name(), decided or {}
     pending = [n for n in PROTOTYPE_IDS if n not in names or names[n].id not in checked]
+    pending = [n for n in pending if n not in names or names[n].id not in decided]
+    by_id = db.by_id()
+    left_out = [f"- Left out on purpose: `{by_id[i].name}` ({i}): {why}" for i, why in sorted(decided.items())
+                if i in by_id and i not in checked]
     return ["### BSX checked contracts", "",
             "The build's `checked_ids` list enables typed after/combat adapters only with an exact database and stored requirements. "
             "This is an offline comparison, not a gameplay test.", "",
             "Checked IDs: " + (", ".join(str(i) for i in checked) or "none") + ".", "",
-            "Held for review: " + (", ".join(f"`{n}`" for n in pending) or "none") + ".", ""]
+            "Held for review: " + (", ".join(f"`{n}`" for n in pending) or "none") + ".", "",
+            *left_out, *([""] if left_out else [])]
 
 
 def report_lines(db: SourceDB, values) -> list[str]:

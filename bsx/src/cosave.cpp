@@ -93,10 +93,14 @@ void CoSave::request_late(const std::shared_ptr<Registration>& r) {
     enqueue(std::move(job));
 }
 bsx_result CoSave::remove(bsx_plugin* p,bsx_cosave_handle h) {
-    std::lock_guard<std::recursive_mutex> lock(gate_); // also drains any callback on another thread
+    Lock lock(gate_);
     const auto it=registrations_.find(h);
     if(it==registrations_.end() || it->second->plugin!=p) return BSX_E_NOT_FOUND;
-    it->second->active=false; registrations_.erase(it); return BSX_OK;
+    const auto r=it->second;
+    r->active=false; registrations_.erase(it);
+    // Drain this registration's callback on another thread. Inside a callback there is nothing to wait for.
+    if(!on_thread()) called_.wait(lock,[&]{return calling_!=r.get();});
+    return BSX_OK;
 }
 bool CoSave::ready(bsx_plugin* p,bsx_cosave_handle h) {
     std::lock_guard<std::recursive_mutex> lock(gate_);
@@ -119,42 +123,52 @@ void CoSave::begin_write(Write& w) {
     // 1.0.0.3576) the next FRAME takes the snapshot that publish() then uses.
     if(!on_thread()) snapshot_wanted_=true;
 }
-void CoSave::snapshot(std::vector<Blob>& out) {
-    // Caller holds gate_ on the FRAME thread with in_callback_ set.
+// Runs one plugin callback without gate_, so a game thread that raises an event meanwhile never
+// waits for a plugin. FRAME thread only; the caller checks its state again afterwards.
+bool CoSave::call(Lock& lock,Registration& r,void (*fn)(void*),void* user) {
+    calling_=&r;
+    lock.unlock();
+    struct Done { CoSave& s; Lock& lock; ~Done() { lock.lock(); s.calling_=nullptr; s.called_.notify_all(); } } done{*this,lock};
+    return options_.invoke(r.plugin,fn,user);
+}
+void CoSave::snapshot(Lock& lock,std::vector<Blob>& out) {
+    // Caller holds gate_ once on the FRAME thread with in_callback_ set.
     out.clear();
+    const auto token=token_;
     std::vector<std::shared_ptr<Registration>> owners;
     for(const auto& [id,r]:registrations_) owners.push_back(r);
     for(const auto& r:owners) {
-        if(!r->active || r->delivered!=token_ || !options_.alive(r->plugin)) continue;
+        if(token!=token_) { out.clear(); return; }
+        if(!r->active || r->delivered!=token || !options_.alive(r->plugin)) continue;
         Writer writer;
         bsx_cosave_writer api{sizeof(api),BSX_COSAVE_MAX_BYTES,&writer,Writer::write};
-        struct Call { Registration* r; bsx_cosave_writer* w; int result{}; } call{r.get(),&api};
-        const bool ok=options_.invoke(r->plugin,[](void* p) {
+        struct Call { Registration* r; bsx_cosave_writer* w; int result{}; } args{r.get(),&api};
+        const bool ok=call(lock,*r,[](void* p) {
             auto& c=*static_cast<Call*>(p); c.result=c.r->callbacks.save(c.r->callbacks.user,c.w);
-        },&call);
-        if(ok && call.result && writer.written && !writer.invalid && r->active)
+        },&args);
+        if(ok && args.result && writer.written && !writer.invalid && r->active)
             out.push_back({r,std::move(writer.bytes)});
         else log("snapshot discarded for "+r->name);
     }
+    if(token!=token_) out.clear();
 }
 void CoSave::publish(Write& w) {
-    std::unique_lock<std::recursive_mutex> lock(gate_);
+    Lock lock(gate_);
     const bool already_published = w.published;
     w.published = true;
     const bool frame_thread = on_thread();
     if (!frame_thread || !already_published) w.blobs.clear();
-    // Off the FRAME thread, wait briefly for the snapshot the next FRAME takes. Only this save
-    // thread waits; the FRAME thread never waits for it.
-    if (!frame_thread && w.seq && !w.failed && w.epoch && active_ && snapshot_seq_ < w.seq)
-        snapshot_ready_.wait_for(lock, std::chrono::milliseconds(snapshot_wait_ms),
-                                 [&] { return snapshot_seq_ >= w.seq || !active_; });
+    const auto refuse = [&](std::string why) {
+        w.blobs.clear();
+        w.failed = w.refused = true;
+        log("publication refused: " + why + "; slot" + std::to_string(w.slot));
+    };
     // A save that started before a load must not publish the newly loaded save's state (for
     // example the snapshot a later save asked for) into the slot it started on.
     if(!w.token) w.token=token_; // FRAME publication without an observed save start
     const bool reloaded = w.token != token_;
-    const bool have_snapshot = frame_thread || (w.seq && snapshot_seq_ >= w.seq && snapshot_token_ == token_);
-    if (w.failed || !w.epoch || !active_ || (frame_thread && in_callback_) || !have_snapshot || reloaded) {
-        w.blobs.clear();
+    const bool no_start = !frame_thread && !w.seq;
+    if (w.failed || !w.epoch || !active_ || (frame_thread && in_callback_) || no_start || reloaded) {
         // Name each failed condition: the in-game log is the only witness of which one it was.
         std::string why;
         const auto add = [&why](const std::string& reason) { why += why.empty() ? "" : ", "; why += reason; };
@@ -164,19 +178,15 @@ void CoSave::publish(Write& w) {
         if (!w.epoch) add("no native slot write seen");
         if (!active_) add("no co-save slot active (the loaded save was not witnessed)");
         if (frame_thread && in_callback_) add("nested callback");
-        if (!have_snapshot)
-            add(w.seq ? "no FRAME snapshot within " + std::to_string(snapshot_wait_ms) + " ms of an off-thread save starting"
-                      : "off the FRAME thread with no save start seen");
-        w.failed = w.refused = true;
-        log("publication refused: " + why + "; slot" + std::to_string(w.slot));
+        if (no_start) add("off the FRAME thread with no save start seen");
+        refuse(why);
         return;
     }
     // Defer opening the native save pair until finish(), after both partitions
     // of a brand-new slot exist and no native write handles stay open in between.
     if (!frame_thread) {
-        w.blobs = snapshot_; // copies; a later partition of the same save reuses the same snapshot
-        log("snapshot slot" + std::to_string(w.slot) + " from the FRAME before an off-thread save, owners=" +
-            std::to_string(w.blobs.size()));
+        // The saving thread never waits: finish() takes the snapshot, or leaves the save waiting for it.
+        w.off_thread = true;
         return;
     }
     if (already_published && !w.blobs.empty()) {
@@ -186,23 +196,43 @@ void CoSave::publish(Write& w) {
     }
     in_callback_ = true;
     struct Reset { bool& flag; ~Reset() { flag = false; } } reset{in_callback_};
-    snapshot(w.blobs);
+    snapshot(lock, w.blobs);
+    if (w.token != token_ || !active_) { refuse("a save load or reset happened while plugins wrote their data"); return; }
     log("snapshot slot" + std::to_string(w.slot) + " on FRAME thread, owners=" + std::to_string(w.blobs.size()));
 }
+// Gives finished off-thread saves the snapshot a FRAME has taken since they started. The next
+// FRAME takes it, and invalidate() drops saves of an older token. Caller holds gate_.
+void CoSave::settle_awaiting() {
+    auto waiting=std::move(awaiting_); awaiting_.clear();
+    for(auto& a:waiting) {
+        if(snapshot_seq_<a.seq || snapshot_token_!=token_) { awaiting_.push_back(std::move(a)); continue; }
+        a.job.blobs=snapshot_; // copies; another waiting save may use the same snapshot
+        log("snapshot slot"+std::to_string(a.job.target.slot)+" from the FRAME after an off-thread save started, owners="+
+            std::to_string(a.job.blobs.size()));
+        enqueue(std::move(a.job));
+    }
+}
 void CoSave::finish(Write& w,bool success) {
-    std::lock_guard<std::recursive_mutex> lock(gate_);
+    Lock lock(gate_);
     if(!w.published) return; // empty true is not a save
-    if(!success || w.failed || !w.epoch || epochs_[w.target.key()]!=w.epoch) {
+    const auto current=[&]{return success && !w.failed && w.epoch && epochs_[w.target.key()]==w.epoch;};
+    if(!current()) {
         log("publication not committed: native failure/ambiguous transaction; previous co-save retained"); return;
     }
-    if(w.blobs.empty()) { log("nothing to commit for slot"+std::to_string(w.slot)+": no plugin wrote co-save data"); return; }
     try {
+        lock.unlock();
         w.pair=cosave::Pair::open(w.target);
-        if(!w.pair || !w.pair->stable(w.target)) {
+        const bool stable=w.pair && w.pair->stable(w.target);
+        lock.lock();
+        if(!stable || !current()) {
             log("publication not committed: native failure/ambiguous transaction; previous co-save retained"); return;
         }
         Job job{Job::save}; job.target=w.target; job.epoch=w.epoch; job.token=w.token;
-        job.pair=std::move(w.pair); job.blobs=std::move(w.blobs); enqueue(std::move(job));
+        job.pair=std::move(w.pair); job.blobs=std::move(w.blobs);
+        if(!w.off_thread) { enqueue(std::move(job)); return; }
+        if(awaiting_.size()>=queue_limit) { log("too many saves waiting for a FRAME; operation refused"); return; }
+        awaiting_.push_back({std::move(job),w.seq});
+        settle_awaiting();
     } catch(const std::exception& e) {
         log(std::string("publication not committed: ")+e.what()+"; previous co-save retained");
     }
@@ -211,7 +241,8 @@ void CoSave::invalidate() {
     ++token_; active_=false; queued_=accepted_=load_job_=loaded_=world_=false;
     fingerprint_valid_=false; read_mask_=0; slot_=UINT32_MAX; saved_generation_=0;
     pending_pair_.reset(); pending_target_={}; active_target_={}; deliveries_.clear(); reset_pending_=true;
-    snapshot_.clear(); snapshot_wanted_=false; snapshot_ready_.notify_all();
+    if(!awaiting_.empty()) { log("a save load or reset came before the FRAME snapshot of a finished save; previous co-save retained"); awaiting_.clear(); }
+    snapshot_.clear(); snapshot_wanted_=false;
     load_started_=std::chrono::steady_clock::now();
 }
 std::uint64_t CoSave::begin_load(std::uint32_t slot) {
@@ -251,7 +282,7 @@ void CoSave::load_return(std::uint64_t token,bool ok) {
     accepted_=true; queue_load();
 }
 std::pair<std::uint64_t,std::shared_ptr<cosave::Pair>> CoSave::reading(const cosave::Target& t) {
-    std::lock_guard<std::recursive_mutex> lock(gate_);
+    Lock lock(gate_);
     if(active_ || !queued_ || t.slot!=slot_ || load_job_ || saved_generation_) {
         if(options_.trace) trace_log("reading skipped slot="+std::to_string(t.slot)+
                   " expected_slot="+(slot_==UINT32_MAX?std::string("none"):std::to_string(slot_))+
@@ -259,7 +290,14 @@ std::pair<std::uint64_t,std::shared_ptr<cosave::Pair>> CoSave::reading(const cos
                   " load_job="+std::to_string(load_job_?1:0)+" saved_gen="+std::to_string(saved_generation_));
         return {};
     }
-    if(!pending_pair_) { pending_target_=t; pending_pair_=cosave::Pair::open(t); }
+    if(!pending_pair_) {
+        const auto token=token_;
+        lock.unlock();
+        auto pair=cosave::Pair::open(t);
+        lock.lock();
+        if(token!=token_) { if(options_.trace) trace_log("reading dropped: the load was replaced"); return {}; }
+        if(!pending_pair_) { pending_target_=t; pending_pair_=std::move(pair); }
+    }
     if(pending_target_.directory!=t.directory || pending_target_.key()!=t.key()) {
         const auto text=[](const std::filesystem::path& p) {
             const auto u=p.u8string(); return std::string(reinterpret_cast<const char*>(u.c_str()),u.size()); };
@@ -271,12 +309,18 @@ std::pair<std::uint64_t,std::shared_ptr<cosave::Pair>> CoSave::reading(const cos
     return {token_,pending_pair_};
 }
 void CoSave::read_result(std::uint64_t token,unsigned mask,bool ok) {
-    std::lock_guard<std::recursive_mutex> lock(gate_);
-    if(!token || token!=token_) {
+    Lock lock(gate_);
+    const auto ignored=[&] {
+        if(token && token==token_) return false;
         if(options_.trace) trace_log("read_result ignored token_match="+std::to_string(token && token==token_?1:0)+" mask="+std::to_string(mask));
-        return;
-    }
-    const bool stable = ok && pending_pair_ && pending_pair_->stable(pending_target_);
+        return true;
+    };
+    if(ignored()) return;
+    const auto pair=pending_pair_; const auto target=pending_target_;
+    lock.unlock();
+    const bool stable = ok && pair && pair->stable(target);
+    lock.lock();
+    if(ignored()) return;
     if(!stable) {
         if(options_.trace) trace_log("read_result failed token="+std::to_string(token)+" mask="+std::to_string(mask)+" ok="+std::to_string(ok?1:0));
         invalidate(); unresolved_save_=true; log("native read failed or its files changed; no slot active"); return;
@@ -301,8 +345,11 @@ void CoSave::deleted(const cosave::Target& t) {
     enqueue(std::move(job));
 }
 void CoSave::event(std::uint32_t event,const void* data) {
-    std::lock_guard<std::recursive_mutex> lock(gate_);
-    if(event==BSX_EVENT_FRAME) { bind_thread(); frame(); }
+    // Every event on every thread comes through here. Only these take the lock.
+    if(event!=BSX_EVENT_FRAME && event!=BSX_EVENT_SAVE_LOAD && event!=BSX_EVENT_TITLE_SCREEN &&
+       event!=BSX_EVENT_SAVE_LOADED && event!=BSX_EVENT_WORLD_READY) return;
+    Lock lock(gate_);
+    if(event==BSX_EVENT_FRAME) { bind_thread(); frame(lock); }
     else if(event==BSX_EVENT_SAVE_LOAD && data) {
         const auto& e=*static_cast<const bsx_save_load_event*>(data);
         if(e.struct_size>=sizeof(e) && !(e.flags&BSX_EVENT_FLAG_REPLAYED)) {
@@ -374,10 +421,10 @@ void CoSave::event(std::uint32_t event,const void* data) {
             invalidate(); world_=loaded_=true;
             for(const auto& [id,r]:registrations_) { r->requested=token_; deliveries_.push_back({r,{BSX_COSAVE_MISSING,{}}}); }
         }
-        frame();
+        frame(lock);
     }
 }
-void CoSave::frame() {
+void CoSave::frame(Lock& lock) {
     if(!on_thread() || in_callback_) return;
     in_callback_=true;
     struct Reset { bool& flag; ~Reset(){flag=false;} } reset{in_callback_};
@@ -399,9 +446,9 @@ void CoSave::frame() {
                 continue;
             }
             bsx_cosave_reader reader{sizeof(reader),BSX_COSAVE_PENDING,nullptr,0};
-            struct Call { Registration* r; bsx_cosave_reader* reader; } call{r.get(),&reader};
+            struct Call { Registration* r; bsx_cosave_reader* reader; } args{r.get(),&reader};
             r->reset_token=token;
-            options_.invoke(r->plugin,[](void* p) { auto& c=*static_cast<Call*>(p); c.r->callbacks.load(c.r->callbacks.user,c.reader); },&call);
+            call(lock,*r,[](void* p) { auto& c=*static_cast<Call*>(p); c.r->callbacks.load(c.r->callbacks.user,c.reader); },&args);
         }
         if(token!=token_) return;
     }
@@ -420,16 +467,20 @@ void CoSave::frame() {
             continue;
         }
         bsx_cosave_reader reader{sizeof(reader),d.data.status,d.data.bytes.data(),static_cast<std::uint32_t>(d.data.bytes.size())};
-        struct Call { Registration* r; bsx_cosave_reader* reader; } call{&r,&reader};
-        if(options_.invoke(r.plugin,[](void* p) { auto& c=*static_cast<Call*>(p); c.r->callbacks.load(c.r->callbacks.user,c.reader); },&call) && token==token_)
+        struct Call { Registration* r; bsx_cosave_reader* reader; } args{&r,&reader};
+        if(call(lock,r,[](void* p) { auto& c=*static_cast<Call*>(p); c.r->callbacks.load(c.r->callbacks.user,c.reader); },&args) && token==token_)
             r.delivered=token;
     }
     if(snapshot_wanted_ && active_ && token==token_) {
+        // A save that starts while these callbacks run asks again and gets the next FRAME.
         snapshot_wanted_=false;
-        snapshot(snapshot_);
-        snapshot_seq_=save_seq_; snapshot_token_=token_;
-        snapshot_ready_.notify_all();
+        const auto seq=save_seq_;
+        std::vector<Blob> taken;
+        snapshot(lock,taken);
+        if(token!=token_) return;
+        snapshot_=std::move(taken); snapshot_seq_=seq; snapshot_token_=token;
     }
+    if(!awaiting_.empty()) settle_awaiting();
 }
 void CoSave::enqueue(Job job) {
     if(job.kind==Job::erase) {
@@ -475,8 +526,9 @@ void CoSave::worker() {
 }
 void CoSave::run(Job& job) {
     if(job.kind==Job::erase) {
-        std::lock_guard<std::recursive_mutex> lock(gate_);
-        if(epochs_[job.target.key()]==job.epoch) store_.erase(job.target);
+        // Even when a new save has started since: its files are written by a later job, and the
+        // deleted slot's data must not outlive it.
+        store_.erase(job.target);
         return;
     }
     if(job.kind==Job::late) {
@@ -491,45 +543,77 @@ void CoSave::run(Job& job) {
         job.target=active_target_;
         job.fingerprint=active_fingerprint_;
     }
-    if(job.pair) job.fingerprint=job.pair->fingerprint(job.target);
     if(job.kind==Job::save) {
-        std::vector<std::pair<Blob*,std::filesystem::path>> temporary_files;
-        unsigned committed=0;
-        for(auto& blob:job.blobs) {
-            { std::lock_guard<std::recursive_mutex> lock(gate_);
+        // Owners that wrote nothing this time (switched off, crashed, or refused by their own save
+        // callback) keep their last data: it is written again for the new native save. Without
+        // that, the save's new digest would lock them out of data that is still on disk.
+        struct Item { std::string name; std::shared_ptr<Registration> owner; cosave::Bytes bytes; std::filesystem::path temporary; };
+        std::vector<Item> items;
+        for(auto& blob:job.blobs) items.push_back({blob.owner->name,blob.owner,std::move(blob.bytes),{}});
+        const auto written=items.size();
+        const bool lineage=lineage_.token==job.token;
+        if(lineage) {
+            for(auto& name:store_.owners(lineage_.target)) {
+                if(std::any_of(items.begin(),items.begin()+written,[&](const Item& i){return i.name==name;})) continue;
+                auto data=store_.load(lineage_.target,name,lineage_.fingerprint);
+                if(data.status==BSX_COSAVE_PRESENT) items.push_back({std::move(name),{},std::move(data.bytes),{}});
+            }
+        }
+        if(items.empty()) { log("nothing to commit for slot"+std::to_string(job.target.slot)+": no plugin wrote co-save data"); return; }
+        job.fingerprint=job.pair->fingerprint(job.target);
+        if(lineage && lineage_.target.key()==job.target.key() && lineage_.fingerprint==job.fingerprint)
+            items.resize(written); // the native save didn't change, so the kept files still match it
+        if(items.empty()) return;
+        const auto allowed=[&](const Item& item) { // caller holds gate_
+            return !item.owner || (item.owner->active && options_.alive(item.owner->plugin));
+        };
+        for(auto& item:items) {
+            { Lock lock(gate_);
               if(epochs_[job.target.key()]!=job.epoch) return;
-              if(!blob.owner->active || !options_.alive(blob.owner->plugin)) continue; }
-            const auto temporary=store_.write_temp(job.target,blob.owner->name,job.fingerprint,blob.bytes);
-            temporary_files.emplace_back(&blob,temporary);
+              if(!allowed(item)) continue; }
+            item.temporary=store_.write_temp(job.target,item.name,job.fingerprint,item.bytes);
         }
         // Rehash after every temporary is flushed/closed, before publishing any
         // owner. Metadata alone is not a fingerprint.
         if(job.pair->fingerprint(job.target)!=job.fingerprint) {
             log("native fingerprint changed before commit; temporary files ignored"); return;
         }
-        for(const auto& [blob,temporary]:temporary_files) {
-            std::lock_guard<std::recursive_mutex> lock(gate_);
-            if(epochs_[job.target.key()]!=job.epoch || !blob->owner->active || !options_.alive(blob->owner->plugin) ||
-               !job.pair->stable(job.target)) {
-                std::error_code ec; std::filesystem::remove(temporary,ec); continue;
+        unsigned committed=0;
+        std::string kept;
+        for(const auto& item:items) {
+            if(item.temporary.empty()) continue;
+            bool wanted=false;
+            { Lock lock(gate_); wanted=epochs_[job.target.key()]==job.epoch && allowed(item); }
+            // No lock during file work. A delete that comes in now queues an erase behind this job.
+            if(!wanted || !job.pair->stable(job.target)) { store_.discard(item.temporary); continue; }
+            store_.commit(item.temporary);
+            if(!committed++) {
+                if(lineage_.token!=job.token || lineage_.target.key()==job.target.key())
+                    lineage_={job.token,job.target,job.fingerprint};
+                // Only a committed save for this world and its own native folder
+                // advances late reads. A new game acquires its first slot here.
+                Lock lock(gate_);
+                if(active_ && job.token==token_ &&
+                   ((!saved_generation_ && active_target_.account.empty()) ||
+                    (job.target.key()==active_target_.key() && job.target.directory==active_target_.directory))) {
+                    active_target_=job.target; active_fingerprint_=job.fingerprint; fingerprint_valid_=true;
+                }
             }
-            store_.commit(temporary);
-            // Only a committed save for this world and its own native folder
-            // advances late reads. A new game acquires its first slot here.
-            if(!committed && active_ && job.token==token_ &&
-               ((!saved_generation_ && active_target_.account.empty()) ||
-                (job.target.key()==active_target_.key() && job.target.directory==active_target_.directory))) {
-                active_target_=job.target; active_fingerprint_=job.fingerprint; fingerprint_valid_=true;
-            }
-            ++committed;
+            if(!item.owner) kept+=(kept.empty()?"":", ")+item.name;
         }
         if(committed) log("committed slot"+std::to_string(job.target.slot)+", owners="+std::to_string(committed));
         else log("write cancelled or native files replaced; no co-save committed");
+        if(!kept.empty()) log("slot"+std::to_string(job.target.slot)+" keeps the earlier data of owners that wrote none this time: "+kept);
     } else {
+        if(job.pair) job.fingerprint=job.pair->fingerprint(job.target);
+        if(job.kind==Job::load) lineage_={job.token,job.target,job.fingerprint};
         std::vector<Delivery> result;
         for(auto& r:job.registrations) {
             auto data=store_.load(job.target,r->name,job.fingerprint);
-            if(data.status==BSX_COSAVE_MISMATCH) log("fingerprint/corruption mismatch for "+r->name+"; no data");
+            if(data.status==BSX_COSAVE_MISMATCH) log(data.other_save ?
+                "slot"+std::to_string(job.target.slot)+" was saved without BSX co-saves since "+r->name+
+                    " last wrote its data; no data given, its files stay in BSX/cosave" :
+                "corruption mismatch for "+r->name+"; no data");
             result.push_back({r,std::move(data)});
         }
         std::lock_guard<std::recursive_mutex> lock(gate_);

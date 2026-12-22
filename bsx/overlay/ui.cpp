@@ -5895,41 +5895,54 @@ void hydrate_app_panels_from_dump(App& a,
     }
     a.sync_surface_flags();
 }
-namespace {
-void native_ui_defer_callback(void* user) {
-    auto* a = static_cast<App*>(user);
-    if (a && !a->off) a->native_ui.dispatch_pending();
+CallbackHost App::callback_host(bool (*defer)(void*, void*) noexcept) noexcept {
+    return {this,
+            [](void* user, const void* address) noexcept -> void* {
+                const auto* host = static_cast<App*>(user)->overlay_host;
+                return host ? host->plugin_from_address(host->context, address) : nullptr;
+            },
+            api.defer && api.self ? defer : nullptr, callback_guard};
 }
-void custom_ui_defer_callback(void* user) {
-    auto* a = static_cast<App*>(user);
-    if (a && !a->off) a->custom_ui.dispatch_pending();
-}
+bool App::defer_ui(void* plugin, bool custom) noexcept {
+    if (off || !api.defer || !api.self) return false;
+    try {
+        UiDispatch* call = nullptr;
+        {
+            std::lock_guard<std::mutex> lock(ui_dispatches_mutex);
+            for (const auto& d : ui_dispatches)
+                if (d->plugin == plugin && d->custom == custom) call = d.get();
+            if (!call) {
+                ui_dispatches.push_back(std::make_unique<UiDispatch>(UiDispatch{this, plugin, custom}));
+                call = ui_dispatches.back().get();
+            }
+        }
+        auto* self = plugin ? static_cast<bsx_plugin*>(plugin) : api.self;
+        return api.defer(self, [](void* p) {
+            const auto& d = *static_cast<const UiDispatch*>(p);
+            if (d.app->off) return;
+            if (d.custom) d.app->custom_ui.dispatch_pending(d.plugin);
+            else d.app->native_ui.dispatch_pending(d.plugin);
+        }, call) == BSX_OK;
+    } catch (...) {
+        return false;
+    }
 }
 void App::init_native_ui() {
-    if (!api.defer || !api.self) {
-        native_ui.set_defer(nullptr, nullptr);
-        return;
-    }
-    native_ui.set_defer([](void* user) noexcept {
-        auto* a = static_cast<App*>(user);
-        if (a && !a->off && a->api.defer && a->api.self) {
-            return a->api.defer(a->api.self, native_ui_defer_callback, a) == BSX_OK;
-        }
-        return false;
-    }, this);
+    native_ui.set_callback_host(callback_host([](void* user, void* plugin) noexcept {
+        return static_cast<App*>(user)->defer_ui(plugin, false);
+    }));
 }
 void App::init_custom_ui() {
-    if (!api.defer || !api.self) {
-        custom_ui.set_defer(nullptr, nullptr);
-        return;
-    }
-    custom_ui.set_defer([](void* user) noexcept {
-        auto* a = static_cast<App*>(user);
-        if (a && !a->off && a->api.defer && a->api.self) {
-            return a->api.defer(a->api.self, custom_ui_defer_callback, a) == BSX_OK;
-        }
-        return false;
-    }, this);
+    custom_ui.set_callback_host(callback_host([](void* user, void* plugin) noexcept {
+        return static_cast<App*>(user)->defer_ui(plugin, true);
+    }));
+}
+void App::plugin_stopped(bsx_plugin* plugin, const char* name) {
+    const int panels = native_ui.remove_plugin(plugin), pages = custom_ui.unmount_plugin(plugin);
+    if (!panels && !pages) return;
+    force_refresh.store(true, std::memory_order_release);
+    api.log(api.self, BSX_LOG_INFO, ("removed " + std::to_string(panels) + " panel(s) and " + std::to_string(pages) + " custom page(s) of " +
+         (name && *name ? name : "a plugin") + ": it was switched off").c_str());
 }
 void App::sync_ui_skins_state() noexcept {
     last_skin_revision = ui_skins.revision();

@@ -26,7 +26,7 @@ int main(int argc, char** argv) {
     NativeUiStore ui;
     bsx::Loader loader(config);
     Overlay overlay{&loader, &provider, &ui};
-    ui.set_defer(Overlay::schedule, &overlay);
+    ui.set_callback_host(overlay.host());
     loader.run();
     CHECK(loader.plugin_count() == 1 && loader.is_loaded("Combat Report"));
     uint64_t frame = 0;

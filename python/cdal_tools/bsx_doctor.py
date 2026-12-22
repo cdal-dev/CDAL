@@ -383,7 +383,11 @@ def diagnose(bin64: Path) -> Report:
         checked_stat(bsx)
         ini(bsx / "bsx.ini", report, {"BSX": CORE}, core=True)
         if (bsx / "loading-plugin.txt").exists():
-            report.problem("BSX/loading-plugin.txt is present: loader will use SafeMode; inspect it before retrying")
+            report.problem("BSX/loading-plugin.txt is present: the game stopped while the plugin it names was loading; "
+                           "the next start skips that plugin")
+        if (bsx / "skipped-plugins.txt").exists():
+            report.problem("BSX/skipped-plugins.txt is present: BSX skips the plugins it lists after an interrupted "
+                           "load; update them, or delete the file to try them again")
         plugins = bsx / "plugins"
         checked_stat(plugins)
         plugin_files = sorted(p for p in plugins.iterdir() if p.suffix.lower() == ".dll")

@@ -355,6 +355,25 @@ unsigned char staging[65536]{};
 bsx_live bridge{};
 bsx_state committed{};
 
+// The same DLL is checked every FRAME: say once what is wrong with it.
+void warn_once(const char* error, char slot, uint64_t generation) {
+    static const char* said[4]{};
+    static char of = 0;
+    static uint64_t at = 0;
+    if (of != slot || at != generation) {
+        of = slot;
+        at = generation;
+        for (auto& s : said) s = nullptr;
+    }
+    for (auto& s : said) {
+        if (s == error) return;
+        if (s) continue;
+        s = error;
+        api->log(api->self, BSX_LOG_WARN, error);
+        return;
+    }
+}
+
 int evaluate(int (*update)(void*), void* user, bool trial, char slot, uint64_t generation) {
     auto& call = *static_cast<Call*>(user);
     std::memcpy(staging, call.model, call.bytes);
@@ -378,7 +397,7 @@ int evaluate(int (*update)(void*), void* user, bool trial, char slot, uint64_t g
     else if (!authorized(bridge.command, trial, generation))
         error = "Reload command needs one bound button click outside a trial";
     if (error) {
-        api->log(api->self, BSX_LOG_WARN, error);
+        warn_once(error, slot, generation);
         return 0;
     }
     std::memcpy(call.model, staging, call.bytes);

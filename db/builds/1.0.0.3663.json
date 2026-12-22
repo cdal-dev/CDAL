@@ -19646,6 +19646,13 @@
     381,
     387
   ],
+  "bsx_unapproved": {
+    "34": "code changed from 1.0.0.3576; the contract was compared for 1.0.0.3732 only",
+    "35": "code changed from 1.0.0.3576; the contract was compared for 1.0.0.3732 only",
+    "39": "code changed from 1.0.0.3576; the contract was compared for 1.0.0.3732 only",
+    "126": "code changed from 1.0.0.3576; the contract was compared for 1.0.0.3732 only",
+    "391": "code changed from 1.0.0.3576; the contract was compared for 1.0.0.3732 only"
+  },
   "unavailable": {
     "170": "changed-meaning",
     "171": "changed-meaning",

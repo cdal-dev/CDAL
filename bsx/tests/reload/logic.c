@@ -11,7 +11,14 @@ static int update(uint32_t* value) {
 #ifdef TEST_declined
     *value = 999999;
     return 0;
+#elif defined(TEST_crash)
+    *value = 999999;
+    *(volatile int*)(uintptr_t)8 = 1;
+    return 1;
 #else
+    /* Not ready yet: decline until the test says the world is there. */
+    if (!GetEnvironmentVariableA("BSX_RELOAD_TEST_READY", NULL, 0)) return 0;
+    if (*value == 500000) *(volatile int*)(uintptr_t)8 = 1;
     ++*value;
     return 1;
 #endif
@@ -29,6 +36,7 @@ static int decide(bsx_reload_hook* event) {
         InterlockedExchange(&gate, 1);
         while (test_gate(0) == 1) Sleep(1);
     }
+    if (event->kind == 4) *(volatile int*)(uintptr_t)8 = 1;
     event->result = event->input[0] + 1;
     event->input[0] = 0;
     return event->kind <= 2;

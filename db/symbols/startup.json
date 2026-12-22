@@ -271,7 +271,7 @@
       "name": "SaveGame::LoadSlot",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Loads a save slot. u32* fn(void* sender, u32* result, const u64* key, u32 argument). On 1.0.0.2976 this address is a 5-byte jmp to the body; hook it here so every caller is covered. SaveGame::LoadSlot moved to 0xA39750 on 1.0.0.3999. On 1.0.0.4014, 0xA39750 remains the five-byte E9 JMP thunk to the SaveGame::LoadSlot body (0x93E1840) with the same four logical arguments and RDX return value. As on 1.0.0.3999, MSVC Win64 LTCG reuses entry RSP+0x28 ([rbp+0x100]) as a scratch u32* result_out slot for LoadingManager::QueueRequestOut without reading an incoming value; native callers reserve at least 0x30 bytes of outgoing stack space, and hooks calling the original must pass a fifth dummy stack argument (declared as reserved_scratch in prototype, PF-039; handled by bsx/src/after_events.cpp).",
+      "description": "Loads a save slot. u32* fn(void* sender, u32* result, const u64* key, u32 argument). This address is a 5-byte jmp to the body. A hook here covers the callers that go through the jmp, but one call in each of 1.0.0.3999, 1.0.0.4014, 1.0.0.4084 and 1.0.0.4090 goes straight to the body and is not seen. SaveGame::LoadSlot moved to 0xA39750 on 1.0.0.3999. 1.0.0.4014, 1.0.0.4084 and 1.0.0.4090 keep the four logical arguments and the RDX return value. As on 1.0.0.3999, MSVC Win64 LTCG reuses entry RSP+0x28 ([rbp+0x100]) as a scratch u32* result_out slot for LoadingManager::QueueRequestOut without reading an incoming value; native callers reserve at least 0x30 bytes of outgoing stack space, and hooks calling the original must pass a fifth dummy stack argument (declared as reserved_scratch in prototype, PF-039; handled by bsx/src/after_events.cpp).",
       "seen_in": "1.0.0.2976",
       "signatures": [
         {
@@ -342,7 +342,9 @@
           "1.0.0.3446",
           "1.0.0.3460",
           "1.0.0.3999",
-          "1.0.0.4014"
+          "1.0.0.4014",
+          "1.0.0.4084",
+          "1.0.0.4090"
         ]
       },
       "game_code": {
@@ -2083,7 +2085,10 @@
         "stack_argument_count": 0,
         "return_register": "RAX",
         "checked_builds": [
-          "1.0.0.3999"
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4084",
+          "1.0.0.4090"
         ]
       },
       "game_code": {

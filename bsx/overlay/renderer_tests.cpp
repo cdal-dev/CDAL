@@ -185,6 +185,26 @@ void replacement_tests() {
     f.r.publish(next, {});
     CHECK(f.r.queues.empty() && f.r.replacements == 2 && f.replacement.refs == 1);
 }
+// A lost device or a closed game window drops the chain; the game's next one is taken like the first.
+void lost_chain_tests() {
+    for (bool window : {false, true}) {
+        Fixture f; const auto hwnd = reinterpret_cast<HWND>(1234);
+        Renderer::PendingCreation first; first.pointer = reinterpret_cast<uintptr_t>(&f.swap); first.window = hwnd;
+        f.r.publish(first, f.queue.as<ID3D12CommandQueue>());
+        CHECK(f.r.observe_present(f.swap.as<IDXGISwapChain>()));
+        f.r.witnesses.presented(reinterpret_cast<uintptr_t>(&f.swap));
+        f.own_gpu(0); f.a.open = true;
+        if (window) { f.r.window_lost = true; f.r.render(f.swap.as<IDXGISwapChain>(), 0, true); }
+        else after_present(f.swap.as<IDXGISwapChain>(), DXGI_ERROR_DEVICE_REMOVED, true, 0);
+        CHECK(!f.a.off && !f.a.open && !f.r.chain && !f.r.device && !f.r.gpu_abandoned && f.r.queues.empty());
+        CHECK(!f.r.witnesses.select(reinterpret_cast<uintptr_t>(&f.swap)) && f.swap.refs == 1);
+        Renderer::PendingCreation next; next.pointer = reinterpret_cast<uintptr_t>(&f.replacement); next.window = reinterpret_cast<HWND>(5678);
+        f.r.publish(next, f.queue.as<ID3D12CommandQueue>());
+        CHECK(f.r.observe_present(f.replacement.as<IDXGISwapChain>()));
+        f.r.witnesses.presented(reinterpret_cast<uintptr_t>(&f.replacement));
+        CHECK(f.r.witnesses.select(reinterpret_cast<uintptr_t>(&f.replacement)) && f.r.queues.size() == 1);
+    }
+}
 void forwarding_tests() {
     GUID id{42}; unsigned calls = 0;
     CHECK(forward_dxgi([&](REFIID received) { CHECK(&received == &id); ++calls; return E_FAIL; },
@@ -317,7 +337,7 @@ struct FakeSrvHeap final : ID3D12DescriptorHeap {
     }
 };
 void font_rebuild_tests() {
-    // 1. Live font profile switch with GPU fence timeout abandons cleanly without touching ImGui.
+    // 1. Live font profile switch on a stalled GPU skips frames without touching ImGui, and gives up only after 30 s.
     {
         Fixture f;
         f.own_gpu(1);
@@ -331,7 +351,15 @@ void font_rebuild_tests() {
         f.r.loaded_font_profile = FontProfile::Base;
         f.a.locale.display_index = locale_index_from_code("JPN");
         CHECK(!f.r.rebuild_fonts_if_needed());
-        CHECK(f.r.gpu_abandoned && !f.r.draw_ready && f.a.off);
+        CHECK(f.r.gpu_stalled && !f.r.gpu_abandoned && !f.a.off);
+        const auto again = GetTickCount64();
+        for (int i = 0; i < 20; ++i) CHECK(!f.r.rebuild_fonts_if_needed());
+        CHECK(GetTickCount64() - again < 400); // only the first frame waits
+        f.fence.fence_mode = 0;
+        CHECK(f.r.gpu_ready(f.r.submitted) && !f.r.gpu_stalled);
+        f.fence.fence_mode = 1;
+        f.r.gpu_stalled = GetTickCount64() - 31000;
+        CHECK(!f.r.gpu_ready(f.r.submitted) && f.r.gpu_abandoned && !f.r.draw_ready && f.a.off);
         f.r.context = nullptr;
         f.r.dx_ready = false;
         f.r.srv.Reset();
@@ -427,7 +455,7 @@ void font_rebuild_tests() {
 }
 int main() {
     try {
-        resize_tests(); present_tests(); discovery_step_tests(); replacement_tests(); forwarding_tests(); creation_tests(); hdr_tests(); font_rebuild_tests();
+        resize_tests(); present_tests(); discovery_step_tests(); replacement_tests(); lost_chain_tests(); forwarding_tests(); creation_tests(); hdr_tests(); font_rebuild_tests();
         std::cout << "PASS native forwarding: exact args/HRESULT, resize cleanup failure/throw/timeout, Present1 parameters, scoped buffer refs, replacement releases old chain, HDR classification and composite shaders\n";
         return 0;
     } catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }

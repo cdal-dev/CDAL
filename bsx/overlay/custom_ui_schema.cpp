@@ -1736,7 +1736,7 @@ CustomUiStore::CustomUiStore() {
             return 0;
         }
         std::string err;
-        const bool ok = s->mount_json(owner, doc_id, json_utf8, asset_root_utf8, cb, user, &err);
+        const bool ok = s->mount_json(owner, doc_id, json_utf8, asset_root_utf8, cb, user, &err, BSX_OVERLAY_CALLER());
         if (!ok) copy_cstr_bounded(err, err_buf, err_cap);
         else if (err_buf && err_cap > 0) err_buf[0] = '\0';
         return ok ? 1 : 0;
@@ -1774,10 +1774,9 @@ CustomUiStore::CustomUiStore() {
     };
 }
 
-void CustomUiStore::set_defer(DeferFn fn, void* user) noexcept {
+void CustomUiStore::set_callback_host(const CallbackHost& host) noexcept {
     std::lock_guard<std::mutex> lock(mutex_);
-    defer_fn_ = fn;
-    defer_user_ = user;
+    host_ = host;
 }
 
 CustomUiStore::MountedDoc* CustomUiStore::find_doc_locked(std::string_view owner, std::string_view doc_id) {
@@ -1825,19 +1824,29 @@ void CustomUiStore::push_event_locked(const CustomUiEvent& ev, bool has_cb) {
     }
 }
 
-void CustomUiStore::schedule_defer_if_needed(DeferFn& out_fn, void*& out_user) {
-    out_fn = nullptr;
-    out_user = nullptr;
-    if (defer_fn_ && !callback_queue_.empty() && !defer_queued_.exchange(true)) {
-        out_fn = defer_fn_;
-        out_user = defer_user_;
+std::vector<void*> CustomUiStore::pending_plugins_locked() const {
+    std::vector<void*> plugins;
+    for (const auto& ev : callback_queue_) {
+        const auto* md = find_doc_locked(ev.owner, ev.doc_id);
+        if (md && md->callback && std::find(plugins.begin(), plugins.end(), md->plugin) == plugins.end())
+            plugins.push_back(md->plugin);
     }
+    return plugins;
+}
+
+void CustomUiStore::request_dispatch() {
+    std::vector<void*> plugins;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        plugins = pending_plugins_locked();
+    }
+    requests_.ask(host_, plugins);
 }
 
 bool CustomUiStore::mount_json(const char* owner, const char* doc_id,
                                const char* json_utf8, const char* asset_root_utf8,
                                bsx_custom_ui_event_fn cb, void* user,
-                               std::string* err_out) {
+                               std::string* err_out, const void* caller) {
     if (!owner || !owner[0] || !doc_id || !doc_id[0] || !json_utf8 || !json_utf8[0]) {
         write_err(err_out, "owner, doc_id, and json_utf8 are required");
         return false;
@@ -1850,6 +1859,7 @@ bool CustomUiStore::mount_json(const char* owner, const char* doc_id,
         write_err(err_out, parse_err);
         return false;
     }
+    void* plugin = host_.owner_of ? host_.owner_of(host_.user, cb ? code_address(cb) : caller) : nullptr;
 
     std::lock_guard<std::mutex> lock(mutex_);
     MountedDoc* existing = find_doc_locked(owner, doc_id);
@@ -1865,6 +1875,7 @@ bool CustomUiStore::mount_json(const char* owner, const char* doc_id,
     next.state = parsed->initial_state.is_object() ? parsed->initial_state : JsonValue::make_object();
     next.callback = cb;
     next.user = user;
+    next.plugin = plugin;
     for (const auto& s : parsed->surfaces) {
         next.surface_visible[s.id] = s.default_visible;
         if (existing) {
@@ -1903,13 +1914,12 @@ bool CustomUiStore::unmount(const char* owner, const char* doc_id) {
     return false;
 }
 
-int CustomUiStore::unmount_owner(const char* owner) {
-    if (!owner || !owner[0]) return 0;
+template <class Match> int CustomUiStore::unmount_if(Match match) {
     std::lock_guard<std::mutex> lock(mutex_);
     int removed = 0;
     bool had_fonts = false;
     for (auto it = docs_.begin(); it != docs_.end();) {
-        if (it->doc && it->doc->owner == owner) {
+        if (it->doc && match(*it)) {
             if (!it->doc->fonts.empty()) had_fonts = true;
             it = docs_.erase(it);
             ++removed;
@@ -1922,6 +1932,18 @@ int CustomUiStore::unmount_owner(const char* owner) {
         hotkeys_dirty_.store(true, std::memory_order_release);
         recompute_flags_locked();
     }
+    return removed;
+}
+
+int CustomUiStore::unmount_owner(const char* owner) {
+    if (!owner || !owner[0]) return 0;
+    return unmount_if([owner](const MountedDoc& md) { return md.doc->owner == owner; });
+}
+
+int CustomUiStore::unmount_plugin(void* plugin) {
+    if (!plugin) return 0;
+    const int removed = unmount_if([plugin](const MountedDoc& md) { return md.plugin == plugin; });
+    requests_.done(plugin);
     return removed;
 }
 
@@ -2094,8 +2116,7 @@ void CustomUiStore::apply_bound_value(const std::string& owner, const std::strin
                                       const std::string& surface_id, const std::string& node_id,
                                       const std::string& bind_path, const JsonValue& value,
                                       const std::string& event_kind) {
-    DeferFn fn = nullptr;
-    void* user = nullptr;
+    std::vector<void*> plugins;
     {
         std::lock_guard<std::mutex> lock(mutex_);
         auto* md = find_doc_locked(owner, doc_id);
@@ -2109,21 +2130,16 @@ void CustomUiStore::apply_bound_value(const std::string& owner, const std::strin
         CustomUiEvent ev{owner, doc_id, surface_id, node_id, event_kind, serialize_json(payload)};
         push_event_locked(ev, md->callback != nullptr);
         recompute_flags_locked();
-        schedule_defer_if_needed(fn, user);
+        plugins = pending_plugins_locked();
     }
-    if (fn) {
-        bool ok = false;
-        try { ok = fn(user); } catch (...) { ok = false; }
-        if (!ok) defer_queued_.store(false);
-    }
+    requests_.ask(host_, plugins);
 }
 
 void CustomUiStore::apply_xy_value(const std::string& owner, const std::string& doc_id,
                                    const std::string& surface_id, const std::string& node_id,
                                    const std::string& bind_x, const std::string& bind_y,
                                    float vx, float vy) {
-    DeferFn fn = nullptr;
-    void* user = nullptr;
+    std::vector<void*> plugins;
     {
         std::lock_guard<std::mutex> lock(mutex_);
         auto* md = find_doc_locked(owner, doc_id);
@@ -2138,20 +2154,15 @@ void CustomUiStore::apply_xy_value(const std::string& owner, const std::string& 
         CustomUiEvent ev{owner, doc_id, surface_id, node_id, "change", serialize_json(payload)};
         push_event_locked(ev, md->callback != nullptr);
         recompute_flags_locked();
-        schedule_defer_if_needed(fn, user);
+        plugins = pending_plugins_locked();
     }
-    if (fn) {
-        bool ok = false;
-        try { ok = fn(user); } catch (...) { ok = false; }
-        if (!ok) defer_queued_.store(false);
-    }
+    requests_.ask(host_, plugins);
 }
 
 void CustomUiStore::emit_event(const std::string& owner, const std::string& doc_id,
                                const std::string& surface_id, const std::string& node_id,
                                const std::string& event_kind, const std::string& payload_json) {
-    DeferFn fn = nullptr;
-    void* user = nullptr;
+    std::vector<void*> plugins;
     {
         std::lock_guard<std::mutex> lock(mutex_);
         auto* md = find_doc_locked(owner, doc_id);
@@ -2159,13 +2170,9 @@ void CustomUiStore::emit_event(const std::string& owner, const std::string& doc_
         CustomUiEvent ev{owner, doc_id, surface_id, node_id, event_kind,
                          payload_json.empty() ? "{}" : payload_json};
         push_event_locked(ev, has_cb);
-        schedule_defer_if_needed(fn, user);
+        plugins = pending_plugins_locked();
     }
-    if (fn) {
-        bool ok = false;
-        try { ok = fn(user); } catch (...) { ok = false; }
-        if (!ok) defer_queued_.store(false);
-    }
+    requests_.ask(host_, plugins);
 }
 
 void CustomUiStore::set_surface_drag_offset(const std::string& owner, const std::string& doc_id,
@@ -2178,8 +2185,7 @@ void CustomUiStore::set_surface_drag_offset(const std::string& owner, const std:
 }
 
 void CustomUiStore::close_closable_interactive_surfaces() {
-    DeferFn fn = nullptr;
-    void* user = nullptr;
+    std::vector<void*> plugins;
     {
         std::lock_guard<std::mutex> lock(mutex_);
         bool changed = false;
@@ -2198,14 +2204,10 @@ void CustomUiStore::close_closable_interactive_surfaces() {
         }
         if (changed) {
             recompute_flags_locked();
-            schedule_defer_if_needed(fn, user);
+            plugins = pending_plugins_locked();
         }
     }
-    if (fn) {
-        bool ok = false;
-        try { ok = fn(user); } catch (...) { ok = false; }
-        if (!ok) defer_queued_.store(false);
-    }
+    requests_.ask(host_, plugins);
 }
 
 bool CustomUiStore::has_pending_callbacks() const noexcept {
@@ -2214,26 +2216,57 @@ bool CustomUiStore::has_pending_callbacks() const noexcept {
 }
 
 void CustomUiStore::dispatch_pending() {
-    defer_queued_.store(false);
-    std::deque<CustomUiEvent> batch;
+    requests_.all_done(); // also of owners whose calls were removed meanwhile
+    std::vector<void*> plugins;
     {
         std::lock_guard<std::mutex> lock(mutex_);
-        batch.swap(callback_queue_);
+        plugins = pending_plugins_locked();
     }
-    for (const auto& ev : batch) {
+    for (void* plugin : plugins) dispatch_pending(plugin);
+}
+
+void CustomUiStore::dispatch_pending(void* plugin) {
+    requests_.done(plugin);
+    std::vector<CustomUiEvent> batch;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        std::deque<CustomUiEvent> rest;
+        for (auto& ev : callback_queue_) {
+            const auto* md = find_doc_locked(ev.owner, ev.doc_id);
+            if (!md || !md->callback) continue; // unmounted since: nobody to tell
+            if (md->plugin == plugin) batch.push_back(std::move(ev));
+            else rest.push_back(std::move(ev));
+        }
+        callback_queue_.swap(rest);
+    }
+    struct Call {
+        const CustomUiEvent& ev;
         bsx_custom_ui_event_fn cb = nullptr;
         void* user = nullptr;
+        void run() {
+            cb(user, ev.doc_id.c_str(), ev.surface_id.c_str(),
+               ev.node_id.c_str(), ev.event_kind.c_str(), ev.payload_json.c_str());
+        }
+    };
+    for (const auto& ev : batch) {
+        Call call{ev};
         {
             std::lock_guard<std::mutex> lock(mutex_);
             auto* md = find_doc_locked(ev.owner, ev.doc_id);
-            if (!md || !md->callback) continue;
-            cb = md->callback;
-            user = md->user;
+            if (!md || !md->callback || md->plugin != plugin) continue;
+            call.cb = md->callback;
+            call.user = md->user;
         }
-        try {
-            cb(user, ev.doc_id.c_str(), ev.surface_id.c_str(),
-               ev.node_id.c_str(), ev.event_kind.c_str(), ev.payload_json.c_str());
-        } catch (...) {}
+        if (plugin || !host_.guard) {
+            // The loader is running this as the plugin's own deferred call. Let a fault or
+            // exception reach it: it names that plugin and switches it off.
+            call.run();
+            continue;
+        }
+        if (host_.guard(host_.user, ev.owner.c_str(), [](void* c) { static_cast<Call*>(c)->run(); }, &call)) continue;
+        // It broke once and nobody can switch the .asi off: keep its page, stop calling it.
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (auto* md = find_doc_locked(ev.owner, ev.doc_id)) md->callback = nullptr;
     }
 }
 

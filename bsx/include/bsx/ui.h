@@ -29,7 +29,9 @@ enum bsx_overlay_ui_widget_kind {
 };
 
 /* Invoked asynchronously on BSX_EVENT_FRAME via bsx->defer -- never directly
- * from DX12 Present or the render thread. text_utf8 is only borrowed during the call. */
+ * from DX12 Present or the render thread. text_utf8 is only borrowed during the call.
+ * It runs as the plugin whose DLL holds the callback: an exception or crash in it
+ * switches that plugin off, not the overlay. */
 typedef void (*bsx_overlay_ui_action_fn)(uint64_t panel_id, uint64_t widget_id, uint32_t kind,
                                          uint8_t bool_value, float float_value, int32_t int_value,
                                          const char* text_utf8, void* user);
@@ -41,6 +43,8 @@ typedef void (*bsx_overlay_ui_action_fn)(uint64_t panel_id, uint64_t widget_id, 
  * 32 widgets per panel, 127-byte UTF-8 labels/text, and 256-byte double-NUL
  * combo item lists. Strings are copied on call. Widget interactions queue and
  * invoke registered callbacks on FRAME via bsx->defer.
+ * When a plugin stops, its panels go away with it. The callback's code must stay
+ * loaded. A callback in a standalone .asi that crashes is logged and not called again.
  * Append-only ABI: never remove or reorder fields; raise api_version on additions. */
 typedef struct bsx_overlay_ui_service_v1 {
     uint32_t struct_size;
