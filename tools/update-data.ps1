@@ -359,14 +359,14 @@ function Get-InstalledFiles([bool]$userFiles, [bool]$bsxOnly) {
     $cdalFiles = @('cdal-*.cdal', 'ids.lua', 'release.txt', 'LICENSE', 'LICENSE-MIT-LEGACY.txt', 'THIRD_PARTY_NOTICES.md',
                    'Update CDAL.cmd', 'Keep CDAL updated.cmd', 'Collect report.cmd', '*.cmd.new', 'update-data.ps1', 'cdal-diagnostics.ps1',
                    'data-release.json', 'bsx-release.json', 'auto-update.json', 'auto-update.log', 'hooks.log', 'hooks.old.log',
-                   'session.json', 'session-prev.json', 'crash-*.txt', 'hang-*.txt', 'exit-*.txt')
+                   'session.json', 'session-prev.json', 'crash-*.txt', 'hang-*.txt', 'exit-*.txt', 'hook-times.txt')
     $bsxFiles = @('Approve BSX scripts.cmd', 'Approve BSX scripts.cmd.new', 'approve-bsx-scripts-linux',
                   'bsx-approve.ps1', 'Approve_BSX_scripts.sh', 'bsx-approve.py', 'LICENSE', 'THIRD_PARTY_NOTICES.md',
                   'bsx.log', 'bsx.old.log', 'cdal-report.json', 'loading-plugin.txt', 'skipped-plugins.txt')
     $pluginFiles = @('BSX.Lua.dll', 'BSX.Overlay.dll')
     $whole = @('CDAL\runs', 'CDAL\cache')
     if ($userFiles) {
-        $cdalFiles += 'crash-notes.off', 'hang-notes.off', 'frame-signal.off'
+        $cdalFiles += 'crash-notes.off', 'hang-notes.off', 'frame-signal.off', 'hook-timing.on'
         $bsxFiles += 'bsx.ini', 'lua_overrides.ini'
         $pluginFiles += 'BSX.Lua.dll.ini', 'BSX.Overlay.dll.ini', 'BSX.Overlay.hud.ini'
         $whole += 'BSX\scripts', 'BSX\scripts_disabled'   # CDAL Studio moves a script there to switch it off

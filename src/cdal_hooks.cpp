@@ -4,6 +4,7 @@
 #include "cdal/hooks.h"
 
 #include "adapters.hpp"
+#include "hook_stats.hpp"
 #include "runtime.hpp"
 
 #include <safetyhook.hpp>
@@ -52,6 +53,14 @@ namespace {
 // pointers never change. Stubs live forever. A gate stub starts with NOPs, which
 // SafetyHook can always move, so a mid hook can sit on it.
 // ---------------------------------------------------------------------------
+void store_slot(std::uintptr_t* slot, std::uintptr_t target) {
+#ifdef _MSC_VER
+    InterlockedExchange64(reinterpret_cast<volatile LONG64*>(slot), static_cast<LONG64>(target));
+#else
+    __atomic_store_n(slot, target, __ATOMIC_SEQ_CST);
+#endif
+}
+
 class Stub {
 public:
     static Stub make(std::string* err, std::size_t nops = 0) {
@@ -79,13 +88,7 @@ public:
     explicit operator bool() const { return code_ != nullptr; }
     void* entry() const { return code_; }
 
-    void set(std::uintptr_t target) const {
-#ifdef _MSC_VER
-        InterlockedExchange64(reinterpret_cast<volatile LONG64*>(slot_), static_cast<LONG64>(target));
-#else
-        __atomic_store_n(slot_, target, __ATOMIC_SEQ_CST);
-#endif
-    }
+    void set(std::uintptr_t target) const { store_slot(slot_, target); }
 
 private:
     std::uint8_t* code_ = nullptr;
@@ -113,6 +116,9 @@ struct Entry {
     const char* target_name = "";
     Group* group = nullptr;  // cdal_hook_group_install placed it: it goes on, off and away with its group
     bool linked = false;     // in its site's chain
+    cdal::hookstats::Probe* probe = nullptr;  // its counts and times, made the first time someone measures
+    bool measured = false;                    // probe's numbers are this hook's, not those of one it replaced
+    bool internal = false;                    // cdal.dll's own function hook: never measured
     // function hooks
     void* detour = nullptr;      // the mod's detour, or its adapter wrapper
     void* gated = nullptr;       // group hooks: what the chain calls, the group's switch in front of detour
@@ -141,7 +147,7 @@ struct Entry {
 // ---------------------------------------------------------------------------
 class SwitchBlock {
 public:
-    static constexpr std::size_t kHeader = 16, kSwitch = 48;
+    static constexpr std::size_t kHeader = 16, kSwitch = 48, kDetourSlot = 32;
 
     static std::unique_ptr<SwitchBlock> make(std::size_t switches, std::string* err) {
         auto alloc = safetyhook::Allocator::global()->allocate(kHeader + 15 + switches * kSwitch);
@@ -169,11 +175,17 @@ public:
         const std::uint8_t cmp[] = {0x80, 0x3D, 0, 0, 0, 0, 0x00, 0x74, 0x06, 0xFF, 0x25, 0, 0, 0, 0, 0xFF, 0x25};
         std::memcpy(at, cmp, sizeof cmp);
         put32(2, base_, 7);
-        put32(11, at + 32, 15);
+        put32(11, at + kDetourSlot, 15);
         put32(17, at + 40, 21);
-        std::memcpy(at + 32, &detour, 8);
+        std::memcpy(at + kDetourSlot, &detour, 8);
         std::memcpy(at + 40, &next, 8);
         return at;
+    }
+
+    // Where a switch that write() returned leads while the group is on.
+    static void set_detour(void* gate, void* detour) {
+        store_slot(reinterpret_cast<std::uintptr_t*>(static_cast<std::uint8_t*>(gate) + kDetourSlot),
+                   reinterpret_cast<std::uintptr_t>(detour));
     }
 
 private:
@@ -206,6 +218,7 @@ struct MidCall {
     const char* owner;              // interned, for "thread T is inside <owner>'s callback" in hang notes
     std::uintptr_t site;
     cdal::adapters::RegProjection proj;
+    cdal::hookstats::Probe* probe;  // null while nobody measures
 
     bool operator==(const MidCall& o) const = default;
 };
@@ -262,6 +275,7 @@ struct RetiredLink {
     void* mod_detour = nullptr;
     void* detour = nullptr;
     void* exposed = nullptr;
+    cdal::hookstats::Probe* probe = nullptr;
 };
 
 // The live flag of a removed mid hook, for the same reason.
@@ -273,6 +287,7 @@ struct RetiredMid {
     cdal::adapters::RegProjection proj{};
     std::atomic<bool>* live = nullptr;
     std::atomic<bool>* lost = nullptr;
+    cdal::hookstats::Probe* probe = nullptr;
 };
 
 // One site per hooked address. kind is what CDAL placed in the game's code there. A function
@@ -317,6 +332,7 @@ struct State {
     cdal_hook_handle next_handle = 1;
     cdal_hook_group next_group = 1;
     std::uint64_t next_seq = 1;
+    std::uint32_t stats_mode = CDAL_HOOK_STATS_OFF;
 };
 
 State& state() {
@@ -414,11 +430,13 @@ void run_mid_calls(const std::vector<MidCall>& calls, cdal_context* ctx) {
         for (std::size_t i = 0; i < n; ++i) {
             if (!c[i].live->load(std::memory_order_acquire)) continue;
             write_callback_slot(slot, c[i].owner, c[i].site);
+            if (c[i].probe) cdal::hookstats::begin_callback(c[i].probe, &slot);
             if (c[i].proj.count) {
                 if (!cdal::adapters::run_projected_mid_call(c[i].fn, c[i].user, c[i].proj, ctx)) note_lost_change(c[i]);
             } else {
                 c[i].fn(ctx, c[i].user);
             }
+            if (c[i].probe) cdal::hookstats::end_callback(&slot);
         }
     } __except (mid_crash_filter(GetExceptionInformation())) {
         ::TerminateProcess(::GetCurrentProcess(), GetExceptionCode());
@@ -436,11 +454,13 @@ void run_mid_calls(const std::vector<MidCall>& calls, cdal_context* ctx) {
     for (const auto& c : calls) {
         if (!c.live->load(std::memory_order_acquire)) continue;
         write_callback_slot(slot, c.owner, c.site);
+        if (c.probe) cdal::hookstats::begin_callback(c.probe, &slot);
         if (c.proj.count) {
             if (!cdal::adapters::run_projected_mid_call(c.fn, c.user, c.proj, ctx)) note_lost_change(c);
         } else {
             c.fn(ctx, c.user);
         }
+        if (c.probe) cdal::hookstats::end_callback(&slot);
     }
     release_callback_slot(slot, prev_tid, prev_owner, prev_site);
 }
@@ -737,6 +757,28 @@ std::string conflict_text(const Site& s) {
            (s.chain.empty() ? std::string("an unhooked plugin") : chain_text(s));
 }
 
+// Gives a hook its counters if someone measures, and starts them at 0. False if there is no memory for
+// their code: the hook then runs as it always does, and cdal_hook_stats_read says it isn't measured.
+bool measure(Entry& e) {
+    const std::uint32_t mode = state().stats_mode;
+    // CDAL's own function hooks look for the caller on the stack, so nothing may come between.
+    if (mode == CDAL_HOOK_STATS_OFF || e.kind == CDAL_HOOK_PATCH || e.internal) return true;
+    if (!e.probe) {
+        std::string err;
+        e.probe = e.kind == CDAL_HOOK_MID ? cdal::hookstats::make_probe() : cdal::hookstats::make_probe(e.detour, err);
+        if (!e.probe) return false;
+    }
+    auto& p = *e.probe;
+    p.calls.store(0, std::memory_order_relaxed);
+    p.ticks.store(0, std::memory_order_relaxed);
+    p.longest.store(0, std::memory_order_relaxed);
+    p.since = cdal::hookstats::now();
+    p.until = 0;
+    e.measured = true;
+    p.timed = e.kind == CDAL_HOOK_MID || mode == CDAL_HOOK_STATS_ALL;
+    return true;
+}
+
 // Rewires a function chain back to front, so every published pointer leads to a complete tail.
 // A removed hook's original() gets the same tail as the place it had in the chain.
 void relink(Site& s) {
@@ -744,18 +786,30 @@ void relink(Site& s) {
         std::int32_t priority;
         std::uint64_t seq;
         const Stub* next;
-        void* detour;  // null for a removed hook
+        void* detour;                   // null for a removed hook
+        cdal::hookstats::Probe* timed;  // what original() leads to goes through it
     };
+    const std::uint32_t mode = state().stats_mode;
     std::vector<Link> links;
-    for (const auto* e : s.chain)
-        if (e->kind == CDAL_HOOK_FUNCTION) links.push_back({e->priority, e->seq, &e->next, e->gated ? e->gated : e->detour});
-    for (const auto& r : s.retired) links.push_back({r.priority, r.seq, &r.next, nullptr});
+    for (const auto* e : s.chain) {
+        if (e->kind != CDAL_HOOK_FUNCTION) continue;
+        auto* probe = mode == CDAL_HOOK_STATS_OFF ? nullptr : e->probe;
+        const bool timed = probe && mode == CDAL_HOOK_STATS_ALL;
+        void* detour = !probe ? e->detour : timed ? probe->detour_entry : probe->count_entry;
+        if (e->gated) {
+            SwitchBlock::set_detour(e->gated, detour);  // behind the switch: a group that is off counts nothing
+            detour = e->gated;
+        }
+        links.push_back({e->priority, e->seq, &e->next, detour, timed ? probe : nullptr});
+    }
+    for (const auto& r : s.retired) links.push_back({r.priority, r.seq, &r.next, nullptr, nullptr});
     std::sort(links.begin(), links.end(), [](const Link& a, const Link& b) {
         return a.priority != b.priority ? a.priority > b.priority : a.seq < b.seq;
     });
     std::uintptr_t next = s.trampoline;
     for (auto it = links.rbegin(); it != links.rend(); ++it) {
-        it->next->set(next);
+        if (it->timed) it->timed->original.target.store(next, std::memory_order_release);
+        it->next->set(it->timed ? reinterpret_cast<std::uintptr_t>(it->timed->original_entry) : next);
         if (it->detour) next = reinterpret_cast<std::uintptr_t>(it->detour);
     }
     if (s.gate) {
@@ -769,7 +823,8 @@ void republish_calls(Site& s) {
     std::vector<MidCall> calls;
     for (const auto* e : s.chain)
         if (e->kind == CDAL_HOOK_MID)
-            calls.push_back({e->fn, e->user, e->live, e->lost, e->owner, s.target, e->mid_proj});
+            calls.push_back({e->fn, e->user, e->live, e->lost, e->owner, s.target, e->mid_proj,
+                             state().stats_mode == CDAL_HOOK_STATS_OFF ? nullptr : e->probe});
     // The same hooks as before (one was toggled): use that list again. Lists are never freed.
     for (const auto& old : s.call_lists)
         if (old == calls) {
@@ -1364,13 +1419,13 @@ void discard(Entry* e) {
         if (e->linked) site.chain.erase(std::find(site.chain.begin(), site.chain.end(), e));
         if (e->kind == CDAL_HOOK_FUNCTION) {
             site.retired.push_back({e->priority, e->seq, e->next, e->owner, e->id, e->adapted, e->adapter,
-                                    e->mod_detour, e->detour, e->exposed});
+                                    e->mod_detour, e->detour, e->exposed, e->probe});
             relink(site);
         } else {
             // A group's hooks share the group's flag, which stays off for good: nothing to use again.
             if (!e->group) {
                 e->live->store(false, std::memory_order_release);
-                site.retired_mids.push_back({e->fn, e->user, e->owner, e->id, e->mid_proj, e->live, e->lost});
+                site.retired_mids.push_back({e->fn, e->user, e->owner, e->id, e->mid_proj, e->live, e->lost, e->probe});
             }
             if (e->linked) republish_calls(site);
         }
@@ -1383,6 +1438,7 @@ void link(Entry* e) {
     Site& site = *state().sites.at(e->target);
     site.chain.insert(std::upper_bound(site.chain.begin(), site.chain.end(), e, runs_before), e);
     e->linked = true;
+    measure(*e);
     if (e->kind == CDAL_HOOK_FUNCTION) relink(site);
     else republish_calls(site);
 }
@@ -1423,7 +1479,11 @@ cdal_result place_function(const Request& r, void* detour, const cdal_hook_optio
             return refuse(CDAL_E_HOOK_FAILED, err);
     }
     Entry* e = new_entry(CDAL_HOOK_FUNCTION, r, o);
-    if (reuse) site->retired.erase(again);
+    if (reuse) {
+        e->probe = again->probe;
+        site->retired.erase(again);
+    }
+    e->internal = internal;
     e->detour = effective_detour;
     e->mod_detour = detour;
     e->exposed = exposed_original;
@@ -1482,6 +1542,7 @@ cdal_result place_mid(const Request& r, cdal_mid_fn fn, void* user, const cdal_h
     if (again != site->retired_mids.end()) {
         e->live = again->live;
         e->lost = again->lost;
+        e->probe = again->probe;
         e->live->store(true, std::memory_order_release);
         site->retired_mids.erase(again);
     } else {
@@ -2033,6 +2094,8 @@ void crash_place(std::uintptr_t a, char* out, std::size_t n) {
     if (crash_module_at(a, m) && *m.name)
         _snprintf_s(out, n, _TRUNCATE, "%s+0x%llX", m.name,
                     static_cast<unsigned long long>(a - reinterpret_cast<std::uintptr_t>(m.mod)));
+    else if (cdal::hookstats::owns(a))
+        _snprintf_s(out, n, _TRUNCATE, "0x%llX (CDAL's hook timing)", static_cast<unsigned long long>(a));
     else
         _snprintf_s(out, n, _TRUNCATE, "0x%llX (not in any module)", static_cast<unsigned long long>(a));
 }
@@ -2432,7 +2495,33 @@ void arm_crash_notes() {
 void arm_crash_notes() {}
 #endif
 
+// All 0 for a hook that was never measured. Caller holds the mutex.
+cdal_hook_stats stats_of(const Entry& e) {
+    cdal_hook_stats out{};
+    if (!e.measured) return out;
+    const double per_ns = cdal::hookstats::ticks_per_ns();
+    const auto ns = [&](std::uint64_t ticks) { return static_cast<std::uint64_t>(static_cast<double>(ticks) / per_ns); };
+    const auto& p = *e.probe;
+    out.timed = p.timed;
+    out.calls = p.calls.load(std::memory_order_relaxed);
+    out.total_ns = p.timed ? ns(p.ticks.load(std::memory_order_relaxed)) : 0;
+    out.longest_ns = p.timed ? ns(p.longest.load(std::memory_order_relaxed)) : 0;
+    out.elapsed_ns = ns((p.until ? p.until : cdal::hookstats::now()) - p.since);
+    return out;
+}
+
 }  // namespace
+
+std::vector<CdalHookTimes> cdal_runtime_hook_times() {
+    std::vector<CdalHookTimes> out;
+    std::lock_guard<std::mutex> lock(state().mutex);
+    for (const auto& [handle, e] : state().entries) {
+        if (!e->measured) continue;
+        out.push_back({handle, e->owner, *e->name ? std::string(e->name) : where(e->target), kind_name(e->kind),
+                       stats_of(*e)});
+    }
+    return out;
+}
 
 bool cdal_runtime_hooks_try_lock() { return state().mutex.try_lock(); }
 void cdal_runtime_hooks_unlock() { state().mutex.unlock(); }
@@ -2778,6 +2867,57 @@ CDAL_API cdal_result cdal_hook_at(uint32_t index, cdal_hook_info* out) try {
     info.group = e.group ? e.group->handle : 0;
     info.off = e.group && !e.group->on() ? 1u : 0u;
     std::memcpy(out, &info, size < sizeof info ? size : sizeof info);
+    return CDAL_OK;
+} catch (...) {
+    return cdal_runtime_caught();
+}
+
+CDAL_API cdal_result cdal_hook_stats_set(uint32_t mode) try {
+    if (mode > CDAL_HOOK_STATS_ALL) return fail(CDAL_E_ARGS, "unknown mode " + std::to_string(mode));
+    const std::string by = module_of(CDAL_CALLER());
+    (void)cdal::hookstats::ticks_per_ns();  // starts its clock, outside the lock
+    std::lock_guard<std::mutex> lock(state().mutex);
+    auto& st = state();
+    if (mode == st.stats_mode) return CDAL_OK;
+    st.stats_mode = mode;
+    std::size_t hooks = 0, missed = 0;
+    for (auto& [handle, e] : st.entries) {
+        if (e->kind == CDAL_HOOK_PATCH || e->internal) continue;
+        ++hooks;
+        if (mode != CDAL_HOOK_STATS_OFF) missed += !measure(*e);
+        else if (e->measured && !e->probe->until) e->probe->until = cdal::hookstats::now();
+    }
+    for (auto& [target, site] : st.sites) {
+        if (site->kind == CDAL_HOOK_FUNCTION) relink(*site);
+        if (site->calls.load(std::memory_order_relaxed)) republish_calls(*site);
+    }
+    static constexpr const char* what[] = {"off", "on: counts calls and times mid hooks",
+                                           "on: counts and times every hook (detours see CDAL as their caller)"};
+    log(std::string("hook timing ") + what[mode] + ", " + std::to_string(hooks) + " hooks" +
+        (missed ? ", " + std::to_string(missed) + " not measured (no memory)" : "") +
+        (by.empty() ? "" : ", set by " + by));
+    return CDAL_OK;
+} catch (...) {
+    return cdal_runtime_caught();
+}
+
+CDAL_API uint32_t cdal_hook_stats_mode(void) try {
+    std::lock_guard<std::mutex> lock(state().mutex);
+    return state().stats_mode;
+} catch (...) {
+    cdal_runtime_caught();
+    return CDAL_HOOK_STATS_OFF;
+}
+
+CDAL_API cdal_result cdal_hook_stats_read(cdal_hook_handle handle, cdal_hook_stats* out) try {
+    if (!out || out->struct_size < sizeof(uint32_t)) return fail(CDAL_E_ARGS, "out.struct_size not set");
+    std::lock_guard<std::mutex> lock(state().mutex);
+    const auto it = state().entries.find(handle);
+    if (it == state().entries.end()) return fail(CDAL_E_ARGS, "unknown hook handle " + std::to_string(handle));
+    if (it->second->kind == CDAL_HOOK_PATCH) return fail(CDAL_E_ARGS, "a patch has no calls to count");
+    cdal_hook_stats stats = stats_of(*it->second);
+    const uint32_t size = stats.struct_size = out->struct_size;
+    std::memcpy(out, &stats, size < sizeof stats ? size : sizeof stats);
     return CDAL_OK;
 } catch (...) {
     return cdal_runtime_caught();

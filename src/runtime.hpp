@@ -50,6 +50,19 @@ bool cdal_runtime_hook_internal(std::uintptr_t target, const char* name, void* d
 bool cdal_runtime_hook_mid_internal(std::uintptr_t target, std::uint32_t id, const char* name, cdal_mid_fn fn,
                                     void* user);
 
+// Every hook that is or was measured, with its numbers, for CDAL/hook-times.txt. Takes the hook mutex.
+struct CdalHookTimes {
+    cdal_hook_handle handle;
+    const char* owner;  // stays valid
+    std::string place;  // the ID's name, or the address
+    const char* kind;
+    cdal_hook_stats stats;
+};
+std::vector<CdalHookTimes> cdal_runtime_hook_times();
+// Reads the switch file CDAL/hook-timing.on and, if it is there, starts measuring and a thread that writes
+// CDAL/hook-times.txt every 10 seconds. Once, by the session, in the game. Call with no lock held.
+void cdal_hook_times_start(const std::filesystem::path& dir);
+
 // For hang notes (src/cdal_watchdog.cpp). Never waits: the stuck thread may hold the hook mutex.
 bool cdal_runtime_hooks_try_lock();
 void cdal_runtime_hooks_unlock();
@@ -179,3 +192,5 @@ void cdal_session_frame_stall(std::uint32_t seconds);
 // The hang watchdog (src/cdal_watchdog.cpp): started by cdal_session_start in the game, unless
 // CDAL\hang-notes.off exists. Windows only.
 void cdal_watchdog_start(const std::filesystem::path& dir);
+// Frames the game drew since the watchdog's frame signal went on; 0 without it. Lock-free.
+std::uint64_t cdal_watchdog_frames();

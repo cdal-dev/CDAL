@@ -24,6 +24,17 @@ Before CDAL takes its own mid hook out of the game's code (`mid_to_function_site
 
 Every export in `src/cdal_c.cpp` and `src/cdal_hooks.cpp` ends in `catch (...)` with `caught()` or `cdal_runtime_caught()`. Give a new export the same.
 
+### Hook timing
+
+`src/cdal_hook_stats.cpp` holds the counters and the timing code, `measure()` and `relink()` in `src/cdal_hooks.cpp` put them in a chain, and `cdal_hook_times_start` writes `CDAL/hook-times.txt`. Contracts:
+
+- **Off means gone.** With the mode at `CDAL_HOOK_STATS_OFF`, `relink` writes the detours and stubs it always wrote and a `MidCall` has no probe. Don't leave a counter or a check in a function chain "just in case".
+- **Counting must not be noticed.** `count_entry` changes nothing but the CPU flags, and jumps. Only `CDAL_HOOK_STATS_ALL` may put a frame between the caller and the detour, because mods compare `_ReturnAddress()` with game addresses ([PF-167](../pitfalls/README.md#pf-167-midhook-on-a-call-site-and-earlier-chain-hooks-changed-callee-return-addresses)). CDAL's own function hooks look for the caller on the stack, so they are never measured.
+- **The timed frame has unwind data and calls the detour with `call`**, so exceptions, stack walks and hardware shadow stacks work. Change `body_code` and the unwind bytes in `body()` together. The stack arguments are copied, never past the end of the stack (`stack_end`).
+- **Nothing the game does depends on the bookkeeping.** Each thread's list holds indexes and frame addresses, never pointers it writes through, so a detour left by an exception or a fiber switch costs a few wrong numbers at most (`test_stats_leave_calls_alone`).
+- **Every moment belongs to one hook.** `original()` gives the time back to whoever had it when the detour was called. `test_stats_counts_and_times` checks that the hooks together never get more than the calls took.
+- **Probes are never freed**, and their counters have cache lines of their own, away from code.
+
 ### Session record
 
 `src/cdal_session.cpp` owns `hooks.log`, its timeline and `session.json` ([FORMAT.md](../reference/FORMAT.md#session-record-cdalsessionjson)). Contracts to keep:

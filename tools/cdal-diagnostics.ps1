@@ -568,6 +568,11 @@ try {
         Note "CDAL diagnostic notes switched off: $($disabledNotes -join ', ')"
         $problems.Add("CDAL diagnostic notes are switched off ($($disabledNotes -join ', ') in bin64\CDAL), so crashes or hangs of that kind leave no note.")
     }
+    if (Test-Path -LiteralPath (Join-Path $cdalDir "hook-timing.on")) {
+        $cdal.hook_timing = $true
+        Note "CDAL\hook-timing.on exists: hook timing is on (its results are in CDAL\hook-times.txt)"
+        $problems.Add("Hook timing is on (hook-timing.on in bin64\CDAL). It slows every hook a little, and with the word all in it, mods that check who called them can behave differently. Delete the file when you are done measuring.")
+    }
     # CDAL\backup\<version>\ is the updater's copy of the release before (update-data.ps1): never loaded.
     $backupDir = Join-Path $cdalDir "backup"
     $cdal.backups = @(Get-ChildItem -LiteralPath $backupDir -Directory -ErrorAction SilentlyContinue | Sort-Object Name | ForEach-Object {

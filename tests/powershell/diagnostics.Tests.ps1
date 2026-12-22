@@ -44,6 +44,7 @@ Set-Content "$g1\bin64\winmm.dll" "asi loader stub"
 Set-Content "$g1\bin64\CDAL\release.txt" "v0.0.1"
 Set-Content "$g1\bin64\CDAL\crash-notes.off" ""
 Set-Content "$g1\bin64\CDAL\hang-notes.off" ""
+Set-Content "$g1\bin64\CDAL\hook-timing.on" "all"
 $sigLine = "Signature: build=1.0.0.3840 cdal=0.8.0/0123456789ab bsx=none exc=0xC0000005 at=Mod.asi+0x1234 pe=AABBCCDD:00010000"
 Set-Content "$g1\bin64\CDAL\crash-20261128-230000-4242.txt" @(
     "CDAL crash note",
@@ -66,6 +67,7 @@ if (@($r1.Json.cdal.notes_disabled) -join "," -ne "crash-notes.off,hang-notes.of
 if ($r1.Summary -notmatch "CDAL diagnostic notes are switched off \(crash-notes\.off, hang-notes\.off") {
     throw "summary.md missing disabled notes warning"
 }
+if ($r1.Summary -notmatch "Hook timing is on \(hook-timing\.on") { throw "summary.md doesn't say that hook timing is on" }
 if ($CdalDll -and (Test-Path -LiteralPath $CdalDll)) {
     if ($r1.Summary -notmatch "does not match CDAL\\release\.txt \(v0\.0\.1\)") {
         throw "summary.md missing release.txt version mismatch warning"

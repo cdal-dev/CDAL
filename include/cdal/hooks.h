@@ -16,6 +16,7 @@
  *   - Hook groups: all hooks and patches of one feature, installed together or not at all,
  *     and switched on and off together without unhooking.
  *   - All changes are serialised and made with the game's threads paused.
+ *   - Call counts and timing of every hook, off until someone asks (cdal_hook_stats_set).
  *   - CDAL/hooks.log and cdal_hook_at() show every hook, its owner and any hook
  *     that another, non-CDAL mod had already placed at the same address.
  *
@@ -40,8 +41,9 @@ extern "C" {
  *   1: CDAL 0.2, the hook manager
  *   2: CDAL 0.6, adds cdal_read_original
  *   3: CDAL 0.11, adds id to cdal_hook_options
- *   4: CDAL 0.11, adds hook groups (cdal_hook_group_*), and group and off to cdal_hook_info */
-#define CDAL_HOOKS_API_VERSION 4u
+ *   4: CDAL 0.11, adds hook groups (cdal_hook_group_*), and group and off to cdal_hook_info
+ *   5: CDAL 0.11, adds hook call counts and timing (cdal_hook_stats_*) */
+#define CDAL_HOOKS_API_VERSION 5u
 
 typedef uint32_t cdal_hook_handle; /* 0 is never a valid handle */
 
@@ -188,6 +190,38 @@ CDAL_API cdal_result cdal_hook_group_enable(cdal_hook_group group, uint32_t on);
 /* Switches the group off and removes all of it. Call before your plugin unloads. cdal_unhook refuses the hooks
  * of a group. On CDAL_E_HOOK_FAILED the group is still on and the handle stays valid. */
 CDAL_API cdal_result cdal_hook_group_remove(cdal_hook_group group);
+
+/* Hook call counts and timing (hooks API 5, CDAL 0.11): which hooks run, and what each costs. Off by default,
+ * and free while it is off. The setting is one for the whole process, for every mod's hooks: a tool for a
+ * developer or a player looking for a slow mod, never something a released mod switches on by itself. */
+
+/* Not measuring. */
+#define CDAL_HOOK_STATS_OFF 0u
+/* Counts every call of function and mid hooks, and times mid hooks. No hook can tell. */
+#define CDAL_HOOK_STATS_COUNT 1u
+/* Also times function hooks. To see a detour return, CDAL has to call it, so _ReturnAddress() in a detour, and in
+ * a hooked function called through original(), gives an address in CDAL's code instead of the caller's. A
+ * mod that checks who called it may behave differently until this is off again. */
+#define CDAL_HOOK_STATS_ALL 2u
+
+/* Starts measuring, with every count at 0, changes what is measured (also from 0), or stops. After a stop the
+ * numbers stay readable. Setting the mode that is already set does nothing. */
+CDAL_API cdal_result cdal_hook_stats_set(uint32_t mode);
+/* The mode in use now. */
+CDAL_API uint32_t cdal_hook_stats_mode(void);
+
+typedef struct cdal_hook_stats {
+    uint32_t struct_size; /* set by the caller to sizeof(cdal_hook_stats) */
+    uint32_t timed;       /* 1: the two times below were measured; 0: only the calls were */
+    uint64_t calls;       /* calls that reached the hook; none while its group is off */
+    uint64_t total_ns;    /* time in the hook's own code, on all threads together: the time in original() and in
+                             other mods' hooks isn't in it. A call counts once it ends */
+    uint64_t longest_ns;  /* the most one call took */
+    uint64_t elapsed_ns;  /* how long this hook has been measured; 0 if it never was */
+} cdal_hook_stats;
+
+/* One hook's numbers. CDAL_E_ARGS for a patch: nothing calls it. */
+CDAL_API cdal_result cdal_hook_stats_read(cdal_hook_handle handle, cdal_hook_stats* out);
 
 #ifdef __cplusplus
 }

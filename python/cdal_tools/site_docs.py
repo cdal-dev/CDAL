@@ -37,6 +37,8 @@ DOC_SPECS: tuple[tuple[str, str, str, str, str], ...] = (
      "Run Update CDAL.cmd and check build status."),
     ("reporting", "Players", "Report a Problem", "docs/guides/REPORTING.md",
      "Collect logs and file a bug report."),
+    ("hook-times", "Players", "Which Mod Makes My Game Slow?", "docs/guides/HOOK_TIMES.md",
+     "Measure how long each mod's hooks take."),
     # Mod Authors
     ("porting-guide", "Mod Authors", "Porting an .asi Mod", "docs/guides/PORTING_GUIDE.md",
      "Migrate a mod from hardcoded patterns to CDAL."),

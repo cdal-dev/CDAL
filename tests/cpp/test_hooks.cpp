@@ -16,10 +16,14 @@
 #include <stdexcept>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #ifdef _WIN32
 #include <windows.h>
+#ifdef _MSC_VER
+#include <intrin.h>
+#endif
 #define NOINLINE __declspec(noinline)
 #define ARG0 rcx
 #else
@@ -76,6 +80,10 @@ extern "C" NOINLINE int target_reuse3(int a) { TARGET_BODY(a + 9); }
 extern "C" NOINLINE int target_reuse4(int a) { TARGET_BODY(a + 10); }
 extern "C" NOINLINE int target_unlink(int a, int b) { TARGET_BODY(a + b); }
 extern "C" NOINLINE int target_mid_unhook(int a) { TARGET_BODY(a + 11); }
+extern "C" NOINLINE int target_stats(int a) { TARGET_BODY(a + 15); }
+extern "C" NOINLINE int target_stats_mid(int a) { TARGET_BODY(a + 16); }
+extern "C" NOINLINE int target_stats_deep(int a) { TARGET_BODY(a + 17); }
+extern "C" NOINLINE int target_stats_load(int a) { TARGET_BODY(a + 18); }
 extern "C" NOINLINE int target_orig_fn(int a) { TARGET_BODY(a + 12); }
 extern "C" NOINLINE int target_orig_mid(int a) { TARGET_BODY(a + 13); }
 extern "C" NOINLINE int target_orig_patch(int a) { TARGET_BODY(a + 14); }
@@ -3536,6 +3544,57 @@ static void test_session_write_retry(const std::filesystem::path& fixture) {
     std::filesystem::remove_all(dir, ec);
 }
 
+// CDAL/hook-timing.on: the child finds it at its session start, and hook-times.txt names its slow hook.
+extern "C" NOINLINE int target_times(int a) { TARGET_BODY(a + 26); }
+static void* g_orig_times = nullptr;
+static NOINLINE int detour_times(int a) {
+    const auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds(2);
+    while (std::chrono::steady_clock::now() < until) {
+    }
+    return reinterpret_cast<int (*)(int)>(g_orig_times)(a) + 1;
+}
+
+static int times_child(const std::filesystem::path& fixture) {
+    static std::vector<std::uint8_t> img;
+    std::ifstream f(fixture / "fixture.exe", std::ios::binary);
+    img.assign(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
+    const std::string dir = (fixture / "times").string();
+    cdal_init_options io{};
+    io.struct_size = sizeof io;
+    io.directory_utf8 = dir.c_str();
+    io.module_base = img.data();
+    io.module_size = img.size();
+    if (cdal_init_ex(&io) != CDAL_OK) return 2;
+    if (cdal_hook_stats_mode() != CDAL_HOOK_STATS_ALL) return 3;
+    cdal_hook_handle h = 0;
+    auto o = opts("TimesMod", 0);
+    if (cdal_hook_function(FN(target_times), reinterpret_cast<void*>(&detour_times), &g_orig_times, &o, &h) != CDAL_OK) return 4;
+    auto fn = opaque(&target_times);
+    for (int i = 0; i < 2000; ++i) {
+        if (fn(1) != 28) return 5;
+        if (read_text(fixture / "times" / "hook-times.txt").find("TimesMod: ") != std::string::npos) return 0;
+    }
+    return 6;
+}
+
+static void test_hook_times_file(const std::filesystem::path& fixture) {
+    const auto dir = fixture / "times";
+    std::error_code ec;
+    std::filesystem::remove_all(dir, ec);
+    std::filesystem::create_directories(dir);
+    for (const auto& de : std::filesystem::directory_iterator(fixture / "exact"))
+        if (de.path().extension() == ".cdal") std::filesystem::copy_file(de.path(), dir / de.path().filename());
+    std::ofstream(dir / "hook-timing.on") << "All\r\n";
+    ::SetEnvironmentVariableW(L"CDAL_HOOK_TIMES_MS", L"200");
+    CHECK(run_child(L"--times-child", fixture) == 0);
+    ::SetEnvironmentVariableW(L"CDAL_HOOK_TIMES_MS", nullptr);
+    const std::string text = read_text(dir / "hook-times.txt");
+    CHECK(text.find("CDAL hook times, written ") == 0 && text.find("Mods\n") != std::string::npos);
+    CHECK(text.find("only counted") == std::string::npos);
+    CHECK(read_text(dir / "hooks.log").find("hook timing on: counts and times every hook") != std::string::npos);
+    std::filesystem::remove_all(dir, ec);
+}
+
 static int init_fail_child(const std::filesystem::path& fixture) {
     static std::vector<std::uint8_t> img;
     std::ifstream f(fixture / "fixture.exe", std::ios::binary);
@@ -3755,6 +3814,295 @@ static void test_entry_mid_and_low_priority_observer_preserve_return_address() {
 }
 #endif
 
+// ---------------------------------------------------------------------------
+// Call counts and timing
+// ---------------------------------------------------------------------------
+static void spin_us(int us) {
+    const auto until = std::chrono::steady_clock::now() + std::chrono::microseconds(us);
+    while (std::chrono::steady_clock::now() < until) {
+    }
+}
+
+static cdal_hook_stats stats_of(cdal_hook_handle h) {
+    cdal_hook_stats s{};
+    CHECK(cdal::hooks::read_stats(h, s));
+    return s;
+}
+
+static double ms(std::uint64_t ns) { return static_cast<double>(ns) / 1e6; }
+
+using IntFn = int (*)(int);
+static void* g_stats_outer = nullptr;
+static void* g_stats_inner = nullptr;
+static const void* g_stats_caller = nullptr;
+#ifdef _MSC_VER
+#define RETURN_ADDRESS() _ReturnAddress()
+#else
+#define RETURN_ADDRESS() __builtin_return_address(0)
+#endif
+// The outer mod's own work is 2 ms around its original(), the inner's 5 ms before it.
+static NOINLINE int stats_outer(int a) {
+    g_stats_caller = RETURN_ADDRESS();
+    spin_us(1000);
+    const int r = reinterpret_cast<IntFn>(g_stats_outer)(a);
+    spin_us(1000);
+    return r + 1;
+}
+static NOINLINE int stats_inner(int a) {
+    spin_us(5000);
+    return reinterpret_cast<IntFn>(g_stats_inner)(a) + 10;
+}
+static void stats_mid(cdal_context* ctx, void* user) {
+    spin_us(3000);
+    if (user) ctx->ARG0 = static_cast<std::uintptr_t>(opaque(&target_stats)(1));  // a hooked function: 28
+}
+
+// Always the same caller, for g_stats_caller. The addition keeps it a call, not a jump.
+static NOINLINE int call_stats(int a) { return opaque(&target_stats)(a) + 1; }
+
+static void test_stats_counts_and_times() {
+    const auto fn = [](int a) { return call_stats(a) - 1; };
+    auto mid = opaque(&target_stats_mid);
+    CHECK(cdal_hook_stats_mode() == CDAL_HOOK_STATS_OFF);  // nobody asked
+    CHECK(cdal_hook_stats_set(3) == CDAL_E_ARGS);
+
+    cdal_hook_handle outer = 0, inner = 0, m = 0;
+    auto oo = opts("Outer", 10), oi = opts("Inner", 0), om = opts("Mid", 0);
+    CHECK(cdal_hook_function(FN(target_stats), reinterpret_cast<void*>(&stats_outer), &g_stats_outer, &oo, &outer) == CDAL_OK);
+    CHECK(cdal_hook_function(FN(target_stats), reinterpret_cast<void*>(&stats_inner), &g_stats_inner, &oi, &inner) == CDAL_OK);
+    CHECK(cdal_hook_mid(FN(target_stats_mid), &stats_mid, nullptr, &om, &m) == CDAL_OK);
+    CHECK(fn(1) == 27 && mid(1) == 17);
+    CHECK(stats_of(outer).calls == 0 && stats_of(outer).elapsed_ns == 0);
+    const void* caller = nullptr;
+
+    // Counting: the detour sees the same caller as before.
+    for (const std::uint32_t mode : {CDAL_HOOK_STATS_OFF, CDAL_HOOK_STATS_COUNT}) {
+        CHECK(cdal_hook_stats_set(mode) == CDAL_OK && cdal_hook_stats_mode() == mode);
+        for (int i = 0; i < 3; ++i) CHECK(fn(i) == i + 26 && mid(i) == i + 16);
+        if (mode == CDAL_HOOK_STATS_OFF) caller = std::exchange(g_stats_caller, nullptr);
+    }
+    CHECK(caller && g_stats_caller == caller);
+    CHECK(stats_of(outer).calls == 3 && !stats_of(outer).timed && stats_of(outer).total_ns == 0);
+    CHECK(stats_of(inner).calls == 3 && stats_of(outer).elapsed_ns > 20'000'000);
+    // A little under what spin_us takes: Windows counts it in steps of 100 ns.
+    const auto sm = stats_of(m);
+    CHECK(sm.calls == 3 && sm.timed && ms(sm.total_ns) >= 8.99 && ms(sm.longest_ns) >= 2.99 && sm.longest_ns <= sm.total_ns);
+
+    // Timing: from 0 again. No hook gets less than its own code took, and together they don't get more than
+    // the calls took, so none is charged for another's time. True however busy the test PC is.
+    const auto wall_ms = [](auto&& run) {
+        const auto from = std::chrono::steady_clock::now();
+        run();
+        return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - from).count();
+    };
+    CHECK(cdal_hook_stats_set(CDAL_HOOK_STATS_ALL) == CDAL_OK);
+    CHECK(stats_of(outer).calls == 0);
+    const double wall = wall_ms([&] {
+        for (int i = 0; i < 10; ++i) CHECK(fn(i) == i + 26);
+    });
+    double own_outer = ms(stats_of(outer).total_ns), own_inner = ms(stats_of(inner).total_ns);
+    CHECK(own_outer >= 19.9 && own_inner >= 49.9 && own_outer + own_inner <= wall * 1.001);
+    CHECK(ms(stats_of(outer).longest_ns) >= 1.99 && ms(stats_of(inner).longest_ns) >= 4.99);
+    CHECK(stats_of(outer).calls == 10 && stats_of(outer).timed);
+    CHECK(g_stats_caller != caller);  // as hooks.h says
+
+    // A callback that calls a hooked function pays for its own time only.
+    CHECK(cdal_unhook(m) == CDAL_OK);
+    static int nested;
+    CHECK(cdal_hook_mid(FN(target_stats_mid), &stats_mid, &nested, &om, &m) == CDAL_OK);
+    const double wall_nested = wall_ms([&] {
+        for (int i = 0; i < 5; ++i) CHECK(mid(0) == 27 + 16);
+    });
+    own_outer = ms(stats_of(outer).total_ns) - own_outer;
+    own_inner = ms(stats_of(inner).total_ns) - own_inner;
+    const double own_mid = ms(stats_of(m).total_ns);
+    CHECK(stats_of(m).calls == 5 && own_mid >= 14.9 && own_outer >= 9.9 && own_inner >= 24.9);
+    CHECK(own_mid + own_outer + own_inner <= wall_nested * 1.001);
+
+    // Unhooked and hooked again while measuring: from 0.
+    CHECK(cdal_unhook(inner) == CDAL_OK && fn(1) == 17);
+    CHECK(cdal_hook_function(FN(target_stats), reinterpret_cast<void*>(&stats_inner), &g_stats_inner, &oi, &inner) == CDAL_OK);
+    CHECK(fn(1) == 27 && stats_of(inner).calls == 1);
+
+    // Off: the numbers stay, nothing adds to them, and the detour sees its caller again.
+    CHECK(cdal_hook_stats_set(CDAL_HOOK_STATS_OFF) == CDAL_OK);
+    const auto last = stats_of(outer);
+    CHECK(fn(1) == 27 && g_stats_caller == caller);
+    CHECK(stats_of(outer).calls == last.calls && ms(stats_of(outer).elapsed_ns) < ms(last.elapsed_ns) + 1);
+
+    cdal_hook_stats s{};
+    s.struct_size = sizeof s;
+    cdal_hook_handle p = 0;
+    auto op = opts("Patch", 0);
+    const std::uint8_t same = *reinterpret_cast<const std::uint8_t*>(FN(target_patch));
+    CHECK(cdal_patch(FN(target_patch), &same, 1, &op, &p) == CDAL_OK);
+    CHECK(cdal_hook_stats_read(p, &s) == CDAL_E_ARGS && cdal_hook_stats_read(0, &s) == CDAL_E_ARGS);
+    CHECK(cdal_unhook(p) == CDAL_OK);
+    for (auto h : {outer, inner, m}) CHECK(cdal_unhook(h) == CDAL_OK);
+}
+
+// More arguments than the registers hold, of both kinds, and a floating-point result: a timed detour
+// gets a copy of them all.
+struct Big {
+    std::uint64_t a, b, c;
+};
+extern "C" NOINLINE double target_stats_args(int a, double b, float c, std::int64_t d, int e, double f, int g, int h, int i,
+                                             double j, int k, Big l, double m, double n, double o, double p, float q) {
+    g_sink = a;
+    return a + 2 * b + 3 * c + 4 * static_cast<double>(d) + 5 * e + 6 * f + 7 * g + 8 * h + 9 * i + 10 * j + 11 * k +
+           12 * static_cast<double>(l.a + l.b * 2 + l.c * 3) + 13 * m + 14 * n + 15 * o + 16 * p + 17 * q;
+}
+static void* g_args_orig = nullptr;
+static double args_detour(int a, double b, float c, std::int64_t d, int e, double f, int g, int h, int i, double j, int k,
+                          Big l, double m, double n, double o, double p, float q) {
+    l.b += 1;  // its own copy
+    return reinterpret_cast<decltype(&target_stats_args)>(g_args_orig)(a + 1, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q);
+}
+
+#ifdef _WIN32
+extern "C" NOINLINE int target_stats_throw(int a) {
+    g_sink = a;
+    if (a) throw std::runtime_error("thrown by the game");
+    TARGET_BODY(a + 19);
+}
+static void* g_throw_orig = nullptr;
+static int throw_detour(int a) { return reinterpret_cast<IntFn>(g_throw_orig)(a) + 1; }
+#endif
+
+static void* g_deep_orig = nullptr;
+static int deep_detour(int a) {
+    return a ? opaque(&target_stats_deep)(a - 1) + 1 : reinterpret_cast<IntFn>(g_deep_orig)(0);
+}
+
+#ifdef _WIN32
+static void* g_main_fiber = nullptr;
+static void* g_other_fiber = nullptr;
+static int g_fiber_result = 0;
+static int fiber_detour(int a) {
+    if (a) ::SwitchToFiber(g_other_fiber);
+    return reinterpret_cast<IntFn>(g_deep_orig)(a);
+}
+static void CALLBACK fiber_main(void*) {
+    for (;;) {
+        g_fiber_result = opaque(&target_stats_deep)(0);
+        ::SwitchToFiber(g_main_fiber);
+    }
+}
+#endif
+
+static void test_stats_leave_calls_alone() {
+    CHECK(cdal_hook_stats_set(CDAL_HOOK_STATS_ALL) == CDAL_OK);
+    auto o = opts("Args", 0);
+    cdal_hook_handle h = 0;
+    auto args = opaque(&target_stats_args);
+    const auto call = [&](int a) { return args(a, 2.5, 3.5f, 1LL << 40, 5, 6.5, 7, 8, 9, 10.5, 11, Big{1, 2, 3}, 13.5, 14.5, 15.5, 16.5, 17.5f); };
+    const double plain = call(2);
+    CHECK(cdal_hook_function(FN(target_stats_args), reinterpret_cast<void*>(&args_detour), &g_args_orig, &o, &h) == CDAL_OK);
+    CHECK(call(1) == plain + 24);
+    CHECK(stats_of(h).calls == 1);
+    CHECK(cdal_unhook(h) == CDAL_OK);
+
+    // Deeper than CDAL keeps track of: every call is counted and every result is right.
+    CHECK(cdal_hook_function(FN(target_stats_deep), reinterpret_cast<void*>(&deep_detour), &g_deep_orig, &o, &h) == CDAL_OK);
+    CHECK(opaque(&target_stats_deep)(100) == 117);
+    CHECK(stats_of(h).calls == 101);
+    CHECK(cdal_unhook(h) == CDAL_OK);
+
+#ifdef _WIN32
+    // An exception the game throws passes a timed detour and its original(), and timing goes on after it.
+    CHECK(cdal_hook_function(FN(target_stats_throw), reinterpret_cast<void*>(&throw_detour), &g_throw_orig, &o, &h) == CDAL_OK);
+    auto thrower = opaque(&target_stats_throw);
+    for (int i = 0; i < 100; ++i) {
+        bool caught = false;
+        try {
+            thrower(1);
+        } catch (const std::runtime_error&) {
+            caught = true;
+        }
+        CHECK(caught);
+    }
+    CHECK(thrower(0) == 20 && stats_of(h).calls == 101 && ms(stats_of(h).longest_ns) < 1000);
+    CHECK(cdal_unhook(h) == CDAL_OK);
+#endif
+
+#ifdef _WIN32
+    // A detour that switches to another fiber, which runs through the same hook: two stacks on one thread.
+    CHECK(cdal_hook_function(FN(target_stats_deep), reinterpret_cast<void*>(&fiber_detour), &g_deep_orig, &o, &h) == CDAL_OK);
+    g_main_fiber = ::ConvertThreadToFiber(nullptr);
+    g_other_fiber = ::CreateFiber(0, &fiber_main, nullptr);
+    CHECK(g_main_fiber && g_other_fiber);
+    if (g_main_fiber && g_other_fiber)
+        for (int i = 0; i < 50; ++i) CHECK(opaque(&target_stats_deep)(1) == 18 && g_fiber_result == 17);
+    CHECK(stats_of(h).calls == 100);
+    if (g_other_fiber) ::DeleteFiber(g_other_fiber);
+    if (g_main_fiber) ::ConvertFiberToThread();
+    CHECK(cdal_unhook(h) == CDAL_OK);
+#endif
+
+    // Behind a group's switch: nothing is counted while the group is off.
+    cdal::hooks::HookGroup group;
+    static cdal::hooks::Original<IntFn> original;
+    static int seen;
+    std::string err;
+    const auto detour = +[](int a) { return original.original()(a) + 1; };
+    CHECK(group.install("Args", "Group",
+                        {cdal::hooks::function_at(FN(target_stats_deep), detour, original),
+                         cdal::hooks::mid_at(FN(target_stats_mid), [](cdal_context&) { ++seen; })},
+                        &err));
+    auto deep = opaque(&target_stats_deep);
+    auto mid = opaque(&target_stats_mid);
+    std::vector<cdal_hook_handle> hooks;
+    for (const auto& i : cdal::hooks::list())
+        if (i.group == group.handle()) hooks.push_back(i.handle);
+    CHECK(hooks.size() == 2);
+    CHECK(deep(0) == 18 && mid(0) == 16);
+    CHECK(group.enable(false) && deep(0) == 17 && mid(0) == 16);
+    for (auto i : hooks) CHECK(stats_of(i).calls == 1);
+    CHECK(cdal_hook_stats_set(CDAL_HOOK_STATS_OFF) == CDAL_OK && deep(0) == 17);
+    CHECK(group.enable(true) && deep(0) == 18 && seen == 1 && mid(0) == 16 && seen == 2);
+    for (auto i : hooks) CHECK(stats_of(i).calls == 1);
+    CHECK(group.reset());
+}
+
+static void* g_load_orig = nullptr;
+static int load_detour(int a) { return reinterpret_cast<IntFn>(g_load_orig)(a) + 1; }
+static void load_mid(cdal_context* ctx, void*) { ctx->ARG0 = ctx->ARG0 + 1; }
+
+// Switched while threads run through the hooks: every call keeps its result, and none is lost or
+// counted twice once measuring is on.
+static void test_stats_under_load() {
+    auto o = opts("Load", 0);
+    cdal_hook_handle f = 0, m = 0;
+    CHECK(cdal_hook_function(FN(target_stats_load), reinterpret_cast<void*>(&load_detour), &g_load_orig, &o, &f) == CDAL_OK);
+    CHECK(cdal_hook_mid(FN(target_stats_load), &load_mid, nullptr, &o, &m) == CDAL_OK);
+    auto fn = opaque(&target_stats_load);
+    std::atomic<bool> stop{false};
+    std::atomic<int> wrong{0};
+    std::vector<std::thread> threads;
+    for (int t = 0; t < 3; ++t)
+        threads.emplace_back([&] {
+            for (int i = 0; !stop; i = (i + 1) % 1000) wrong += fn(i) != i + 20;
+        });
+    const auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds(700);
+    for (std::uint32_t i = 0; std::chrono::steady_clock::now() < until; ++i) CHECK(cdal_hook_stats_set(i % 3) == CDAL_OK);
+    stop = true;
+    for (auto& t : threads) t.join();
+    CHECK(wrong == 0);
+
+    for (const std::uint32_t mode : {CDAL_HOOK_STATS_COUNT, CDAL_HOOK_STATS_ALL}) {
+        CHECK(cdal_hook_stats_set(CDAL_HOOK_STATS_OFF) == CDAL_OK && cdal_hook_stats_set(mode) == CDAL_OK);
+        threads.clear();
+        for (int t = 0; t < 3; ++t)
+            threads.emplace_back([&] {
+                for (int i = 0; i < 20000; ++i) wrong += fn(i) != i + 20;
+            });
+        for (auto& t : threads) t.join();
+        CHECK(wrong == 0 && stats_of(f).calls == 60000 && stats_of(m).calls == 60000);
+    }
+    CHECK(cdal_hook_stats_set(CDAL_HOOK_STATS_OFF) == CDAL_OK);
+    CHECK(cdal_unhook(f) == CDAL_OK && cdal_unhook(m) == CDAL_OK);
+}
+
 int main(int argc, char** argv) {
 #if defined(_WIN32) && defined(_MSC_VER)
     if (argc > 2 && std::strcmp(argv[1], "--crash-child") == 0) return crash_child(argv[2], false);
@@ -3762,6 +4110,7 @@ int main(int argc, char** argv) {
     if (argc > 2 && std::strcmp(argv[1], "--system-hook-child") == 0) return system_hook_child(argv[2]);
     if (argc > 2 && std::strcmp(argv[1], "--session-child") == 0) return session_child(argv[2]);
     if (argc > 2 && std::strcmp(argv[1], "--retry-child") == 0) return retry_child(argv[2]);
+    if (argc > 2 && std::strcmp(argv[1], "--times-child") == 0) return times_child(argv[2]);
     if (argc > 2 && std::strcmp(argv[1], "--init-fail-child") == 0) return init_fail_child(argv[2]);
     if (argc > 2 && std::strcmp(argv[1], "--dup-child") == 0) return dup_child(argv[2]);
     if (argc > 3 && std::strcmp(argv[1], "--hang-child") == 0) return hang_child(argv[2], argv[3]);
@@ -3785,6 +4134,9 @@ int main(int argc, char** argv) {
     test_group_all_or_nothing();
     test_group_switches_at_once();
     test_group_under_load();
+    test_stats_counts_and_times();
+    test_stats_leave_calls_alone();
+    test_stats_under_load();
 #ifdef _WIN32
     test_bad_write_on_a_hooked_page();
 #endif
@@ -3815,6 +4167,7 @@ int main(int argc, char** argv) {
     if (argc > 1) test_run_history(argv[1]);
     if (argc > 1) test_crash_note(argv[1], false);
     if (argc > 1) test_crash_note(argv[1], true);
+    if (argc > 1) test_hook_times_file(argv[1]);
     if (argc > 1) test_session_write_retry(argv[1]);
     if (argc > 1) test_init_failure_logged(argv[1]);
     if (argc > 1) test_duplicate_modules(argv[1]);

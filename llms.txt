@@ -56,6 +56,7 @@ AI-assisted inspection and development follow LICENSE. AI or other automated too
 - [docs/guides/BSX_INTEGRATION.md](docs/guides/BSX_INTEGRATION.md): choosing a mod layer (tweak pack, BSX Lua, C++ BSX plugin, `.asi`), migrating from `DllMain`, consuming/exposing BSX C ABI services, Lua interop boundaries, and shipping
 - [docs/reference/ENROLLMENT.md](docs/reference/ENROLLMENT.md): the enrollment file's fields (`db/mods/<key>.json`), the one-line enrollment code (`enroll --code`, `--from-code`, `--from-issue`; `cdal-studio enroll --code` prints the same bytes), `cdal_tools enroll` with Python, and what each status report shows
 - [Enroll a BSX Lua script](docs/reference/ENROLLMENT.md#enroll-a-bsx-lua-script): `enroll --source <BSX script folder>` reads script.json into the same board, retaining version, required plugins and packs. Resolve reports list BSX event ID availability; event on does not prove runtime subscription or gameplay timing ([docs/maintainers/MAINTAINING.md](docs/maintainers/MAINTAINING.md#offline-bsx-event-table)).
+- [docs/guides/HOOK_TIMES.md](docs/guides/HOOK_TIMES.md): measuring how often each mod's hooks run and what they cost (`CDAL/hook-timing.on`)
 - [docs/guides/REPORTING.md](docs/guides/REPORTING.md): the report tool for bug reports
 - [LICENSE](LICENSE): permissions for mod/SDK integration, private builds, contributions and redistribution
 - [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md): third-party licence notices (SafetyHook, Zydis, Zycore, LuaJIT, Dear ImGui, ReShade, FidelityFX headers)

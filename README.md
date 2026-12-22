@@ -30,6 +30,7 @@ Install CDAL once next to `CrimsonDesert.exe`, run `CDAL\Update CDAL.cmd` (or `C
 - [Install CDAL (Quickstart)](docs/guides/QUICKSTART.md#players)
 - [After a game update](docs/guides/GAME_UPDATES.md)
 - [Report a problem](docs/guides/REPORTING.md)
+- [Which mod makes my game slow?](docs/guides/HOOK_TIMES.md)
 
 ### For mod authors and agents
 

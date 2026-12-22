@@ -19,6 +19,7 @@ Start with the folder for what you want to do. Every guide is linked from this p
 1. [Install CDAL](guides/QUICKSTART.md#players): unzip it into the game's `bin64` folder.
 2. [What happens when the game updates](guides/GAME_UPDATES.md): run `Update CDAL.cmd`.
 3. [Report a problem](guides/REPORTING.md): `Collect report.cmd` gathers the logs and fills in the bug report.
+4. [Which mod makes my game slow?](guides/HOOK_TIMES.md): measure how long each mod's hooks take.
 
 ## Mod authors
 

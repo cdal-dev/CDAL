@@ -443,6 +443,16 @@ struct HookInfo {
     bool off = false;           // its group is switched off
 };
 
+// How often a hook ran and what it cost (hooks API 5, CDAL 0.11). Zeros until cdal_hook_stats_set() starts
+// measuring; hooks.h says what each mode measures. False for a patch or an unknown handle.
+inline bool read_stats(cdal_hook_handle handle, cdal_hook_stats& out, std::string* err = nullptr) {
+    out = {};
+    out.struct_size = sizeof out;
+    if (cdal_hook_stats_read(handle, &out) == CDAL_OK) return true;
+    set_err(err);
+    return false;
+}
+
 // The bytes at target as the game had them before CDAL hooked or patched them (hooks API 2,
 // CDAL 0.6). Empty on failure, with the reason in *err. *changed says whether CDAL changes any of
 // them right now. Bytes a non-CDAL hook changed first come back as that mod left them.

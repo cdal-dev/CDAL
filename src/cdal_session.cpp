@@ -1193,6 +1193,9 @@ static void start_session(const std::filesystem::path& dir, const std::string& b
 #endif
     install_exit_capture();
     cdal_watchdog_start(dir);
+#ifdef CDAL_HAS_HOOKS
+    cdal_hook_times_start(dir);
+#endif
     // The kept run's hashes, run.json and pruning, now that other threads' hooks are counted again.
     const std::string kept_line = cdal_session_finish_kept_run(dir, kept);
     if (!kept_line.empty()) write_log_line(s.dir, kept_line.c_str());

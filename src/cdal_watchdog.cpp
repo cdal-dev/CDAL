@@ -778,6 +778,9 @@ void cdal_watchdog_start(const std::filesystem::path& dir) {
                               " s writes CDAL\\hang-<time>-<pid>.txt (create hang-notes.off here to switch off)");
 }
 
+std::uint64_t cdal_watchdog_frames() { return g_frame_count.load(std::memory_order_acquire); }
+
 #else
 void cdal_watchdog_start(const std::filesystem::path&) {}
+std::uint64_t cdal_watchdog_frames() { return 0; }
 #endif

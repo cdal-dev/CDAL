@@ -217,9 +217,9 @@ try {
     $mineToo = [ordered]@{
         'BSX\bsx.ini' = 'mine'; 'BSX\plugins\BSX.Lua.dll.ini' = 'approvals'; 'BSX\plugins\BSX.Overlay.dll.ini' = 'x'
         'BSX\plugins\BSX.Overlay.hud.ini' = 'x'; 'BSX\scripts\my_mod\main.lua' = 'x'; 'BSX\scripts\my_mod\data\save.json' = 'x'
-        'BSX\lua_overrides.ini' = 'x'; 'BSX\scripts_disabled\off_mod\main.lua' = 'x'; 'CDAL\crash-notes.off' = ''
+        'BSX\lua_overrides.ini' = 'x'; 'BSX\scripts_disabled\off_mod\main.lua' = 'x'; 'CDAL\crash-notes.off' = ''; 'CDAL\hook-timing.on' = 'all'
     }
-    $logs = 'CDAL\hooks.log', 'CDAL\hooks.old.log', 'CDAL\session.json', 'CDAL\crash-20260101-000000-1.txt', 'CDAL\runs\a\run.json',
+    $logs = 'CDAL\hooks.log', 'CDAL\hooks.old.log', 'CDAL\session.json', 'CDAL\crash-20260101-000000-1.txt', 'CDAL\hook-times.txt', 'CDAL\runs\a\run.json',
             'CDAL\cache\scan-1.txt', 'CDAL\backup\v0.9.1\cdal.dll', 'CDAL\Update CDAL.cmd', 'BSX\bsx.log', 'BSX\cdal-report.json'
     function Fill([string]$g) {
         Run $g @('-Yes', '-AddBsx')

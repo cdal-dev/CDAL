@@ -301,6 +301,30 @@ What the game's threads see:
 
 The hooks of a group can't be removed one by one: `cdal_unhook` refuses them.
 
+### Hook call counts and timing
+
+Off by default (hooks API 5, CDAL 0.11). One setting for every hook in the process, so it is for finding a slow mod, not for a released mod to switch on. A player switches it on with a file: [HOOK_TIMES.md](../guides/HOOK_TIMES.md).
+
+```cpp
+cdal_hook_stats_set(CDAL_HOOK_STATS_ALL);
+// ... play ...
+cdal_hook_stats s;
+if (cdal::hooks::read_stats(hook.handle(), s))  // C: cdal_hook_stats_read
+    log("%llu calls, %.3f ms", s.calls, s.total_ns / 1e6);
+cdal_hook_stats_set(CDAL_HOOK_STATS_OFF);
+```
+
+| Mode | What it does |
+|---|---|
+| `CDAL_HOOK_STATS_OFF` | nothing. Function hooks run exactly the code they run without this feature; the numbers of the last measurement stay readable |
+| `CDAL_HOOK_STATS_COUNT` | counts function and mid hooks, times mid hooks. A detour can't tell |
+| `CDAL_HOOK_STATS_ALL` | also times function hooks. CDAL calls the detour, so `_ReturnAddress()` in it, and in the functions behind its `original()`, is an address in CDAL's code. A detour that compares it with a game address takes its other path |
+
+- `total_ns` is the hook's own time: what runs in `original()`, and in another mod's hook that it runs into, is left out. A hook that was never measured reads as zeros, a patch gives `CDAL_E_ARGS`.
+- Changing the mode starts every count at 0. A hook placed while measuring starts at 0 then; the hooks of a group that is off count nothing.
+- Only calls are counted, not timed, when more than 32 hooked calls are inside each other on one thread, and on a stack Windows doesn't know (a coroutine library's own). Fibers work.
+- The first 32 arguments reach a timed detour. Don't time a hook on a function that takes more.
+
 ### Hook rules
 
 A `FunctionHook` and a `MidHook` on the same address both work (`cdal.dll` 0.5 or later; 0.4 and older refuse the second), whichever comes first: the mid hooks run first, then the function chain. The one exception: when a mod outside CDAL hooked the address after CDAL's mid hook, a function hook added later goes on top of both, so it runs first and the mid hooks last. A mid hook a few bytes into a function another mod function-hooks overlaps its jump and is refused.
@@ -362,13 +386,18 @@ cdal_result cdal_read_original(uintptr_t target, void* out, size_t size, uint32_
 cdal_result cdal_hook_group_install(const cdal_hook_group_options*, const cdal_hook_item* items, uint32_t count, cdal_hook_group* out);
 cdal_result cdal_hook_group_enable(cdal_hook_group, uint32_t on);
 cdal_result cdal_hook_group_remove(cdal_hook_group);
+
+/* hooks API 5, CDAL 0.11 */
+cdal_result cdal_hook_stats_set(uint32_t mode);  /* CDAL_HOOK_STATS_OFF, _COUNT or _ALL, for every mod's hooks */
+uint32_t    cdal_hook_stats_mode(void);
+cdal_result cdal_hook_stats_read(cdal_hook_handle, cdal_hook_stats* out);  /* timed, calls, total_ns, longest_ns, elapsed_ns */
 ```
 
 A `cdal_hook_item` is one hook or patch of a [group](#hook-groups). Zero it, set `struct_size` and `kind`, then `id` or `target` (not both), and the fields of its kind: `detour` and `original`, `fn` and `user`, or `bytes`, `size` and (by `id`) `offset`. On failure no `*original` is changed.
 
 The first successful `cdal_init` or `cdal_init_ex` decides the folder, module and database for every mod in the process. Later calls return `CDAL_OK` and keep them; `hooks.log` notes a folder or module that was asked for and not used. From CDAL 0.11, a later `cdal_init_ex` with `allow_scan` turns scanning on, and after a failed start a call with other options tries again. Use `cdal_reinit` to try the same options again.
 
-`CDAL_HOOKS_API_VERSION` is 4 from CDAL 0.11. Version 4 added the hook groups, and `group` and `off` at the end of `cdal_hook_info` (an older `cdal.dll` doesn't fill them, so zero the struct first). Version 3 added `id` to `cdal_hook_options`, which `cdal_patch` uses to name the ID a target was worked out from (`Patch::create` with an offset sets it). It is ignored when `struct_size` ends before it, and an older `cdal.dll` ignores it too. Version 2 (CDAL 0.6) added `cdal_read_original`. Bytes a hook placed outside CDAL had already changed come back as that mod left them; `cdal_hook_info.foreign` names it. A mod that loads `cdal.dll` with `GetProcAddress` checks that `cdal_read_original` and `cdal_hook_group_install` exist before calling them.
+`CDAL_HOOKS_API_VERSION` is 5 from CDAL 0.11. Version 5 added the [call counts and timing](#hook-call-counts-and-timing). Version 4 added the hook groups, and `group` and `off` at the end of `cdal_hook_info` (an older `cdal.dll` doesn't fill them, so zero the struct first). Version 3 added `id` to `cdal_hook_options`, which `cdal_patch` uses to name the ID a target was worked out from (`Patch::create` with an offset sets it). It is ignored when `struct_size` ends before it, and an older `cdal.dll` ignores it too. Version 2 (CDAL 0.6) added `cdal_read_original`. Bytes a hook placed outside CDAL had already changed come back as that mod left them; `cdal_hook_info.foreign` names it. A mod that loads `cdal.dll` with `GetProcAddress` checks that `cdal_read_original`, `cdal_hook_group_install` and `cdal_hook_stats_set` exist before calling them.
 
 `cdal.dll` 0.6 and later also scan through CDAL's own changes: a signature that covers a CDAL hook's jump or patch is matched against, and its recipe reads, the game's bytes there. Before, an ID with no stored value that another mod had hooked or patched across through CDAL could fail with "pattern not found", depending on which mod started first.
 
@@ -561,6 +590,8 @@ bin64/
                            switch off only the Game::Update frame-counter signal
     exit-<time>-<pid>.txt  exit notes, when the game closed without a crash and a mod was the
                            nearest caller of ExitProcess or TerminateProcess; the 5 newest
+    hook-times.txt         calls and time per mod and hook, every 10 s while hook-timing.on is here
+                           (docs/guides/HOOK_TIMES.md)
     runs/<start>-<pid>/    past runs, kept at the next game start: the run's session.json, its notes,
                            its part of hooks.log, its bsx.log, the hashes of the code it ran (binaries.json)
                            and how it ended (run.json). The 5 newest, and the 3 newest that went wrong
