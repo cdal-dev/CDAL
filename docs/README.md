@@ -127,7 +127,7 @@ The `.tsv` files in [research/witnesses/](research/witnesses/) hold the instruct
 
 - [maintainers/MAINTAINING.md](maintainers/MAINTAINING.md): patch day, adding and fixing IDs, releases, CI and the workflows.
 - [maintainers/CONTRACT_ADAPTERS.md](maintainers/CONTRACT_ADAPTERS.md): design for contract adapters that keep mods working when a game patch changes a function's arguments or register shape.
-- [pitfalls/README.md](pitfalls/README.md): the pitfalls register. Read it when a report or a game patch comes in, and add to it every time.
+- [pitfalls/README.md](pitfalls/README.md): the pitfalls register. Read it when a report or a game patch comes in, and add to it every time. New entries are files in [pitfalls/entries/](pitfalls/entries).
 - [maintainers/STATUS_SITE.md](maintainers/STATUS_SITE.md): build the static mod status page and set up its separate public Pages repository.
 - [maintainers/TRANSLATING.md](maintainers/TRANSLATING.md): the languages, the catalogs, the stale-translation check and the glossary.
 - [maintainers/GHIDRA.md](maintainers/GHIDRA.md): Ghidra and REA in WSL: one analysed project per game build, decompiled C and references for research agents, and Version Tracking after a patch.
@@ -138,4 +138,4 @@ The `.tsv` files in [research/witnesses/](research/witnesses/) hold the instruct
 
 - [SECURITY.md](../SECURITY.md): vulnerability reporting and SHA-256 download verification.
 - [ROADMAP.md](../ROADMAP.md): what each release brought and what comes next.
-- [CHANGELOG.md](../CHANGELOG.md): every change, release by release.
+- [CHANGELOG.md](../CHANGELOG.md): every change, release by release. Entries that wait for the next release are in `changes/`.

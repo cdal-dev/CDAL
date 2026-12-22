@@ -2,17 +2,30 @@
 
 Every problem a report, a mod author, a game patch or our own checks turned up, with what broke, why, what fixed it, and what is still open. It is the first thing to read when something new comes in, and the place where what we learned is written down, so the same mistake isn't made twice.
 
-It is for everyone who handles a report or a patch: the maintainer, AI agents working on CDAL, and mod authors who want to know what has gone wrong before. Each entry has a fixed shape, so the register can later be split into one page per entry for a wiki.
+It is for everyone who handles a report or a patch: the maintainer, AI agents working on CDAL, and mod authors who want to know what has gone wrong before. Each entry has a fixed shape. The entries up to PF-238 are on this page; later ones have [a file each](#entries-in-their-own-files).
 
 ## When to use it
 
-1. **A report or a finding comes in** (a bug report, an author's message, an issue, a finding from patch day, the audit, the ID check or the mod lab). Search this page for the IDs, the game build and the symptom first. If an entry matches, follow its fix or workaround, and add what is new to that entry.
-2. **Nothing matches:** add a new entry at the end (the next `PF-` number) and a row in the index, with the status `investigating`. Do it in the same pull request as the fix, or in its own pull request when there is no fix yet.
+1. **A report or a finding comes in** (a bug report, an author's message, an issue, a finding from patch day, the audit, the ID check or the mod lab). Search the register for the IDs, the game build and the symptom first: `python -m cdal_tools pitfalls <words>` (with `PYTHONPATH=python`) looks through this page and the entry files. If an entry matches, follow its fix or workaround, and add what is new to that entry.
+2. **Nothing matches:** add a new entry [in its own file](#entries-in-their-own-files), with the status `investigating`. Do it in the same pull request as the fix, or in its own pull request when there is no fix yet.
 3. **A game patch lands:** patch day's pull request lists this step ([MAINTAINING.md](../maintainers/MAINTAINING.md#logging-the-patch-in-the-pitfalls-register)). Read every entry that isn't `fixed` and check it against the new build. Then add an entry for anything the patch broke that was not caught by a check, and for every new kind of change the patch made (a layout, a calling convention, a renumbering), even when the fix was easy.
-4. **When an entry changes state** (fixed, a workaround found, found to be not fixable yet), update its status, the index row and the **Fix or workaround** line in the same pull request.
+4. **When an entry changes state** (fixed, a workaround found, found to be not fixable yet), update its status, its index row if it is on this page, and the **Fix or workaround** line in the same pull request.
 5. **Lessons** that change how mods or CDAL must work also go into the guide for them (for example [MOD_AUTHORS.md](../guides/MOD_AUTHORS.md) or [PORTING.md](../agents/PORTING.md)). The entry links that guide.
 
-`python/tests/test_pitfalls.py` checks the shape: every entry has every field, a known status and a matching index row, and every ID it names exists.
+`python/tests/test_pitfalls.py` checks the shape: every entry has every field and a known status, every ID it names exists, an entry on this page has a matching index row, and an entry file has the right name.
+
+## Entries in their own files
+
+New entries are files in [entries/](entries), one per entry. This page takes no new ones, so two pull requests never take the same number or edit the same lines.
+
+1. Open the pull request first; a draft is fine. Its number is the entry's number.
+2. Add `docs/pitfalls/entries/PF-<number>-<short-title>.md`, in small letters and dashes after the number, for example `PF-820-menu-stays-open.md`. For a second entry in the same pull request, put a letter after the number: `PF-820b-...`.
+3. The first line is `# PF-820: ` and the title. Below it, copy the list of fields from any entry and fill in every one: **Status**, **Kind**, **Reported**, **Builds**, **IDs**, **What broke**, **Root cause**, **Fix or workaround**, **Check that catches it now**, **Lessons**.
+4. Links start in that folder: another entry on this page is `../README.md#pf-001-...`, a guide is `../../guides/...`.
+
+There is no index row to add. In a pull request to the public repository, leave the entry out and describe the problem in the pull request: the maintainer adds the entry with the number of the work repository's pull request.
+
+The report tool's known problems link to this section for an entry with its own file. Open [entries/](entries) and pick the file with the number the tool named.
 
 ## Crash signatures
 
@@ -42,6 +55,8 @@ Leave the fields out when many different bugs can crash at that place, for examp
 | `not fixable yet` | Can't be fixed with what CDAL has now; the entry says what would be needed. |
 
 ## Index
+
+The entries up to PF-238. Later ones are in [entries/](entries), and their file names say what they are about.
 
 | Entry | Title | Kind | Status |
 |---|---|---|---|

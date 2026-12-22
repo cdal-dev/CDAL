@@ -938,8 +938,8 @@ def wave1_body(build: str, analysis: dict | None, resolved: int, previous_resolv
         out += [f"Tier 2 (research only): {t[2]} IDs, listed in the repair queue.", ""]
     footer = (f"\nMade by `cdal patch-day` (`tools/patch-day.ps1`) from {source}. The whole report is in "
               f"`dumps\\{report_name}` on the PC that ran it. Merging this publishes a data release with the new "
-              "`.cdal` files.\n\nBefore merging: add this patch to `docs/pitfalls/README.md` (what broke, why, "
-              "what was fixed, what stays open), review every enrolled-mod pitfall listed above (including "
+              "`.cdal` files.\n\nBefore merging: add this patch to the pitfalls register in `docs/pitfalls/`, as a new file "
+              "in `entries/` (what broke, why, what was fixed, what stays open), review every enrolled-mod pitfall listed above (including "
               "hardcoded build gates, site packs, rigid witnesses, and stale packages), and check open register "
               "entries against this build.\n")
     if issue:

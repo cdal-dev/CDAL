@@ -1,4 +1,4 @@
-# Fails a pull request that changes code without CHANGELOG.md and the guides that describe it
+# Fails a pull request that changes code without a changelog entry and the guides that describe it
 # (python/cdal_tools/docs_check.py). Runs again when the description is edited, so a
 # "No guide change needed: <reason>" line added there counts. Python only, a few seconds, so it runs on GitHub's
 # machines and doesn't wait behind the builds on the PCs. In the private repository that uses a little of the free

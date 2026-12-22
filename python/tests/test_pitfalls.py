@@ -1,6 +1,6 @@
-"""The pitfalls register (docs/pitfalls/README.md) keeps its shape, so every entry can be found, read the same way
-and later be split into wiki pages: numbered entries with every field, a known status, an index row that
-matches, and IDs that exist."""
+"""The pitfalls register keeps its shape, so every entry can be found and read the same way: every field, a known
+status, and IDs that exist. The entries up to PF-238 are in docs/pitfalls/README.md, numbered in order with an index row
+that matches. Later ones have a file each in docs/pitfalls/entries/, numbered after their pull request."""
 
 import json
 import re
@@ -17,7 +17,6 @@ FIELDS = ["Status", "Kind", "Reported", "Builds", "IDs", "What broke", "Root cau
 CRASH_FIELDS = list(pitfalls.CRASH_FIELDS)  # optional, after Lessons, all three or none
 STATUSES = {"fixed", "workaround", "investigating", "open", "not fixable yet"}
 KINDS = {"layout", "value", "contract", "hook", "tool", "process", "other mod"}
-HEADING = re.compile(r"^### (PF-(\d{3})): (.+)$", re.MULTILINE)
 
 
 def _text() -> str:
@@ -25,14 +24,12 @@ def _text() -> str:
 
 
 def _entries() -> list[tuple[str, int, str, str]]:
-    """(PF-NNN, number, title, body) for each entry, in order."""
-    text = _text()
-    heads = list(HEADING.finditer(text))
-    out = []
-    for i, m in enumerate(heads):
-        end = heads[i + 1].start() if i + 1 < len(heads) else len(text)
-        out.append((m.group(1), int(m.group(2)), m.group(3), text[m.end():end]))
-    return out
+    """(PF-NNN, number, title, body) for each entry of the page and of entries/, in order."""
+    return [e[:4] for e in pitfalls.sections(REGISTER)]
+
+
+def _page() -> list[tuple[str, int, str, str]]:
+    return [e[:4] for e in pitfalls.sections(REGISTER) if not e[4]]
 
 
 def _fields(body: str) -> list[tuple[str, str]]:
@@ -43,10 +40,37 @@ def _anchor(heading: str) -> str:
     return re.sub(r"[^a-z0-9 -]", "", heading.lower()).replace(" ", "-")
 
 
-def test_entries_are_numbered_in_order():
-    numbers = [n for _, n, _, _ in _entries()]
-    assert numbers, "the register has no entries"
-    assert numbers == list(range(1, len(numbers) + 1)), "number entries PF-001, PF-002, ... in order, none skipped"
+def test_the_page_is_numbered_in_order_and_takes_no_new_entries():
+    assert [n for _, n, _, _ in _page()] == list(range(1, pitfalls.LAST_IN_REGISTER + 1)), \
+        "a new entry goes in its own file, docs/pitfalls/entries/PF-<pull request number>-<short-title>.md"
+
+
+def test_entry_files_have_their_own_number():
+    own = [e for e in pitfalls.sections(REGISTER) if e[4]]
+    codes = [e[0] for e in own]
+    assert len(codes) == len(set(codes)), "two entry files have the same number; add a letter to one (PF-820b)"
+    assert all(e[1] > pitfalls.LAST_IN_REGISTER for e in own), "number the file after the pull request in the work repository"
+
+
+def test_entry_files_are_read_after_the_page(tmp_path):
+    (tmp_path / "entries").mkdir()
+    page = tmp_path / "README.md"
+    page.write_text("# Register\n\n### PF-001: One\n\n- **Status:** fixed\n", encoding="utf-8")
+    for name, head in (("PF-1200-later.md", "PF-1200: Later"), ("PF-820b-second.md", "PF-820b: Second"),
+                       ("PF-820-first.md", "PF-820: First")):
+        (tmp_path / "entries" / name).write_text(f"# {head}\n\n- **Status:** open\n- **IDs:** 7\n", encoding="utf-8")
+    entries = pitfalls.load(page)
+    assert [e.code for e in entries] == ["PF-001", "PF-820", "PF-820b", "PF-1200"]
+    assert entries[1].status == "open" and entries[1].ids == (7,)
+    assert pitfalls.anchor(entries[0]) == "pf-001-one" and pitfalls.anchor(entries[1]) == pitfalls.ENTRIES_ANCHOR
+    assert [e.code for e in pitfalls.search(entries, ["7"], active=True)] == ["PF-1200", "PF-820b", "PF-820"]
+    assert [e.code for e in pitfalls.search(entries, ["first"])] == ["PF-820"]
+    (tmp_path / "entries" / "PF-820-first.md").write_text("# PF-821: First\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="# PF-820: <title>"):
+        pitfalls.load(page)
+    (tmp_path / "entries" / "PF-820-first.md").rename(tmp_path / "entries" / "first.md")
+    with pytest.raises(ValueError, match="pull request number"):
+        pitfalls.load(page)
 
 
 def test_every_entry_has_every_field():
@@ -63,7 +87,7 @@ def test_every_entry_has_every_field():
 def test_the_index_matches_the_entries():
     text = _text()
     rows = re.findall(r"^\| \[(PF-\d{3})\]\(#([^)]+)\) \| (.+?) \| (.+?) \| (.+?) \|$", text, re.MULTILINE)
-    entries = _entries()
+    entries = _page()
     assert [r[0] for r in rows] == [pf for pf, _, _, _ in entries], "the index needs one row per entry, in order"
     for (pf, anchor, title, kind, status), (_, _, heading, body) in zip(rows, entries):
         values = dict(_fields(body))
@@ -85,7 +109,7 @@ def test_named_ids_exist():
 
 
 def test_no_local_paths_or_people():
-    text = _text()
+    text = "\n".join([_text(), *(f"{title}\n{body}" for _, _, title, body in _entries())])
     assert not re.search(r"[A-Za-z]:\\\\|[A-Za-z]:\\[A-Za-z]|/mnt/|/home/|%TEMP%", text), \
         "keep local paths out of the register (lab provenance belongs in the PR, not the docs)"
     assert "@" not in text, "name people by their role (a mod author, a beta tester), not by handle or email"
@@ -144,6 +168,8 @@ def test_the_known_problems_file_is_up_to_date_and_links_exist():
     text = pitfalls.known_problems(pitfalls.load(REGISTER))
     assert (REPO / "docs" / "reference" / pitfalls.KNOWN_PROBLEMS_FILE).read_text(encoding="utf-8") == text
     anchors = set(re.findall(r"^\| \[PF-\d{3}\]\(#([^)]+)\)", _text(), re.MULTILINE))
+    assert "\n## Entries in their own files\n" in _text() and _anchor("Entries in their own files") == pitfalls.ENTRIES_ANCHOR
+    anchors.add(pitfalls.ENTRIES_ANCHOR)
     assert {x.split("\t")[3] for x in text.splitlines() if not x.startswith("#")} <= anchors
 
 

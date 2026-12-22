@@ -25,6 +25,7 @@ def test_classify():
     assert docs_check.classify("docs/agents/API.md") == "guide"
     assert docs_check.classify("bsx/README.md") == "guide"
     assert docs_check.classify("CHANGELOG.md") == "guide"
+    assert docs_check.classify("changes/faster-start.md") == "guide"
     assert docs_check.classify("docs/reference/ids.md") == "generated"
     assert docs_check.classify("include/cdal/ids.hpp") == "generated"
     assert docs_check.classify("studio/app/src/lib/bsx_api_catalog.ts") == "generated"
@@ -55,7 +56,7 @@ def test_lockfiles_and_dependabot_pass():
 def test_code_needs_changelog_and_its_guide():
     r = docs_check.check(["python/cdal_tools/pack.py"], False)
     assert len(r.errors) == 2
-    assert "CHANGELOG.md" in r.errors[0] and "docs/guides/PACKS.md" in r.errors[1]
+    assert "changes/<topic>.md" in r.errors[0] and "docs/guides/PACKS.md" in r.errors[1]
     assert not docs_check.check(["python/cdal_tools/pack.py", "CHANGELOG.md", "docs/guides/PACKS.md"], True).errors
     # The README covers any area.
     assert not docs_check.check(["tools/patch-day.ps1", "CHANGELOG.md", "README.md"], True).errors
@@ -88,10 +89,10 @@ def test_only_a_new_newest_version_section_counts_as_a_release(monkeypatch):
     def fake_git(diff):
         return lambda *a: text if a[0] == "show" else diff
     monkeypatch.setattr(docs_check, "_git", fake_git("+## 0.6.0\n"))
-    assert docs_check.changelog_has_unreleased_entry("base", "head")
+    assert docs_check.has_changelog_entry("base", "head")
     for diff in ("+## 9\n", "+## 0.5.0\n"):  # not a version, or not the newest section
         monkeypatch.setattr(docs_check, "_git", fake_git(diff))
-        assert not docs_check.changelog_has_unreleased_entry("base", "head")
+        assert not docs_check.has_changelog_entry("base", "head")
 
 
 def test_unreleased_section_and_added_lines():
@@ -174,7 +175,8 @@ def _guides() -> list[Path]:
     and not internal guides excluded from the clean repository."""
     from cdal_tools import publish
 
-    out = [e.rstrip("/") for e in publish.EXCLUDE]
+    # A pitfalls entry is a record, found through the register, not a guide to list.
+    out = [e.rstrip("/") for e in publish.EXCLUDE] + ["docs/pitfalls/entries"]
 
     def excluded(p: Path) -> bool:
         rel = p.relative_to(REPO).as_posix()
@@ -334,6 +336,8 @@ def test_every_guide_is_linked_from_another():
     orphans = [
         str(p.relative_to(REPO)) for p in _markdown_files()
         if p.relative_to(REPO).as_posix() not in UNLINKED_OK and p.resolve() not in targets
+        # A changelog entry lives until the next release, and the pitfalls register links its folder of entries.
+        and p.parent not in (REPO / "changes", REPO / "docs" / "pitfalls" / "entries")
     ]
     assert not orphans, "Nothing links to these. Link each from the guide it belongs to, or delete it if it's obsolete:\n" + "\n".join(orphans)
 

@@ -11,9 +11,9 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import (__version__, audit, binfmt, bsx_events, catalog, compat, credits, docs_check, fixture, headergen,
+from . import (__version__, audit, binfmt, bsx_events, catalog, changes, compat, credits, docs_check, fixture, headergen,
                layouts, mod_check, mods, overlay_i18n, pack, pe, pitfalls, port_scan, publish, request, rtti,
-               site, sourcedb)
+               site, sourcedb, sync_main)
 from .pattern import parse_ops, resolve_signature
 
 try:
@@ -60,7 +60,7 @@ def _fail_on_known_problem_errors(db: sourcedb.SourceDB) -> bool:
     try:
         pitfalls.known_problems(pitfalls.load(pitfalls.default_register(Path(db.root).resolve().parent)))
     except ValueError as e:
-        print(f"error: docs/pitfalls/README.md: {e}", file=sys.stderr)
+        print(f"error: docs/pitfalls: {e}", file=sys.stderr)
         return True
     return False
 
@@ -1636,6 +1636,53 @@ def cmd_take_pr(args) -> int:
     return 0
 
 
+def cmd_changelog(args) -> int:
+    root = Path(args.repo)
+    try:
+        if args.collect:
+            files = changes.collect(root)
+            print(f"CHANGELOG.md: added {len(files)} entries under Unreleased and removed their files."
+                  if files else "No entries in changes/.")
+            return 0
+        text = changes.fold((root / "CHANGELOG.md").read_text(encoding="utf-8"), changes.load(root))
+    except ValueError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
+    lines = text.split("\n")
+    start = next((i for i, x in enumerate(lines) if x.strip().lower() == changes.UNRELEASED.lower()), None)
+    if start is None:
+        print("Nothing is unreleased.")
+        return 0
+    end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("## ")), len(lines))
+    sys.stdout.reconfigure(encoding="utf-8")
+    print("\n".join(lines[start:end]).rstrip())
+    return 0
+
+
+def cmd_sync_main(args) -> int:
+    try:
+        sync_main.sync(Path(args.repo), args.source, fetch=not args.no_fetch)
+    except sync_main.SyncError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def cmd_pitfalls(args) -> int:
+    try:
+        entries = pitfalls.load(Path(args.register) if args.register else None)
+    except ValueError as e:
+        print(f"error: docs/pitfalls: {e}", file=sys.stderr)
+        return 1
+    found = pitfalls.search(entries, args.words, active=args.active)
+    sys.stdout.reconfigure(encoding="utf-8")
+    for e in found:
+        where = f"docs/pitfalls/{pitfalls.ENTRIES_DIR}/{e.file}" if e.file else "docs/pitfalls/README.md"
+        print(f"{e.code} ({e.status}, {e.kind}): {e.title} [{where}]")
+    print(f"{len(found)} of {len(entries)} entries")
+    return 0
+
+
 def cmd_notes(args) -> int:
     tag = args.version.removeprefix("v")
     if tag != __version__:
@@ -1646,6 +1693,10 @@ def cmd_notes(args) -> int:
     except ValueError as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
+    if left := changes.load(Path(args.changelog).resolve().parent):
+        print(("::warning::" if os.environ.get("GITHUB_ACTIONS") == "true" else "warning: ")
+              + f"these changelog entries aren't in the notes: {', '.join(left)}. If the release has these changes, run "
+                "`python -m cdal_tools changelog --collect` and move them into its section first.", file=sys.stderr)
     if args.out:
         # A file, not a pipe: Windows consoles and PowerShell pipes don't carry UTF-8 (✅ in the changelog).
         Path(args.out).write_text(notes, encoding="utf-8")
@@ -2167,6 +2218,18 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("-o", "--out", help="write the notes to this file as UTF-8 instead of printing them")
     p.set_defaults(fn=cmd_notes)
 
+    p = sub.add_parser("changelog", help="print the Unreleased section with the entries in changes/, or put them "
+                                         "into CHANGELOG.md for a release")
+    p.add_argument("--collect", action="store_true", help="write CHANGELOG.md and remove the entry files")
+    p.add_argument("--repo", default=str(REPO), help="the repository (default: this one)")
+    p.set_defaults(fn=cmd_changelog)
+
+    p = sub.add_parser("sync-main", help="merge main into this branch and write the generated files again")
+    p.add_argument("--source", default="origin/main", help="what to merge (default: origin/main)")
+    p.add_argument("--no-fetch", action="store_true", help="use the copy of main that is already here")
+    p.add_argument("--repo", default=str(REPO), help="the repository (default: this one)")
+    p.set_defaults(fn=cmd_sync_main)
+
     p = sub.add_parser("rtti", help="list every class with RTTI in an exe or cdal-dump image")
     p.add_argument("image")
     p.add_argument("--grep", help="only classes whose name contains this text (case-insensitive)")
@@ -2304,6 +2367,12 @@ def main(argv: list[str] | None = None) -> int:
                                                     "JSON (key, errors in plain words, status per build)")
     p.set_defaults(fn=cmd_enroll)
 
+    p = sub.add_parser("pitfalls", help="list or search the pitfalls register, its page and its entry files, newest first")
+    p.add_argument("words", nargs="*", help="only entries that hold every one of these words, ID numbers or builds")
+    p.add_argument("--active", action="store_true", help="leave out the fixed ones")
+    p.add_argument("--register", metavar="FILE", help="the register's page (default: docs/pitfalls/README.md)")
+    p.set_defaults(fn=cmd_pitfalls)
+
     p = sub.add_parser("enrolled-pitfalls", help="list pitfalls register entries tied to enrolled mods "
                                                  "(docs/pitfalls/README.md)")
     p.add_argument("--register", metavar="FILE", help="pitfalls register markdown file (default: docs/pitfalls/README.md)")
@@ -2326,7 +2395,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--sdk", help="the assembled SDK folder")
     p.set_defaults(fn=cmd_release_check)
 
-    p = sub.add_parser("docs-check", help="fail when a pull request changes code without CHANGELOG.md and the "
+    p = sub.add_parser("docs-check", help="fail when a pull request changes code without a changelog entry and the "
                                           "guides that describe it (CONTRIBUTING.md)")
     p.add_argument("--base", default="origin/main", help="the branch or commit the pull request goes into")
     p.add_argument("--head", default="HEAD", help="the pull request's last commit")

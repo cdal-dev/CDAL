@@ -98,7 +98,8 @@ def test_match_runs_a_job_only_for_its_own_files(tmp_path, monkeypatch, capsys):
     ci_scope.main(["--base", base, "--match", "tools/update-data.ps1;tools/Update CDAL.cmd"])
     ci_scope.main(["--base", base, "--match", "tools/mod-lab.ps1"])
     ci_scope.main(["--base", "", "--match", "tools/update-data.ps1"])  # unknown base: run
-    assert out.read_text() == "run=false\nrun=true\nrun=true\n"
+    ci_scope.main(["--base", "--match", "tools/update-data.ps1"])  # the same from PowerShell, which drops the ""
+    assert out.read_text() == "run=false\nrun=true\nrun=true\nrun=true\n"
     assert "none of tools/update-data.ps1" in capsys.readouterr().out
 
 

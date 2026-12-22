@@ -2,6 +2,8 @@
 
 Library and tool versions follow the `vX.Y.Z` release tags. Database updates for new game builds ship as new `db/builds/*.json` files and may come between releases. IDs can still be renumbered until 1.0. After that, an ID is never reused or removed.
 
+New entries for the next release are in `changes/`, one file per pull request, until the release puts them here.
+
 ## Unreleased
 
 - **`cdal/game.hpp`: game classes with named fields for C++ mods and BSX Lua scripts** ([guide](docs/guides/GAME_TYPES.md))

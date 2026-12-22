@@ -2,19 +2,21 @@
 
 Four rules. The first two are checked on the files a pull request changes:
 
-1. Code changed: `CHANGELOG.md` gets a line under `## Unreleased` (or, in a release, a new version section).
+1. Code changed: the pull request adds a changelog entry, a file in `changes/` (or, in a release, a new version section
+   in `CHANGELOG.md`; a line under `## Unreleased` there counts too).
 2. Code in an area with its own guide changed (for example `pack.py` and docs/guides/PACKS.md): that guide,
    or the README, changes too.
 
 3. No guide says that a game build is the "current", "latest" or "newest" one, or that "the game is on"
    a build. That sentence is true on the day it is written and wrong after the next game patch, with
    nothing to remind anyone. Link `docs/reference/builds.md` (which `gen` keeps up to date), and
-   keep dated testing notes in `CDAL-dev`'s `bsx/STATUS.md`, `CHANGELOG.md`, or `docs/pitfalls/README.md`.
+   keep dated testing notes in `CDAL-dev`'s `bsx/STATUS.md`, the changelog, or `docs/pitfalls/`.
    This rule reads every tracked guide, not only the changed ones (`stale_claims`).
 
 4. Each release section in `CHANGELOG.md` (including `## Unreleased`) has at most one top-level
    `- **Database...**` bullet: merge new database ID ranges into the existing `Database` entry with
    sub-bullets instead of listing separate `Database (...)` bullets (`duplicate_database_changelog_entries`).
+   The entries in `changes/` must be readable for `cdal changelog --collect`, which keeps to this (`changes.problems`).
 
 Data (`db/`), tests, lockfiles (`Cargo.lock`, `package-lock.json`) and generated files don't count as code:
 patch-day, ID request and lockfile-only pull requests pass without guide changes. Pull requests opened by
@@ -31,6 +33,8 @@ import re
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
+
+from . import changes
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -118,7 +122,7 @@ def classify(path: str) -> str:
     """'generated', 'guide', 'exempt' or 'code'."""
     if path in GENERATED:
         return "generated"
-    if path == "CHANGELOG.md" or _match(path, GUIDES):
+    if path == "CHANGELOG.md" or path.startswith(f"{changes.FOLDER}/") or _match(path, GUIDES):
         return "guide"
     if _match(path, EXEMPT):
         return "exempt"
@@ -131,9 +135,9 @@ class Result:
     notes: list[str] = field(default_factory=list)
 
 
-def check(files: list[str], changelog_unreleased: bool, body: str = "", author: str = "") -> Result:
-    """Checks one pull request: the files it changes, whether it adds to CHANGELOG's Unreleased
-    section, and its description (for the explicit "no change needed" lines)."""
+def check(files: list[str], changelog_entry: bool, body: str = "", author: str = "") -> Result:
+    """Checks one pull request: the files it changes, whether it adds a changelog entry (a file in changes/, or a
+    line in CHANGELOG's Unreleased section), and its description (for the explicit "no change needed" lines)."""
     r = Result()
     code = [f for f in files if classify(f) == "code"]
     guides = {f for f in files if classify(f) == "guide" and f != "CHANGELOG.md"}
@@ -145,13 +149,14 @@ def check(files: list[str], changelog_unreleased: bool, body: str = "", author: 
         return r
 
     skip = NO_CHANGELOG.search(body or "")
-    if changelog_unreleased:
-        r.notes.append("CHANGELOG.md: has a new line under Unreleased.")
+    if changelog_entry:
+        r.notes.append("Changelog: has a new entry.")
     elif skip:
-        r.notes.append(f"CHANGELOG.md: not changed, because: {skip.group(1).strip()}")
+        r.notes.append(f"Changelog: no entry, because: {skip.group(1).strip()}")
     else:
-        r.errors.append("Code changed but CHANGELOG.md has no new line under '## Unreleased'. Add one that says "
-                        "what changed for players, mod authors or the maintainer, or put a line "
+        r.errors.append("Code changed but the pull request has no changelog entry. Add a file changes/<topic>.md that "
+                        "says what changed for players, mod authors or the maintainer (CONTRIBUTING.md, \"The changelog "
+                        "entry\"; CHANGELOG.md itself is only edited for a release), or put a line "
                         "'No changelog needed: <reason>' in the pull request description.")
 
     skip = NO_GUIDE.search(body or "")
@@ -172,7 +177,7 @@ def check(files: list[str], changelog_unreleased: bool, body: str = "", author: 
 
 # Rule 3. History (CHANGELOG, pitfalls, research notes, trace logs) and generated pages are left out:
 # there a build named as the current one is a dated record, not a claim about today.
-CLAIM_SKIP = ["CHANGELOG.md", "docs/pitfalls/*", "docs/research/*", "docs/reference/*", "docs/brand/*",
+CLAIM_SKIP = ["CHANGELOG.md", "changes/*", "docs/pitfalls/*", "docs/research/*", "docs/reference/*", "docs/brand/*",
               "bsx/examples/*/TRACE.md", "*/CHANGELOG.md"]
 BUILD = r"(?:1\.0\.0\.\d{4}|2\.\d\d(?:\.\d\d)?)"
 CLAIMS = [
@@ -270,7 +275,10 @@ def added_lines(diff: str) -> list[int]:
     return out
 
 
-def changelog_has_unreleased_entry(base: str, head: str) -> bool:
+def has_changelog_entry(base: str, head: str) -> bool:
+    for f in changed_files(base, head):
+        if changes.is_entry(f) and added_lines(_git("diff", "-U0", f"{base}...{head}", "--", f)):
+            return True
     try:
         text = _git("show", f"{head}:CHANGELOG.md")
     except subprocess.CalledProcessError:
@@ -286,18 +294,19 @@ def changelog_has_unreleased_entry(base: str, head: str) -> bool:
 
 def run(base: str, head: str, body: str, author: str = "") -> int:
     files = changed_files(base, head)
-    r = check(files, changelog_has_unreleased_entry(base, head), body, author)
+    r = check(files, has_changelog_entry(base, head), body, author)
     claims = stale_claims()
     for c in claims:
         r.errors.append(f"{c} names a game build as the current one, which goes stale at the next game patch. "
                         "Link docs/reference/builds.md, and keep dated test notes in CHANGELOG.md, "
-                        "docs/pitfalls/README.md, or CDAL-dev's bsx/STATUS.md.")
+                        "docs/pitfalls/, or CDAL-dev's bsx/STATUS.md.")
     if not claims:
         r.notes.append("No guide names a game build as the current one.")
     dup_db = duplicate_database_changelog_entries()
     r.errors.extend(dup_db)
     if not dup_db:
         r.notes.append("CHANGELOG.md keeps at most one top-level Database bullet per release section.")
+    r.errors.extend(changes.problems(REPO))
     gha = os.environ.get("GITHUB_ACTIONS") == "true"
     for n in r.notes:
         print(f"ok    {n}")
@@ -310,5 +319,5 @@ def run(base: str, head: str, body: str, author: str = "") -> int:
             f.writelines(f"- :x: {e}\n" for e in r.errors)
             f.writelines(f"- {n}\n" for n in r.notes)
     if not r.errors:
-        print("Guides and CHANGELOG are in step with the code.")
+        print("Guides and changelog are in step with the code.")
     return 1 if r.errors else 0

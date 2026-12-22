@@ -38,6 +38,8 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Callable, Iterator
 
+from . import changes
+
 # Paths left out of the copy, relative to the repository root ("folder/" or a file). Empty: copy everything.
 # Only the maintainer's own automation: what runs on his PCs or in the work repository's Actions, plus the Nexus
 # scan's records, settings and docs, and internal BSX QA status/coverage/trace/contract docs. Players, testers and
@@ -423,7 +425,7 @@ EXCLUDE_BEFORE: tuple[tuple[str, ...], ...] = (
 )
 
 # The CHANGELOG.md sections headed "### For maintainers" are about the maintainer's own tools: the clean
-# repository's CHANGELOG.md leaves them out (strip_maintainer_notes). Pre-public release sections below
+# repository's CHANGELOG.md and changelog entries (changes/) leave them out (strip_maintainer_notes). Pre-public release sections below
 # PUBLIC_CHANGELOG_MIN (0.8.0) are also omitted from the clean repository when 0.8.0+ is present. Copies made
 # under an EXCLUDE_BEFORE list or earlier rule kept them, which base detection knows.
 CHANGELOG = "CHANGELOG.md"
@@ -608,7 +610,7 @@ def _candidate_trees(git: _Git, rev: str, lists: list[tuple[tuple[str, ...], boo
     """Yield each distinct tree `rev` produces across `(exclude, notes, pre_public)` tuples in order."""
     all_paths = {p.rstrip("/") for ex, _, _ in lists for p in ex if p.rstrip("/")}
     check_cl = any(not notes for _, notes, _ in lists)
-    specs = sorted(all_paths | ({CHANGELOG} if check_cl else set()))
+    specs = sorted(all_paths | ({CHANGELOG, changes.FOLDER} if check_cl else set()))
     present: dict[str, str] = {}
     if specs:
         raw_ls = git.run("ls-tree", "-r", "-z", rev, "--", *specs)
@@ -626,7 +628,16 @@ def _candidate_trees(git: _Git, rev: str, lists: list[tuple[tuple[str, ...], boo
         stripped_cl = strip_maintainer_notes(orig_cl)
         pub_cl = public_changelog(orig_cl)
 
-    seen: set[tuple[frozenset[str], str | None]] = set()
+    # The changelog entries that aren't in CHANGELOG.md yet lose their maintainer notes too; one that has nothing
+    # else is left out, so a commit about the maintainer's own tools still leaves nothing to copy.
+    entries: dict[str, str] = {}
+    if check_cl:
+        for path in filter(changes.is_entry, sorted(present)):
+            text = git.run("cat-file", "blob", present[path])
+            if MAINTAINER_NOTES in text:
+                entries[path] = strip_maintainer_notes(text).strip()
+
+    seen: set[tuple[frozenset[str], str | None, bool]] = set()
     raw_tree: str | None = None
     tmp_dir: tempfile.TemporaryDirectory[str] | None = None
     blob_cache: dict[str, str] = {}
@@ -640,11 +651,12 @@ def _candidate_trees(git: _Git, rev: str, lists: list[tuple[tuple[str, ...], boo
             else:
                 cand = stripped_cl if pre_public else pub_cl
                 cl_text = cand if cand != orig_cl else None
-            key = (removed, cl_text)
+            texts = {} if notes else {f: t for f, t in entries.items() if f not in removed}
+            key = (removed, cl_text, bool(texts))
             if key in seen:
                 continue
             seen.add(key)
-            if not removed and cl_text is None:
+            if not removed and cl_text is None and not texts:
                 if raw_tree is None:
                     raw_tree = git.run("rev-parse", f"{rev}^{{tree}}").strip()
                 yield raw_tree
@@ -658,11 +670,18 @@ def _candidate_trees(git: _Git, rev: str, lists: list[tuple[tuple[str, ...], boo
             if eff_ex:
                 git.run("rm", "--cached", "-r", "-q", "-f", "--ignore-unmatch", "--", *eff_ex, env=env)
             if cl_text is not None:
-                if cl_text not in blob_cache:
+                texts = {**texts, CHANGELOG: cl_text}
+            for path, text in texts.items():
+                if not text:
+                    git.run("rm", "--cached", "-q", "-f", "--", path, env=env)
+                    continue
+                if path != CHANGELOG:
+                    text += "\n"
+                if text not in blob_cache:
                     src = Path(tmp_dir.name) / "changelog"
-                    src.write_bytes(cl_text.encode("utf-8"))
-                    blob_cache[cl_text] = git.run("hash-object", "-w", "--", str(src)).strip()
-                git.run("update-index", "--cacheinfo", f"100644,{blob_cache[cl_text]},{CHANGELOG}", env=env)
+                    src.write_bytes(text.encode("utf-8"))
+                    blob_cache[text] = git.run("hash-object", "-w", "--", str(src)).strip()
+                git.run("update-index", "--cacheinfo", f"100644,{blob_cache[text]},{path}", env=env)
             yield git.run("write-tree", env=env).strip()
     finally:
         if tmp_dir is not None:
@@ -672,7 +691,8 @@ def _candidate_trees(git: _Git, rev: str, lists: list[tuple[tuple[str, ...], boo
 def public_tree(git: _Git, commit: str, exclude: tuple[str, ...] = EXCLUDE, notes: bool = False,
                 pre_public: bool = False) -> str:
     """The tree a work commit has in the clean repository: its own tree, minus the excluded paths, and with
-    CHANGELOG.md's maintainer notes (and pre-public sections unless `pre_public`) left out unless `notes`."""
+    the maintainer notes in CHANGELOG.md and changes/ (and pre-public sections unless `pre_public`) left out unless
+    `notes`."""
     return next(_candidate_trees(git, commit, [(exclude, notes, pre_public)]))
 
 

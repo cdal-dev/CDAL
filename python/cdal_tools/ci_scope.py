@@ -103,7 +103,8 @@ def changed_files(base: str) -> list[str] | None:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m cdal_tools.ci_scope", description=__doc__.splitlines()[0])
-    ap.add_argument("--base", default="", help="commit to compare HEAD with; empty means build")
+    # nargs="?": Windows PowerShell drops an empty argument, so a manual run, which has no base, passes a bare --base.
+    ap.add_argument("--base", nargs="?", default="", const="", help="commit to compare HEAD with; empty means build")
     ap.add_argument("--match", default="", help="';'-separated globs: report run=true when a changed file matches one")
     args = ap.parse_args(argv)
     files = changed_files(args.base)

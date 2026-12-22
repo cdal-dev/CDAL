@@ -293,6 +293,25 @@ def test_the_clean_changelog_has_no_maintainer_notes(repos):
     assert "- More." in git(clean, "show", "main:CHANGELOG.md")
 
 
+def test_changelog_entries_are_copied_without_their_maintainer_notes(repos):
+    work, clean = repos
+    commit(work, "Changelog", {"CHANGELOG.md": CHANGES, "changes/README.md": "# Guide\n"})
+    publish.start(work, str(clean), source="main", exclude=(), log=quiet)
+    start = git(clean, "rev-parse", "main")
+    # Only about the maintainer's tools: nothing to copy.
+    commit(work, "Tool", {"changes/tool.md": "### For maintainers\n\n- The mod watch.\n"})
+    publish.sync(work, str(clean), source="main", exclude=(), log=quiet)
+    assert git(clean, "rev-parse", "main") == start
+    commit(work, "Both", {"changes/both.md": "- For players.\n\n### For maintainers\n\n- The mod watch.\n",
+                          "changes/plain.md": "- Plain.\n"})
+    publish.sync(work, str(clean), source="main", exclude=(), log=quiet)
+    assert git(clean, "ls-tree", "--name-only", "main", "changes/").split() == \
+        ["changes/README.md", "changes/both.md", "changes/plain.md"]
+    assert git(clean, "show", "main:changes/both.md") == "- For players.\n"
+    assert git(clean, "show", "main:changes/plain.md") == "- Plain.\n"
+    assert publish.sync(work, str(clean), source="main", exclude=(), log=quiet).copied == []
+
+
 def test_a_clean_repository_copied_with_the_notes_takes_the_new_rule(repos):
     work, clean = repos
     commit(work, "Changelog", {"CHANGELOG.md": CHANGES})
