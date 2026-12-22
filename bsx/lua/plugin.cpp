@@ -101,6 +101,9 @@ extern "C" BSX_EXPORT int bsx_plugin_load(const bsx_interface* api) {
         if (api->register_service(api->self, BSX_LUA_APPROVAL_SERVICE_V2, next->approval_v2_service()) != BSX_OK) {
             api->set_status(api->self, "off: cannot register BSX.Lua.Approval/2"); return 0;
         }
+        if (api->register_service(api->self, BSX_LUA_APPROVAL_SERVICE_V3, next->approval_v3_service()) != BSX_OK) {
+            api->set_status(api->self, "off: cannot register BSX.Lua.Approval/3"); return 0;
+        }
         if (api->register_service(api->self, BSX_LUA_CONFLICTS_SERVICE_V1, next->conflicts_service()) != BSX_OK) {
             api->set_status(api->self, "off: cannot register BSX.Lua.Conflicts/1"); return 0;
         }

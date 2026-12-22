@@ -3058,7 +3058,7 @@ __declspec(noinline) bool draw_image_locked(Script& s, const char* rel_ptr, std:
         {
             Watchdog::HostPause pause(s.owner.watchdog);
             try {
-                file_bytes = s.data->read(key, 2u * 1024u * 1024u, false);
+                file_bytes = script_data(s).read(key, 2u * 1024u * 1024u, false);
             } catch (const std::exception& e) {
                 error = e.what();
                 return false;

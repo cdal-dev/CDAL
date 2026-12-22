@@ -212,6 +212,17 @@ struct HostTestAccess {
         lua_settop(L, 0);
         return found;
     }
+    // bsx.fs.write finishes on a worker thread; call this before looking at the file.
+    static void finish_writes(Host& host) { host.impl_->file_writer.wait_all(); }
+    static void write_file(Host& host, const std::string& folder, const std::string& path, const std::string& bytes) {
+        auto& r = *host.impl_;
+        for (auto& s : r.scripts) if (s->folder == folder) r.file_writer.write(s.get(), s->data, path, bytes, r.limits.disk_bytes);
+    }
+    // Reloads on the next frame, as after an approval, without waiting for the file watcher.
+    static void reload(Host& host, const std::string& folder) {
+        std::lock_guard<std::mutex> lock(host.impl_->approval_mutex);
+        host.impl_->pending_approval_reloads.push_back(folder);
+    }
     static bool watchdog_host_pause_ok(Host& host) {
         for (const auto& s : host.impl_->scripts) {
             if (s->folder != "clean" || !s->L) continue;
@@ -1255,6 +1266,7 @@ void examples(const fs::path& root) {
         bsx_save_loaded_event loaded{sizeof loaded, 108, 1, 5, nullptr};
         fake.send(BSX_EVENT_SAVE_LOADED, &loaded); fake.frame(2);
         CHECK(fake.logged("save loaded (1 so far): player actor " + hex(at(actor)) + ", stat container " + hex(at(container))));
+        HostTestAccess::finish_writes(host);
         std::ifstream count(dir / "first_mod" / "data" / "loads.txt"); std::string text; std::getline(count, text);
         CHECK(text == "1");
         on(host, 1);
@@ -1758,6 +1770,7 @@ void request_events(const fs::path& root) {
 #include "keys_tests.inc"
 #include "i18n_tests.inc"
 #include "recipe_text_override_tests.inc"
+#include "robustness_tests.inc"
 void adapter_decode_tests() {
     unsigned char sr_a0[12]{0x48,0x89,0x83,0xA0,0x01,0x00,0x00,0x48,0x8B,0x5C,0x24,0x20};
     unsigned char sr_a8[12]{0x48,0x89,0x83,0xA8,0x01,0x00,0x00,0x48,0x8B,0x5C,0x24,0x20};
@@ -2045,6 +2058,12 @@ int main(int argc, char** argv) {
         else if (which == "keys") keys_test(root);
         else if (which == "i18n") i18n_tests(root);
         else if (which == "recipe_text_overrides") recipe_text_overrides_tests(root);
+        else if (which == "host_call_limit") host_call_limit_test(root);
+        else if (which == "bus_limits") bus_limits_test(root);
+        else if (which == "data_files") data_files_test(root);
+        else if (which == "approval_revoke") approval_revoke_test(root);
+        else if (which == "load_recovery") load_recovery_test(root);
+        else if (which == "save_reload") save_reload_test(root);
         else CHECK(false);
         std::cout << "PASS " << which << '\n'; return 0;
     } catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }

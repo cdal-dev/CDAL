@@ -677,10 +677,10 @@ local fs = {}
 ---@return string contents
 function fs.read(path) end
 
----Write a file inside this script's data folder; denied operations raise an error. Safe, Lua API 1+.
+---Write a file inside this script's data folder. A bad name, a link or a full 4 MiB folder raises an error. The file reaches the disk shortly afterwards, off the game thread; `bsx.fs` calls made after it see the new contents, and a disk error is logged on a later frame. Safe, Lua API 1+.
 ---@param path string
 ---@param contents string
----@return boolean ok # True on success.
+---@return boolean ok # True when the write is queued.
 function fs.write(path, contents) end
 
 ---Return whether a path exists inside this script's data folder (`data/...`). Safe, Lua API 4+.
@@ -759,11 +759,11 @@ local bus = {}
 
 ---Subscribe to plain-data messages emitted on topic; runs on FRAME. Lua API 4+.
 ---@param topic string # 1..64 ASCII characters in A-Z, a-z, 0-9, ., _, :, -.
----@param callback fun(payload: any, topic: string)
+---@param callback fun(payload: any, topic: string, sender?: string) # `sender` is the emitting script's folder, nil for a native plugin.
 ---@return BsxHandle handle
 function bus.on(topic, callback) end
 
----Queue a plain-data message for FRAME delivery to all active subscribers of topic. Lua API 4+.
+---Queue a plain-data message for FRAME delivery to all active subscribers of topic. One script can queue 256 messages and 1 MB for each frame; the rest are refused and counted in the log. Lua API 4+.
 ---@param topic string
 ---@param payload? any # nil, boolean, finite number, string (<=4096B), or plain acyclic tables.
 ---@return integer? subscribers # Current subscriber count when queued; nil and reason if queue full.
@@ -772,12 +772,12 @@ function bus.emit(topic, payload) end
 
 ---Register a named request provider callable by other scripts on FRAME (an uncaught error in `handler` disables the provider script until reload; use `pcall` inside `handler` for recoverable errors). Lua API 4+.
 ---@param name string # 1..64 ASCII characters in A-Z, a-z, 0-9, ., _, :, -.
----@param handler fun(payload: any): any
+---@param handler fun(payload: any, caller: string): any # `caller` is the calling script's folder.
 ---@return BsxHandle? handle # Handle on success; nil and reason on duplicate.
 ---@return string? reason
 function bus.provide(name, handler) end
 
----Invoke a named provider synchronously on FRAME within both scripts' budgets and fault boundaries (`false, reason` if the provider throws, disabling that provider script until reload). Lua API 4+.
+---Invoke a named provider synchronously on FRAME. The provider runs on its own time budget, not the caller's (`false, reason` if it throws or runs too long, disabling that provider script until reload). Lua API 4+.
 ---@param name string
 ---@param payload? any
 ---@return boolean ok
@@ -803,6 +803,10 @@ function mods.list() end
 ---@return table<string, fun(...): any>? proxy
 ---@return string? reason
 function mods.get(folder) end
+
+---Inside a `bsx.export` function or a `bsx.bus.provide` handler: the folder of the script that called it. Nil at any other time. Safe, Lua API 4+.
+---@return string? folder
+function mods.caller() end
 
 ---@class BsxAudioOptions
 ---@field volume? number # Playback gain in `0.0..4.0` (default `1.0`).
@@ -1727,7 +1731,7 @@ function bsx.on(event, callback) end
 
 ---Export a plain-data Lua function so other `bsx.mods.get(folder)` scripts can call it across states; automatically removed on stop/reload. Safe, Lua API 4+.
 ---@param name string # 1..64 characters (`A-Z a-z 0-9 . _ : -`).
----@param fn function # Invoked on game thread with up to 4 plain-data arguments; returns up to 4 plain-data values.
+---@param fn function # Invoked on game thread with up to 4 plain-data arguments; returns up to 4 plain-data values. Further ones are left out, with one warning in the log.
 ---@return BsxHandle? handle
 ---@return string? reason
 function bsx.export(name, fn) end

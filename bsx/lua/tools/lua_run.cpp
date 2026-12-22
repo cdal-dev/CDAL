@@ -3930,17 +3930,32 @@ int main(int argc, char** argv) {
     }
     if (!(seconds > 0 && seconds <= 600)) return usage();
     std::error_code ec;
+    // Tab completion adds a trailing slash, and "." has no name of its own.
+    source = fs::absolute(source, ec).lexically_normal();
+    if (!source.has_filename()) source = source.parent_path();
     if (!fs::is_directory(source, ec)) { std::fprintf(stderr, "not a folder: %s\n", argv[1]); return 2; }
     const auto pid = static_cast<unsigned long>(GetCurrentProcessId());
     const auto root = fs::temp_directory_path(ec) / ("bsx-lua-run-" + std::to_string(pid));
     fs::remove_all(root, ec);
     fs::create_directories(root, ec);
+    std::size_t copied = 0;
+    bool copy_failed = false;
     const auto copy = [&](const fs::path& folder) {
         fs::copy(folder, root / folder.filename(), fs::copy_options::recursive, ec);
-        if (ec) std::fprintf(stderr, "cannot copy %s: %s\n", text(folder).c_str(), ec.message().c_str());
+        if (ec) {
+            std::fprintf(stderr, "cannot copy %s: %s\n", text(folder).c_str(), ec.message().c_str());
+            copy_failed = true;
+        } else ++copied;
     };
-    if (fs::exists(source / "script.json")) copy(source);
-    else for (const auto& entry : fs::directory_iterator(source, ec)) if (entry.is_directory()) copy(entry.path());
+    if (fs::exists(source / "script.json", ec)) copy(source);
+    else for (const auto& entry : fs::directory_iterator(source, ec))
+        if (entry.is_directory(ec)) copy(entry.path());
+    if (copy_failed || !copied) {
+        if (!copied && !copy_failed)
+            std::fprintf(stderr, "no script found: %s has no script.json and no script folders\n", text(source).c_str());
+        fs::remove_all(root, ec);
+        return 2;
+    }
     if (!language_override.empty()) {
         offline.enable_mock_locale(language_override);
     }

@@ -260,10 +260,17 @@ void App::frame() {
         submitted_to_lua = true;
     }
     if (!pending_cap_approvals.empty()) {
-        for (const auto& [folder, mask] : pending_cap_approvals) {
-            (void)approve_script_with_caps(api, folder, mask, approval_notice, lang_idx);
+        for (const auto& request : pending_cap_approvals) {
+            (void)approve_script_with_caps(api, request.folder, request.caps, approval_notice, lang_idx, request.sha256);
         }
         pending_cap_approvals.clear();
+        submitted_to_lua = true;
+    }
+    if (!pending_revokes.empty()) {
+        for (const auto& folder : pending_revokes) {
+            (void)revoke_script_approval(api, folder, approval_notice, lang_idx);
+        }
+        pending_revokes.clear();
         submitted_to_lua = true;
     }
     if (!pending_conflicts.empty()) {
@@ -430,6 +437,7 @@ void App::frame() {
             next_model.log = std::move(model.log);
             next_model.pending_approvals = std::move(model.pending_approvals);
             next_model.pending_approvals_v2 = std::move(model.pending_approvals_v2);
+            next_model.approved_scripts = std::move(model.approved_scripts);
             next_model.conflicts_available = model.conflicts_available;
             next_model.conflict_channels = std::move(model.conflict_channels);
         } else {

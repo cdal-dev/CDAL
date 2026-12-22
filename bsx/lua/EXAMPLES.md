@@ -40,7 +40,7 @@ Plain F10 opens the [BSX Overlay](../overlay/README.md) when it is enabled. Exam
 | gear_transition | Ctrl+Alt+Numpad3 (`[GearTransition] Hotkey`) | Hides one known gear part key (native memory write) |
 | marker_observer | Ctrl+Alt+Numpad7 (`[MarkerObserver] Hotkey`) | Logs changed map markers (native, observation only) |
 | marker_guard_window | Ctrl+Alt+Numpad9 | Short damage guard window, armed by hand (native hook rule) |
-| menu_instant_smoothing | Ctrl+Shift+Numpad4 | Menu speed changes at once (native memory write) |
+| menu_instant_smoothing | Ctrl+Shift+Numpad4 | Menu speed changes at once (native memory write). Only on game builds before 1.0.0.3999: its ID 711 has no value on that build and later ones |
 | menu_first_descriptor | Ctrl+Alt+Shift+Numpad1 | Pause only when the first open menu asks for one configured speed, as Instant Menu Pause's full-pause filter does (native `each` list walk) |
 | combat_hold_probe | Ctrl+Alt+Shift+Numpad5 | Counts combat condition checks while a key is held (default Space, 400 ms), stamped with `cdal.tick`; changes nothing (native observation rule) |
 | mobility_jitter_guard | Ctrl+Alt+Shift+Numpad6 | Global horizontal multiplier with a 16-row per-position direction/time guard; see its eviction and input limits (native hook rules) |

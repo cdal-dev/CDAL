@@ -35,6 +35,7 @@ void travel_journal_demo(const fs::path& root) {
         HostTestAccess::set_wall_time(host, 1709164800); // 2024-02-29 00:00:00 UTC
         CHECK(keys.key == VK_F2 && keys.modifiers == (BSX_KEY_MOD_CTRL | BSX_KEY_MOD_SHIFT));
         keys.press(); fake.frame(2); on(host);
+        HostTestAccess::finish_writes(host);
         const auto first = demo_file(path);
         CHECK(first.find("utc=2024-02-29T00:00:00Z unix=1709164800") == 0);
         CHECK(first.find(" | day=8 12:34:56 | x=1002 | y=5 | z=-997") != std::string::npos);
@@ -44,19 +45,24 @@ void travel_journal_demo(const fs::path& root) {
         HostTestAccess::set_wall_time(host, 1709251200); // 2024-03-01 00:00:00 UTC
         keys.press(); fake.frame(3); on(host);
         CHECK(fake.logged("distance=10.000 game units"));
+        HostTestAccess::finish_writes(host);
         const auto two = demo_file(path);
         CHECK(std::count(two.begin(), two.end(), '\n') == 2);
         CHECK(two.find("utc=2024-03-01T00:00:00Z unix=1709251200") != std::string::npos);
         data.global = 0; keys.press(); fake.frame(4); on(host);
+        HostTestAccess::finish_writes(host);
         CHECK(fake.logged("position unavailable (no world yet)") && demo_file(path) == two);
         data.global = data.at(data.reads.read_world); data.reads.field_time[1] = 24;
         keys.press(); fake.frame(5); on(host);
+        HostTestAccess::finish_writes(host);
         CHECK(fake.logged("game time unavailable (invalid field time fields)") && demo_file(path) == two);
         data.reads.field_time[1] = 12; data.set(data.reads.weather, 0x60, std::uintptr_t(0));
         keys.press(); fake.frame(6); on(host);
+        HostTestAccess::finish_writes(host);
         CHECK(fake.logged("weather unavailable (") && demo_file(path) == two);
         data.set(data.reads.weather, 0x60, data.at(data.reads.resource));
         HostTestAccess::set_wall_time(host, -1); keys.press(); fake.frame(7); on(host);
+        HostTestAccess::finish_writes(host);
         CHECK(fake.logged("real time is outside 1970..9999") && demo_file(path) == two);
     }
     { // Reload restores the previous rounded position from the journal.
@@ -65,7 +71,9 @@ void travel_journal_demo(const fs::path& root) {
         CHECK(example_log_count(fake, "distance=10.000 game units") == 2);
         std::string old;
         for (unsigned i = 0; i < 510; ++i) old += "old " + std::to_string(i) + "\n";
+        HostTestAccess::finish_writes(host);
         put(path, old); keys.press(); fake.frame(9); on(host);
+        HostTestAccess::finish_writes(host);
         const auto capped = demo_file(path);
         CHECK(std::count(capped.begin(), capped.end(), '\n') == 500);
         CHECK(capped.find("old 11\n") == 0 && capped.find("old 510\n") == std::string::npos);
@@ -74,11 +82,15 @@ void travel_journal_demo(const fs::path& root) {
         for (unsigned i = 0; i < 498; ++i) near_limit += std::string(130, 'a') + "\n";
         near_limit += std::string(290, 'b') + "\n";
         CHECK(near_limit.size() == 65529);
+        HostTestAccess::finish_writes(host);
         put(path, near_limit); keys.press(); fake.frame(10); on(host);
+        HostTestAccess::finish_writes(host);
         const auto bounded = demo_file(path);
         CHECK(bounded.size() <= 65536 && bounded.find("utc=") != std::string::npos);
         CHECK(std::count(bounded.begin(), bounded.end(), '\n') == 499);
+        HostTestAccess::finish_writes(host);
         put(path, "partial line"); keys.press(); fake.frame(11); on(host);
+        HostTestAccess::finish_writes(host);
         CHECK(fake.logged("journal has an incomplete last line") && demo_file(path) == "partial line");
     }
     { // No journal yet: the first entry creates it.
@@ -86,6 +98,7 @@ void travel_journal_demo(const fs::path& root) {
         const auto missing = dir / "travel_journal/data/journal.txt";
         CHECK(!fs::exists(missing)); JournalFixture d; ExampleHotkeys k; Fake f; k.attach(f);
         Host host(f.api, dir, d.requirements()); CHECK(host.start()); f.frame(); k.press(); f.frame(2); on(host);
+        HostTestAccess::finish_writes(host);
         const auto journal = demo_file(missing);
         CHECK(fs::exists(missing) && std::count(journal.begin(), journal.end(), '\n') == 1);
         CHECK(f.logged("first entry or previous position unavailable"));
@@ -95,6 +108,7 @@ void travel_journal_demo(const fs::path& root) {
         put(dir / "travel_journal/settings.ini", "[TravelJournal]\nNote=" + std::string(47, 'a') + "\xC3\xA9\n");
         JournalFixture d; ExampleHotkeys k; Fake f; k.attach(f);
         Host host(f.api, dir, d.requirements()); CHECK(host.start()); f.frame(); k.press(); f.frame(2); on(host);
+        HostTestAccess::finish_writes(host);
         const auto entry = demo_file(dir / "travel_journal/data/journal.txt");
         CHECK(entry.find("note=" + std::string(47, 'a') + "\n") != std::string::npos);
         CHECK(entry.find("\xC3") == std::string::npos);

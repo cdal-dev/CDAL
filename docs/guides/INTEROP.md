@@ -33,7 +33,7 @@ In the consumer's `script.json`, list `"my_library"` in `"requires"`:
       local profile = lib.get_profile("custom")
   end
   ```
-- **Event bus**: For loose publish/subscribe messaging between unrelated scripts, use `bsx.bus.on(topic, fn)` and `bsx.bus.emit(topic, payload)` (no `"requires"` dependency needed).
+- **Event bus**: For loose publish/subscribe messaging between unrelated scripts, use `bsx.bus.on(topic, fn)` and `bsx.bus.emit(topic, payload)` (no `"requires"` dependency needed). The handler gets `payload, topic, sender`, so it can check which script sent a message.
 
 ## 2. Shared Lua gameplay hooks and `BSX/lua_overrides.ini`
 
@@ -102,7 +102,7 @@ if (GetModuleHandleExA(0, "BSX.asi", &bsx) && bsx) {
 }
 ```
 
-`bsx_get_service` is a read-only lookup and returns `NULL` before BSX finishes initializing, when a service is unavailable, or for internal services (`BSX.WindowInput/1`, `BSX.ExternalMenu.Host/1`, `BSX.Locale.Control/1`, `BSX.Camera.Host/1`, `BSX.Lua.Approval/1`, `BSX.Lua.Approval/2`, `BSX.Lua.Console/1`). It does not register services back into BSX; publishing `"BSX.ExternalMenu.State/1"`, setting `[BSX] Language` through `"BSX.Locale.Control/1"`, or accessing internal services requires a BSX plugin using `bsx->get_service` / `bsx->register_service`. External mod menus and native plugins should bridge Safe-tier BSX Lua mods through `"BSX.Lua.UI/6"` (falling back to `"BSX.Lua.UI/5"`), `"BSX.Lua.Settings/1"`, and `"BSX.Lua.Bus/1"` instead of passing Lua FFI callbacks into native render or host threads.
+`bsx_get_service` is a read-only lookup and returns `NULL` before BSX finishes initializing, when a service is unavailable, or for internal services (`BSX.WindowInput/1`, `BSX.ExternalMenu.Host/1`, `BSX.Locale.Control/1`, `BSX.Camera.Host/1`, `BSX.Lua.Approval/1`, `BSX.Lua.Approval/2`, `BSX.Lua.Approval/3`, `BSX.Lua.Console/1`). It does not register services back into BSX; publishing `"BSX.ExternalMenu.State/1"`, setting `[BSX] Language` through `"BSX.Locale.Control/1"`, or accessing internal services requires a BSX plugin using `bsx->get_service` / `bsx->register_service`. External mod menus and native plugins should bridge Safe-tier BSX Lua mods through `"BSX.Lua.UI/6"` (falling back to `"BSX.Lua.UI/5"`), `"BSX.Lua.Settings/1"`, and `"BSX.Lua.Bus/1"` instead of passing Lua FFI callbacks into native render or host threads.
 
 ### Building an external menu bridge
 

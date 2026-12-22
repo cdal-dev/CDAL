@@ -199,8 +199,10 @@ If `luac` is on PATH, the command uses `luac -p`. Its Lua version may differ fro
 | An error with a file and line | Fix that line and save; hot reload restarts the script. |
 | `pattern too slow for this subject` | Shorten the text or use fewer `*`, `+`, `-` and `?` in the pattern, or use `string.find(text, part, 1, true)` ([limits](README.md#sandbox-policy-and-resource-limits)). |
 | `callback time limit exceeded` | A callback ran out of its 50 ms CPU budget or hit the preemption wall cap. Gate `frame` work on `world_ready`, use `os.clock()` instead of per-frame `bsx.system.info()`, and see [Avoiding callback timeouts and catalog limits](README.md#avoiding-callback-timeouts-and-catalog-limits). |
+| `callback time limit exceeded in host calls` | One callback spent more than 3 seconds in `bsx` and `game` calls, usually in a loop. Call them once and keep the result. |
 | `i18n catalog limit exceeded` | Move `bsx.i18n.load()` out of `language_changed` callbacks to module top level ([Avoiding callback timeouts and catalog limits](README.md#avoiding-callback-timeouts-and-catalog-limits)). |
 | `read-only: changes not allowed` | The player hasn't approved the script yet (step 12). |
+| `read-only: cannot be approved: rename or remove '...'` | A file name in the script's folder has a character other than letters, digits, space, `_`, `-` and `.`. Rename or remove that file. |
 | Hotkey does nothing | Look for a conflict line, check `[BSX] Keys=1`, and try another chord. |
 
 ## 14. Share it

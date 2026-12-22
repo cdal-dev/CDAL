@@ -93,7 +93,9 @@ void native_permissions(const fs::path& root) {
         const bool allowed = mode == "valid" || mode == "data";
         CHECK(f.logged("native started") == allowed);
         CHECK(h.status()[0].state == (allowed ? "on (native: safety promises off)"
-                                             : "off: native tier not approved in BSX.Lua.dll.ini"));
+            : mode == "bad-snapshot" ? "off: native tier not approved in BSX.Lua.dll.ini: "
+                                       "script files are larger than 8 MB together, at 'main.lua'"
+                                     : "off: native tier not approved in BSX.Lua.dll.ini"));
         if (allowed) CHECK(h.summary().find("native: safety promises off") != std::string::npos);
         if (mode != "bad-snapshot") CHECK(f.logged("native SHA-256:"));
     }

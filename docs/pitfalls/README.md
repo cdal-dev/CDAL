@@ -244,6 +244,9 @@ It is for everyone who handles a report or a patch: the maintainer, AI agents wo
 | [PF-214](#pf-214-one-bad-database-or-folder-switched-every-mod-off) | One bad database or folder switched every mod off | process | fixed |
 | [PF-215](#pf-215-a-failed-scan-was-remembered-for-good) | A failed scan was remembered for good | process | fixed |
 | [PF-216](#pf-216-a-mods-crash-context-cleared-another-mods) | A mod's crash context cleared another mod's | contract | fixed |
+| [PF-217](#pf-217-a-lua-loop-of-host-calls-froze-the-game) | A Lua loop of host calls froze the game | contract | fixed |
+| [PF-218](#pf-218-one-noisy-script-blocked-every-bus-message) | One noisy script blocked every bus message | contract | fixed |
+| [PF-219](#pf-219-a-file-name-with-brackets-switched-a-script-off) | A file name with brackets switched a script off | tool | fixed |
 
 Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the wrong address), **contract** (registers, arguments or meaning), **hook** (the hook manager), **tool** (CDAL's own tools), **process** (how we work), **other mod** (a clash with, or a bug in, another mod or loader).
 
@@ -3098,3 +3101,42 @@ Recompose active hooks after restoring persistent tweaks, propagate refused sett
 - **Fix or workaround:** Mods built with the 0.11 SDK put back the text `cdal.dll` had, read with the new `cdal_get_crash_context` (C API 11).
 - **Check that catches it now:** The crash context checks in `tests/cpp/test_shared.cpp`.
 - **Lessons:** State shared by all mods has to be read from where it is shared.
+
+### PF-217: A Lua loop of host calls froze the game
+
+- **Status:** fixed
+- **Kind:** contract
+- **Reported:** 2026-12-22, review of BSX Lua.
+- **Builds:** all builds with BSX Lua 0.8.0.
+- **IDs:** none
+- **What broke:** A script that called `bsx.fs.read` in an endless loop held the game's frame for as long as it ran (12 seconds in the test, which stopped itself). In the other direction, a `bsx.bus.call` to a slow provider switched off the caller as well as the provider.
+- **Root cause:** The time limit left out all time spent in calls to the host, so slow disks and loading stalls wouldn't switch a script off. Nothing limited the sum of those calls. A nested provider ran on the caller's clock.
+- **Fix or workaround:** The host calls of one callback have a limit of 3 seconds together, without the longest single one, so one stall is still forgiven. A provider or exported function has its own time budget, and its time doesn't count as the caller's.
+- **Check that catches it now:** `bsx_lua_host_call_limit` runs the endless loop, three slow calls in one callback and a stuck provider.
+- **Lessons:** A pause in a time limit needs a limit of its own.
+
+### PF-218: One noisy script blocked every bus message
+
+- **Status:** fixed
+- **Kind:** contract
+- **Reported:** 2026-12-22, review of BSX Lua.
+- **Builds:** all builds with BSX Lua 0.8.0.
+- **IDs:** none
+- **What broke:** After one script queued 256 messages in a frame, `bsx.bus.emit` failed in every other script, and nothing was logged.
+- **Root cause:** All scripts shared one queue with one limit.
+- **Fix or workaround:** Each script can queue 256 messages and 1 MiB for a frame. The log names the script and how many messages it lost.
+- **Check that catches it now:** `bsx_lua_bus_limits` floods the queue from two scripts and checks that a third one's message arrives.
+- **Lessons:** Limits on something scripts share must be per script, and dropping data must leave a log line.
+
+### PF-219: A file name with brackets switched a script off
+
+- **Status:** fixed
+- **Kind:** tool
+- **Reported:** 2026-12-22, review of BSX Lua.
+- **Builds:** all builds with BSX Lua 0.8.0.
+- **IDs:** none
+- **What broke:** Windows names a copied file `presets (1).json`. In a script's `data/` folder such a file switched the script off or made its file calls fail. In the script's folder it stopped the approval, and the status didn't say why.
+- **Root cause:** The names scripts may open were also required of every file found while counting sizes and hashing the folder. The error had no file name.
+- **Fix or workaround:** In `data/` such a file only counts towards the quota. A folder that can't be approved says which file to rename or remove.
+- **Check that catches it now:** `bsx_lua_data_files` and `bsx_lua_approval_revoke`.
+- **Lessons:** Players' folders hold files nobody planned for. Skip what isn't needed, and name the file when it must be refused.

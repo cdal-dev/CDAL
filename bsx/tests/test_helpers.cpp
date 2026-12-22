@@ -463,10 +463,12 @@ int main(int argc, char** argv) {
     int dummy = 0;
     CHECK(api->register_service(api->self, "BSX.Lua.Approval/1", &dummy) == BSX_OK);
     CHECK(api->register_service(api->self, "BSX.Lua.Approval/2", &dummy) == BSX_OK);
+    CHECK(api->register_service(api->self, "BSX.Lua.Approval/3", &dummy) == BSX_OK);
     CHECK(api->register_service(api->self, "BSX.Lua.Console/1", &dummy) == BSX_OK);
     CHECK(api->get_service("BSX.Lua.Approval/2") == &dummy);
     CHECK(loader.get_public_service("BSX.Lua.Approval/1") == nullptr);
     CHECK(loader.get_public_service("BSX.Lua.Approval/2") == nullptr);
+    CHECK(loader.get_public_service("BSX.Lua.Approval/3") == nullptr);
     CHECK(loader.get_public_service("BSX.Lua.Console/1") == nullptr);
 
     test_unsubscribe(loader, *api);

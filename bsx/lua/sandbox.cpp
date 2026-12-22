@@ -497,12 +497,35 @@ int log(lua_State* L) {
     lua_pushboolean(L, ok);
     return 1;
 }
+// The disk work happens later, on the writer thread. What can be known now is
+// checked now, so a bad name or a full quota is still an error in the script.
+void queue_write(Script& s, std::string_view path, std::string_view bytes) {
+    const std::size_t quota = s.owner.limits.disk_bytes;
+    if (!safe_relative_path(path)) throw std::runtime_error("unsafe relative path");
+    const auto key = normalize_path(path);
+    const auto fits = [&] {
+        std::uint64_t used = bytes.size();
+        for (const auto& [name, size] : s.data_sizes) if (name != key) used += size;
+        return used <= quota;
+    };
+    if (bytes.size() > quota) throw std::runtime_error("file quota exceeded");
+    if (!fits()) {
+        // The player may have removed files since the last look.
+        s.data_sizes = script_data(s).sizes();
+        if (!fits()) throw std::runtime_error("file quota exceeded");
+    }
+    // The first write of a file also checks for links and folders in the way.
+    if (!s.data_sizes.count(key)) script_data(s).replaced_size(path);
+    s.owner.file_writer.write(&s, s.data, std::string(path), std::string(bytes), quota);
+    s.data_sizes[key] = bytes.size();
+}
 bool io(Script& s, std::string_view path, std::string_view bytes, bool write) noexcept {
     try {
         if (!s.data) throw std::runtime_error("console filesystem is disabled");
         Watchdog::HostPause pause(s.owner.watchdog);
-        if (write) s.data->write(path, bytes, s.owner.limits.disk_bytes);
-        else { s.data->usage(s.owner.limits.disk_bytes); s.scratch = s.data->read(path, string_limit); }
+        SlowFileLog slow(s, write ? "write" : "read", path);
+        if (write) queue_write(s, path, bytes);
+        else s.scratch = script_data(s).read(path, string_limit);
         return true;
     } catch (const std::exception& e) {
         try { s.error = e.what(); } catch (...) {}
@@ -536,7 +559,8 @@ int fs_exists(lua_State* L) {
     try {
         if (!s.data) throw std::runtime_error("console filesystem is disabled");
         Watchdog::HostPause pause(s.owner.watchdog);
-        exists = s.data->exists({path, n});
+        SlowFileLog slow(s, "exists", {path, n});
+        exists = script_data(s).exists({path, n});
         ok = true;
     } catch (const std::exception& e) {
         try { s.error = e.what(); } catch (...) {}
@@ -560,7 +584,8 @@ int fs_list(lua_State* L) {
     try {
         if (!s.data) throw std::runtime_error("console filesystem is disabled");
         Watchdog::HostPause pause(s.owner.watchdog);
-        items = s.data->list(sub, 256);
+        SlowFileLog slow(s, "list", sub);
+        items = script_data(s).list(sub, 256);
         ok = true;
     } catch (const std::exception& e) {
         try { s.error = e.what(); } catch (...) {}
@@ -583,7 +608,9 @@ int fs_delete(lua_State* L) {
     try {
         if (!s.data) throw std::runtime_error("console filesystem is disabled");
         Watchdog::HostPause pause(s.owner.watchdog);
-        removed = s.data->remove({path, n});
+        SlowFileLog slow(s, "delete", {path, n});
+        removed = script_data(s).remove({path, n});
+        if (removed) s.data_sizes.erase(normalize_path({path, n}));
         ok = true;
     } catch (const std::exception& e) {
         try { s.error = e.what(); } catch (...) {}
@@ -602,7 +629,8 @@ int fs_mkdir(lua_State* L) {
     try {
         if (!s.data) throw std::runtime_error("console filesystem is disabled");
         Watchdog::HostPause pause(s.owner.watchdog);
-        created = s.data->mkdir({subdir, n});
+        SlowFileLog slow(s, "mkdir", {subdir, n});
+        created = script_data(s).mkdir({subdir, n});
         ok = true;
     } catch (const std::exception& e) {
         try { s.error = e.what(); } catch (...) {}

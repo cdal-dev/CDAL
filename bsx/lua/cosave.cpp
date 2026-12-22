@@ -113,7 +113,15 @@ void setup_save_module(lua_State* L,int table) {
     lua_pushcfunction(L,save_set); lua_setfield(L,-2,"set");
     lua_setfield(L,table,"save");
 }
+// Called before a script stops. A reload gets these values back, so editing a file
+// or settings.ini doesn't undo what the script stored since the last game save.
+void keep_save_values(Script& s) {
+    if(!s.cosave || !s.cosave_handle || !s.save_delivered) return;
+    if(!s.cosave->ready(s.owner.api.self,s.cosave_handle)) return;
+    s.save_carry=Script::SaveCarry{s.folder,s.save_base,s.save_values,s.owner.world_epoch.load(std::memory_order_acquire)};
+}
 void register_save(Script& s) {
+    s.save_delivered=false; s.save_base.clear();
     if(s.console || s.manifest.lua_api<3 || s.owner.api.api_version<3 || !s.owner.api.get_service) return;
     auto* api=static_cast<const bsx_cosave_service_v1*>(s.owner.api.get_service(BSX_COSAVE_SERVICE));
     if(!api || api->struct_size<sizeof(*api) || api->version!=1 || !api->register_data || !api->unregister_data || !api->ready) return;
@@ -125,14 +133,30 @@ void register_save(Script& s) {
         [](void* user,bsx_cosave_writer* writer)->int {
             auto& script=*static_cast<Script*>(user);
             if(script.stopping || script.state!="on" || std::this_thread::get_id()!=script.owner.game_thread) return 0;
-            try { const auto bytes=encode(script); return writer->write(writer->context,bytes.data(),static_cast<std::uint32_t>(bytes.size()))==BSX_OK; }
+            try {
+                auto bytes=encode(script);
+                if(writer->write(writer->context,bytes.data(),static_cast<std::uint32_t>(bytes.size()))!=BSX_OK) return 0;
+                script.save_base=std::move(bytes);
+                return 1;
+            }
             catch(...) { return 0; }
         },
         [](void* user,const bsx_cosave_reader* reader) {
             auto& script=*static_cast<Script*>(user);
             if(script.stopping || std::this_thread::get_id()!=script.owner.game_thread) return;
-            try { decode(script,*reader); }
-            catch(const std::exception& e) { script.save_values.clear(); script.owner.log(BSX_LOG_WARN,"["+script.folder+"] "+e.what()); }
+            try {
+                decode(script,*reader);
+                script.save_base=reader->status==BSX_COSAVE_PRESENT
+                    ? std::string(static_cast<const char*>(reader->bytes),reader->size) : std::string();
+                script.save_delivered=true;
+                // Only for the same script in the same loaded game, with the same data on disk.
+                if(script.save_carry && script.save_carry->folder==script.folder &&
+                   script.save_carry->base==script.save_base &&
+                   script.save_carry->world_epoch==script.owner.world_epoch.load(std::memory_order_acquire))
+                    script.save_values=std::move(script.save_carry->values);
+                script.save_carry.reset();
+            }
+            catch(const std::exception& e) { script.save_values.clear(); script.save_carry.reset(); script.owner.log(BSX_LOG_WARN,"["+script.folder+"] "+e.what()); }
         },&s};
     if(api->register_data(s.owner.api.self,name.c_str(),&callbacks,&s.cosave_handle)==BSX_OK) s.cosave=api;
 }

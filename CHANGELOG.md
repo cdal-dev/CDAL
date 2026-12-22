@@ -4,6 +4,20 @@ Library and tool versions follow the `vX.Y.Z` release tags. Database updates for
 
 ## Unreleased
 
+- **BSX Lua: one bad script no longer holds the game or the other scripts**
+  - A script stuck in a loop of `bsx` or `game` calls is switched off after 3 seconds. Before, it froze the game for as long as it ran ([PF-217](docs/pitfalls/README.md#pf-217-a-lua-loop-of-host-calls-froze-the-game)).
+  - A slow `bsx.bus` provider or exported function no longer switches off the script that called it.
+  - Each script has its own room for bus messages, so a noisy one can't block the others ([PF-218](docs/pitfalls/README.md#pf-218-one-noisy-script-blocked-every-bus-message)). Lost messages and lost game events are logged.
+  - `bsx.fs.write` no longer waits for the disk in the middle of a frame, and small scripts cost much less time per frame.
+- **BSX Lua: fewer scripts that stop for no clear reason**
+  - A file such as `presets (1).json` in `data/` no longer switches a script off, and one in the script's folder is named in the status instead of blocking the approval without a reason ([PF-219](docs/pitfalls/README.md#pf-219-a-file-name-with-brackets-switched-a-script-off)).
+  - Files saved with a byte order mark (Notepad) load.
+  - `bsx.save` values survive a script reload while the same save is loaded.
+  - If `BSX/scripts` can't be opened, the status says why and BSX Lua tries again.
+  - An approval no longer overwrites a `BSX.Lua.dll.ini` it couldn't read in full.
+- **[BSX Overlay](bsx/overlay/README.md)** has a **Revoke approval** button for each approved script. An approval now covers exactly the files the overlay showed.
+- **BSX Lua API**: `bsx.bus.on` handlers also get the sender's folder and `bsx.bus.provide` handlers the caller's folder. New `bsx.mods.caller()` gives it inside exported functions. Exported functions warn once when more than 4 arguments or results are passed ([guide](bsx/lua/README.md)).
+- **`bsx-lua-run`** accepts a folder with a trailing slash and ends with exit code 2 when it finds no scripts.
 - **`cdal.dll` start-up and lookups:**
   - A damaged database no longer switches every mod off: CDAL uses the next best one and names the damaged file in `hooks.log`. When one mod starts CDAL with a wrong folder, the next mod's call gets a new try ([PF-214](docs/pitfalls/README.md#pf-214-one-bad-database-or-folder-switched-every-mod-off)).
   - The first start on a game build CDAL has no values for is faster, because IDs are scanned together. Failed scans are no longer remembered for later starts ([PF-215](docs/pitfalls/README.md#pf-215-a-failed-scan-was-remembered-for-good)).

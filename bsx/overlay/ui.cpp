@@ -523,17 +523,24 @@ void handle_overlay_command(App& a, std::string_view cmd) {
         }
         return;
     }
-    if (cmd.rfind("@approve_caps:", 0) == 0) {
+    if (cmd.rfind("@approve_caps:", 0) == 0) { // folder:mask or folder:mask:sha256
         const std::string_view rest = cmd.substr(14);
-        const auto sep = rest.rfind(':');
+        const auto sep = rest.find(':');
         if (sep != rest.npos && sep > 0 && a.pending_cap_approvals.size() < 16) {
-            const std::string folder(rest.substr(0, sep));
+            const auto values = rest.substr(sep + 1);
+            const auto hash = values.find(':');
             uint32_t mask = 0;
-            for (char ch : rest.substr(sep + 1)) {
+            for (char ch : values.substr(0, hash)) {
                 if (ch >= '0' && ch <= '9') mask = mask * 10u + static_cast<uint32_t>(ch - '0');
             }
-            a.pending_cap_approvals.emplace_back(folder, mask);
+            a.pending_cap_approvals.push_back({std::string(rest.substr(0, sep)), mask,
+                hash == values.npos ? std::string() : std::string(values.substr(hash + 1))});
         }
+        return;
+    }
+    if (cmd.rfind("@revoke:", 0) == 0) {
+        const std::string folder(cmd.substr(8));
+        if (!folder.empty() && a.pending_revokes.size() < 16) a.pending_revokes.push_back(folder);
         return;
     }
     if (cmd == "@hooks_clear") {
@@ -2934,8 +2941,13 @@ void contents(App& a, const WidgetsV1& ui) {
                         const std::string det = "  " + tr_fmt(lang, StrId::ApprovalRequests, {{"summary", safe_sum}});
                         colored(det.c_str(), c_muted);
                     }
+                    if (pa.missing_caps_mask & BSX_LUA_CAP_SERVER_COMMANDS) {
+                        const std::string shared = std::string("  ") + tr(lang, StrId::ApprovalGameplayShared);
+                        colored(shared.c_str(), c_muted);
+                    }
                     if (structured && ui.same_line) ui.same_line();
-                    const std::string cmd = "@approve_caps:" + std::string(pa.folder) + ":" + std::to_string(pa.missing_caps_mask);
+                    const std::string cmd = "@approve_caps:" + std::string(pa.folder) + ":" + std::to_string(pa.missing_caps_mask) +
+                        ":" + pa.sha256;
                     const std::string btn_label = with_id(
                         tr(lang, pa.missing_caps_mask ? StrId::ApprovalApproveEnable : StrId::ApprovalApproveReload),
                         "approve_caps");
@@ -3701,6 +3713,12 @@ void contents(App& a, const WidgetsV1& ui) {
                             const std::string rcmd = ":reload " + selected->owner;
                             const std::string rel_lbl = with_id(tr(lang, StrId::ModsReload), "mod_reload");
                             (void)cmd_button(rel_lbl.c_str(), rcmd.c_str());
+                        }
+                        if (std::find(a.model.approved_scripts.begin(), a.model.approved_scripts.end(), selected->owner) !=
+                            a.model.approved_scripts.end()) {
+                            if (ui.same_line) ui.same_line();
+                            const std::string revoke = with_id(tr(lang, StrId::ModsRevoke), "mod_revoke");
+                            (void)cmd_button(revoke.c_str(), ("@revoke:" + selected->owner).c_str());
                         }
                     }
                     ui.pop_id();

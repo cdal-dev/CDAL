@@ -316,6 +316,7 @@ void Watchdog::bind_current_thread_locked() noexcept {
             CloseHandle(static_cast<HANDLE>(lua_thread_));
             lua_thread_ = nullptr;
         }
+        sample_valid_ = false;
         lua_tid_ = static_cast<uint32_t>(tid);
         lua_thread_ = OpenThread(THREAD_QUERY_LIMITED_INFORMATION, FALSE, tid);
     }
@@ -338,157 +339,160 @@ void Watchdog::stop_hook(lua_State* L, lua_Debug*) {
     // timeout and continue: the next instruction raises again, in the caller.
     luaL_error(L, "callback time limit exceeded");
 }
-void Watchdog::arm(Script& s, std::chrono::milliseconds duration) {
-    std::lock_guard<std::mutex> lock(mutex_);
+// CPU time is read only here and when a callback is already over its budget.
+// GetThreadTimes costs tens of microseconds under Wine, so every read counts.
+// A sample up to 4 ms old is reused; begin_locked's cpu_slack_ keeps that fair.
+void Watchdog::begin_locked(Script& s, std::chrono::milliseconds duration) noexcept {
     bind_current_thread_locked();
     const auto now = Clock::now();
+    if (!sample_valid_ || now - sample_at_ > std::chrono::milliseconds(4)) {
+        sample_cpu_ns_ = query_thread_cpu_ns(lua_thread_);
+        sample_at_ = now;
+        sample_valid_ = true;
+    }
     s.expired = false;
     active_ = &s;
-    budget_ = duration;
-    pause_depth_ = 0;
-    pause_start_ = {};
-    pause_cpu_start_ns_ = 0;
-    host_cpu_ns_ = 0;
-    start_cpu_ns_ = query_thread_cpu_ns(lua_thread_);
-    deadline_ = now + duration;
-    hard_deadline_ = now + preemption_wall_cap(duration);
-    cv_.notify_one();
+    run_ = {};
+    run_.budget = duration;
+    run_.started = now;
+    run_.start_cpu_ns = sample_cpu_ns_;
+    run_.cpu_slack = now - sample_at_;
+    run_.deadline = now + duration;
+    run_.hard_deadline = now + preemption_wall_cap(duration);
+}
+// The worker sleeps to a deadline and looks again, so a normal callback that
+// ends in time never wakes it. It is woken only when it must look sooner.
+void Watchdog::wake_locked() noexcept {
+    if (active_ && run_.pause_depth == 0 && (idle_ || run_.deadline < waiting_until_)) cv_.notify_one();
+}
+void Watchdog::arm(Script& s, std::chrono::milliseconds duration) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    begin_locked(s, duration);
+    wake_locked();
 }
 void Watchdog::disarm() {
     std::lock_guard<std::mutex> lock(mutex_);
     if (active_) lua_sethook(active_->L, nullptr, 0, 0);
     active_ = nullptr;
-    pause_depth_ = 0;
-    pause_start_ = {};
-    pause_cpu_start_ns_ = 0;
-    host_cpu_ns_ = 0;
-    cv_.notify_one();
+    run_ = {};
 }
 Watchdog::Saved Watchdog::swap(Script& next, std::chrono::milliseconds duration) {
     std::lock_guard<std::mutex> lock(mutex_);
-    bind_current_thread_locked();
-    Saved prev{active_, budget_, deadline_, hard_deadline_, start_cpu_ns_, host_cpu_ns_,
-               pause_depth_, pause_start_, pause_cpu_start_ns_};
+    Saved prev{active_, run_};
     if (active_) lua_sethook(active_->L, nullptr, 0, 0);
-    const auto now = Clock::now();
-    next.expired = false;
-    active_ = &next;
-    budget_ = duration;
-    pause_depth_ = 0;
-    pause_start_ = {};
-    pause_cpu_start_ns_ = 0;
-    host_cpu_ns_ = 0;
-    start_cpu_ns_ = query_thread_cpu_ns(lua_thread_);
-    deadline_ = now + duration;
-    hard_deadline_ = now + preemption_wall_cap(duration);
-    cv_.notify_one();
+    begin_locked(next, duration);
+    wake_locked();
     return prev;
 }
-void Watchdog::restore(const Saved& prev) {
+// The script's own CPU time in this callback, as a lower bound: time that may
+// belong to an earlier callback or to a host call is taken off in full.
+uint64_t Watchdog::script_cpu_locked() const noexcept {
+    if (!lua_thread_) return static_cast<uint64_t>(
+        std::chrono::duration_cast<std::chrono::nanoseconds>(run_.budget).count());
+    const uint64_t used = query_thread_cpu_ns(lua_thread_);
+    const uint64_t skip = run_.start_cpu_ns + static_cast<uint64_t>(
+        std::chrono::duration_cast<std::chrono::nanoseconds>(run_.cpu_slack + run_.host_elapsed).count());
+    return used > skip ? used - skip : 0ULL;
+}
+void Watchdog::expire_locked() noexcept {
+    active_->expired = true;
+    lua_sethook(active_->L, stop_hook, LUA_MASKCALL | LUA_MASKRET | LUA_MASKCOUNT, 1);
+}
+// Call at or after the deadline: stop the script, or move the deadline on.
+void Watchdog::check_locked(Clock::time_point now) noexcept {
+    const auto budget_ns = static_cast<uint64_t>(
+        std::chrono::duration_cast<std::chrono::nanoseconds>(run_.budget).count());
+    const uint64_t cpu_used = now >= run_.hard_deadline ? budget_ns : script_cpu_locked();
+    if (cpu_used >= budget_ns) { expire_locked(); return; }
+    const auto rem = (std::max)(
+        std::chrono::milliseconds(5),
+        std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::nanoseconds(budget_ns - cpu_used) + std::chrono::nanoseconds(999999)));
+    run_.deadline = (std::min)(now + rem, run_.hard_deadline);
+}
+// Time the script did not run itself: a host call, or another script it called.
+void Watchdog::exclude_locked(Clock::duration delta) noexcept {
+    if (delta <= Clock::duration::zero()) return;
+    run_.deadline += delta;
+    run_.hard_deadline += delta;
+    run_.host_elapsed += delta;
+}
+Watchdog::Usage Watchdog::restore(const Saved& prev, bool failed) {
     std::lock_guard<std::mutex> lock(mutex_);
-    if (active_) lua_sethook(active_->L, nullptr, 0, 0);
-    active_ = prev.script;
-    budget_ = prev.budget;
-    deadline_ = prev.deadline;
-    hard_deadline_ = prev.hard_deadline;
-    start_cpu_ns_ = prev.start_cpu_ns;
-    host_cpu_ns_ = prev.host_cpu_ns;
-    pause_depth_ = prev.pause_depth;
-    pause_start_ = prev.pause_start;
-    pause_cpu_start_ns_ = prev.pause_cpu_start_ns;
-    if (active_ && pause_depth_ == 0) {
-        const auto now = Clock::now();
-        if (now >= hard_deadline_) {
-            active_->expired = true;
-            lua_sethook(active_->L, stop_hook, LUA_MASKCALL | LUA_MASKRET | LUA_MASKCOUNT, 1);
-        } else if (now >= deadline_) {
-            const uint64_t budget_ns = static_cast<uint64_t>(
-                std::chrono::duration_cast<std::chrono::nanoseconds>(budget_).count());
-            const uint64_t cur_cpu = query_thread_cpu_ns(lua_thread_);
-            const uint64_t base_cpu = start_cpu_ns_ + host_cpu_ns_;
-            const uint64_t cpu_used = (!lua_thread_ || cur_cpu <= base_cpu)
-                ? (lua_thread_ ? 0ULL : budget_ns)
-                : (cur_cpu - base_cpu);
-            if (cpu_used >= budget_ns) {
-                active_->expired = true;
-                lua_sethook(active_->L, stop_hook, LUA_MASKCALL | LUA_MASKRET | LUA_MASKCOUNT, 1);
-            } else {
-                const uint64_t rem_ns = budget_ns - cpu_used;
-                const auto rem = (std::max)(
-                    std::chrono::milliseconds(5),
-                    std::chrono::duration_cast<std::chrono::milliseconds>(
-                        std::chrono::nanoseconds(rem_ns) + std::chrono::nanoseconds(999999)));
-                deadline_ = (std::min)(now + rem, hard_deadline_);
-            }
+    const auto now = Clock::now();
+    Usage out;
+    if (active_) {
+        out.wall = now - run_.started;
+        out.host = run_.host_elapsed;
+        out.host_limit = run_.host_limit;
+        const auto script_time = out.wall > out.host ? out.wall - out.host : Clock::duration::zero();
+        out.timed_out = active_->expired || script_time > preemption_wall_cap(run_.budget);
+        if (out.timed_out || script_time > run_.budget) {
+            out.cpu_ns = script_cpu_locked();
+            if (out.cpu_ns >= static_cast<uint64_t>(
+                    std::chrono::duration_cast<std::chrono::nanoseconds>(run_.budget).count()))
+                out.timed_out = true;
         }
+        lua_sethook(active_->L, nullptr, 0, 0);
     }
-    cv_.notify_one();
+    active_ = prev.script;
+    run_ = prev.run;
+    if (active_ && run_.pause_depth == 0) {
+        // The callee ran on its own budget, so none of its time is the caller's.
+        // It still counts towards the caller's host-call limit, or a loop of bus
+        // calls could hold the game. A callee that failed is off now and can't
+        // be called again, so its last run is not held against the caller.
+        exclude_locked(out.wall);
+        if (!failed && !out.timed_out) count_host_locked(out.wall);
+        if (!active_->expired && now >= run_.deadline) check_locked(now);
+        if (active_->expired)
+            lua_sethook(active_->L, stop_hook, LUA_MASKCALL | LUA_MASKRET | LUA_MASKCOUNT, 1);
+    }
+    wake_locked();
+    return out;
+}
+// Host calls don't use the script's budget, so they need a limit of their own.
+// The longest single call is left out: one stalled disk read is not a loop.
+void Watchdog::count_host_locked(Clock::duration delta) noexcept {
+    if (delta <= Clock::duration::zero()) return;
+    run_.host_counted += delta;
+    run_.host_longest = (std::max)(run_.host_longest, delta);
+    if (!active_->expired && run_.host_counted - run_.host_longest > host_call_limit) {
+        run_.host_limit = true;
+        expire_locked();
+    }
 }
 void Watchdog::pause_host_call() noexcept {
     std::lock_guard<std::mutex> lock(mutex_);
-    if (pause_depth_++ == 0) {
-        pause_start_ = Clock::now();
-        pause_cpu_start_ns_ = query_thread_cpu_ns(lua_thread_);
-        cv_.notify_one();
-    }
+    if (run_.pause_depth++ == 0) run_.pause_start = Clock::now();
 }
 void Watchdog::resume_host_call() noexcept {
     std::lock_guard<std::mutex> lock(mutex_);
-    if (pause_depth_ == 0) return;
-    if (--pause_depth_ == 0) {
-        const auto now = Clock::now();
-        const uint64_t now_cpu = query_thread_cpu_ns(lua_thread_);
-        if (active_ && pause_start_ != Clock::time_point{}) {
-            const auto delta = now - pause_start_;
-            if (delta > Clock::duration::zero()) {
-                deadline_ += delta;
-                hard_deadline_ += delta;
-                active_->host_call_elapsed += std::chrono::duration_cast<std::chrono::nanoseconds>(delta);
-            }
-            const uint64_t cpu_delta = (now_cpu > pause_cpu_start_ns_) ? (now_cpu - pause_cpu_start_ns_) : 0ULL;
-            if (cpu_delta > 0) {
-                host_cpu_ns_ += cpu_delta;
-                active_->host_call_cpu_ns += cpu_delta;
-            }
-        }
-        pause_start_ = {};
-        pause_cpu_start_ns_ = 0;
-        cv_.notify_one();
-    }
+    if (run_.pause_depth == 0 || --run_.pause_depth != 0 || !active_) return;
+    const auto delta = Clock::now() - run_.pause_start;
+    exclude_locked(delta);
+    count_host_locked(delta);
+    wake_locked();
 }
 void Watchdog::run() {
     std::unique_lock<std::mutex> lock(mutex_);
     while (!stopping_) {
-        if (!active_ || active_->expired || pause_depth_ > 0) {
+        if (!active_ || active_->expired || run_.pause_depth > 0) {
+            idle_ = true;
             cv_.wait(lock);
+            idle_ = false;
             continue;
         }
-        if (cv_.wait_until(lock, deadline_) == std::cv_status::timeout &&
-            active_ && pause_depth_ == 0) {
-            const auto now = Clock::now();
-            if (now < deadline_) continue;
-            const uint64_t budget_ns = static_cast<uint64_t>(
-                std::chrono::duration_cast<std::chrono::nanoseconds>(budget_).count());
-            const uint64_t cur_cpu = query_thread_cpu_ns(lua_thread_);
-            const uint64_t base_cpu = start_cpu_ns_ + host_cpu_ns_;
-            const uint64_t cpu_used = (!lua_thread_ || cur_cpu <= base_cpu)
-                ? (lua_thread_ ? 0ULL : budget_ns)
-                : (cur_cpu - base_cpu);
-            if (now >= hard_deadline_ || cpu_used >= budget_ns) {
-                active_->expired = true;
-                // This is the ONLY Lua operation on this thread. Upstream documents
-                // it as asynchronous; CHECKHOOK causes compiled loops to exit too.
-                // Holding mutex_ prevents disarm/close from racing this operation.
-                lua_sethook(active_->L, stop_hook, LUA_MASKCALL | LUA_MASKRET | LUA_MASKCOUNT, 1);
-            } else {
-                const uint64_t rem_ns = budget_ns - cpu_used;
-                const auto rem = (std::max)(
-                    std::chrono::milliseconds(5),
-                    std::chrono::duration_cast<std::chrono::milliseconds>(
-                        std::chrono::nanoseconds(rem_ns) + std::chrono::nanoseconds(999999)));
-                deadline_ = (std::min)(now + rem, hard_deadline_);
-            }
+        const auto now = Clock::now();
+        if (now < run_.deadline) {
+            waiting_until_ = run_.deadline;
+            cv_.wait_until(lock, waiting_until_);
+            continue;
         }
+        // check_locked holds the ONLY Lua operation on this thread, lua_sethook.
+        // Upstream documents it as asynchronous; CHECKHOOK causes compiled loops
+        // to exit too. Holding mutex_ prevents disarm/close from racing it.
+        check_locked(now);
     }
 }
 
@@ -512,6 +516,7 @@ void Script::stop(bool unload) {
     if (stopping) return;
     stopping = true;
     owner.policies->release(this); // revoke before on_unload, queued work or Lua teardown
+    keep_save_values(*this);
     if (cosave && cosave_handle) cosave->unregister_data(owner.api.self, cosave_handle);
     cosave_handle = 0; cosave = nullptr; save_values.clear();
     if (unload && L && state == "on") call(LUA_REFNIL);
@@ -581,6 +586,8 @@ void Script::stop(bool unload) {
     vfx_handles.clear();
     owner.bus_queue.erase(std::remove_if(owner.bus_queue.begin(), owner.bus_queue.end(),
         [&](const auto& m) { return m.sender == this; }), owner.bus_queue.end());
+    owner.bus_queue_bytes -= (std::min)(owner.bus_queue_bytes, bus_queued_bytes);
+    bus_queued = bus_queued_bytes = 0;
     if (L) { close_lua(*this); L = nullptr; }
     rules.clear();
     cells.reset();
@@ -615,7 +622,7 @@ void Script::record_error(const std::string& why, const char* outcome) {
         "main.lua:0 (location unavailable); stack traceback: unavailable at load/native boundary";
     last_error.resize((std::min)(last_error.size(), std::size_t(1700)));
     const bool disabled = std::strcmp(outcome, "disabled until reload") == 0;
-    owner.log(why.find("unknown key") == std::string::npos ? BSX_LOG_ERROR : BSX_LOG_WARN,
+    owner.log(BSX_LOG_ERROR,
         "[" + folder + "] " + manifest.name + ": " + outcome + "; " + (disabled ? "off: " : "") + last_error);
 }
 bsx_result Script::subscribe(uint32_t type) {
@@ -848,6 +855,21 @@ void report_script_feature(const Script& s, bool on, const std::string& reason) 
             on, on ? nullptr : reason.c_str(), ids);
     } catch (...) {}
 }
+// Logs where the time went and returns the reason that switches the script off.
+std::string log_time_limit(const Script& s, const Watchdog::Usage& usage) {
+    const auto ms = [](Clock::duration d) {
+        return std::to_string(std::chrono::duration<double, std::milli>(d).count());
+    };
+    const auto script_time = usage.wall > usage.host ? usage.wall - usage.host : Clock::duration::zero();
+    s.owner.log(BSX_LOG_WARN,
+        "[" + s.folder + "] callback time limit exceeded (wall=" + ms(usage.wall) + "ms script=" + ms(script_time) +
+        "ms cpu=" + std::to_string(static_cast<double>(usage.cpu_ns) / 1000000.0) +
+        "ms host_paused=" + ms(usage.host) + "ms budget=" + std::to_string(s.owner.limits.callback_time.count()) +
+        "ms cap=" + std::to_string(preemption_wall_cap(s.owner.limits.callback_time).count()) +
+        "ms host_cap=" + std::to_string(Watchdog::host_call_limit.count()) + "ms)");
+    return usage.host_limit ? "callback time limit exceeded in host calls (move them out of the loop)"
+                            : "callback time limit exceeded";
+}
 } // namespace
 bool Script::call(int ref, const Event* event, bool keep_ref) {
     traceback[0] = 0;
@@ -857,22 +879,7 @@ bool Script::call(int ref, const Event* event, bool keep_ref) {
                                     : (console && ref == console_chunk_ref ? "console" : "callback")));
     CrashGuard crash_guard(owner.requirements.set_crash_context, folder.c_str(), phase);
     struct ActiveGuard { bool& f; bool prev; ActiveGuard(bool& v) : f(v), prev(v) { f = true; } ~ActiveGuard() { f = prev; } } active_guard(call_active);
-    struct ElapsedGuard {
-        std::chrono::nanoseconds& cur;
-        std::chrono::nanoseconds prev;
-        uint64_t& cpu_cur;
-        uint64_t cpu_prev;
-        ElapsedGuard(std::chrono::nanoseconds& e, uint64_t& c) noexcept
-            : cur(e), prev(e), cpu_cur(c), cpu_prev(c) { cur = {}; cpu_cur = 0; }
-        ~ElapsedGuard() { cur = prev; cpu_cur = cpu_prev; }
-    } elapsed_guard(host_call_elapsed, host_call_cpu_ns);
     Invocation invocation{this, ref, event, nullptr, nullptr, keep_ref};
-#ifdef _WIN32
-    const uint64_t before_cpu = query_thread_cpu_ns(GetCurrentThread());
-#else
-    const uint64_t before_cpu = 0;
-#endif
-    const auto before = Clock::now();
     const auto saved = owner.watchdog.swap(*this, owner.limits.callback_time);
     int result = 0;
     {
@@ -889,38 +896,13 @@ bool Script::call(int ref, const Event* event, bool keep_ref) {
         ReadScope reads(owner.read_query);
         result = protected_lua_call(*this, invoke, &finalizer);
     }
-    owner.watchdog.restore(saved);
-#ifdef _WIN32
-    const uint64_t after_cpu = query_thread_cpu_ns(GetCurrentThread());
-#else
-    const uint64_t after_cpu = 0;
-#endif
-    const auto wall = Clock::now() - before;
-    const auto host_ns = std::chrono::duration_cast<Clock::duration>(host_call_elapsed);
-    const auto script_time = wall > host_ns ? (wall - host_ns) : Clock::duration::zero();
-    const uint64_t base_cpu = before_cpu + host_call_cpu_ns;
-    const uint64_t script_cpu_ns = after_cpu > base_cpu ? (after_cpu - base_cpu) : 0ULL;
-    const uint64_t budget_ns = static_cast<uint64_t>(
-        std::chrono::duration_cast<std::chrono::nanoseconds>(owner.limits.callback_time).count());
-    const auto wall_cap = preemption_wall_cap(owner.limits.callback_time);
-    const bool timed_out = expired || script_time > wall_cap ||
-                           (script_time > owner.limits.callback_time && script_cpu_ns >= budget_ns);
-    last_ms = std::chrono::duration<double, std::milli>(wall).count();
+    const auto usage = owner.watchdog.restore(saved, result || !native_failure.empty() || memory_failed);
+    last_ms = std::chrono::duration<double, std::milli>(usage.wall).count();
     // A script cannot swallow a native fault with pcall/coroutine.resume. Close
     // only here, after returning across the LuaJIT boundary, never inside a binding.
     if (!native_failure.empty()) { off(native_failure); return false; }
-    if (timed_out) {
-        const double host_ms = std::chrono::duration<double, std::milli>(host_ns).count();
-        const double script_ms = std::chrono::duration<double, std::milli>(script_time).count();
-        const double cpu_ms = static_cast<double>(script_cpu_ns) / 1000000.0;
-        owner.log(BSX_LOG_WARN,
-                  "[" + folder + "] callback time limit exceeded (wall=" + std::to_string(last_ms) +
-                  "ms script=" + std::to_string(script_ms) + "ms cpu=" + std::to_string(cpu_ms) +
-                  "ms host_paused=" + std::to_string(host_ms) +
-                  "ms budget=" + std::to_string(owner.limits.callback_time.count()) +
-                  "ms cap=" + std::to_string(wall_cap.count()) + "ms expired=" +
-                  std::string(expired ? "1" : "0") + ")");
-        off("callback time limit exceeded"); return false;
+    if (usage.timed_out) {
+        off(log_time_limit(*this, usage)); return false;
     }
     if (memory_failed || result == LUA_ERRMEM) { off("memory cap reached"); return false; }
     if (result) {
@@ -941,22 +923,7 @@ bool Script::run_protected(lua_CFunction body, void* user, std::string* error_ou
     traceback[0] = 0;
     CrashGuard crash_guard(owner.requirements.set_crash_context, folder.c_str(), "protected");
     struct ActiveGuard { bool& f; bool prev; ActiveGuard(bool& v) : f(v), prev(v) { f = true; } ~ActiveGuard() { f = prev; } } active_guard(call_active);
-    struct ElapsedGuard {
-        std::chrono::nanoseconds& cur;
-        std::chrono::nanoseconds prev;
-        uint64_t& cpu_cur;
-        uint64_t cpu_prev;
-        ElapsedGuard(std::chrono::nanoseconds& e, uint64_t& c) noexcept
-            : cur(e), prev(e), cpu_cur(c), cpu_prev(c) { cur = {}; cpu_cur = 0; }
-        ~ElapsedGuard() { cur = prev; cpu_cur = cpu_prev; }
-    } elapsed_guard(host_call_elapsed, host_call_cpu_ns);
     Invocation invocation{this, LUA_NOREF, nullptr, body, user};
-#ifdef _WIN32
-    const uint64_t before_cpu = query_thread_cpu_ns(GetCurrentThread());
-#else
-    const uint64_t before_cpu = 0;
-#endif
-    const auto before = Clock::now();
     const auto saved = owner.watchdog.swap(*this, owner.limits.callback_time);
     int result = 0;
     {
@@ -971,41 +938,16 @@ bool Script::run_protected(lua_CFunction body, void* user, std::string* error_ou
         ReadScope reads(owner.read_query);
         result = protected_lua_call(*this, invoke, &finalizer);
     }
-    owner.watchdog.restore(saved);
-#ifdef _WIN32
-    const uint64_t after_cpu = query_thread_cpu_ns(GetCurrentThread());
-#else
-    const uint64_t after_cpu = 0;
-#endif
-    const auto wall = Clock::now() - before;
-    const auto host_ns = std::chrono::duration_cast<Clock::duration>(host_call_elapsed);
-    const auto script_time = wall > host_ns ? (wall - host_ns) : Clock::duration::zero();
-    const uint64_t base_cpu = before_cpu + host_call_cpu_ns;
-    const uint64_t script_cpu_ns = after_cpu > base_cpu ? (after_cpu - base_cpu) : 0ULL;
-    const uint64_t budget_ns = static_cast<uint64_t>(
-        std::chrono::duration_cast<std::chrono::nanoseconds>(owner.limits.callback_time).count());
-    const auto wall_cap = preemption_wall_cap(owner.limits.callback_time);
-    const bool timed_out = expired || script_time > wall_cap ||
-                           (script_time > owner.limits.callback_time && script_cpu_ns >= budget_ns);
-    last_ms = std::chrono::duration<double, std::milli>(wall).count();
+    const auto usage = owner.watchdog.restore(saved, result || !native_failure.empty() || memory_failed);
+    last_ms = std::chrono::duration<double, std::milli>(usage.wall).count();
     const auto fail = [&](const std::string& msg) {
         if (error_out) *error_out = msg;
         off(msg);
         return false;
     };
     if (!native_failure.empty()) return fail(native_failure);
-    if (timed_out) {
-        const double host_ms = std::chrono::duration<double, std::milli>(host_ns).count();
-        const double script_ms = std::chrono::duration<double, std::milli>(script_time).count();
-        const double cpu_ms = static_cast<double>(script_cpu_ns) / 1000000.0;
-        owner.log(BSX_LOG_WARN,
-                  "[" + folder + "] callback time limit exceeded (wall=" + std::to_string(last_ms) +
-                  "ms script=" + std::to_string(script_ms) + "ms cpu=" + std::to_string(cpu_ms) +
-                  "ms host_paused=" + std::to_string(host_ms) +
-                  "ms budget=" + std::to_string(owner.limits.callback_time.count()) +
-                  "ms cap=" + std::to_string(wall_cap.count()) + "ms expired=" +
-                  std::string(expired ? "1" : "0") + ")");
-        return fail("callback time limit exceeded");
+    if (usage.timed_out) {
+        return fail(log_time_limit(*this, usage));
     }
     if (memory_failed || result == LUA_ERRMEM) return fail("memory cap reached");
     if (result) {
@@ -1427,8 +1369,6 @@ void Runtime::state_receive(uint32_t type, const void* data, void* user) noexcep
         }
         r.tweaks_need_reapply.store(true, std::memory_order_release);
         r.vfx_world_left.store(true, std::memory_order_release);
-        r.has_zone_obs = false;
-        r.has_weather_obs = false;
         {
             std::lock_guard<std::mutex> lock(g_weapon_draw_mutex);
             auto& ws = g_weapon_draw_states[&r];
@@ -1548,6 +1488,21 @@ void Runtime::hotkey_receive(uint32_t type, const void* data, void* user) noexce
         }
     } catch (...) { s.owner.log(BSX_LOG_ERROR, "Lua hotkey copy failed"); }
 }
+Directory& script_data(Script& s) {
+    s.owner.file_writer.wait(&s);
+    return *s.data;
+}
+SlowFileLog::~SlowFileLog() {
+    const auto took = Clock::now() - start;
+    if (took < std::chrono::milliseconds(10) || script.state != "on") return;
+    const auto now = Clock::now();
+    if (script.slow_file_logged != Clock::time_point{} && now - script.slow_file_logged < std::chrono::seconds(30)) return;
+    script.slow_file_logged = now;
+    try {
+        script.owner.log(BSX_LOG_WARN, "[" + script.folder + "] bsx.fs." + call + "('" + std::string(path) + "') held the game for " +
+            std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(took).count()) + " ms");
+    } catch (...) {}
+}
 namespace {
 template<std::size_t... Slots>
 auto receivers(std::index_sequence<Slots...>) {
@@ -1626,15 +1581,37 @@ static std::vector<std::pair<std::string, std::string>> script_load_order(
 
 void Runtime::discover() {
     CrashGuard host_ctx(requirements.set_crash_context, "host", "discover");
-    discovered = true;
-    sync_initial_locale(*this);
-    if (!std::filesystem::exists(root)) return;
-    Directory checked_root(root);
+    const auto now = Clock::now();
+    if (now < discover_retry.next) return;
     std::vector<std::filesystem::path> folders;
-    for (const auto& entry : std::filesystem::directory_iterator(root)) {
-        if (folders.size() == 64) { log(BSX_LOG_WARN, "Lua script folder limit (64)"); break; }
-        if (entry.is_directory()) folders.push_back(entry.path());
+    try {
+        if (std::filesystem::exists(root)) {
+            Directory checked_root(root);
+            for (const auto& entry : std::filesystem::directory_iterator(root)) {
+                std::error_code ec;
+                if (!entry.is_directory(ec)) continue;
+                std::string name;
+                try { name = entry.path().filename().u8string(); } catch (const std::exception&) {}
+                if (name.empty()) {
+                    log(BSX_LOG_WARN, "skipped a script folder whose name isn't valid text; rename it");
+                    continue;
+                }
+                if (folders.size() == 64) { log(BSX_LOG_WARN, "Lua script folder limit (64)"); break; }
+                folders.push_back(entry.path());
+            }
+        }
+    } catch (const std::exception& e) {
+        // Nothing was loaded. The folder may only be busy, so look again later.
+        discover_error = std::string("no scripts loaded: cannot open BSX/scripts: ") + e.what();
+        if (std::strstr(e.what(), "reparse"))
+            discover_error += " (it is reached through a junction or symbolic link; use the real folder)";
+        if (discover_retry.failed(now)) log(BSX_LOG_ERROR, discover_error);
+        api.set_status(api.self, discover_error.c_str());
+        return;
     }
+    discovered = true;
+    discover_error.clear();
+    sync_initial_locale(*this);
     for (const auto& [folder, dep_error] : script_load_order(std::move(folders))) {
         auto next = std::make_unique<Script>(*this);
         next->slot = scripts.size(); next->receiver = script_receivers[next->slot];
@@ -1662,6 +1639,7 @@ void Runtime::load(Script& s) {
         s.last_ms = 0; s.log_count = 0;
         s.changes_allowed = false; s.changes_note.clear(); s.native_failure.clear();
         s.pending_changes_sha256.clear();
+        s.approved_sha256.clear();
         s.native_allowed = false;
         s.tweaks_json_attempted = false;
         s.text_tweaks_attempted = false;
@@ -1698,9 +1676,10 @@ void Runtime::load(Script& s) {
             try {
                 files = s.directory->changes_snapshot();
                 snapshot = true;
-            } catch (const std::exception&) {
-                if (s.manifest.native) throw std::runtime_error("native tier not approved in BSX.Lua.dll.ini");
-                s.changes_note = "cannot fingerprint static script files";
+            } catch (const std::exception& e) {
+                if (s.manifest.native)
+                    throw std::runtime_error(std::string("native tier not approved in BSX.Lua.dll.ini: ") + e.what());
+                s.changes_note = std::string("cannot be approved: ") + e.what();
             }
         }
         // Manifest validation is not an optional approval check. Malformed or
@@ -1738,9 +1717,10 @@ void Runtime::load(Script& s) {
             try {
                 const auto digest = changes_fingerprint(files);
                 log(BSX_LOG_INFO, "[" + s.folder + "] changes SHA-256: " + digest);
-                bool session_approved = false;
+                bool session_approved = false, revoked = false;
                 {
                     std::lock_guard<std::mutex> lock(approval_mutex);
+                    revoked = revoked_changes.count(s.folder) != 0;
                     const auto it = approved_changes_sha.find(s.folder);
                     session_approved = (it != approved_changes_sha.end() && it->second == digest);
                 }
@@ -1749,6 +1729,8 @@ void Runtime::load(Script& s) {
                     "", approved, sizeof approved) : 0;
                 if (session_approved) {
                     s.changes_allowed = true;
+                } else if (revoked) {
+                    s.changes_note = "changes approval withdrawn";
                 } else if (!api.config_int || api.config_int(api.self, "Changes", s.folder.c_str(), 0) != 1) {
                     s.changes_note = "changes not allowed in BSX.Lua.dll.ini";
                 } else if (bytes != sizeof approved || digest != approved) {
@@ -1756,15 +1738,16 @@ void Runtime::load(Script& s) {
                 } else {
                     s.changes_allowed = true;
                 }
-                if (!s.changes_allowed) {
+                if (s.changes_allowed) s.approved_sha256 = digest;
+                else {
                     s.pending_changes_sha256 = digest;
                     s.approval_lines +=
                         std::string(s.approval_lines.empty() ? "" : "\n") +
                         "waiting for changes approval (read-only if otherwise eligible); BSX/plugins/BSX.Lua.dll.ini:\n[Changes]\n" +
                         s.folder + "=1\n[Changes.SHA256]\n" + s.folder + "=" + digest;
                 }
-            } catch (const std::exception&) {
-                s.changes_note = "cannot fingerprint static script files";
+            } catch (const std::exception& e) {
+                s.changes_note = std::string("cannot be approved: ") + e.what();
                 s.changes_allowed = false;
             }
         }
@@ -1865,10 +1848,12 @@ void Runtime::load(Script& s) {
         }
         if (s.source.size() > string_limit) throw std::runtime_error("file size limit");
         {
-            std::string all_lua = s.source;
+            // A hint for the approval card, not a check: every call checks its own
+            // permission. Each file is read on its own, so its local names stay its own.
+            std::string all_lua = lua_call_names(s.source);
             for (const auto& [mod_name, mod_src] : s.modules) {
                 (void)mod_name;
-                if (all_lua.size() < 262144) { all_lua += '\n'; all_lua += mod_src; }
+                if (all_lua.size() < 262144) { all_lua += '\n'; all_lua += lua_call_names(mod_src); }
             }
             uint32_t req_mask = 0;
             if (s.manifest.changes) {
@@ -1982,8 +1967,13 @@ void Runtime::load(Script& s) {
         }
         if (s.manifest.lua_api >= 4) ensure_state_subscriptions();
         s.directory->create_child("data");
-        s.data = std::make_unique<Directory>(folder / "data");
-        s.data->usage(limits.disk_bytes);
+        s.data = std::make_shared<Directory>(folder / "data");
+        {
+            s.data_sizes = script_data(s).sizes(); // after the last writes of the previous load
+            std::uint64_t used = 0;
+            for (const auto& [name, bytes] : s.data_sizes) used += bytes;
+            if (used > limits.disk_bytes) throw std::runtime_error("file quota exceeded in data directory");
+        }
         const auto load_t0 = Clock::now();
         s.callbacks.reserve(2 * callback_limit);
         s.hotkeys.reserve(callback_limit);
@@ -2080,15 +2070,18 @@ void Runtime::reload_changes() {
     CrashGuard host_ctx(requirements.set_crash_context, "host", "reload");
     const auto now = Clock::now();
     const auto debounce = std::chrono::milliseconds(limits.dev_mode ? 50 : 300);
-    if (!watcher && std::filesystem::exists(root)) {
+    if (!watcher && now >= watcher_retry.next) {
         try {
-            watcher = std::make_unique<Watcher>(root);
-            if (discovered) changed["*"] = now;
+            if (std::filesystem::exists(root)) {
+                watcher = std::make_unique<Watcher>(root);
+                if (discovered) changed["*"] = now;
+                watcher_retry = {};
+            }
         } catch (const std::exception& e) {
-            log(BSX_LOG_WARN, std::string("Hot reload watcher unavailable: ") + e.what());
+            if (watcher_retry.failed(now)) log(BSX_LOG_WARN, std::string("Hot reload watcher unavailable: ") + e.what());
             watcher.reset();
         } catch (...) {
-            log(BSX_LOG_WARN, "Hot reload watcher unavailable");
+            if (watcher_retry.failed(now)) log(BSX_LOG_WARN, "Hot reload watcher unavailable");
             watcher.reset();
         }
     }
@@ -2132,7 +2125,10 @@ void Runtime::reload_changes() {
             std::size_t count = 0;
             for (const auto& entry : std::filesystem::directory_iterator(root)) {
                 if (++count > 1024) break;
-                if (entry.is_directory()) changed[entry.path().filename().u8string()] = now;
+                std::error_code ec;
+                if (!entry.is_directory(ec)) continue;
+                try { changed[entry.path().filename().u8string()] = now; }
+                catch (const std::exception&) {} // no valid name: no script can load from it
             }
         }
     }
@@ -2199,6 +2195,7 @@ void Runtime::publish_status() {
     }
     auto status = failed ? first + " (" + std::to_string(failed) + " off, " + std::to_string(active) + " on)"
                                : read_only.empty() ? "on: " + std::to_string(active) + " script(s)" : read_only;
+    if (!discover_error.empty()) status = discover_error;
     if (native) status += "; native: safety promises off (" + std::to_string(native) + ")";
     bool publish = false;
     std::string details;
@@ -2232,10 +2229,18 @@ void Runtime::publish_status() {
     if (console) append(*console);
     std::vector<bsx_lua_pending_approval_v1> pending_approvals;
     std::vector<bsx_lua_pending_approval_v2> pending_approvals_v2;
+    std::vector<bsx_lua_approved_script_v1> approved;
     std::map<std::string, std::string> expected_sha;
     for (const auto& s : scripts) {
         if (!s->pending_changes_sha256.empty()) {
             expected_sha[s->folder] = s->pending_changes_sha256;
+        }
+        if (s->manifest.changes && !s->manifest.native && !s->approved_sha256.empty()) {
+            bsx_lua_approved_script_v1 row{};
+            copy_setting_str(row.folder, s->folder);
+            copy_setting_str(row.name, s->manifest.name.empty() ? s->folder : s->manifest.name);
+            copy_setting_str(row.sha256, s->approved_sha256);
+            approved.push_back(row);
         }
         if (!s->pending_changes_sha256.empty() || (s->manifest.native && !s->native_allowed)) {
             bsx_lua_pending_approval_v1 pa{};
@@ -2271,6 +2276,7 @@ void Runtime::publish_status() {
         std::lock_guard<std::mutex> lock(approval_mutex);
         pending_approvals_snapshot = std::move(pending_approvals);
         pending_approvals_v2_snapshot = std::move(pending_approvals_v2);
+        approved_snapshot = std::move(approved);
         expected_pending_sha = std::move(expected_sha);
     }
     {
@@ -2521,6 +2527,13 @@ void Runtime::frame(const Event& event) {
         poll_env_events(*this, event.frame);
     }
     poll_locale_events(*this);
+    for (const auto& failure : file_writer.take_failures()) {
+        for (const auto& s : scripts) {
+            if (s.get() != failure.owner) continue;
+            s->data_sizes.erase(normalize_path(failure.path));
+            log(BSX_LOG_ERROR, "[" + s->folder + "] bsx.fs.write('" + failure.path + "') failed: " + failure.why);
+        }
+    }
     deliver_bus_events(*this);
     deliver_ui_actions(*this);
     deliver_custom_ui_events(*this);
@@ -2773,19 +2786,22 @@ namespace {
 bool update_ini_file_entries(std::mutex& ini_mtx, const std::filesystem::path& ini_path,
                            const std::vector<std::tuple<std::string_view, std::string_view, std::string_view>>& entries) {
     std::lock_guard<std::mutex> ini_lock(ini_mtx);
+    // Only a file that isn't there may be started from nothing. Anything else that
+    // stops the read would lose the player's other approvals and settings.
     std::string existing;
     std::error_code sz_ec;
-    if (std::filesystem::is_regular_file(ini_path, sz_ec)) {
+    const auto kind = std::filesystem::status(ini_path, sz_ec).type();
+    if (kind != std::filesystem::file_type::not_found) {
+        if (kind != std::filesystem::file_type::regular) return false;
         const auto sz = std::filesystem::file_size(ini_path, sz_ec);
-        if (!sz_ec && sz <= 512 * 1024) {
-            FILE* fp = nullptr;
-            if (_wfopen_s(&fp, ini_path.c_str(), L"rb") == 0 && fp) {
-                existing.resize(static_cast<std::size_t>(sz));
-                const auto got = std::fread(existing.data(), 1, existing.size(), fp);
-                existing.resize(got);
-                std::fclose(fp);
-            }
-        }
+        if (sz_ec || sz > 512 * 1024) return false;
+        FILE* fp = nullptr;
+        if (_wfopen_s(&fp, ini_path.c_str(), L"rb") != 0 || !fp) return false;
+        existing.resize(static_cast<std::size_t>(sz));
+        const auto got = std::fread(existing.data(), 1, existing.size(), fp);
+        const bool bad = std::ferror(fp) != 0;
+        std::fclose(fp);
+        if (bad || got != existing.size()) return false;
     }
     std::string updated = existing;
     for (const auto& [sec, key, val] : entries) {
@@ -2828,6 +2844,29 @@ std::string snapshot_manifest_bytes(const ScriptFiles& files) {
         if (_stricmp(path.c_str(), "script.json") == 0) return bytes;
     }
     throw std::runtime_error("missing static script file: script.json");
+}
+void copy_error(std::string_view message, char* out, size_t capacity) {
+    if (!out || !capacity) return;
+    const auto n = (std::min)(message.size(), capacity - 1);
+    if (n) std::memcpy(out, message.data(), n);
+    out[n] = 0;
+}
+int32_t approve_call(void* context, const char* folder, std::string_view sha256, uint32_t caps,
+                     uint8_t* out_restart_required, char* err_out, size_t err_cap) noexcept {
+    if (out_restart_required) *out_restart_required = 0;
+    int32_t result = BSX_E_ARGS;
+    try {
+        std::string error = "invalid arguments";
+        bool restart = false;
+        try {
+            if (context && folder)
+                result = static_cast<Runtime*>(context)->approve_script({folder, strnlen(folder, 128)}, sha256, caps, restart, error);
+        } catch (const std::exception& e) { error = e.what(); result = BSX_E_UNAVAILABLE; }
+        if (result == BSX_OK) {
+            if (out_restart_required) *out_restart_required = restart ? 1 : 0;
+        } else copy_error(error, err_out, err_cap);
+    } catch (...) { copy_error("approval failed", err_out, err_cap); result = BSX_E_UNAVAILABLE; }
+    return result;
 }
 } // namespace
 
@@ -2895,6 +2934,7 @@ void Runtime::init_approval_service() {
                 {
                     std::lock_guard<std::mutex> lock(r.approval_mutex);
                     r.approved_changes_sha[std::string(folder_sv)] = digest;
+                    r.revoked_changes.erase(std::string(folder_sv));
                     if (std::find(r.pending_approval_reloads.begin(), r.pending_approval_reloads.end(),
                                   std::string(folder_sv)) == r.pending_approval_reloads.end()) {
                         r.pending_approval_reloads.push_back(std::string(folder_sv));
@@ -2925,102 +2965,125 @@ void Runtime::init_approval_service() {
                 return r.pending_approvals_v2_snapshot.size();
             } catch (...) { return 0; }
         },
-        [](void* context, const char* folder_raw, uint32_t enable_caps_mask,
+        [](void* context, const char* folder, uint32_t enable_caps_mask,
            uint8_t* out_restart_required, char* err_out, size_t err_cap) -> int32_t {
-            if (out_restart_required) *out_restart_required = 0;
-            auto set_err = [&](std::string_view msg) {
-                if (err_out && err_cap) {
-                    const auto n = (std::min)(msg.size(), err_cap - 1);
-                    if (n) std::memcpy(err_out, msg.data(), n);
-                    err_out[n] = 0;
-                }
-            };
-            try {
-                if (!context || !folder_raw) { set_err("invalid arguments"); return BSX_E_ARGS; }
-                const std::string_view folder_sv(folder_raw, strnlen(folder_raw, 128));
-                if (folder_sv.size() >= 128 || !valid_script_folder_name(folder_sv)) {
-                    set_err("invalid script folder name"); return BSX_E_ARGS;
-                }
-                auto& r = *static_cast<Runtime*>(context);
-                const std::filesystem::path script_path = r.root / std::filesystem::u8path(folder_sv);
-                const Directory dir(script_path);
-                ScriptFiles files;
-                Manifest manifest;
-                std::string digest;
-                files = dir.changes_snapshot();
-                manifest = parse_manifest(snapshot_manifest_bytes(files));
-                if (manifest.native) {
-                    set_err("native tier scripts must be approved manually in BSX.Lua.dll.ini");
-                    return BSX_E_UNAVAILABLE;
-                }
-                if (!manifest.changes && enable_caps_mask == 0) {
-                    set_err("nothing to approve for this script");
-                    return BSX_E_ARGS;
-                }
-                if (manifest.changes) {
-                    digest = changes_fingerprint(files);
-                    std::lock_guard<std::mutex> lock(r.approval_mutex);
-                    const auto exp_it = r.expected_pending_sha.find(std::string(folder_sv));
-                    if (exp_it != r.expected_pending_sha.end() && exp_it->second != digest) {
-                        set_err("script files changed since load; reload before approving");
-                        return BSX_E_UNAVAILABLE;
-                    }
-                }
-                std::vector<std::tuple<std::string_view, std::string_view, std::string_view>> lua_entries;
-                if (manifest.changes) {
-                    lua_entries.emplace_back("Changes", folder_sv, "1");
-                    lua_entries.emplace_back("Changes.SHA256", folder_sv, digest);
-                }
-                if (enable_caps_mask & BSX_LUA_CAP_SERVER_COMMANDS) {
-                    lua_entries.emplace_back("Lua", "ServerCommands", "1");
-                }
-                if (enable_caps_mask & BSX_LUA_CAP_SNAPSHOT_PROVIDER) {
-                    lua_entries.emplace_back("Lua", "SnapshotProvider", "1");
-                }
-                bool restart_needed = false;
-                if (r.api.plugin_dir_utf8 && r.api.plugin_dir_utf8[0]) {
-                    const auto plugin_dir = std::filesystem::u8path(r.api.plugin_dir_utf8);
-                    if (!lua_entries.empty() &&
-                        !update_ini_file_entries(r.ini_mutex, plugin_dir / "BSX.Lua.dll.ini", lua_entries)) {
-                        set_err("failed writing BSX.Lua.dll.ini approval entry");
-                        return BSX_E_UNAVAILABLE;
-                    }
-                    std::vector<std::pair<std::string, std::string>> bsx_entries;
-                    if (enable_caps_mask & BSX_LUA_CAP_COSAVE) bsx_entries.emplace_back("CoSave", "1");
-                    if (enable_caps_mask & BSX_LUA_CAP_UNCHECKED_BUILD) bsx_entries.emplace_back("UncheckedBuild", "1");
-                    if (!bsx_entries.empty()) {
-                        std::lock_guard<std::mutex> ini_lock(r.ini_mutex);
-                        std::string err;
-                        if (!core_ini::save(plugin_dir.parent_path() / "bsx.ini", bsx_entries, err)) {
-                            set_err(err);
-                            return BSX_E_UNAVAILABLE;
-                        }
-                        restart_needed = true;
-                    }
-                } else {
-                    if (enable_caps_mask & (BSX_LUA_CAP_COSAVE | BSX_LUA_CAP_UNCHECKED_BUILD)) {
-                        restart_needed = true;
-                    }
-                }
-                if (out_restart_required) *out_restart_required = restart_needed ? 1 : 0;
-                {
-                    std::lock_guard<std::mutex> lock(r.approval_mutex);
-                    if (manifest.changes) r.approved_changes_sha[std::string(folder_sv)] = digest;
-                    r.session_enabled_caps |= enable_caps_mask;
-                    r.pending_approval_requests.push_back({std::string(folder_sv), enable_caps_mask});
-                }
-                r.log(BSX_LOG_INFO, "[" + std::string(folder_sv) + "] approved changes + enabled requested capabilities (mask=" +
-                      std::to_string(enable_caps_mask) + ")");
-                return BSX_OK;
-            } catch (const std::exception& e) {
-                set_err(e.what());
-                return BSX_E_UNAVAILABLE;
-            } catch (...) {
-                set_err("approval failed");
-                return BSX_E_UNAVAILABLE;
-            }
+            return approve_call(context, folder, "", enable_caps_mask, out_restart_required, err_out, err_cap);
         }
     };
+    approval_v3_api = {
+        sizeof(approval_v3_api), BSX_LUA_APPROVAL_V3_VERSION, this,
+        approval_v2_api.list_pending,
+        [](void* context, const char* folder, const char* sha256, uint32_t enable_caps_mask,
+           uint8_t* out_restart_required, char* err_out, size_t err_cap) -> int32_t {
+            return approve_call(context, folder, sha256 ? sha256 : "", enable_caps_mask, out_restart_required, err_out, err_cap);
+        },
+        [](void* context, bsx_lua_approved_script_v1* out, size_t capacity) -> size_t {
+            try {
+                if (!context) return 0;
+                auto& r = *static_cast<Runtime*>(context);
+                std::lock_guard<std::mutex> lock(r.approval_mutex);
+                if (out && capacity)
+                    std::copy_n(r.approved_snapshot.begin(), (std::min)(capacity, r.approved_snapshot.size()), out);
+                return r.approved_snapshot.size();
+            } catch (...) { return 0; }
+        },
+        [](void* context, const char* folder, char* err_out, size_t err_cap) -> int32_t {
+            std::string error = "invalid arguments";
+            int32_t result = BSX_E_ARGS;
+            try {
+                if (context && folder)
+                    result = static_cast<Runtime*>(context)->revoke_script({folder, strnlen(folder, 128)}, error);
+            } catch (const std::exception& e) { error = e.what(); result = BSX_E_UNAVAILABLE; }
+            catch (...) { error = "withdrawing the approval failed"; result = BSX_E_UNAVAILABLE; }
+            copy_error(result == BSX_OK ? std::string_view{} : error, err_out, err_cap);
+            return result;
+        }
+    };
+}
+
+int32_t Runtime::approve_script(std::string_view folder, std::string_view expected_sha256, uint32_t caps,
+                                bool& restart, std::string& error) {
+    if (folder.size() >= 128 || !valid_script_folder_name(folder)) { error = "invalid script folder name"; return BSX_E_ARGS; }
+    const std::string name(folder);
+    const Directory dir(root / std::filesystem::u8path(name));
+    const auto files = dir.changes_snapshot();
+    const auto manifest = parse_manifest(snapshot_manifest_bytes(files));
+    if (manifest.native) {
+        error = "native tier scripts must be approved manually in BSX.Lua.dll.ini";
+        return BSX_E_UNAVAILABLE;
+    }
+    if (!manifest.changes && caps == 0) { error = "nothing to approve for this script"; return BSX_E_ARGS; }
+    std::string digest;
+    if (manifest.changes) {
+        digest = changes_fingerprint(files);
+        std::lock_guard<std::mutex> lock(approval_mutex);
+        const auto loaded = expected_pending_sha.find(name);
+        if ((loaded != expected_pending_sha.end() && loaded->second != digest) ||
+            (!expected_sha256.empty() && expected_sha256 != digest)) {
+            error = "script files changed since load; reload before approving";
+            return BSX_E_UNAVAILABLE;
+        }
+        // Only capabilities were asked for: that must not approve new files on the way.
+        for (const auto& row : approved_snapshot) {
+            if (loaded != expected_pending_sha.end() || name != row.folder || digest == row.sha256) continue;
+            error = "script files changed since load; reload before approving";
+            return BSX_E_UNAVAILABLE;
+        }
+    }
+    std::vector<std::tuple<std::string_view, std::string_view, std::string_view>> lua_entries;
+    if (manifest.changes) {
+        lua_entries.emplace_back("Changes", name, "1");
+        lua_entries.emplace_back("Changes.SHA256", name, digest);
+    }
+    if (caps & BSX_LUA_CAP_SERVER_COMMANDS) lua_entries.emplace_back("Lua", "ServerCommands", "1");
+    if (caps & BSX_LUA_CAP_SNAPSHOT_PROVIDER) lua_entries.emplace_back("Lua", "SnapshotProvider", "1");
+    if (api.plugin_dir_utf8 && api.plugin_dir_utf8[0]) {
+        const auto plugin_dir = std::filesystem::u8path(api.plugin_dir_utf8);
+        if (!lua_entries.empty() && !update_ini_file_entries(ini_mutex, plugin_dir / "BSX.Lua.dll.ini", lua_entries)) {
+            error = "failed writing BSX.Lua.dll.ini approval entry";
+            return BSX_E_UNAVAILABLE;
+        }
+        std::vector<std::pair<std::string, std::string>> bsx_entries;
+        if (caps & BSX_LUA_CAP_COSAVE) bsx_entries.emplace_back("CoSave", "1");
+        if (caps & BSX_LUA_CAP_UNCHECKED_BUILD) bsx_entries.emplace_back("UncheckedBuild", "1");
+        if (!bsx_entries.empty()) {
+            std::lock_guard<std::mutex> ini_lock(ini_mutex);
+            if (!core_ini::save(plugin_dir.parent_path() / "bsx.ini", bsx_entries, error)) return BSX_E_UNAVAILABLE;
+            restart = true;
+        }
+    } else if (caps & (BSX_LUA_CAP_COSAVE | BSX_LUA_CAP_UNCHECKED_BUILD)) restart = true;
+    {
+        std::lock_guard<std::mutex> lock(approval_mutex);
+        if (manifest.changes) approved_changes_sha[name] = digest;
+        revoked_changes.erase(name);
+        session_enabled_caps |= caps;
+        pending_approval_requests.push_back({name, caps});
+    }
+    log(BSX_LOG_INFO, "[" + name + "] approved changes + enabled requested capabilities (mask=" + std::to_string(caps) + ")");
+    return BSX_OK;
+}
+
+// Takes back one script's changes approval, in the INI and in this session, and
+// reloads it read-only. Settings shared by all scripts, such as ServerCommands, stay.
+int32_t Runtime::revoke_script(std::string_view folder, std::string& error) {
+    if (folder.size() >= 128 || !valid_script_folder_name(folder)) { error = "invalid script folder name"; return BSX_E_ARGS; }
+    const std::string name(folder);
+    if (api.plugin_dir_utf8 && api.plugin_dir_utf8[0]) {
+        const auto ini = std::filesystem::u8path(api.plugin_dir_utf8) / "BSX.Lua.dll.ini";
+        if (!update_ini_file_entries(ini_mutex, ini, {{"Changes", name, "0"}, {"Changes.SHA256", name, ""}})) {
+            error = "failed writing BSX.Lua.dll.ini approval entry";
+            return BSX_E_UNAVAILABLE;
+        }
+    }
+    {
+        std::lock_guard<std::mutex> lock(approval_mutex);
+        approved_changes_sha.erase(name);
+        revoked_changes.insert(name);
+        if (std::find(pending_approval_reloads.begin(), pending_approval_reloads.end(), name) == pending_approval_reloads.end())
+            pending_approval_reloads.push_back(name);
+    }
+    log(BSX_LOG_INFO, "[" + name + "] changes approval withdrawn");
+    return BSX_OK;
 }
 
 void Runtime::init_conflicts_service() {
@@ -7828,10 +7891,25 @@ void poll_env_events(Runtime& r, uint64_t frame_num) {
             if (cb.event == BSX_EVENT_CHARACTER_CHANGED) want_character = true;
         }
     }
+    if (!want_wave21 && !r.limits.dev_mode && r.requirements.take_wave21_dropped) {
+        // Nobody listens, so a full queue lost nothing a script would have seen.
+        r.requirements.take_wave21_dropped(r.requirements.user);
+        r.wave21_dropped = 0;
+    }
     if ((want_wave21 || r.limits.dev_mode) && r.requirements.drain_wave21_events) {
         Wave21EventRecord recs[64]{};
         std::size_t got = 0;
         r.requirements.drain_wave21_events(r.requirements.user, recs, 64, got);
+        if (r.requirements.take_wave21_dropped) {
+            r.wave21_dropped += r.requirements.take_wave21_dropped(r.requirements.user);
+            const auto now = Clock::now();
+            if (r.wave21_dropped && now - r.wave21_drop_logged >= std::chrono::seconds(10)) {
+                r.log(BSX_LOG_WARN, "game events lost: " + std::to_string(r.wave21_dropped) +
+                    " combat, loot or interaction event(s) came faster than scripts can receive them");
+                r.wave21_dropped = 0;
+                r.wave21_drop_logged = now;
+            }
+        }
         const auto copy_text = [](std::array<char, 64>& dst, const char (&src)[64]) {
             std::size_t n = 0;
             while (n + 1 < dst.size() && src[n]) { dst[n] = src[n]; ++n; }
@@ -8092,6 +8170,9 @@ void poll_env_events(Runtime& r, uint64_t frame_num) {
 
     WorldSnapshot snap;
     bool has_snap = false;
+    // Read before the snapshot. A load on another thread moves the epoch on, and
+    // what was seen in the old world is then not compared with the new one.
+    const auto epoch = r.world_epoch.load(std::memory_order_acquire);
     if (r.requirements.snapshot_world &&
         (want_zone || want_weather || !r.requirements.read_player_state)) {
         std::string err;
@@ -8100,8 +8181,8 @@ void poll_env_events(Runtime& r, uint64_t frame_num) {
     if (has_snap && want_zone && (snap.has_in_safe_zone || snap.has_in_town)) {
         const bool cur_safe = snap.has_in_safe_zone && snap.in_safe_zone;
         const bool cur_town = snap.has_in_town && snap.in_town;
-        if (!r.has_zone_obs) {
-            r.has_zone_obs = true;
+        if (r.zone_obs_epoch != epoch) {
+            r.zone_obs_epoch = epoch;
             r.last_in_safe_zone = cur_safe;
             r.last_in_town = cur_town;
         } else if (cur_safe != r.last_in_safe_zone || cur_town != r.last_in_town) {
@@ -8119,8 +8200,8 @@ void poll_env_events(Runtime& r, uint64_t frame_num) {
     }
     if (has_snap && want_weather && snap.has_weather_mask) {
         const uint32_t cur_mask = snap.weather_mask;
-        if (!r.has_weather_obs) {
-            r.has_weather_obs = true;
+        if (r.weather_obs_epoch != epoch) {
+            r.weather_obs_epoch = epoch;
             r.last_weather_mask = cur_mask;
         } else if (cur_mask != r.last_weather_mask) {
             Event ev{};
@@ -8193,6 +8274,7 @@ bsx_lua_draw_service_v4* Host::draw_v4_service() { return &impl_->draw_v4_api; }
 bsx_lua_textures_service_v1* Host::textures_service() { return &impl_->textures_api; }
 bsx_lua_approval_service_v1* Host::approval_service() { return &impl_->approval_api; }
 bsx_lua_approval_service_v2* Host::approval_v2_service() { return &impl_->approval_v2_api; }
+bsx_lua_approval_service_v3* Host::approval_v3_service() { return &impl_->approval_v3_api; }
 bsx_lua_conflicts_service_v1* Host::conflicts_service() { return &impl_->conflicts_api; }
 bsx_lua_bus_service_v1* Host::bus_service() { return &impl_->bus_api; }
 bsx_lua_settings_service_v1* Host::settings_service() { return &impl_->settings_api; }

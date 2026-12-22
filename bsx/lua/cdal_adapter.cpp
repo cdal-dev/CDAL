@@ -2752,7 +2752,7 @@ bool read_item_dyeable(void*, uint16_t row, bool& out_dyeable, std::string& erro
 } // namespace input_dye_api
 
 namespace wave21_api {
-void try_push_hot_event(const Wave21EventRecord& rec) noexcept;
+void push_event(const Wave21EventRecord& rec) noexcept;
 void push_combat_damage(uint32_t target_key, uint32_t source_key, int64_t raw_delta,
                         int32_t amount, uint32_t flags, uint8_t native_flag) noexcept;
 void push_attack_hit(uint32_t target_key, uint32_t attacker_key, int64_t raw_delta,
@@ -3899,7 +3899,7 @@ void finish_damage(const Command& cmd, const DamageResult& result) noexcept {
     Wave21EventRecord event{};
     if (state.combat_damage_obs.load(std::memory_order_acquire) &&
         server_commands::ability_damage_event(cmd, result, event))
-        wave21_api::try_push_hot_event(event);
+        wave21_api::push_event(event);
 }
 
 void on_damage_pass(cdal_context& ctx) noexcept {
@@ -17461,6 +17461,7 @@ struct Wave21State {
     Wave21EventRecord ring[kRingCap]{};
     std::size_t head = 0;
     std::size_t count = 0;
+    std::atomic<uint32_t> dropped{0}; // since take_dropped()
     ObservedPetPod pets[kMaxObservedPets]{};
     std::size_t pet_count = 0;
     std::size_t pet_cursor = 0;
@@ -17494,27 +17495,30 @@ struct Wave21State {
     TrocInteractionRecvHook* interaction_doint_ok_hook = nullptr;
 } g_w21;
 
-void push_event(const Wave21EventRecord& rec) noexcept {
-    if (!TryAcquireSRWLockExclusive(&g_w21.ring_lock)) return;
-    if (g_w21.count == kRingCap) {
-        g_w21.head = (g_w21.head + 1) % kRingCap;
-        --g_w21.count;
+// Called on the game's own threads, so it never waits long: the lock is only held
+// for a copy of one record or one drain. What still can't be kept is counted.
+bool lock_ring() noexcept {
+    for (int i = 0; i < 200; ++i) {
+        if (TryAcquireSRWLockExclusive(&g_w21.ring_lock)) return true;
+        YieldProcessor();
     }
-    const std::size_t tail = (g_w21.head + g_w21.count) % kRingCap;
-    g_w21.ring[tail] = rec;
-    ++g_w21.count;
-    ReleaseSRWLockExclusive(&g_w21.ring_lock);
+    g_w21.dropped.fetch_add(1, std::memory_order_relaxed);
+    return false;
 }
 
-void try_push_hot_event(const Wave21EventRecord& rec) noexcept {
-    if (!TryAcquireSRWLockExclusive(&g_w21.ring_lock)) return;
-    if (g_w21.count == kRingCap) {
+void ring_add_locked(const Wave21EventRecord& rec) noexcept {
+    if (g_w21.count == kRingCap) { // the oldest makes room
         g_w21.head = (g_w21.head + 1) % kRingCap;
         --g_w21.count;
+        g_w21.dropped.fetch_add(1, std::memory_order_relaxed);
     }
-    const std::size_t tail = (g_w21.head + g_w21.count) % kRingCap;
-    g_w21.ring[tail] = rec;
+    g_w21.ring[(g_w21.head + g_w21.count) % kRingCap] = rec;
     ++g_w21.count;
+}
+
+void push_event(const Wave21EventRecord& rec) noexcept {
+    if (!lock_ring()) return;
+    ring_add_locked(rec);
     ReleaseSRWLockExclusive(&g_w21.ring_lock);
 }
 
@@ -17528,7 +17532,7 @@ void push_combat_damage(uint32_t target_key, uint32_t source_key, int64_t raw_de
     rec.i32_a = amount;
     rec.u64_a = static_cast<uint64_t>(raw_delta);
     rec.b1 = native_flag;
-    try_push_hot_event(rec);
+    push_event(rec);
 }
 
 void push_attack_hit(uint32_t target_key, uint32_t attacker_key, int64_t raw_delta,
@@ -17541,11 +17545,11 @@ void push_attack_hit(uint32_t target_key, uint32_t attacker_key, int64_t raw_del
     rec.i32_a = amount;
     rec.u64_a = static_cast<uint64_t>(raw_delta);
     rec.b1 = native_flag;
-    try_push_hot_event(rec);
+    push_event(rec);
 }
 
 void push_kill(uint32_t target_key, uint32_t killer_key, uint32_t flags, int64_t overkill) noexcept {
-    if (!TryAcquireSRWLockExclusive(&g_w21.ring_lock)) return;
+    if (!lock_ring()) return;
     const uint64_t now_ms = GetTickCount64();
     bool dup = false;
     for (std::size_t i = 0; i < kKillDedupeSlots; ++i) {
@@ -17558,19 +17562,13 @@ void push_kill(uint32_t target_key, uint32_t killer_key, uint32_t flags, int64_t
     if (!dup) {
         g_w21.kill_slots[g_w21.kill_cursor] = {target_key, now_ms};
         g_w21.kill_cursor = (g_w21.kill_cursor + 1) % kKillDedupeSlots;
-        if (g_w21.count == kRingCap) {
-            g_w21.head = (g_w21.head + 1) % kRingCap;
-            --g_w21.count;
-        }
         Wave21EventRecord rec{};
         rec.kind = Wave21EventKind::Kill;
         rec.u32_a = target_key;
         rec.u32_b = killer_key;
         rec.u32_c = flags;
         rec.u64_a = static_cast<uint64_t>(overkill);
-        const std::size_t tail = (g_w21.head + g_w21.count) % kRingCap;
-        g_w21.ring[tail] = rec;
-        ++g_w21.count;
+        ring_add_locked(rec);
     }
     ReleaseSRWLockExclusive(&g_w21.ring_lock);
 }
@@ -17585,7 +17583,7 @@ void push_groggy_changed(uint32_t actor_key, bool groggy, bool add_mode,
     rec.i32_b = stack_count;
     rec.b0 = groggy ? 1 : 0;
     rec.b1 = add_mode ? 1 : 0;
-    try_push_hot_event(rec);
+    push_event(rec);
 }
 
 void record_observed_pet(uint64_t merc_no, uint32_t actor_key, const char* action) noexcept {
@@ -17925,7 +17923,7 @@ uint8_t __cdecl just_window_detour(void* combat_obj, const void* def_pos, float 
         rec.b0 = is_guard ? 1 : 0;
         rec.b1 = late ? 1 : 0;
         rec.f32_a = std::isfinite(radius) ? radius : 0.0f;
-        try_push_hot_event(rec);
+        push_event(rec);
     }
     return ret;
 }
@@ -17955,7 +17953,7 @@ void emit_buff_ack(void* comp, const void* info, Wave21EventKind kind) noexcept 
     rec.i32_b = static_cast<int32_t>(fields[3]); // buff_index
     rec.u64_a = (static_cast<uint64_t>(fields[4]) << 32) | static_cast<uint64_t>(fields[5]); // high=uid, low=caster_key
     rec.b0 = (pkey != 0 && actor_key == pkey) ? 1 : 0;
-    try_push_hot_event(rec);
+    push_event(rec);
 }
 
 int32_t* __cdecl buff_apply_ack_detour(void* comp, int32_t* out_err, const void* info) {
@@ -18343,6 +18341,8 @@ void drain_wave21_events(void*, Wave21EventRecord* out, std::size_t cap, std::si
         --g_w21.count;
     }
 }
+
+uint32_t take_dropped(void*) { return g_w21.dropped.exchange(0, std::memory_order_relaxed); }
 
 bool get_observed_pets(void* u, std::vector<ObservedPetEntry>& out, std::string&) {
     out.clear();
@@ -20425,6 +20425,7 @@ Requirements cdal_requirements(const bsx_interface* api) {
     };
     out.enable_wave21_event = wave21_api::enable_wave21_event;
     out.drain_wave21_events = wave21_api::drain_wave21_events;
+    out.take_wave21_dropped = wave21_api::take_dropped;
     out.get_observed_pets = wave21_api::get_observed_pets;
     out.pet_summon = wave21_api::pet_summon;
     out.pet_dismiss = wave21_api::pet_dismiss;

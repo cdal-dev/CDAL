@@ -1,0 +1,234 @@
+// SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
+// One slow, noisy or badly named script must not hold the game or its neighbours.
+std::string state_of(const Host& host, const std::string& folder) {
+    for (const auto& s : host.status()) if (s.folder == folder) return s.state;
+    return "missing";
+}
+std::string file_text(const fs::path& path) {
+    std::ifstream in(path, std::ios::binary);
+    return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+}
+void host_call_limit_test(const fs::path& root) {
+    const std::string api5 = R"({"name":"T","version":"1","lua_api":5})";
+    // A loop that only calls the host spends no time in Lua, so the script budget never stops it.
+    script(root, "loop", R"lua(
+        bsx.fs.write('a.txt', 'x')
+        bsx.on('frame', function(e)
+            if e.frame == 2 then while true do bsx.fs.read('a.txt') end end
+        end)
+    )lua", api5);
+    script(root, "provider", R"lua(
+        bsx.bus.provide('slow', function() while true do end end)
+        bsx.export('slow', function() while true do end end)
+        bsx.bus.provide('long', function() local t = os.clock(); while os.clock() - t < 0.03 do end return 1 end)
+    )lua", api5);
+    // Three calls of 30 ms are more than the caller's own 50 ms, and none of its doing.
+    script(root, "waits", R"lua(
+        bsx.on('frame', function(e)
+            if e.frame ~= 2 then return end
+            for _ = 1, 3 do assert(bsx.bus.call('long')) end
+            bsx.log('caller of long calls survived')
+        end)
+    )lua", api5);
+    script(root, "caller", R"lua(
+        bsx.on('frame', function(e)
+            if e.frame ~= 3 then return end
+            local ok, why = bsx.bus.call('slow')
+            assert(not ok and why:find('time limit'))
+            bsx.log('caller of a stuck provider survived')
+        end)
+    )lua", api5);
+    Fake fake; Host host(fake.api, root); CHECK(host.start()); fake.frame(1); on(host, 4);
+    const auto start = std::chrono::steady_clock::now();
+    fake.frame(2);
+    const auto took = std::chrono::steady_clock::now() - start;
+    CHECK(took >= std::chrono::seconds(2) && took < std::chrono::seconds(10));
+    CHECK(state_of(host, "loop") == "off: callback time limit exceeded in host calls (move them out of the loop)");
+    CHECK(fake.logged("caller of long calls survived") && state_of(host, "waits") == "on");
+    CHECK(state_of(host, "provider") == "on");
+    fake.frame(3);
+    CHECK(fake.logged("caller of a stuck provider survived") && state_of(host, "caller") == "on");
+    CHECK(state_of(host, "provider") == "off: callback time limit exceeded");
+}
+void bus_limits_test(const fs::path& root) {
+    const std::string api5 = R"({"name":"T","version":"1","lua_api":5})";
+    script(root, "a_flood", R"lua(
+        bsx.on('frame', function(e)
+            if e.frame ~= 2 then return end
+            local sent = 0
+            for i = 1, 300 do if bsx.bus.emit('spam', i) then sent = sent + 1 end end
+            bsx.log('flood sent ' .. sent)
+        end)
+    )lua", api5);
+    script(root, "b_big", R"lua(
+        bsx.on('frame', function(e)
+            if e.frame ~= 2 then return end
+            local big, sent = {}, 0
+            for i = 1, 60 do big[i] = string.rep('x', 4096) end
+            for _ = 1, 8 do if bsx.bus.emit('big', big) then sent = sent + 1 end end
+            assert(sent > 0 and sent < 8, sent)
+            bsx.log('big refused by size')
+        end)
+    )lua", api5);
+    script(root, "c_quiet", R"lua(
+        bsx.on('frame', function(e) if e.frame == 2 then assert(bsx.bus.emit('hp', 7)) end end)
+        assert(bsx.mods.caller() == nil)
+        bsx.bus.provide('who', function(_, caller) assert(caller == bsx.mods.caller()); return caller end)
+        bsx.export('who', function() return bsx.mods.caller() end)
+        bsx.export('wide', function(...) return 1, 2, 3, 4, 5 end)
+    )lua", api5);
+    script(root, "d_listen", R"lua(
+        bsx.bus.on('hp', function(value, topic, sender)
+            bsx.log(topic .. '=' .. value .. ' from ' .. tostring(sender))
+        end)
+        bsx.on('frame', function(e)
+            if e.frame ~= 3 then return end
+            local ok, who = bsx.bus.call('who')
+            assert(ok and who == 'd_listen')
+            local quiet = assert(bsx.mods.get('c_quiet'))
+            assert(quiet.who() == 'd_listen')
+            assert(select('#', quiet.wide(1, 2, 3, 4, 5, 6)) == 4)
+            quiet.wide(1, 2, 3, 4, 5, 6)
+            bsx.log('callers named')
+        end)
+    )lua", api5);
+    Fake fake; Host host(fake.api, root); CHECK(host.start());
+    for (uint64_t frame = 1; frame <= 4; ++frame) fake.frame(frame);
+    on(host, 4);
+    CHECK(fake.logged("flood sent 256") && fake.logged("big refused by size"));
+    CHECK(fake.logged("hp=7 from c_quiet"));
+    CHECK(fake.logged("[a_flood] bus message queue full: 44 message(s) not sent"));
+    CHECK(!fake.logged("[c_quiet] bus message queue full"));
+    CHECK(fake.logged("callers named"));
+    CHECK(std::count_if(fake.logs.begin(), fake.logs.end(), [](const auto& line) {
+        return line.find("c_quiet.wide: exported functions carry 4 arguments and 4 results; 6 passed and 5 returned") !=
+            std::string::npos;
+    }) == 1);
+}
+void data_files_test(const fs::path& root) {
+    // A player's own copy in data/ only counts towards the quota.
+    script(root, "files", R"lua(
+        assert(bsx.fs.write('b.txt', string.rep('b', 60)))
+        assert(bsx.fs.read('b.txt') == string.rep('b', 60)) -- a read sees the write before it
+        assert(bsx.fs.write('b.txt', 'second'))
+        assert(bsx.fs.exists('b.txt'))
+        assert(not pcall(bsx.fs.write, 'c.txt', string.rep('c', 200)))
+        assert(not pcall(bsx.fs.write, 'folder', 'x'))
+        bsx.log('files ok')
+        bsx.on('frame', function(e)
+            if e.frame == 2 then for i = 1, 40 do bsx.fs.write('n.txt', 'n' .. i) end end
+            if e.frame == 3 then assert(bsx.fs.read('n.txt') == 'n40') bsx.log('last write wins') end
+        end)
+    )lua", R"({"name":"Files","version":"1","lua_api":7})");
+    put(root / "files/data/presets (1).json", std::string(100, 'x'));
+    fs::create_directories(root / "files/data/folder");
+    Limits limits; limits.disk_bytes = 256; limits.callback_time = std::chrono::seconds(2);
+    Fake fake;
+    {
+        Host host(fake.api, root, {}, limits); CHECK(host.start()); fake.frame(1); on(host);
+        CHECK(fake.logged("files ok"));
+        HostTestAccess::finish_writes(host);
+        CHECK(file_text(root / "files/data/b.txt") == "second");
+        fake.frame(2); fake.frame(3); on(host);
+        CHECK(fake.logged("last write wins"));
+        // A failure that shows up later names the file in the log and doesn't stop the script.
+        fs::remove(root / "files/data/n.txt");
+        fs::create_directories(root / "files/data/n.txt");
+        HostTestAccess::write_file(host, "files", "n.txt", "late");
+        HostTestAccess::finish_writes(host);
+        fake.frame(4); on(host);
+        CHECK(fake.logged("[files] bsx.fs.write('n.txt') failed: "));
+        HostTestAccess::write_file(host, "files", "bye.txt", "queued at exit");
+    }
+    CHECK(file_text(root / "files/data/bye.txt") == "queued at exit"); // the host finishes queued writes
+}
+void approval_revoke_test(const fs::path& root) {
+    const auto dir = root / "scripts", plugins = root / "plugins";
+    const std::string changes = R"({"name":"Change","version":"1","lua_api":4,"changes":true})";
+    fs::create_directories(plugins);
+    script(dir, "change", "bsx.log('started')", changes);
+    script(dir, "odd", "bsx.log('odd started')", changes);
+    put(dir / "odd/read me (old).txt", "x");
+    Fake fake;
+    const auto plugin_dir = plugins.u8string();
+    fake.api.plugin_dir_utf8 = plugin_dir.c_str();
+    Host host(fake.api, dir); CHECK(host.start()); fake.frame(1);
+    // The status names the file to rename; the script keeps running without its changes.
+    CHECK(state_of(host, "odd").find("cannot be approved: rename or remove 'read me (old).txt'") != std::string::npos);
+    auto* svc = host.approval_v3_service();
+    CHECK(svc && svc->struct_size == sizeof *svc && svc->api_version == BSX_LUA_APPROVAL_V3_VERSION);
+    bsx_lua_pending_approval_v2 pending[8]{}; std::string sha;
+    const auto count = svc->list_pending(svc->context, pending, 8);
+    for (std::size_t i = 0; i < count && i < 8; ++i) if (std::string(pending[i].folder) == "change") sha = pending[i].sha256;
+    CHECK(sha.size() == 64 && svc->list_approved(svc->context, nullptr, 0) == 0);
+    char error[256]{}; uint8_t restart = 0;
+    const auto approve_as = [&](const std::string& hash) {
+        return svc->approve(svc->context, "change", hash.c_str(), 0, &restart, error, sizeof error);
+    };
+    // Files that differ from what the player saw stay unapproved.
+    CHECK(approve_as(std::string(64, '0')) == BSX_E_UNAVAILABLE && std::string(error).find("changed") != std::string::npos);
+    // Settings that can't be read in full must not be replaced by a shorter file.
+    const auto ini = plugins / "BSX.Lua.dll.ini";
+    put(ini, "[Lua]\nServerCommands=1\n");
+    HANDLE held = CreateFileW(ini.c_str(), GENERIC_READ, 0, nullptr, OPEN_EXISTING, 0, nullptr);
+    CHECK(held != INVALID_HANDLE_VALUE);
+    CHECK(approve_as(sha) == BSX_E_UNAVAILABLE);
+    CloseHandle(held);
+    CHECK(file_text(ini) == "[Lua]\nServerCommands=1\n");
+    CHECK(approve_as(sha) == BSX_OK && !restart);
+    for (uint64_t frame = 2; frame < 5; ++frame) fake.frame(frame);
+    CHECK(state_of(host, "change") == "on");
+    CHECK(file_text(ini).find("ServerCommands=1") != std::string::npos && file_text(ini).find(sha) != std::string::npos);
+    bsx_lua_approved_script_v1 approved[4]{};
+    CHECK(svc->list_approved(svc->context, approved, 4) == 1);
+    CHECK(std::string(approved[0].folder) == "change" && approved[0].sha256 == sha);
+    // Withdrawn at once, although BSX still holds the INI values it read at start.
+    fake.settings["Changes/change"] = 1; fake.strings["Changes.SHA256/change"] = sha;
+    CHECK(svc->revoke(svc->context, "change", error, sizeof error) == BSX_OK);
+    for (uint64_t frame = 5; frame < 8; ++frame) fake.frame(frame);
+    CHECK(state_of(host, "change").find("on (read-only") == 0);
+    CHECK(svc->list_approved(svc->context, nullptr, 0) == 0);
+    CHECK(file_text(ini).find(sha) == std::string::npos && file_text(ini).find("change=0") != std::string::npos);
+    CHECK(svc->revoke(svc->context, "../change", error, sizeof error) == BSX_E_ARGS);
+}
+void load_recovery_test(const fs::path& root) {
+    // A byte order mark from Notepad is not part of the file.
+    CHECK(parse_manifest("\xEF\xBB\xBF{\"name\":\"Bom\",\"version\":\"1\"}").name == "Bom");
+    // The hint about missing permissions reads calls, not comments or strings that look like them.
+    const auto names = lua_call_names("-- game.world.set_time(1)\nlocal w = game . world\nw.set_time(2)\n--[[ game.a() ]] game.b()");
+    CHECK(names.find("game.world.set_time(2)") != std::string::npos && names.find("set_time(1)") == std::string::npos);
+    CHECK(names.find("game.a") == std::string::npos && names.find("game.b(") != std::string::npos);
+    // Something in the way of the scripts folder is reported, and looked at again.
+    const auto dir = root / "scripts";
+    put(dir, "not a folder");
+    Fake fake; Host host(fake.api, dir); CHECK(host.start()); fake.frame(1);
+    CHECK(host.status().empty() && host.summary().find("no scripts loaded: cannot open BSX/scripts: ") == 0);
+    CHECK(fs::remove(dir));
+    script(dir, "late", "bsx.log('loaded late')");
+    for (uint64_t frame = 2; frame < 300 && host.status().empty(); ++frame) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(10)); fake.frame(frame);
+    }
+    on(host); CHECK(fake.logged("loaded late"));
+}
+void save_reload_test(const fs::path& root) {
+    const std::string api3 = R"({"name":"Save","version":"1","lua_api":3})";
+    script(root, "s", R"lua(
+        local done = false
+        bsx.on('frame', function()
+            if done then return end
+            local n = bsx.save.get('n')
+            if bsx.save.set('n', (n or 0) + 1) then done = true; bsx.log('n was ' .. tostring(n)) end
+        end)
+    )lua", api3);
+    Fake fake; FakeCoSave service; fake.services[BSX_COSAVE_SERVICE] = &service.api;
+    Host host(fake.api, root); CHECK(host.start()); fake.frame(1); service.deliver(); fake.frame(2); on(host);
+    CHECK(fake.logged("n was nil"));
+    // Nothing is in the save slot yet: a reload must not take the value back.
+    HostTestAccess::reload(host, "s"); fake.frame(3); service.deliver(); fake.frame(4); on(host);
+    CHECK(fake.logged("n was 1"));
+    // Another save slot was loaded: its data counts, not the kept values.
+    service.snapshot(); const auto kept = service.stored;
+    HostTestAccess::reload(host, "s"); service.stored.clear(); fake.frame(5); service.deliver(); fake.frame(6); on(host);
+    CHECK(std::count_if(fake.logs.begin(), fake.logs.end(), [](const auto& l) { return l.find("n was nil") != std::string::npos; }) == 2);
+    service.stored = kept; service.deliver(); fake.frame(7); on(host);
+}

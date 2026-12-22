@@ -568,6 +568,32 @@ typedef struct bsx_lua_approval_service_v2 {
                                        char* error_utf8, size_t error_capacity);
 } bsx_lua_approval_service_v2;
 
+/* get_service("BSX.Lua.Approval/3"). Approval/2 where a click approves only the files
+ * the player saw, plus a list of approved scripts and a way to withdraw one.
+ * approve: sha256 is the value list_pending gave ("" when only capabilities are
+ * missing); BSX_E_UNAVAILABLE when the files are different now.
+ * revoke: clears the saved and the session approval and reloads the script on the
+ * next FRAME. Settings shared by all scripts (ServerCommands and others) stay. */
+#define BSX_LUA_APPROVAL_SERVICE_V3 "BSX.Lua.Approval/3"
+#define BSX_LUA_APPROVAL_V3_VERSION 3u
+typedef struct bsx_lua_approved_script_v1 {
+    char folder[64];
+    char name[128];
+    char sha256[65];
+    uint8_t reserved[3];
+} bsx_lua_approved_script_v1;
+typedef struct bsx_lua_approval_service_v3 {
+    uint32_t struct_size, api_version;
+    void* context;
+    size_t (*list_pending)(void* context, bsx_lua_pending_approval_v2* out, size_t capacity);
+    int32_t (*approve)(void* context, const char* folder, const char* sha256,
+                       uint32_t enable_caps_mask, uint8_t* out_restart_required,
+                       char* error_utf8, size_t error_capacity);
+    size_t (*list_approved)(void* context, bsx_lua_approved_script_v1* out, size_t capacity);
+    int32_t (*revoke)(void* context, const char* folder,
+                      char* error_utf8, size_t error_capacity);
+} bsx_lua_approval_service_v3;
+
 /* get_service("BSX.Overlay.State/1") and get_service("BSX.ExternalMenu.State/1").
  * BSX.Overlay.State/1 is provided by BSX.Overlay. BSX.ExternalMenu.State/1 is
  * provided by an external mod-menu bridge plugin in BSX/plugins via the

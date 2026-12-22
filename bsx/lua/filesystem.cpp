@@ -12,7 +12,21 @@
 namespace bsx::lua {
 namespace {
 namespace fs = std::filesystem;
-[[noreturn]] void denied(const char* why) { throw std::runtime_error(why); }
+[[noreturn]] void denied(const std::string& why) { throw std::runtime_error(why); }
+// A name for messages: never throws, even for a name that isn't valid UTF-16.
+std::string shown(const fs::path& p) {
+    const auto wide = p.generic_wstring();
+    const int size = WideCharToMultiByte(CP_UTF8, 0, wide.data(), static_cast<int>(wide.size()), nullptr, 0, nullptr, nullptr);
+    std::string out(size > 0 ? static_cast<std::size_t>(size) : 0, '\0');
+    if (size > 0) WideCharToMultiByte(CP_UTF8, 0, wide.data(), static_cast<int>(wide.size()), out.data(), size, nullptr, nullptr);
+    for (auto& c : out) if (static_cast<unsigned char>(c) < 32) c = '?';
+    if (out.size() > 120) {
+        std::size_t cut = 117;
+        while (cut && (static_cast<unsigned char>(out[cut]) & 0xC0) == 0x80) --cut;
+        out.resize(cut); out += "...";
+    }
+    return "'" + out + "'";
+}
 struct Handle {
     HANDLE value = INVALID_HANDLE_VALUE;
     explicit Handle(HANDLE h = INVALID_HANDLE_VALUE) : value(h) {}
@@ -213,27 +227,52 @@ void Directory::consume(std::string_view relative, std::size_t max_bytes,
         denied("file read failed");
     use(buffer, impl_->root / fs::u8path(relative));
 }
-std::size_t Directory::usage(std::size_t quota) const {
-    std::size_t total = 0, entries = 0;
+std::string normalize_path(std::string_view path) {
+    std::string out(path);
+    for (auto& c : out) c = c == '\\' ? '/' : (c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c);
+    return out;
+}
+std::map<std::string, std::uint64_t> Directory::sizes() const {
+    std::map<std::string, std::uint64_t> files;
+    std::size_t entries = 0;
     // Every directory remains pinned until this walk finishes. Iteration alone is
     // not a security check: each entry is opened without following reparse points.
     auto pinned = pin(impl_->root);
     for (fs::recursive_directory_iterator it(impl_->root), end; it != end; ++it) {
-        if (++entries > 1024 || it.depth() >= 8) denied("data directory entry limit");
-        auto relative = it->path().lexically_relative(impl_->root).generic_u8string();
-        if (!safe_relative_path(relative)) denied("unsafe entry in data directory");
+        const auto name = shown(it->path().lexically_relative(impl_->root));
+        if (++entries > 1024) denied("more than 1024 entries in data directory");
+        if (it.depth() >= 8) denied("data directory is too deep: " + name);
         const auto attrs = GetFileAttributesW(it->path().c_str());
         if (attrs == INVALID_FILE_ATTRIBUTES || (attrs & FILE_ATTRIBUTE_REPARSE_POINT))
-            denied("unreadable or reparse entry in data directory");
+            denied("unreadable or linked entry in data directory: " + name);
+        std::string relative;
+        try { relative = it->path().lexically_relative(impl_->root).generic_u8string(); } catch (const std::exception&) {}
+        if (!safe_relative_path(relative)) {
+            // A copy such as "presets (1).json" or a player's own file. Scripts
+            // can't open it, so only its size matters.
+            if (attrs & FILE_ATTRIBUTE_DIRECTORY) it.disable_recursion_pending();
+            else {
+                std::error_code ec;
+                const auto bytes = it->file_size(ec);
+                files["?" + std::to_string(entries)] = ec ? 0 : static_cast<std::uint64_t>(bytes);
+            }
+            continue;
+        }
         if (attrs & FILE_ATTRIBUTE_DIRECTORY) {
             pinned.push_back(directory(it->path()));
         } else {
             std::vector<Handle> parents;
             auto h = file(impl_->root, relative, false, parents);
-            const auto bytes = size(info(h.value));
-            if (bytes > quota - total) denied("file quota exceeded");
-            total += static_cast<std::size_t>(bytes);
+            files[normalize_path(relative)] = size(info(h.value));
         }
+    }
+    return files;
+}
+std::size_t Directory::usage(std::size_t quota) const {
+    std::size_t total = 0;
+    for (const auto& [name, bytes] : sizes()) {
+        if (bytes > quota - total) denied("file quota exceeded");
+        total += static_cast<std::size_t>(bytes);
     }
     return total;
 }
@@ -243,24 +282,28 @@ ScriptFiles Directory::changes_snapshot() const {
     std::vector<Handle> opened;
     std::size_t total = 0, entries = 0;
     for (fs::recursive_directory_iterator it(impl_->root), end; it != end; ++it) {
-        const auto relative = it->path().lexically_relative(impl_->root).generic_u8string();
+        const auto name = shown(it->path().lexically_relative(impl_->root));
+        std::string relative;
+        try { relative = it->path().lexically_relative(impl_->root).generic_u8string(); } catch (const std::exception&) {}
         if (it.depth() == 0 && _stricmp(relative.c_str(), "data") == 0) {
             it.disable_recursion_pending(); continue;
         }
-        if (++entries > 1024 || it.depth() >= 8) denied("changes snapshot entry limit");
-        if (!safe_relative_path(relative)) denied("unsafe entry in changes snapshot");
+        if (++entries > 1024) denied("more than 1024 files and folders in the script folder");
+        if (it.depth() >= 8) denied("script folder is too deep: " + name);
+        if (!safe_relative_path(relative))
+            denied("rename or remove " + name + ": names here may use only A-Z, a-z, 0-9, space, _, - and .");
         const auto attrs = GetFileAttributesW(it->path().c_str());
         if (attrs == INVALID_FILE_ATTRIBUTES || (attrs & FILE_ATTRIBUTE_REPARSE_POINT))
-            denied("unreadable or reparse entry in changes snapshot");
+            denied("unreadable or linked entry in the script folder: " + name);
         if (attrs & FILE_ATTRIBUTE_DIRECTORY) { pinned.push_back(directory(it->path())); continue; }
         opened.push_back(file(impl_->root, relative, false, pinned));
         const auto bytes = size(info(opened.back().value));
-        if (bytes > 8 * 1024 * 1024 - total) denied("changes snapshot size limit");
+        if (bytes > 8 * 1024 * 1024 - total) denied("script files are larger than 8 MB together, at " + name);
         total += static_cast<std::size_t>(bytes);
         std::string data(static_cast<std::size_t>(bytes), '\0');
         DWORD got = 0;
         if (!ReadFile(opened.back().value, data.data(), static_cast<DWORD>(bytes), &got, nullptr) || got != bytes)
-            denied("changes snapshot read failed");
+            denied("cannot read " + name);
         files.emplace(relative, std::move(data));
     }
     return files;
@@ -295,36 +338,31 @@ std::string changes_fingerprint(const ScriptFiles& files) {
     for (const auto byte : digest) { hex += "0123456789abcdef"[byte >> 4]; hex += "0123456789abcdef"[byte & 15]; }
     return hex;
 }
+std::uint64_t Directory::replaced_size(std::string_view relative) const {
+    if (!safe_relative_path(relative)) denied("unsafe relative path");
+    fs::path probe = impl_->root;
+    std::vector<Handle> parents;
+    for (const auto& component : fs::u8path(relative).parent_path()) {
+        probe /= component;
+        const auto attrs = GetFileAttributesW(probe.c_str());
+        if (attrs == INVALID_FILE_ATTRIBUTES) {
+            const DWORD err = GetLastError();
+            if (err == ERROR_FILE_NOT_FOUND || err == ERROR_PATH_NOT_FOUND) return 0;
+            denied("cannot inspect parent directory");
+        }
+        if (attrs & FILE_ATTRIBUTE_REPARSE_POINT) denied("reparse points are forbidden");
+        parents.push_back(directory(probe));
+    }
+    const Handle existing = file(impl_->root, relative, false, parents, true);
+    return existing.value == INVALID_HANDLE_VALUE ? 0 : size(info(existing.value));
+}
 void Directory::write(std::string_view relative, std::string_view bytes, std::size_t quota) const {
     if (!safe_relative_path(relative)) denied("unsafe relative path");
     if (bytes.size() > quota) denied("file quota exceeded");
     auto parents = pin(impl_->root);
     const auto used = usage(quota);
     const fs::path rel = fs::u8path(relative);
-    std::uint64_t old = 0;
-    {
-        fs::path probe = impl_->root;
-        bool missing_parent = false;
-        std::vector<Handle> check_parents;
-        for (const auto& component : rel.parent_path()) {
-            probe /= component;
-            const auto attrs = GetFileAttributesW(probe.c_str());
-            if (attrs == INVALID_FILE_ATTRIBUTES) {
-                const DWORD err = GetLastError();
-                if (err == ERROR_FILE_NOT_FOUND || err == ERROR_PATH_NOT_FOUND) {
-                    missing_parent = true;
-                    break;
-                }
-                denied("cannot inspect parent directory");
-            }
-            if (attrs & FILE_ATTRIBUTE_REPARSE_POINT) denied("reparse points are forbidden");
-            check_parents.push_back(directory(probe));
-        }
-        if (!missing_parent) {
-            Handle existing = file(impl_->root, relative, false, check_parents, true);
-            if (existing.value != INVALID_HANDLE_VALUE) old = size(info(existing.value));
-        }
-    }
+    const std::uint64_t old = replaced_size(relative);
     if (old > used || bytes.size() > quota - (used - static_cast<std::size_t>(old)))
         denied("file quota exceeded");
     fs::path current = impl_->root;
@@ -448,7 +486,8 @@ std::vector<std::string> Directory::list(std::string_view subdir, std::size_t ma
     std::size_t scanned = 0;
     for (fs::directory_iterator it(target), end; it != end; ++it) {
         if (++scanned > 1024) break;
-        const auto name = it->path().filename().generic_u8string();
+        std::string name;
+        try { name = it->path().filename().generic_u8string(); } catch (const std::exception&) {}
         if (!safe_relative_path(name)) continue;
         const auto attrs = GetFileAttributesW(it->path().c_str());
         if (attrs == INVALID_FILE_ATTRIBUTES || (attrs & FILE_ATTRIBUTE_REPARSE_POINT))
@@ -527,5 +566,63 @@ bool Directory::mkdir(std::string_view subdir) const {
         parents.push_back(directory(cur));
     }
     return true;
+}
+
+FileWriter::~FileWriter() {
+    { std::lock_guard<std::mutex> lock(mutex_); stopping_ = true; work_.notify_one(); }
+    if (thread_.joinable()) thread_.join();
+}
+void FileWriter::write(Owner owner, std::shared_ptr<const Directory> directory, std::string path, std::string bytes,
+                       std::size_t quota) {
+    auto key = normalize_path(path);
+    std::unique_lock<std::mutex> lock(mutex_);
+    if (!thread_.joinable()) thread_ = std::thread([this] { run(); });
+    done_.wait(lock, [&] { return jobs_.empty() || queued_bytes_ + bytes.size() <= max_queued_bytes; });
+    for (auto& job : jobs_) {
+        if (job.owner != owner || job.key != key || job.directory != directory) continue;
+        queued_bytes_ = queued_bytes_ - job.bytes.size() + bytes.size();
+        job.bytes = std::move(bytes);
+        return;
+    }
+    queued_bytes_ += bytes.size();
+    jobs_.push_back({owner, std::move(directory), std::move(path), std::move(key), std::move(bytes), quota});
+    work_.notify_one();
+}
+void FileWriter::wait(Owner owner) {
+    std::unique_lock<std::mutex> lock(mutex_);
+    done_.wait(lock, [&] {
+        return active_ != owner && std::none_of(jobs_.begin(), jobs_.end(),
+            [&](const Job& job) { return job.owner == owner; });
+    });
+}
+void FileWriter::wait_all() {
+    std::unique_lock<std::mutex> lock(mutex_);
+    done_.wait(lock, [&] { return !active_ && jobs_.empty(); });
+}
+std::vector<FileWriter::Failure> FileWriter::take_failures() {
+    std::vector<Failure> out;
+    std::lock_guard<std::mutex> lock(mutex_);
+    out.swap(failures_);
+    return out;
+}
+void FileWriter::run() {
+    std::unique_lock<std::mutex> lock(mutex_);
+    for (;;) {
+        work_.wait(lock, [&] { return stopping_ || !jobs_.empty(); });
+        if (jobs_.empty()) return; // stopping, and every write is done
+        Job job = std::move(jobs_.front());
+        jobs_.pop_front();
+        queued_bytes_ -= job.bytes.size();
+        active_ = job.owner;
+        lock.unlock();
+        std::string why;
+        try { job.directory->write(job.path, job.bytes, job.quota); }
+        catch (const std::exception& e) { why = e.what(); }
+        catch (...) { why = "file write failed"; }
+        lock.lock();
+        active_ = nullptr;
+        if (!why.empty() && failures_.size() < 64) failures_.push_back({job.owner, std::move(job.path), std::move(why)});
+        done_.notify_all();
+    }
 }
 } // namespace bsx::lua

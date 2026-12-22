@@ -430,7 +430,7 @@ int lua_audio_play(lua_State* L) {
     std::string wav_bytes;
     try {
         Watchdog::HostPause pause(s.owner.watchdog);
-        wav_bytes = s.data->read(rel_path, audio_max_wav_bytes, false);
+        wav_bytes = script_data(s).read(rel_path, audio_max_wav_bytes, false);
     } catch (const std::exception& e) {
         lua_pushnil(L);
         lua_pushstring(L, e.what());

@@ -123,6 +123,7 @@ struct Model {
     std::vector<bsx_lua_draw_primitive_v4> draws;
     std::vector<bsx_lua_pending_approval_v1> pending_approvals;
     std::vector<bsx_lua_pending_approval_v2> pending_approvals_v2;
+    std::vector<std::string> approved_scripts; // folders whose changes approval can be withdrawn
     std::vector<HookConflictChannel> conflict_channels;
     bool console_available = false;
     bool settings_available = false;
@@ -163,7 +164,10 @@ std::vector<bsx_lua_pending_approval_v1> snapshot_pending_approvals(const bsx_in
 bool approve_script_changes(const bsx_interface&, const std::string& folder, std::string& notice_out, size_t lang_idx = 0);
 const bsx_lua_approval_service_v2* approval_service_v2(const bsx_interface&);
 std::vector<bsx_lua_pending_approval_v2> snapshot_pending_approvals_v2(const bsx_interface&);
-bool approve_script_with_caps(const bsx_interface&, const std::string& folder, uint32_t caps_mask, std::string& notice_out, size_t lang_idx = 0);
+std::vector<std::string> snapshot_approved_scripts(const bsx_interface&);
+bool revoke_script_approval(const bsx_interface&, const std::string& folder, std::string& notice_out, size_t lang_idx = 0);
+bool approve_script_with_caps(const bsx_interface&, const std::string& folder, uint32_t caps_mask, std::string& notice_out,
+                              size_t lang_idx = 0, const std::string& sha256 = {});
 const bsx_lua_settings_service_v1* settings_service(const bsx_interface&);
 std::vector<SettingEditRow> list_script_settings(const bsx_interface&, const std::string& folder);
 bool save_script_setting(const bsx_interface&, const std::string& folder,

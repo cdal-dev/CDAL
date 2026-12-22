@@ -1825,6 +1825,8 @@ struct Requirements {
     bool (*find_recipe_row_by_key)(void*, uint32_t key, uint16_t& out_row, std::string& error) = nullptr;
     bool (*publish_text_overrides)(void*, const std::vector<TextOverrideEntry>& entries, std::string& error) = nullptr;
     bool (*text_override_status)(void*, TextOverrideStatus& out) = nullptr;
+    // Events drain_wave21_events could not hand over since the last call (append-only)
+    std::uint32_t (*take_wave21_dropped)(void*) = nullptr;
 };
 
 Limits configured_limits(const bsx_interface&);
@@ -1866,6 +1868,7 @@ public:
     bsx_lua_textures_service_v1* textures_service();
     bsx_lua_approval_service_v1* approval_service();
     bsx_lua_approval_service_v2* approval_v2_service();
+    bsx_lua_approval_service_v3* approval_v3_service();
     bsx_lua_conflicts_service_v1* conflicts_service();
     bsx_lua_bus_service_v1* bus_service();
 private:

@@ -842,8 +842,9 @@ const LUA_API_RELEASES: [(u32, &str); 3] = [(8, "0.8"), (9, "0.8.2"), (10, "0.10
 
 /// Lua functions added without raising `lua_api`, and the lowest CDAL version that has them. For a function no
 /// release has yet, write the version after the newest release.
-const LUA_FUNCTION_RELEASES: [(&str, &str); 10] = [
+const LUA_FUNCTION_RELEASES: [(&str, &str); 11] = [
     ("bsx.custom_ui.", "0.10.1"),
+    ("bsx.mods.caller(", "0.10.1"),
     ("game.world.tracked_destination", "0.10.1"),
     (":begin_disabled(", "0.10.1"),
     (":begin_form(", "0.10.1"),

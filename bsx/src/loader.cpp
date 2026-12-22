@@ -1415,6 +1415,7 @@ void* Loader::get_public_service(const char* name) {
         std::strcmp(name, BSX_CAMERA_HOST_SERVICE_V1) == 0 ||
         std::strcmp(name, "BSX.Lua.Approval/1") == 0 ||
         std::strcmp(name, "BSX.Lua.Approval/2") == 0 ||
+        std::strcmp(name, "BSX.Lua.Approval/3") == 0 ||
         std::strcmp(name, "BSX.Lua.Console/1") == 0)
         return nullptr;
     return get_service(name);

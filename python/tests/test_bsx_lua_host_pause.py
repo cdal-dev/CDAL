@@ -12,7 +12,7 @@ WIN32_OR_OS_RE = re.compile(
     r"GetAsyncKeyState|CreateFileW|ReadFile|WriteFile|MoveFileExW)\b"
 )
 FS_RE = re.compile(
-    r"(?:->read\(|->write\(|->write_settings\(|->exists\(|->list\(|->remove\(|->mkdir\()"
+    r"(?:(?:->|script_data\(\w+\)\.)(?:read|write|write_settings|exists|list|remove|mkdir|sizes|replaced_size)\()"
 )
 FUNC_HDR_RE = re.compile(
     r"(?m)^(?:static\s+|__declspec\([^)]*\)\s+|inline\s+)*"
@@ -32,10 +32,12 @@ ALLOW_NON_CALLBACK = {
     "resolve_process_window",    # Verified below: only called inside HostPause callers
     "query_process_memory",      # Verified below: only called inside HostPause callers or background worker
     "is_process_window_focused", # Verified below: only called inside HostPause callers
+    "queue_write",               # Verified below: only called by io() inside its HostPause
     "reload_catalog_for_language",  # Verified below: called under HostPause (build_catalog_from_lua) or host load
 }
 
 VERIFIED_CALLER_HELPERS = {
+    ("sandbox.cpp", "queue_write"): {"io"},
     ("modules.cpp", "resolve_process_window"): {"lua_system_info"},
     ("modules.cpp", "query_process_memory"): {"run_memory_trim_worker", "lua_memory_info", "lua_memory_trim"},
     ("modules.cpp", "is_process_window_focused"): {"lua_memory_info", "lua_system_info"},

@@ -862,6 +862,32 @@ const bsx_lua_approval_service_v2* approval_service_v2(const bsx_interface& api)
     return s && s->struct_size >= sizeof(*s) && s->api_version == BSX_LUA_APPROVAL_V2_VERSION &&
            s->list_pending && s->approve_and_enable_caps ? s : nullptr;
 }
+const bsx_lua_approval_service_v3* approval_service_v3(const bsx_interface& api) {
+    if (!api.get_service) return nullptr;
+    const auto* s = static_cast<const bsx_lua_approval_service_v3*>(api.get_service(BSX_LUA_APPROVAL_SERVICE_V3));
+    return s && s->struct_size >= sizeof(*s) && s->api_version == BSX_LUA_APPROVAL_V3_VERSION &&
+           s->list_pending && s->approve && s->list_approved && s->revoke ? s : nullptr;
+}
+std::vector<std::string> snapshot_approved_scripts(const bsx_interface& api) {
+    std::vector<std::string> out;
+    const auto* s = approval_service_v3(api);
+    if (!s) return out;
+    std::vector<bsx_lua_approved_script_v1> rows(BSX_LUA_APPROVAL_MAX_SCRIPTS);
+    const size_t count = (std::min)(s->list_approved(s->context, rows.data(), rows.size()), rows.size());
+    for (size_t i = 0; i < count; ++i)
+        out.emplace_back(rows[i].folder, strnlen(rows[i].folder, sizeof rows[i].folder));
+    return out;
+}
+bool revoke_script_approval(const bsx_interface& api, const std::string& folder, std::string& notice_out, size_t lang_idx) {
+    const auto* s = approval_service_v3(api);
+    char err[256]{};
+    if (s && !folder.empty() && s->revoke(s->context, folder.c_str(), err, sizeof err) == BSX_OK) {
+        notice_out = tr_fmt(lang_idx, StrId::NoticeRevoked, {{"folder", folder}});
+        return true;
+    }
+    notice_out = err[0] ? std::string(err) : std::string(tr(lang_idx, StrId::NoticeApprovalUnavailable));
+    return false;
+}
 std::vector<bsx_lua_pending_approval_v2> snapshot_pending_approvals_v2(const bsx_interface& api) {
     std::vector<bsx_lua_pending_approval_v2> out;
     if (const auto* as2 = approval_service_v2(api)) {
@@ -883,23 +909,27 @@ std::vector<bsx_lua_pending_approval_v2> snapshot_pending_approvals_v2(const bsx
     }
     return out;
 }
-bool approve_script_with_caps(const bsx_interface& api, const std::string& folder, uint32_t caps_mask, std::string& notice_out, size_t lang_idx) {
-    if (const auto* as2 = approval_service_v2(api)) {
-        if (folder.empty()) {
-            notice_out = tr(lang_idx, StrId::NoticeInvalidFolder);
-            return false;
-        }
-        uint8_t restart = 0;
-        char err[256]{};
-        if (as2->approve_and_enable_caps(as2->context, folder.c_str(), caps_mask, &restart, err, sizeof err) == BSX_OK) {
-            notice_out = tr_fmt(lang_idx, restart ? StrId::NoticeApprovedRestart : StrId::NoticeApprovedActive,
-                                {{"folder", folder}});
-            return true;
-        }
-        notice_out = err[0] ? std::string(err) : tr_fmt(lang_idx, StrId::NoticeApproveFailed, {{"folder", folder}});
+bool approve_script_with_caps(const bsx_interface& api, const std::string& folder, uint32_t caps_mask, std::string& notice_out,
+                              size_t lang_idx, const std::string& sha256) {
+    const auto* as3 = approval_service_v3(api);
+    const auto* as2 = as3 ? nullptr : approval_service_v2(api);
+    if (!as3 && !as2) return approve_script_changes(api, folder, notice_out, lang_idx);
+    if (folder.empty()) {
+        notice_out = tr(lang_idx, StrId::NoticeInvalidFolder);
         return false;
     }
-    return approve_script_changes(api, folder, notice_out, lang_idx);
+    uint8_t restart = 0;
+    char err[256]{};
+    const auto result = as3
+        ? as3->approve(as3->context, folder.c_str(), sha256.c_str(), caps_mask, &restart, err, sizeof err)
+        : as2->approve_and_enable_caps(as2->context, folder.c_str(), caps_mask, &restart, err, sizeof err);
+    if (result == BSX_OK) {
+        notice_out = tr_fmt(lang_idx, restart ? StrId::NoticeApprovedRestart : StrId::NoticeApprovedActive,
+                            {{"folder", folder}});
+        return true;
+    }
+    notice_out = err[0] ? std::string(err) : tr_fmt(lang_idx, StrId::NoticeApproveFailed, {{"folder", folder}});
+    return false;
 }
 const bsx_lua_settings_service_v1* settings_service(const bsx_interface& api) {
     if (!api.get_service) return nullptr;
@@ -1724,6 +1754,7 @@ Model snapshot(const bsx_interface& api, const Config& config, const std::string
     if (full) {
         m.pending_approvals = snapshot_pending_approvals(api);
         m.pending_approvals_v2 = snapshot_pending_approvals_v2(api);
+        m.approved_scripts = snapshot_approved_scripts(api);
         m.conflicts_available = conflicts_service(api) != nullptr;
         m.conflict_channels = m.conflicts_available ? snapshot_conflicts(api) : std::vector<HookConflictChannel>{};
     }

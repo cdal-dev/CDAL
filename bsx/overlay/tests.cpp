@@ -1060,12 +1060,42 @@ int main(int argc, char** argv) {
             record_ui(v2_app);
             replay_ui(v2_app, v2_widgets);
             CHECK(v2_app.pending_cap_approvals.size() == 1 &&
-                  v2_app.pending_cap_approvals[0].first == "cam_mod" &&
-                  v2_app.pending_cap_approvals[0].second == (BSX_LUA_CAP_SERVER_COMMANDS | BSX_LUA_CAP_SNAPSHOT_PROVIDER));
+                  v2_app.pending_cap_approvals[0].folder == "cam_mod" &&
+                  v2_app.pending_cap_approvals[0].caps == (BSX_LUA_CAP_SERVER_COMMANDS | BSX_LUA_CAP_SNAPSHOT_PROVIDER));
             std::string notice2;
-            CHECK(approve_script_with_caps(v2_api, v2_app.pending_cap_approvals[0].first, v2_app.pending_cap_approvals[0].second, notice2));
+            CHECK(approve_script_with_caps(v2_api, v2_app.pending_cap_approvals[0].folder, v2_app.pending_cap_approvals[0].caps, notice2));
             CHECK(seen_v2_folder == "cam_mod" && seen_caps_mask == (BSX_LUA_CAP_SERVER_COMMANDS | BSX_LUA_CAP_SNAPSHOT_PROVIDER));
             CHECK(notice2.find("active now") != std::string::npos);
+
+            // Approval/3: the click carries the file hash the player saw, and an approval can be withdrawn.
+            static std::string v3_folder, v3_sha, v3_revoked;
+            static bsx_lua_approval_service_v3 asvc3{sizeof(bsx_lua_approval_service_v3), BSX_LUA_APPROVAL_V3_VERSION, nullptr,
+                [](void*, bsx_lua_pending_approval_v2*, size_t) -> size_t { return 0; },
+                [](void*, const char* folder, const char* sha, uint32_t, uint8_t*, char* err, size_t cap) -> int32_t {
+                    v3_folder = folder; v3_sha = sha;
+                    if (v3_sha == "abc123") return BSX_OK;
+                    strcpy_s(err, cap, "script files changed");
+                    return BSX_E_UNAVAILABLE;
+                },
+                [](void*, bsx_lua_approved_script_v1* out, size_t cap) -> size_t {
+                    if (out && cap) strcpy_s(out[0].folder, "cam_mod");
+                    return 1;
+                },
+                [](void*, const char* folder, char*, size_t) -> int32_t { v3_revoked = folder; return BSX_OK; }};
+            auto v3_api = v2_api;
+            v3_api.get_service = [](const char* name) -> void* {
+                if (std::strcmp(name, "BSX.Status/1") == 0) return &statuses;
+                if (std::strcmp(name, BSX_LUA_APPROVAL_SERVICE_V2) == 0) return p_asvc2;
+                if (std::strcmp(name, BSX_LUA_APPROVAL_SERVICE_V3) == 0) return &asvc3;
+                return nullptr;
+            };
+            CHECK(snapshot_approved_scripts(v2_api).empty());
+            CHECK(snapshot_approved_scripts(v3_api) == std::vector<std::string>{"cam_mod"});
+            CHECK(approve_script_with_caps(v3_api, "cam_mod", 0, notice2, 0, "abc123") && v3_folder == "cam_mod");
+            CHECK(!approve_script_with_caps(v3_api, "cam_mod", 0, notice2, 0, "old") && notice2 == "script files changed");
+            CHECK(!revoke_script_approval(v2_api, "cam_mod", notice2, 0) && v3_revoked.empty());
+            CHECK(revoke_script_approval(v3_api, "cam_mod", notice2, 0) && v3_revoked == "cam_mod");
+            CHECK(notice2.find("approval withdrawn") != std::string::npos);
 
             // Wave 10: BSX.Lua.Conflicts/1 snapshot parsing, UI buttons, and override callbacks
             static std::string c_seen_ch, c_seen_sid;

@@ -1,11 +1,17 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #pragma once
+#include <condition_variable>
+#include <cstdint>
+#include <deque>
 #include <filesystem>
 #include <functional>
 #include <memory>
 #include <map>
+#include <mutex>
 #include <string>
 #include <string_view>
+#include <thread>
+#include <utility>
 #include <vector>
 
 namespace bsx::lua {
@@ -29,11 +35,49 @@ public:
     std::vector<std::string> list(std::string_view subdir, std::size_t max_entries = 256) const;
     bool remove(std::string_view relative) const;
     bool mkdir(std::string_view subdir) const;
+    // Size of every file below the folder, keyed by normalize_path(). Files whose
+    // names scripts can't open still count towards the quota.
+    std::map<std::string, std::uint64_t> sizes() const;
     std::size_t usage(std::size_t quota) const;
+    // Size of the file a write would replace, 0 when there is none. Refuses the
+    // links and folders write() refuses.
+    std::uint64_t replaced_size(std::string_view relative) const;
     ScriptFiles changes_snapshot() const; // all static files; excludes writable data/
     const std::filesystem::path& path() const;
 private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
+};
+// Lower-case with forward slashes: the file Windows opens for this name.
+std::string normalize_path(std::string_view);
+
+// Writes files on a worker thread, so a slow disk, antivirus or sync tool doesn't
+// hold the game's frame. Each write still goes through Directory::write.
+class FileWriter {
+public:
+    using Owner = const void*;
+    struct Failure { Owner owner; std::string path, why; };
+    FileWriter() = default;
+    ~FileWriter(); // finishes every queued write first
+    FileWriter(const FileWriter&) = delete;
+    FileWriter& operator=(const FileWriter&) = delete;
+    // Replaces a write of the same file that hasn't started. Waits only when more
+    // than max_queued_bytes are queued.
+    void write(Owner, std::shared_ptr<const Directory>, std::string path, std::string bytes, std::size_t quota);
+    void wait(Owner); // until this owner has no write left
+    void wait_all();
+    std::vector<Failure> take_failures();
+    static constexpr std::size_t max_queued_bytes = 8 * 1024 * 1024;
+private:
+    struct Job { Owner owner; std::shared_ptr<const Directory> directory; std::string path, key, bytes; std::size_t quota; };
+    void run();
+    std::mutex mutex_;
+    std::condition_variable work_, done_;
+    std::deque<Job> jobs_;
+    std::size_t queued_bytes_ = 0;
+    Owner active_ = nullptr;
+    std::vector<Failure> failures_;
+    bool stopping_ = false;
+    std::thread thread_;
 };
 } // namespace bsx::lua

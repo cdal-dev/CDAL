@@ -651,6 +651,7 @@ BUS_FIELDS = {
     "mods": ["---@field mods BsxMods", "bsx.mods = {}"],
     "list": ["function mods.list("],
     "get": ["function mods.get("],
+    "caller": ["function mods.caller("],
 }
 UI_FIELDS = {
     "panel": ["function ui.panel("],

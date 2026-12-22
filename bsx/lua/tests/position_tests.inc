@@ -163,7 +163,7 @@ void waypoints_test(const fs::path& root) {
     {
         Host host(fake.api,root,data.requirements()); CHECK(host.start()); fake.frame(); on(host); CHECK(keys.keys.size()==2);
         keys.press(VK_F11,BSX_KEY_MOD_CTRL|BSX_KEY_MOD_SHIFT); fake.frame(2); CHECK(fake.logged("no saved waypoint"));
-        keys.press(VK_F11); CHECK(!fs::exists(path)); fake.frame(3); on(host); CHECK(fs::exists(path));
+        keys.press(VK_F11); CHECK(!fs::exists(path)); fake.frame(3); on(host); HostTestAccess::finish_writes(host); CHECK(fs::exists(path));
         std::ifstream in(path); std::string name; double stamp,x,y,z; std::getline(in,name); in>>stamp>>x>>y>>z;
         CHECK(name.find("Waypoint ")==0 && stamp>0 && x==1002 && y==5 && z==-997);
         data.set(data.transform,0xb4,12.0f);

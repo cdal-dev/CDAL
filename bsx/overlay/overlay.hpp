@@ -193,7 +193,9 @@ struct App {
     std::vector<std::string> pending_commands;
     std::vector<PendingUiAction> pending_ui;
     std::vector<std::string> pending_approvals;
-    std::vector<std::pair<std::string, uint32_t>> pending_cap_approvals;
+    struct CapApproval { std::string folder; uint32_t caps = 0; std::string sha256; };
+    std::vector<CapApproval> pending_cap_approvals;
+    std::vector<std::string> pending_revokes;
     std::string approval_notice;
     char mods_filter[64]{};
     std::string settings_folder, settings_notice;

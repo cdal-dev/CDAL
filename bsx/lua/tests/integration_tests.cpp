@@ -14,6 +14,15 @@ void put(const fs::path& path, const std::string& text) {
     fs::create_directories(path.parent_path());
     std::ofstream file(path, std::ios::binary); file << text; CHECK(bool(file));
 }
+// bsx.fs.write finishes on a worker thread, so a script's file can appear shortly after the frame.
+std::string read(const fs::path& path);
+bool eventually(const fs::path& path, const std::string& text) {
+    for (int i = 0; i < 500; ++i) {
+        if (fs::exists(path) && read(path) == text) return true;
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    return false;
+}
 std::string read(const fs::path& path) {
     std::ifstream file(path, std::ios::binary);
     return {std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
@@ -139,7 +148,7 @@ int main(int argc, char** argv) {
         char truncated[2]{}; CHECK(service->status(truncated, sizeof truncated) > sizeof truncated && truncated[1] == 0);
         CHECK(service->status(nullptr, 0) > 1);
         ++frame.frame; loader.send(BSX_EVENT_FRAME, &frame);
-        CHECK(read(root / "scripts/good/data/timer.txt") == "real defer");
+        CHECK(eventually(root / "scripts/good/data/timer.txt", "real defer"));
         std::thread keys([&] {
             bsx_hit_event hit{sizeof hit, 123, 456, 789, 1, 8, 999};
             bsx_death_event death{sizeof death, 456, 123, 2, 8, 999};
@@ -154,9 +163,9 @@ int main(int argc, char** argv) {
         CHECK(native_hits == 0 && !fs::exists(root / "scripts/good/data/hotkey.txt"));
         CHECK(!fs::exists(root / "scripts/good/data/combat.txt"));
         ++frame.frame; loader.send(BSX_EVENT_FRAME, &frame);
-        CHECK(native_hits == 1 && read(root / "scripts/good/data/keys.txt") == "3");
-        CHECK(read(root / "scripts/good/data/hotkey.txt") == "1");
-        CHECK(read(root / "scripts/good/data/combat.txt") == "hit,death,revive");
+        CHECK(native_hits == 1 && eventually(root / "scripts/good/data/keys.txt", "3"));
+        CHECK(eventually(root / "scripts/good/data/hotkey.txt", "1"));
+        CHECK(eventually(root / "scripts/good/data/combat.txt", "hit,death,revive"));
         log = (loader.flush_log(), read(root / "bsx.log"));
         CHECK(log.find("hotkey conflict: VK 116 modifiers 1 [good] with Native keys fixture [test]; both still fire") != std::string::npos);
         put(root / "scripts/good/main.lua", "bsx.fs.write('new.txt','real reload')");
@@ -166,8 +175,8 @@ int main(int argc, char** argv) {
             std::this_thread::sleep_for(std::chrono::milliseconds(10));
             ++frame.frame; loader.send(BSX_EVENT_FRAME, &frame);
         }
-        CHECK(read(root / "scripts/good/data/new.txt") == "real reload");
-        CHECK(read(root / "scripts/good/data/unload.txt") == "real unsubscribe");
+        CHECK(eventually(root / "scripts/good/data/new.txt", "real reload"));
+        CHECK(eventually(root / "scripts/good/data/unload.txt", "real unsubscribe"));
         loader.key_observer().observe(0x100, 0x74, (0x3f << 16) | 1, BSX_KEY_MOD_CTRL);
         bsx_revive_event revive{sizeof revive, 456, 4, 8, 999};
         loader.send(BSX_EVENT_REVIVE, &revive);
@@ -175,9 +184,9 @@ int main(int argc, char** argv) {
         ++frame.frame; loader.send(BSX_EVENT_FRAME, &frame);
         log = (loader.flush_log(), read(root / "bsx.log"));
         CHECK(log.find("stale native subscription") == std::string::npos);
-        CHECK(native_hits == 2 && read(root / "scripts/good/data/hotkey.txt") == "1");
-        CHECK(read(root / "scripts/good/data/keys.txt") == "3");
-        CHECK(read(root / "scripts/good/data/combat.txt") == "hit,death,revive");
+        CHECK(native_hits == 2 && eventually(root / "scripts/good/data/hotkey.txt", "1"));
+        CHECK(eventually(root / "scripts/good/data/keys.txt", "3"));
+        CHECK(eventually(root / "scripts/good/data/combat.txt", "hit,death,revive"));
         CHECK(loader.remove_hotkey(&native, native_key) == BSX_OK);
         // Failed scripts stay off: host-created data/ must not restart them.
         const auto failure = log.find("[memory] Test: disabled until reload; off: memory cap reached");

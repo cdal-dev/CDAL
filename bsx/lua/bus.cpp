@@ -15,7 +15,12 @@ constexpr std::size_t bus_max_entries = 64;
 constexpr std::size_t bus_max_nodes = 256;
 constexpr std::size_t bus_script_limit = 64;
 constexpr std::size_t bus_total_limit = 512;
+// Per sender, so one noisy script can't use up the room of the others.
 constexpr std::size_t bus_queue_limit = 256;
+constexpr std::size_t bus_queue_bytes = 1024 * 1024;
+constexpr std::size_t bus_queue_total_limit = 4096;
+constexpr std::size_t bus_queue_total_bytes = 8 * 1024 * 1024;
+constexpr int bus_plain_values = 4; // arguments and results of an exported function
 constexpr unsigned bus_max_call_depth = 4;
 
 Script& self(lua_State* L) {
@@ -102,6 +107,13 @@ bool copy_from_lua(lua_State* L, int index, std::size_t depth, std::size_t& node
     }
 }
 
+// Host memory a queued value holds; it is outside the script's own memory cap.
+std::size_t bus_value_bytes(const BusValue& v) noexcept {
+    std::size_t n = sizeof(BusValue) + v.s.size();
+    for (const auto& [key, value] : v.items) n += bus_value_bytes(key) + bus_value_bytes(value);
+    return n;
+}
+
 BusValue serialize_lua(lua_State* L, int index) {
     BusValue out;
     if (lua_isnoneornil(L, index)) return out;
@@ -152,6 +164,7 @@ struct BusSubCall {
     int ref = LUA_NOREF;
     const BusValue* payload = nullptr;
     std::string topic;
+    const std::string* sender = nullptr;
 };
 
 int bus_sub_body(lua_State* L) {
@@ -160,14 +173,27 @@ int bus_sub_body(lua_State* L) {
     lua_rawgeti(L, LUA_REGISTRYINDEX, c->ref);
     push_bus_value(L, *c->payload);
     lua_pushlstring(L, c->topic.data(), c->topic.size());
-    lua_call(L, 2, 0);
+    if (c->sender && !c->sender->empty()) lua_pushlstring(L, c->sender->data(), c->sender->size());
+    else lua_pushnil(L);
+    lua_call(L, 3, 0);
     return 0;
 }
+
+// bsx.mods.caller() inside a provider or an exported function.
+struct CallerGuard {
+    Script& target;
+    const std::string* previous;
+    CallerGuard(Script& t, const Script& caller) noexcept : target(t), previous(t.bus_caller) { t.bus_caller = &caller.folder; }
+    ~CallerGuard() { target.bus_caller = previous; }
+    CallerGuard(const CallerGuard&) = delete;
+    CallerGuard& operator=(const CallerGuard&) = delete;
+};
 
 struct BusProvCall {
     Script* script = nullptr;
     int ref = LUA_NOREF;
     const BusValue* payload = nullptr;
+    const std::string* caller = nullptr;
     BusValue result;
     std::string serialize_error;
 };
@@ -177,7 +203,8 @@ int bus_prov_body(lua_State* L) {
     lua_settop(L, 0);
     lua_rawgeti(L, LUA_REGISTRYINDEX, c->ref);
     push_bus_value(L, *c->payload);
-    lua_call(L, 1, 1);
+    lua_pushlstring(L, c->caller->data(), c->caller->size());
+    lua_call(L, 2, 1);
     std::size_t nodes = 0;
     std::vector<const void*> visiting;
     if (!copy_from_lua(L, -1, 0, nodes, visiting, c->result, c->serialize_error))
@@ -209,7 +236,10 @@ int bus_emit(lua_State* L) {
     if (s.stopping) return luaL_error(L, "script is stopping");
     const auto topic = bus_name(L, 1);
     auto payload = serialize_lua(L, 2);
-    if (s.owner.bus_queue.size() >= bus_queue_limit) {
+    const auto bytes = bus_value_bytes(payload);
+    if (s.bus_queued >= bus_queue_limit || s.bus_queued_bytes + bytes > bus_queue_bytes ||
+        s.owner.bus_queue.size() >= bus_queue_total_limit || s.owner.bus_queue_bytes + bytes > bus_queue_total_bytes) {
+        ++s.bus_dropped;
         lua_pushnil(L);
         lua_pushliteral(L, "bus message queue full");
         return 2;
@@ -232,7 +262,10 @@ int bus_emit(lua_State* L) {
                 return topic == sub.filter;
             });
     }
-    s.owner.bus_queue.push_back({topic, std::move(payload), &s, s.generation});
+    s.owner.bus_queue.push_back({topic, std::move(payload), &s, s.generation, s.folder, bytes});
+    s.owner.bus_queue_bytes += bytes;
+    ++s.bus_queued;
+    s.bus_queued_bytes += bytes;
     lua_pushnumber(L, static_cast<double>(subscribers + native_subscribers));
     return 1;
 }
@@ -307,7 +340,8 @@ int bus_call(lua_State* L) {
             ~DepthGuard() { --d; }
         } depth_guard(caller.owner.bus_call_depth);
 
-        BusProvCall call{target, ref, &payload, {}, {}};
+        BusProvCall call{target, ref, &payload, &caller.folder, {}, {}};
+        CallerGuard caller_guard(*target, caller);
         std::string run_err;
         if (!target->run_protected(bus_prov_body, &call, &run_err)) {
             fail_msg = std::move(run_err);
@@ -334,6 +368,7 @@ struct ModExportCall {
     const std::vector<BusValue>* args = nullptr;
     std::vector<BusValue> results;
     std::string serialize_error;
+    int returned = 0;
 };
 
 int mod_export_body(lua_State* L) {
@@ -342,7 +377,8 @@ int mod_export_body(lua_State* L) {
     lua_rawgeti(L, LUA_REGISTRYINDEX, c->ref);
     for (const auto& a : *c->args) push_bus_value(L, a);
     lua_call(L, static_cast<int>(c->args->size()), LUA_MULTRET);
-    const int nret = (std::min)(lua_gettop(L), 4);
+    c->returned = lua_gettop(L);
+    const int nret = (std::min)(c->returned, bus_plain_values);
     c->results.reserve(static_cast<std::size_t>(nret));
     for (int i = 1; i <= nret; ++i) {
         BusValue v;
@@ -397,7 +433,8 @@ int mod_proxy_call(lua_State* L) {
         lua_pushliteral(L, "reentrant or unavailable mod export");
         return 2;
     }
-    const int argc = (std::min)(lua_gettop(L), 4);
+    const int passed = lua_gettop(L);
+    const int argc = (std::min)(passed, bus_plain_values);
     std::vector<BusValue> args;
     args.reserve(static_cast<std::size_t>(argc));
     for (int i = 1; i <= argc; ++i) {
@@ -411,6 +448,7 @@ int mod_proxy_call(lua_State* L) {
         args.push_back(std::move(v));
     }
     std::vector<BusValue> results;
+    int returned = 0;
     bool ran = false;
     std::string fail_msg;
     {
@@ -420,7 +458,8 @@ int mod_proxy_call(lua_State* L) {
             ~DepthGuard() { --d; }
         } depth_guard(caller.owner.mod_call_depth);
 
-        ModExportCall call{target, ref, &args, {}, {}};
+        ModExportCall call{target, ref, &args, {}, {}, 0};
+        CallerGuard caller_guard(*target, caller);
         std::string run_err;
         if (!target->run_protected(mod_export_body, &call, &run_err)) {
             fail_msg = std::move(run_err);
@@ -428,7 +467,18 @@ int mod_proxy_call(lua_State* L) {
             fail_msg = std::move(call.serialize_error);
         } else {
             results = std::move(call.results);
+            returned = call.returned;
             ran = true;
+        }
+    }
+    if (passed > bus_plain_values || returned > bus_plain_values) {
+        for (auto& ex : caller.owner.mod_exports) {
+            if (ex.script != target || ex.generation != target_gen || ex.name != name || ex.warned) continue;
+            ex.warned = true; // once for each registration
+            caller.owner.log(BSX_LOG_WARN, "[" + caller.folder + "] " + std::string(folder) + "." + std::string(name) +
+                ": exported functions carry " + std::to_string(bus_plain_values) + " arguments and " +
+                std::to_string(bus_plain_values) + " results; " + std::to_string(passed) + " passed and " +
+                std::to_string(returned) + " returned, the rest were left out (use a table)");
         }
     }
     if (!ran) {
@@ -487,6 +537,13 @@ int mods_list(lua_State* L) {
         lua_setfield(L, -2, "exports");
         lua_rawseti(L, -2, arr_idx++);
     }
+    return 1;
+}
+
+int mods_caller(lua_State* L) {
+    const auto& s = self(L);
+    if (!s.bus_caller) { lua_pushnil(L); return 1; }
+    lua_pushlstring(L, s.bus_caller->data(), s.bus_caller->size());
     return 1;
 }
 
@@ -904,6 +961,7 @@ void setup_bus_module(lua_State* L, int bsx_table) {
     lua_newtable(L);
     lua_pushcfunction(L, mods_list); lua_setfield(L, -2, "list");
     lua_pushcfunction(L, mods_get); lua_setfield(L, -2, "get");
+    lua_pushcfunction(L, mods_caller); lua_setfield(L, -2, "caller");
     lua_setfield(L, abs, "mods");
 }
 
@@ -913,11 +971,24 @@ void deliver_bus_events(Runtime& runtime) {
         std::lock_guard<std::mutex> lock(runtime.native_bus_mutex);
         if (!runtime.native_bus_inbound.empty()) {
             inbound.swap(runtime.native_bus_inbound);
+            runtime.native_bus_inbound_bytes = 0;
         }
+    }
+    const auto now = Clock::now();
+    for (const auto& s : runtime.scripts) {
+        if (!s) continue;
+        s->bus_queued = s->bus_queued_bytes = 0;
+        if (!s->bus_dropped || now - s->bus_drop_logged < std::chrono::seconds(10)) continue;
+        runtime.log(BSX_LOG_WARN, "[" + s->folder + "] bus message queue full: " + std::to_string(s->bus_dropped) +
+            " message(s) not sent (limit per frame: " + std::to_string(bus_queue_limit) + " messages, " +
+            std::to_string(bus_queue_bytes / 1024) + " KB)");
+        s->bus_dropped = 0;
+        s->bus_drop_logged = now;
     }
     if (runtime.bus_queue.empty() && inbound.empty()) return;
     std::vector<Runtime::BusMessage> batch;
     batch.swap(runtime.bus_queue);
+    runtime.bus_queue_bytes = 0;
     if (!inbound.empty()) {
         batch.reserve(batch.size() + inbound.size());
         for (auto& msg : inbound) batch.push_back(std::move(msg));
@@ -930,7 +1001,7 @@ void deliver_bus_events(Runtime& runtime) {
                 continue;
             if (sub.topic != msg.topic) continue;
             if (!is_bus_handle_active(*sub.script, HandleRef::cb_bus_sub, sub.handle_id)) continue;
-            BusSubCall call{sub.script, sub.ref, &msg.payload, msg.topic};
+            BusSubCall call{sub.script, sub.ref, &msg.payload, msg.topic, &msg.sender_folder};
             (void)sub.script->run_protected(bus_sub_body, &call, nullptr);
         }
         std::lock_guard<std::mutex> lock(runtime.native_bus_mutex);
@@ -973,8 +1044,11 @@ void Runtime::init_bus_service() {
                 }
                 auto& r = *static_cast<Runtime*>(context);
                 std::lock_guard<std::mutex> lock(r.native_bus_mutex);
-                if (r.native_bus_inbound.size() >= bus_queue_limit) return BSX_LUA_BUS_FULL;
-                r.native_bus_inbound.push_back({std::string(topic), std::move(payload), nullptr, 0});
+                const auto bytes = bus_value_bytes(payload);
+                if (r.native_bus_inbound.size() >= bus_queue_limit ||
+                    r.native_bus_inbound_bytes + bytes > bus_queue_total_bytes) return BSX_LUA_BUS_FULL;
+                r.native_bus_inbound.push_back({std::string(topic), std::move(payload), nullptr, 0, {}, bytes});
+                r.native_bus_inbound_bytes += bytes;
                 return BSX_LUA_BUS_OK;
             } catch (...) {
                 return BSX_LUA_BUS_UNAVAILABLE;

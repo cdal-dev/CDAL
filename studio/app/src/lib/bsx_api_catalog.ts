@@ -1883,7 +1883,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "name": "bsx.fs.write",
       "category": "bsx.fs",
       "detail": "(path, contents) -> boolean",
-      "doc": "Write a file inside this script's data folder; denied operations raise an error. Safe, Lua API 1+.",
+      "doc": "Write a file inside this script's data folder. A bad name, a link or a full 4 MiB folder raises an error. The file reaches the disk shortly afterwards, off the game thread; `bsx.fs` calls made after it see the new contents, and a disk error is logged on a later frame. Safe, Lua API 1+.",
       "insert": "bsx.fs.write(",
       "tier": "safe",
       "luaApi": "Lua API 1+",
@@ -1912,7 +1912,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         {
           "type": "boolean",
           "name": "ok",
-          "doc": "True on success."
+          "doc": "True when the write is queued."
         }
       ]
     },
@@ -2336,8 +2336,8 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         },
         {
           "name": "callback",
-          "type": "fun(payload: any, topic: string)",
-          "doc": ""
+          "type": "fun(payload: any, topic: string, sender?: string)",
+          "doc": "`sender` is the emitting script's folder, nil for a native plugin."
         }
       ],
       "returns": [
@@ -2352,7 +2352,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "name": "bsx.bus.emit",
       "category": "bsx.bus",
       "detail": "(topic, payload?) -> integer?, string?",
-      "doc": "Queue a plain-data message for FRAME delivery to all active subscribers of topic. Lua API 4+.",
+      "doc": "Queue a plain-data message for FRAME delivery to all active subscribers of topic. One script can queue 256 messages and 1 MB for each frame; the rest are refused and counted in the log. Lua API 4+.",
       "insert": "bsx.bus.emit(",
       "tier": "safe",
       "luaApi": "Lua API 4+",
@@ -2419,8 +2419,8 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         },
         {
           "name": "handler",
-          "type": "fun(payload: any): any",
-          "doc": ""
+          "type": "fun(payload: any, caller: string): any",
+          "doc": "`caller` is the calling script's folder."
         }
       ],
       "returns": [
@@ -2440,7 +2440,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "name": "bsx.bus.call",
       "category": "bsx.bus",
       "detail": "(name, payload?) -> boolean, any",
-      "doc": "Invoke a named provider synchronously on FRAME within both scripts' budgets and fault boundaries (`false, reason` if the provider throws, disabling that provider script until reload). Lua API 4+.",
+      "doc": "Invoke a named provider synchronously on FRAME. The provider runs on its own time budget, not the caller's (`false, reason` if it throws or runs too long, disabling that provider script until reload). Lua API 4+.",
       "insert": "bsx.bus.call(",
       "tier": "safe",
       "luaApi": "Lua API 4+",
@@ -2534,6 +2534,32 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         {
           "type": "string?",
           "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "bsx.mods.caller",
+      "category": "bsx.mods",
+      "detail": "() -> string?",
+      "doc": "Inside a `bsx.export` function or a `bsx.bus.provide` handler: the folder of the script that called it. Nil at any other time. Safe, Lua API 4+.",
+      "insert": "bsx.mods.caller()",
+      "tier": "safe",
+      "luaApi": "Lua API 4+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 4
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "string?",
+          "name": "folder",
           "doc": ""
         }
       ]
@@ -6398,7 +6424,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         {
           "name": "fn",
           "type": "function",
-          "doc": "Invoked on game thread with up to 4 plain-data arguments; returns up to 4 plain-data values."
+          "doc": "Invoked on game thread with up to 4 plain-data arguments; returns up to 4 plain-data values. Further ones are left out, with one warning in the log."
         }
       ],
       "returns": [

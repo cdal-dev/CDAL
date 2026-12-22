@@ -1304,6 +1304,7 @@ void api4_flagship_examples(const fs::path& root) {
         CHECK(svc5->submit_action(svc5->context, p3.panel_id, save_prof_btn, BSX_LUA_UI_BUTTON, 0, 0.0f, 0, nullptr, nullptr) == 1);
         CHECK(svc5->submit_action(svc5->context, p3.panel_id, save_ini_btn, BSX_LUA_UI_BUTTON, 0, 0.0f, 0, nullptr, nullptr) == 1);
         fake.frame(7);
+        HostTestAccess::finish_writes(host);
         CHECK(fs::exists(dir / "gameplay_tweaks/data/profiles/custom_1.json"));
         {
             std::ifstream ini_in(dir / "gameplay_tweaks/settings.ini", std::ios::binary);
@@ -1471,6 +1472,7 @@ void api4_flagship_examples(const fs::path& root) {
         CHECK(fix.free_cam && fix.camera_roll_deg == 15.0f && fix.camera_fov == 82.0f &&
               fix.dof.override_active && fix.dof.enabled && fix.dof.focal_length == 85.0f &&
               fix.teleports.size() == 1 && fix.teleports[0].snap_ground);
+        HostTestAccess::finish_writes(host);
         CHECK(fs::exists(dir / "crimson_frame/data/bookmarks.json"));
 
         CHECK(svc5->submit_action(svc5->context, snap[0].panel_id, reset_view, BSX_LUA_UI_BUTTON, 0, 0.0f, 0, nullptr, nullptr) == 1);
@@ -1555,6 +1557,7 @@ void api4_flagship_examples(const fs::path& root) {
         CHECK(svc2->submit_action(svc2->context, snap[0].panel_id, save_pre, BSX_LUA_UI_BUTTON, 0, 0.0f, 0, nullptr) == 1);
         fake.frame(3);
         CHECK(fix.parts[0].override_mode == 0 || fix.parts[1].override_mode == 0);
+        HostTestAccess::finish_writes(host);
         CHECK(fs::exists(dir / "appearance_studio/data/preset_1.json"));
 
         CHECK(svc2->submit_action(svc2->context, snap[0].panel_id, clear_btn, BSX_LUA_UI_BUTTON, 0, 0.0f, 0, nullptr) == 1);

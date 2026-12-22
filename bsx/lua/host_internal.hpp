@@ -22,6 +22,7 @@ extern "C" {
 #include <condition_variable>
 #include <deque>
 #include <mutex>
+#include <optional>
 #include <set>
 #include <thread>
 #include <variant>
@@ -140,7 +141,10 @@ struct Script {
     bool text_tweaks_attempted = false;
     bool has_tweaks_json_snapshot = false;
     std::string tweaks_json_snapshot;
-    std::unique_ptr<Directory> directory, data;
+    std::unique_ptr<Directory> directory;
+    std::shared_ptr<Directory> data; // use script_data() to read it
+    std::map<std::string, std::uint64_t> data_sizes; // files in data/, to check the quota without walking it
+    Clock::time_point slow_file_logged{};
     // Lua modules for require, from the approved snapshot (lower-case relative path -> source). Empty for
     // a script without changes or native approval: its require reads the folder when called.
     ScriptFiles modules;
@@ -173,6 +177,12 @@ struct Script {
     uint64_t next_handle_id = 1;
     unsigned emit_depth = 0;
     bool call_active = false;
+    // Messages this script has in bus_queue, and those refused since the last log line.
+    std::size_t bus_queued = 0, bus_queued_bytes = 0;
+    uint64_t bus_dropped = 0;
+    Clock::time_point bus_drop_logged{};
+    // Folder of the script whose bsx.bus.call or exported call is running here now.
+    const std::string* bus_caller = nullptr;
     // Snapshot generations invalidate at event receipt, even if the Lua queue is full.
     // Identity values are comparison tokens only; never dereference them later.
     std::atomic<uint64_t> ability_epoch{1};
@@ -183,8 +193,6 @@ struct Script {
     bsx_event_fn receiver = nullptr;
     std::atomic<bool> stopping{false};
     std::atomic<bool> paused{false};
-    std::chrono::nanoseconds host_call_elapsed{0};
-    uint64_t host_call_cpu_ns = 0;
     bool console = false;
     bool changes_allowed = false;
     bool native_allowed = false;
@@ -210,6 +218,7 @@ struct Script {
     uint32_t required_caps_mask = 0;
     uint32_t missing_caps_mask = 0;
     std::string caps_summary;
+    std::string approved_sha256; // the files this load ran with, when their changes are approved
     uint64_t error_count = 0;
     std::string last_error, approval_lines;
     std::array<char, 2048> traceback{};
@@ -237,6 +246,12 @@ struct Script {
     const bsx_cosave_service_v1* cosave = nullptr;
     bsx_cosave_handle cosave_handle = 0;
     using SaveValue = std::variant<std::string, double>;
+    // bsx.save values kept from the previous load of this script until its matching
+    // state is delivered again. save_base is what the save slot held for it last.
+    struct SaveCarry { std::string folder, base; std::map<std::string, SaveValue> values; uint64_t world_epoch = 0; };
+    std::optional<SaveCarry> save_carry;
+    std::string save_base;
+    bool save_delivered = false;
     std::map<std::string, SaveValue> save_values;
     Clock::time_point log_window{};
     unsigned log_count = 0;
@@ -273,19 +288,36 @@ public:
     ~Watchdog();
     void arm(Script&, std::chrono::milliseconds);
     void disarm();
-    struct Saved {
-        Script* script = nullptr;
+    // One callback's clock. Host time is everything the script did not run itself.
+    struct Run {
         std::chrono::milliseconds budget{50};
+        Clock::time_point started{};
         Clock::time_point deadline{};
         Clock::time_point hard_deadline{};
         uint64_t start_cpu_ns = 0;
-        uint64_t host_cpu_ns = 0;
+        Clock::duration cpu_slack{};     // age of the reused CPU sample
+        Clock::duration host_elapsed{};  // taken off the script's own time
+        Clock::duration host_counted{};  // checked against host_call_limit
+        Clock::duration host_longest{};
+        bool host_limit = false;
         unsigned pause_depth = 0;
         Clock::time_point pause_start{};
-        uint64_t pause_cpu_start_ns = 0;
     };
+    struct Saved {
+        Script* script = nullptr;
+        Run run;
+    };
+    struct Usage {
+        Clock::duration wall{};
+        Clock::duration host{};
+        uint64_t cpu_ns = 0;      // read only when the callback went over its budget
+        bool timed_out = false;
+        bool host_limit = false;
+    };
+    // Host-call time one callback may add up, its longest single call left out.
+    static constexpr std::chrono::milliseconds host_call_limit{3000};
     Saved swap(Script&, std::chrono::milliseconds);
-    void restore(const Saved&);
+    Usage restore(const Saved&, bool failed);
     void pause_host_call() noexcept;
     void resume_host_call() noexcept;
     class HostPause {
@@ -301,19 +333,24 @@ private:
     std::mutex mutex_;
     std::condition_variable cv_;
     Script* active_ = nullptr;
-    std::chrono::milliseconds budget_{50};
-    Clock::time_point deadline_{};
-    Clock::time_point hard_deadline_{};
-    uint64_t start_cpu_ns_ = 0;
-    uint64_t host_cpu_ns_ = 0;
-    unsigned pause_depth_ = 0;
-    Clock::time_point pause_start_{};
-    uint64_t pause_cpu_start_ns_ = 0;
+    Run run_;
+    Clock::time_point sample_at_{};
+    uint64_t sample_cpu_ns_ = 0;
+    bool sample_valid_ = false;
+    bool idle_ = false;
+    Clock::time_point waiting_until_{};
     uint32_t lua_tid_ = 0;
     void* lua_thread_ = nullptr;
     bool stopping_ = false;
     std::thread thread_;
     void bind_current_thread_locked() noexcept;
+    void begin_locked(Script&, std::chrono::milliseconds) noexcept;
+    void wake_locked() noexcept;
+    uint64_t script_cpu_locked() const noexcept;
+    void expire_locked() noexcept;
+    void check_locked(Clock::time_point) noexcept;
+    void exclude_locked(Clock::duration) noexcept;
+    void count_host_locked(Clock::duration) noexcept;
     static void stop_hook(lua_State*, lua_Debug*);
     void run();
 };
@@ -343,8 +380,20 @@ struct Runtime {
     bool clock_used = false;
     std::chrono::steady_clock::time_point clock_rebased{};
     void rebase_clock();
+    FileWriter file_writer; // before scripts: they may still have a write queued
     std::vector<std::unique_ptr<Script>> scripts;
     std::unique_ptr<Watcher> watcher;
+    // Waits 1, 2, 4 ... 60 seconds between tries; failed() is true when it is worth a log line.
+    struct Retry {
+        Clock::time_point next{};
+        unsigned failures = 0;
+        bool failed(Clock::time_point now) noexcept {
+            next = now + std::chrono::seconds((std::min)(60u, 1u << (std::min)(failures, 6u)));
+            return failures++ == 0;
+        }
+    };
+    Retry watcher_retry, discover_retry;
+    std::string discover_error;
     std::map<std::string, Clock::time_point> changed;
     std::shared_ptr<DeferredSignal> deferred = std::make_shared<DeferredSignal>();
     struct Pending { Script* script; uint64_t generation; Event event; int ref = LUA_NOREF; uint64_t handle_id = 0; };
@@ -352,10 +401,11 @@ struct Runtime {
     std::vector<Work> work;
     std::vector<Work> ready_work;
     struct BusSubscription { Script* script = nullptr; uint64_t generation = 0; uint64_t handle_id = 0; std::string topic; int ref = LUA_NOREF; };
-    struct BusMessage { std::string topic; BusValue payload; Script* sender = nullptr; uint64_t sender_generation = 0; };
+    struct BusMessage { std::string topic; BusValue payload; Script* sender = nullptr; uint64_t sender_generation = 0; std::string sender_folder; std::size_t bytes = 0; };
     struct BusProvider { Script* script = nullptr; uint64_t generation = 0; uint64_t handle_id = 0; std::string name; int ref = LUA_NOREF; };
     std::vector<BusSubscription> bus_subs;
     std::vector<BusMessage> bus_queue;
+    std::size_t bus_queue_bytes = 0;
     std::vector<BusProvider> bus_providers;
     struct NativeBusOutbound {
         std::string topic;
@@ -370,11 +420,12 @@ struct Runtime {
     };
     std::mutex native_bus_mutex;
     std::vector<BusMessage> native_bus_inbound;
+    std::size_t native_bus_inbound_bytes = 0;
     std::vector<NativeBusSub> native_bus_subs;
     uint64_t next_native_bus_sub_id = 1;
     bsx_lua_bus_service_v1 bus_api{};
     unsigned bus_call_depth = 0;
-    struct ModExport { Script* script = nullptr; uint64_t generation = 0; uint64_t id = 0; std::string name; int ref = LUA_NOREF; };
+    struct ModExport { Script* script = nullptr; uint64_t generation = 0; uint64_t id = 0; std::string name; int ref = LUA_NOREF; bool warned = false; };
     std::vector<ModExport> mod_exports;
     unsigned mod_call_depth = 0;
     struct GameHookEntry {
@@ -575,10 +626,12 @@ struct Runtime {
     bool last_input_kb = false;
     bool last_input_mouse = false;
     bool last_input_cam = false;
-    std::atomic<bool> has_zone_obs{false};
+    uint64_t wave21_dropped = 0; // since the last log line
+    Clock::time_point wave21_drop_logged{};
+    uint64_t zone_obs_epoch = 0; // world_epoch of the last look, 0 before the first
     bool last_in_safe_zone = false;
     bool last_in_town = false;
-    std::atomic<bool> has_weather_obs{false};
+    uint64_t weather_obs_epoch = 0;
     uint32_t last_weather_mask = 0;
     bool has_locale_obs = false;
     uint64_t last_locale_revision = 0;
@@ -823,6 +876,7 @@ struct Runtime {
     std::unique_ptr<AudioRuntime> audio;
     bsx_lua_approval_service_v1 approval_api{};
     bsx_lua_approval_service_v2 approval_v2_api{};
+    bsx_lua_approval_service_v3 approval_v3_api{};
     bsx_lua_settings_service_v1 settings_api{};
     std::mutex settings_mutex;
     std::mutex ini_mutex;
@@ -838,6 +892,13 @@ struct Runtime {
     uint32_t session_enabled_caps = 0;
     std::vector<bsx_lua_pending_approval_v1> pending_approvals_snapshot;
     std::vector<bsx_lua_pending_approval_v2> pending_approvals_v2_snapshot;
+    std::vector<bsx_lua_approved_script_v1> approved_snapshot;
+    // Withdrawn in this session. BSX keeps the INI it read at start, so the saved
+    // change alone would only count after a restart.
+    std::set<std::string> revoked_changes;
+    int32_t approve_script(std::string_view folder, std::string_view expected_sha256, uint32_t caps,
+                           bool& restart, std::string& error);
+    int32_t revoke_script(std::string_view folder, std::string& error);
     bsx_world_service_v1 world_api{};
     void init_console_service();
     void init_ui_service();
@@ -880,6 +941,21 @@ void deliver_bus_events(Runtime&);
 bool cancel_bus_handle(Script&, HandleRef::Kind, uint64_t id);
 bool is_bus_handle_active(const Script&, HandleRef::Kind, uint64_t id) noexcept;
 void cleanup_bus(Script&);
+// Keeps bsx.save values over a reload (cosave.cpp).
+void keep_save_values(Script&);
+// The script's data/ folder, after the writes it has queued are on disk.
+Directory& script_data(Script&);
+// Logs a file call that held the game thread for 10 ms or more, with the script's name.
+struct SlowFileLog {
+    Script& script;
+    const char* call;
+    std::string_view path;
+    Clock::time_point start = Clock::now();
+    SlowFileLog(Script& s, const char* c, std::string_view p) noexcept : script(s), call(c), path(p) {}
+    ~SlowFileLog();
+    SlowFileLog(const SlowFileLog&) = delete;
+    SlowFileLog& operator=(const SlowFileLog&) = delete;
+};
 bool serialize_lua_value(lua_State*, int idx, BusValue& out, std::string& error);
 void push_serialized_value(lua_State*, const BusValue&);
 bool recompute_game_hooks(Runtime&, const Runtime::GameHookEntry* changed = nullptr,

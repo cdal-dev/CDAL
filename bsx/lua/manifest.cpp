@@ -2,6 +2,11 @@
 #include "manifest.hpp"
 #include "filesystem.hpp"
 #include "../src/settings.hpp"
+#include <algorithm>
+#include <functional>
+#include <map>
+#include <cstring>
+#include <cctype>
 #include <windows.h>
 #include <charconv>
 #include <set>
@@ -253,5 +258,89 @@ public:
     }
 };
 }
-Manifest parse_manifest(std::string_view text) { return Parser(text).parse(); }
+Manifest parse_manifest(std::string_view text) {
+    // Windows PowerShell and Notepad may start a file with a UTF-8 byte order mark.
+    if (text.substr(0, 3) == "\xEF\xBB\xBF") text.remove_prefix(3);
+    return Parser(text).parse();
+}
+
+std::string lua_call_names(std::string_view src) {
+    constexpr std::size_t output_limit = 1024 * 1024;
+    const auto word = [](char c) {
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_';
+    };
+    // Length of [[...]] or [=[...]=] at `at`, or 0 when it isn't a long bracket.
+    const auto long_bracket = [&](std::size_t at) -> std::size_t {
+        std::size_t level = at + 1;
+        while (level < src.size() && src[level] == '=') ++level;
+        if (src[at] != '[' || level >= src.size() || src[level] != '[') return 0;
+        const std::string close = "]" + std::string(level - at - 1, '=') + "]";
+        const auto end = src.find(close, level + 1);
+        return (end == src.npos ? src.size() : end + close.size()) - at;
+    };
+    std::map<std::string, std::string, std::less<>> aliases;
+    std::string out, target; // target: the name before a single '='
+    std::size_t at = 0;
+    bool assigned = false;   // the next name is the value after that '='
+    while (at < src.size() && out.size() < output_limit) {
+        const char c = src[at];
+        if (c == '-' && src.substr(at, 2) == "--") {
+            const auto block = at + 2 < src.size() ? long_bracket(at + 2) : 0;
+            if (block) { at += 2 + block; continue; }
+            at = src.find('\n', at);
+            if (at == src.npos) break;
+            continue;
+        }
+        if (c == ' ' || c == '\t' || c == '\r' || c == '\n') { ++at; continue; }
+        if (c == '"' || c == '\'' || c == '[') {
+            std::size_t size = c == '[' ? long_bracket(at) : 1;
+            if (c != '[') {
+                while (at + size < src.size() && src[at + size] != c && src[at + size] != '\n')
+                    size += src[at + size] == '\\' ? 2 : 1;
+                size = (std::min)(size + 1, src.size() - at);
+            }
+            if (size) { out.append(src.substr(at, size)); at += size; target.clear(); assigned = false; continue; }
+        }
+        if (!word(c)) {
+            const bool equals = c == '=' && src.substr(at, 2) != "==" && (out.empty() || !std::strchr("=~<>", out.back()));
+            assigned = equals && !target.empty();
+            if (!assigned) target.clear();
+            out += c; ++at;
+            continue;
+        }
+        // A name with its fields: a.b.c, also with spaces around the dots.
+        std::string first, rest;
+        while (at < src.size() && word(src[at])) first += src[at++];
+        const bool field = !out.empty() && (out.back() == '.' || out.back() == ':') &&
+            !(out.size() > 1 && out[out.size() - 2] == '.');
+        for (;;) {
+            std::size_t dot = at;
+            while (dot < src.size() && std::isspace(static_cast<unsigned char>(src[dot]))) ++dot;
+            if (dot >= src.size() || src[dot] != '.' || src.substr(dot, 2) == "..") break;
+            std::size_t name = dot + 1;
+            while (name < src.size() && std::isspace(static_cast<unsigned char>(src[name]))) ++name;
+            if (name >= src.size() || !word(src[name])) break;
+            rest += '.';
+            while (name < src.size() && word(src[name])) rest += src[name++];
+            at = name;
+        }
+        std::string full = first;
+        if (!field) if (const auto it = aliases.find(first); it != aliases.end()) full = it->second;
+        full += rest;
+        if (full.size() > 256) full.resize(256);
+        if (assigned) {
+            std::size_t next = at;
+            while (next < src.size() && std::isspace(static_cast<unsigned char>(src[next]))) ++next;
+            const bool plain = next >= src.size() || !std::strchr("([{\"':.", src[next]);
+            if (plain && (full == "game" || full == "bsx" || full.rfind("game.", 0) == 0 || full.rfind("bsx.", 0) == 0))
+                aliases[target] = full;
+        }
+        // Two names in a row keep a space, so `local x` and `return y` stay apart.
+        if (!out.empty() && word(out.back())) out += ' ';
+        out += full;
+        target = rest.empty() && !field ? first : std::string();
+        assigned = false;
+    }
+    return out;
+}
 } // namespace bsx::lua

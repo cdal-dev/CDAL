@@ -132,12 +132,14 @@ void console_test(const fs::path& root) {
         CHECK(std::strstr(scripts_buf, "[worker] Worker: on [paused]") != nullptr);
         std::string count_paused;
         {
+            HostTestAccess::finish_writes(second);
             std::ifstream in(dir / "z_observer" / "data" / "count.txt");
             std::getline(in, count_paused);
         }
         fake2.frame(1); fake2.frame(2);
         std::string count_after_pause;
         {
+            HostTestAccess::finish_writes(second);
             std::ifstream in(dir / "z_observer" / "data" / "count.txt");
             std::getline(in, count_after_pause);
         }
@@ -151,6 +153,7 @@ void console_test(const fs::path& root) {
         CHECK(std::strstr(scripts_buf, "[paused]") == nullptr);
         std::string count_resumed;
         {
+            HostTestAccess::finish_writes(second);
             std::ifstream in(dir / "z_observer" / "data" / "count.txt");
             std::getline(in, count_resumed);
         }
