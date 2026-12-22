@@ -69,6 +69,7 @@ AREAS: list[tuple[list[str], list[str]]] = [
     (["python/cdal_tools/cli.py", "python/cdal_tools/publish.py", "python/cdal_tools/audit.py",
       "python/cdal_tools/match.py", "python/cdal_tools/suggest.py", "python/cdal_tools/idcheck.py",
       "python/cdal_tools/layout.py", "python/cdal_tools/scan.py", "python/cdal_tools/ci_scope.py",
+      "python/cdal_tools/ci_tested.py",
       "python/cdal_tools/pitfalls.py", "tools/id-check.ps1", "tools/backup-cdal.ps1"],
      ["docs/maintainers/MAINTAINING.md", "docs/agents/MAINTAINER_NOTES.md"]),
     (["python/cdal_tools/loader_fields.py"], ["docs/agents/ID_FINDING.md", "docs/maintainers/MAINTAINING.md"]),

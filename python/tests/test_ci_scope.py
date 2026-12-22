@@ -74,7 +74,7 @@ def test_ci_yml_guards_every_native_step():
     steps = home.split("\n      - ")[1:]
     assert any("python -m cdal_tools.ci_scope" in s and "id: scope" in s for s in steps)
     for s in steps:
-        native = "cmake" in s.split("\n", 1)[0].lower() or "ctest" in s or "CMake from Visual Studio" in s
+        native = any(c in s for c in ("cmake -S", "cmake --build", "ctest --test-dir", "CMake from Visual Studio"))
         assert native == ("steps.scope.outputs.native == 'true'" in s), s.split("\n", 1)[0]
 
 

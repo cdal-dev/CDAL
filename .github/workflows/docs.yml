@@ -1,6 +1,9 @@
 # Fails a pull request that changes code without CHANGELOG.md and the guides that describe it
 # (python/cdal_tools/docs_check.py). Runs again when the description is edited, so a
-# "No guide change needed: <reason>" line added there counts. Python only, a few seconds.
+# "No guide change needed: <reason>" line added there counts. Python only, a few seconds, so it runs on GitHub's
+# machines and doesn't wait behind the builds on the PCs. In the private repository that uses a little of the free
+# monthly allowance. When it is used up, set the repository variable LIGHT_RUNNER to ["self-hosted", "cdal"]: this
+# check and ci.yml's "Already tested?" then run on the PCs (docs/maintainers/MAINTAINING.md, "CI on your own PC").
 name: Docs
 
 on:
@@ -17,7 +20,7 @@ concurrency:
 jobs:
   guides:
     name: README, CHANGELOG and guides
-    runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted", "cdal"]') || 'ubuntu-latest' }}
+    runs-on: ${{ fromJSON(vars.LIGHT_RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -25,7 +28,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false  # code from a pull request runs here
       - uses: actions/setup-python@v5
-        if: ${{ !github.event.repository.private }}  # the PC uses its own Python
+        if: runner.environment == 'github-hosted'  # the PC uses its own Python
         with:
           python-version: "3.12"
       - name: Guides change with the code

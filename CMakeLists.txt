@@ -361,6 +361,17 @@ if(CDAL_BUILD_TESTS)
                 "PATH=path_list_prepend:$<TARGET_FILE_DIR:cdal_runtime>")
         endif()
     endif()
+
+    # For ctest --parallel (docs/maintainers/MAINTAINING.md, "Tests side by side"). cdal.dll writes hooks.log into
+    # the fixture's exact folder and some tests delete it, so tests that use the fixture never run together.
+    foreach(test core core_cxx20 game_types dump dump_python resolve c_api shared_header delayload_with_cdal)
+        if(TEST ${test})
+            set_tests_properties(${test} PROPERTIES RESOURCE_LOCK cdal_fixture)
+        endif()
+    endforeach()
+    if(TEST hooks)
+        set_tests_properties(hooks PROPERTIES RUN_SERIAL TRUE)  # measures time, and uses the fixture too
+    endif()
 endif()
 
 if(CDAL_BUILD_BSX AND CDAL_BUILD_RUNTIME)

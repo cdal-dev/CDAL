@@ -225,6 +225,7 @@ if(CDAL_BUILD_TESTS)
     add_dependencies(bsx_tests cdal_fixture ${bsx_test_plugin_targets})
     add_test(NAME bsx COMMAND bsx_tests ${CDAL_FIXTURE_DIR} ${BSX_TEST_PLUGIN_DIR}
         ${CMAKE_CURRENT_BINARY_DIR}/test-scratch)
+    set_tests_properties(bsx PROPERTIES RESOURCE_LOCK cdal_fixture)
     if(WIN32)
         set_tests_properties(bsx PROPERTIES ENVIRONMENT_MODIFICATION
             "PATH=path_list_prepend:$<TARGET_FILE_DIR:cdal_runtime>")
@@ -400,6 +401,8 @@ if(CDAL_BUILD_TESTS)
                 "PATH=path_list_prepend:$<TARGET_FILE_DIR:cdal_runtime>")
         endif()
     endforeach()
+    # They race threads or wait for a window for a limited time: alone under ctest --parallel.
+    set_tests_properties(bsx_dispatch bsx_keys bsx_log PROPERTIES RUN_SERIAL TRUE)
     if(WIN32)
         target_sources(bsx_world_ready_tests PRIVATE src/completion.cpp)
         if(MSVC)

@@ -69,8 +69,8 @@ MIN_RESOLVED = 0.75  # -AutoMerge: share of the previous build's values the new 
 RUN_TOOLS = ("python/cdal_tools", "tools/patch-day.ps1", "tools/patch-python.ps1", "tools/patch-status.ps1",
              "tools/game-slot.ps1", "tools/auto-repair-ai.ps1", "tools/auto-repair-ai.py",
              *(f":(exclude)python/cdal_tools/{n}" for n in (
-                 "site*", "publish.py", "delivery.py", "docs_check.py", "ci_scope.py", "nexus*", "mod_review.py",
-                 "code_reviews.py")))
+                 "site*", "publish.py", "delivery.py", "docs_check.py", "ci_scope.py", "ci_tested.py", "nexus*",
+                 "mod_review.py", "code_reviews.py")))
 BODY_MAX = 60000    # GitHub refuses a description over 65,536 characters
 HANG_REPORT_S = 60
 HANG_LIMIT_S = 600

@@ -68,3 +68,5 @@ add_test(NAME bsx_reload_sdk COMMAND "${Python3_EXECUTABLE}" -I -B
     "$<TARGET_FILE:bsx_combat_report_tests>" "$<TARGET_FILE:bsx_world_live_tests>")
 set_tests_properties(bsx_reload_sdk PROPERTIES TIMEOUT 180 WORKING_DIRECTORY "${CMAKE_BINARY_DIR}"
     ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:cdal_runtime>")
+# It builds small projects for over half a minute, the longest test: start it first under ctest --parallel.
+set_tests_properties(bsx_reload_sdk PROPERTIES COST 100 PROCESSORS 2)

@@ -143,4 +143,8 @@ if(CDAL_BUILD_TESTS)
     endforeach()
     add_test(NAME bsx_overlay_snap_smoke COMMAND bsx_overlay_snap --self-test "${CMAKE_CURRENT_BINARY_DIR}/test-data/overlay_snap_smoke")
     set_tests_properties(bsx_overlay_snap_smoke PROPERTIES TIMEOUT 30 PASS_REGULAR_EXPRESSION "BSX_OVERLAY_SNAP_SELF_TEST_OK")
+    # These open windows, use the graphics card and wait for deadlines, so each runs alone
+    # (docs/maintainers/MAINTAINING.md, "Tests side by side").
+    get_property(bsx_overlay_all_tests DIRECTORY PROPERTY TESTS)
+    set_tests_properties(${bsx_overlay_all_tests} PROPERTIES RUN_SERIAL TRUE)
 endif()

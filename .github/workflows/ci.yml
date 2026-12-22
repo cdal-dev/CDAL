@@ -18,14 +18,49 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  already-tested:
+    name: Already tested?
+    # After a merge, main often holds exactly the files that the pull request's run below passed with. Then that run
+    # is not repeated (python/cdal_tools/ci_tested.py). When this can't be proven, or this job fails or can't start,
+    # the job below runs. A few seconds, on GitHub's machines (docs.yml says how to move it to the PC).
+    if: github.event.repository.private && github.event_name == 'push'
+    runs-on: ${{ fromJSON(vars.LIGHT_RUNNER || '"ubuntu-latest"') }}
+    timeout-minutes: 5
+    permissions:   # to read which run tested what
+      contents: read
+      actions: read
+      checks: read
+      pull-requests: read
+    outputs:
+      tested: ${{ steps.check.outputs.tested }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0              # compares with the commit before the push, without a sign-in
+          persist-credentials: false
+      - id: check
+        run: python -m cdal_tools.ci_tested check
+        env:
+          PYTHONPATH: python
+          GITHUB_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.before }}
+
   home:
     name: Windows (maintainer's PC)
-    if: github.event.repository.private && !(github.event_name == 'pull_request' && github.event.pull_request.draft)
+    needs: already-tested
+    # !cancelled(): also when the job above was skipped (every pull request) or failed.
+    if: >-
+      ${{ !cancelled() && github.event.repository.private && needs.already-tested.outputs.tested != 'true'
+      && !(github.event_name == 'pull_request' && github.event.pull_request.draft) }}
     runs-on: [self-hosted, cdal]
     timeout-minutes: 90
     defaults:
       run:
         shell: powershell
+    env:
+      # Another runner on this PC may build at the same time. An MSBuild helper process that is kept for the next build
+      # would serve that runner too, and die with this job.
+      MSBUILDDISABLENODEREUSE: "1"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -41,7 +76,7 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           "$venv\Scripts" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
       - name: What changed
-        # The native build below takes about ten minutes here. A pull request or push that changes nothing it
+        # The native build below takes several minutes here. A pull request or push that changes nothing it
         # reads (Python outside the modules its tests run, db/, docs, the status page) skips it, and the Python
         # tests still run. The rules are in python/cdal_tools/ci_scope.py; a manual run always builds.
         id: scope
@@ -59,9 +94,16 @@ jobs:
           $bin = Join-Path $vs "Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin"
           if (-not (Test-Path "$bin\cmake.exe")) { Write-Host "::error::Visual Studio has no CMake: add 'C++ CMake tools for Windows'"; exit 1 }
           $bin | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+          # The compiler's debug-file server, shared by everything one account builds: give each runner its own.
+          "_MSPDBSRV_ENDPOINT_=cdal-$env:RUNNER_NAME" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+      # On a PC with a second CDAL runner, the steps that use every core run below normal priority. The C++ tests, some
+      # of which measure time, always run at normal priority, so the other runner's build can't slow them down.
       - name: Tooling tests
         working-directory: python
-        run: python -m pytest -n auto -q -p no:cacheprovider --basetemp "$env:RUNNER_TEMP\pytest"
+        run: |
+          if (@(Get-Service "actions.runner.*-CDAL*.*").Count -gt 1) { (Get-Process -Id $PID).PriorityClass = "BelowNormal" }
+          # worksteal: a free worker takes tests from a busy one, so the slow tests of one file don't end up on one worker.
+          python -m pytest -n auto --dist worksteal -q -p no:cacheprovider --basetemp "$env:RUNNER_TEMP\pytest"
       - name: Validate database (ids, signatures, builds, generated headers)
         run: python -m cdal_tools validate --check-generated
         env:
@@ -73,10 +115,22 @@ jobs:
       # BSX Lua is off by default; here it's on so its host and loader tests run on every pull request.
       - run: cmake -S . -B build -A x64 -DCDAL_BUILD_BSX_LUA=ON
         if: steps.scope.outputs.native == 'true'
-      - run: cmake --build build --config Release --parallel
+      - name: Build
         if: steps.scope.outputs.native == 'true'
-      - run: ctest --test-dir build -C Release --output-on-failure
+        run: |
+          if (@(Get-Service "actions.runner.*-CDAL*.*").Count -gt 1) { (Get-Process -Id $PID).PriorityClass = "BelowNormal" }
+          # Compile the files of one project side by side too, with one limit for the whole build. /FS lets several
+          # compilers write one debug file.
+          $env:CL = "/FS"
+          cmake --build build --config Release --parallel -- /p:UseMultiToolTask=true /p:EnforceProcessCountAcrossBuilds=true
+      # Side by side; the CMake files say which tests run alone or never together (docs/maintainers/MAINTAINING.md).
+      - run: ctest --test-dir build -C Release --output-on-failure --parallel 8
         if: steps.scope.outputs.native == 'true'
+      - name: Note which files passed
+        # Last on purpose: "Already tested?" reads it after the merge.
+        run: python -m cdal_tools.ci_tested note --native ${{ steps.scope.outputs.native }}
+        env:
+          PYTHONPATH: python
 
   database:
     name: Database and tooling
@@ -93,7 +147,7 @@ jobs:
       - run: pip install -r python/requirements-test.txt
       - name: Tooling tests
         working-directory: python
-        run: python -m pytest -n auto -q
+        run: python -m pytest -n auto --dist worksteal -q
       - name: Validate database (ids, signatures, builds, generated headers)
         run: python -m cdal_tools validate --check-generated
         env:

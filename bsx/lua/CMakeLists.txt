@@ -210,6 +210,11 @@ if(CDAL_BUILD_TESTS)
         PASS_REGULAR_EXPRESSION "BSX_UI_DUMP_JSON:\\{\"ok\":true,\"source\":\"offline\",\"panels\":\\[.*\"owner\":\"crimson_frame\".*\"title\":\"General & Camera\".*\"kind_name\":\"section\".*\"kind_name\":\"slider\".*\"kind_name\":\"button\".*\"kind_name\":\"combo\".*\"title\":\"Character & Pose\".*\"kind_name\":\"listbox\".*\\]\\}"
         FAIL_REGULAR_EXPRESSION "\"kind_name\":\"hud_config\"")
     add_executable(bsx_lua_tests tests/host_tests.cpp tests/policy_registers.asm)
+    # One large file with every case. Optimizing it takes MSVC minutes and tests nothing more: the host it tests is
+    # in bsx_lua_host, which stays optimized.
+    set_source_files_properties(tests/host_tests.cpp PROPERTIES COMPILE_OPTIONS "$<$<CXX_COMPILER_ID:MSVC>:/Od>")
+    # Unoptimized, the locals of its longest cases (api4_test) don't fit in Windows' 1 MB stack.
+    target_link_options(bsx_lua_tests PRIVATE "$<$<CXX_COMPILER_ID:MSVC>:/STACK:8388608>")
     target_link_libraries(bsx_lua_tests PRIVATE bsx_lua_host bsx_luajit_static bsx_lua_policy_detours)
     target_compile_options(bsx_lua_tests PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:${CDAL_WARNINGS}>" "$<$<COMPILE_LANGUAGE:CXX>:/bigobj>")
     target_compile_definitions(bsx_lua_tests PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX
@@ -226,6 +231,9 @@ if(CDAL_BUILD_TESTS)
             "${CMAKE_CURRENT_BINARY_DIR}/test-data/${case}")
         set_tests_properties(bsx_lua_${case} PROPERTIES TIMEOUT 20)
     endforeach()
+    # These measure time, so they run alone (docs/maintainers/MAINTAINING.md, "Tests side by side").
+    set_tests_properties(bsx_lua_timeout_interpreted bsx_lua_timeout_jit bsx_lua_debounce
+        PROPERTIES RUN_SERIAL TRUE)
     add_executable(bsx_lua_photo_pose_core_tests tests/photo_pose_core_tests.cpp)
     target_compile_features(bsx_lua_photo_pose_core_tests PRIVATE cxx_std_20)
     target_compile_options(bsx_lua_photo_pose_core_tests PRIVATE ${CDAL_WARNINGS})
@@ -240,7 +248,7 @@ if(CDAL_BUILD_TESTS)
             "${CMAKE_CURRENT_SOURCE_DIR}/tests/run_integration.py"
             $<TARGET_FILE:bsx_lua_integration_tests> $<TARGET_FILE:bsx_lua>
             "${CDAL_FIXTURE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/test-data/integration")
-        set_tests_properties(bsx_lua_integration PROPERTIES TIMEOUT 20
+        set_tests_properties(bsx_lua_integration PROPERTIES TIMEOUT 20 RESOURCE_LOCK cdal_fixture
             ENVIRONMENT "PYTHONPATH=${PROJECT_SOURCE_DIR}/python"
             ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:cdal_runtime>")
     endif()
