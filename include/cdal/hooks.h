@@ -13,6 +13,8 @@
  *     caller passed, then the function chain.
  *   - Patches: byte writes that are refused if they overlap another plugin's
  *     patch or hook.
+ *   - Hook groups: all hooks and patches of one feature, installed together or not at all,
+ *     and switched on and off together without unhooking.
  *   - All changes are serialised and made with the game's threads paused.
  *   - CDAL/hooks.log and cdal_hook_at() show every hook, its owner and any hook
  *     that another, non-CDAL mod had already placed at the same address.
@@ -37,8 +39,9 @@ extern "C" {
 /* Raised whenever functions are added here.
  *   1: CDAL 0.2, the hook manager
  *   2: CDAL 0.6, adds cdal_read_original
- *   3: CDAL 0.11, adds id to cdal_hook_options */
-#define CDAL_HOOKS_API_VERSION 3u
+ *   3: CDAL 0.11, adds id to cdal_hook_options
+ *   4: CDAL 0.11, adds hook groups (cdal_hook_group_*), and group and off to cdal_hook_info */
+#define CDAL_HOOKS_API_VERSION 4u
 
 typedef uint32_t cdal_hook_handle; /* 0 is never a valid handle */
 
@@ -90,6 +93,10 @@ typedef struct cdal_hook_info {
     const char* name;     /* CDAL name, or "" */
     const char* foreign;  /* module of a non-CDAL hook already at target, or "" */
     uint32_t chain_index; /* position in the chain at target, 0 = runs first */
+    uint32_t reserved;    /* no meaning; these bytes were padding in the first layout */
+    /* Hooks API 4. An older cdal.dll leaves these as they were: zero the struct first. */
+    uint32_t group;       /* the cdal_hook_group it belongs to, 0 if none */
+    uint32_t off;         /* 1 while its group is switched off */
 } cdal_hook_info;
 
 /* Function hooks. On success *original receives the function to call to continue. */
@@ -127,6 +134,60 @@ CDAL_API cdal_result cdal_hook_at(uint32_t index, cdal_hook_info* out);
  * mod left them (cdal_hook_info.foreign names it). Fails with CDAL_E_ARGS if out is NULL, size is 0
  * or the range isn't readable. */
 CDAL_API cdal_result cdal_read_original(uintptr_t target, void* out, size_t size, uint32_t* changed);
+
+/* Hook groups (hooks API 4, CDAL 0.11): every hook and patch of one feature, installed in one call. If one of
+ * them can't be installed, none is, and the game runs as before. A group also switches on and off as one,
+ * without unhooking. An older cdal.dll lacks these functions: a mod that links cdal.lib and calls them doesn't
+ * load there, so look them up with GetProcAddress if it must. */
+typedef uint32_t cdal_hook_group; /* 0 is never a valid group */
+
+#define CDAL_HOOK_GROUP_MAX 512u
+
+/* One hook or patch of a group. Zero it, then set struct_size, kind, id or target, and the fields of its kind. */
+typedef struct cdal_hook_item {
+    uint32_t struct_size; /* sizeof(cdal_hook_item), the same in every item */
+    cdal_hook_kind kind;
+    uint32_t id;          /* the CDAL id to hook or patch, or 0 to use target */
+    int32_t priority;     /* higher runs first; default 0 */
+    uintptr_t target;     /* an address (a site pack's, for example), when id is 0 */
+    ptrdiff_t offset;     /* a patch by id: added to the id's address */
+    void* detour;         /* CDAL_HOOK_FUNCTION, as in cdal_hook_function */
+    void** original;
+    cdal_mid_fn fn;       /* CDAL_HOOK_MID, as in cdal_hook_mid */
+    void* user;
+    const void* bytes;    /* CDAL_HOOK_PATCH, as in cdal_patch; copied */
+    size_t size;
+} cdal_hook_item;
+
+/* Install the group switched off; cdal_hook_group_enable starts it. */
+#define CDAL_HOOK_GROUP_START_OFF 1u
+
+typedef struct cdal_hook_group_options {
+    uint32_t struct_size; /* sizeof(cdal_hook_group_options) */
+    uint32_t flags;       /* 0, or CDAL_HOOK_GROUP_START_OFF */
+    const char* owner;    /* plugin name, as in cdal_hook_options; required */
+    const char* name;     /* the feature's name, shown in logs; required */
+} cdal_hook_group_options;
+
+/* Installs count hooks and patches (1 to CDAL_HOOK_GROUP_MAX). On success every *original is set and *out is
+ * the group. On failure *out is 0, no *original is changed, and cdal_last_error() says which item failed and why.
+ *
+ * Patches are written first, then all hooks start at one instant: once one of them has run, every later call
+ * reaches the others too. A call that was already past one hooked place when the group started still runs
+ * through the rest, so a detour can run without an earlier hook of the group having seen that call. Don't
+ * rely on state an earlier hook leaves behind without checking that it is there. */
+CDAL_API cdal_result cdal_hook_group_install(const cdal_hook_group_options* options, const cdal_hook_item* items,
+                                             uint32_t count, cdal_hook_group* out);
+
+/* Switches the whole group on (nonzero) or off (0). Off: calls go straight to the next hook and then the game,
+ * and its patches are taken out. The hooks keep their places, so no other mod can take them meanwhile. A
+ * detour or callback that is running finishes normally, and *original stays valid. CDAL_E_HOOK_FAILED: a patch
+ * could not be written or taken out, or something else changed its bytes; the group stays as it was. */
+CDAL_API cdal_result cdal_hook_group_enable(cdal_hook_group group, uint32_t on);
+
+/* Switches the group off and removes all of it. Call before your plugin unloads. cdal_unhook refuses the hooks
+ * of a group. On CDAL_E_HOOK_FAILED the group is still on and the handle stays valid. */
+CDAL_API cdal_result cdal_hook_group_remove(cdal_hook_group group);
 
 #ifdef __cplusplus
 }

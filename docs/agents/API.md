@@ -215,7 +215,42 @@ It doesn't call `cdal_init`, and it can be called again from any thread, but nev
 | `MidHook` (movable) | `static MidHook create(id, std::function<void(cdal_context&)>, Options, std::string* err)`; `create_at(address, ...)` | the callback gets the registers and may change them | `reset()` or destruction; a call another thread is already making finishes safely, later calls skip it, and a callback may `reset()` a hook that runs after it at the same address |
 | `Patch` (movable) | `static Patch create(id, std::ptrdiff_t offset, std::vector<std::uint8_t> bytes, Options, std::string* err)`; `create_at(address, bytes, ...)` | bytes are written at once | `reset()` or destruction tries to restore the original bytes; later writes are left alone |
 | `std::vector<std::uint8_t> read_original(std::uintptr_t at, std::size_t n, bool* changed = nullptr, std::string* err = nullptr)` (CDAL 0.6) | the `n` bytes at `at` as the game had them: bytes under a CDAL hook's jump or patch come from CDAL's saved copy, the rest from memory; `*changed` says whether CDAL changes any of them now | read instructions at a hooked function's start, or check bytes before you patch | empty on failure (unreadable range, `n` 0) |
-| `std::vector<HookInfo> list()` | every active hook and patch registered through CDAL: `handle, kind, target, owner, priority, id, name, foreign, chain_index` | for menus and logs | |
+| `std::vector<HookInfo> list()` | every active hook and patch registered through CDAL: `handle, kind, target, owner, priority, id, name, foreign, chain_index, group, off` (`off`: its group is switched off) | for menus and logs | |
+| `HookGroup` (a global or static; not copyable or movable) | [Hook groups](#hook-groups) | `enable(bool)`, `enabled()` | `reset()` or destruction |
+
+### Hook groups
+
+`cdal::hooks::HookGroup` (hooks API 4, CDAL 0.11) holds every hook and patch of one feature. `install()` places all of them or none.
+
+```cpp
+static cdal::hooks::Original<ApplyFn> g_apply;  // a global or static; the detour calls g_apply.original()(...)
+static cdal::hooks::HookGroup g_group;
+
+if (!g_group.install("My Mod", "Half damage", {
+        cdal::hooks::function(ids::A::B, &detour, g_apply),
+        cdal::hooks::mid(ids::C::D, [](cdal_context& ctx) { ctx.rax = 0; }),
+        cdal::hooks::patch(ids::E::F, /*offset*/ 0, {0x90, 0x90}),
+    }, &err))
+    g_feature.off(err);  // "E::F: overlaps a patch at ... by Other Mod (item 3 of 3; none installed)"
+```
+
+| Call | Notes |
+|---|---|
+| `bool install(owner, name, {items}, std::string* err = nullptr, Start start = Start::On)` | `owner` and `name` as in `cdal::Feature`. 1 to 512 items. `HookGroup::Start::Off` places the group without starting it. A second `install()` removes the first group |
+| `function(id, detour, original, priority = 0)`, `mid(id, callback, priority = 0)`, `patch(id, offset, bytes)` | the items; `function_at`, `mid_at` and `patch_at` take an address (a site pack's) |
+| `bool enable(bool on, std::string* err = nullptr)` | switches the whole group. The hooks keep their places while it is off, so no other mod can take them. False when a patch can't be written or taken out, or something else changed its bytes while it was off; the group then stays as it was |
+| `bool enabled()`, `explicit operator bool()` | on; installed (on or off) |
+| `bool reset(std::string* err = nullptr)` | removes the whole group. False when a patch can't be taken out; the group is then still on |
+
+What the game's threads see:
+
+- Patches are written first, then every hook starts at one instant. Once one hook has run, every later call reaches the others too. Switching off goes the other way round.
+- A call that is already past the first hooked place when the group starts still runs through the second. So a detour can run for a call that an earlier hook of the group didn't see. When one hook stores something for another, check that it is there. A detour or callback that is running when the group stops finishes normally, and `original()` stays valid.
+- A grouped hook costs one extra compare and jump per call.
+
+The hooks of a group can't be removed one by one: `cdal_unhook` refuses them.
+
+### Hook rules
 
 A `FunctionHook` and a `MidHook` on the same address both work (`cdal.dll` 0.5 or later; 0.4 and older refuse the second), whichever comes first: the mid hooks run first, then the function chain. The one exception: when a mod outside CDAL hooked the address after CDAL's mid hook, a function hook added later goes on top of both, so it runs first and the mid hooks last. A mid hook a few bytes into a function another mod function-hooks overlaps its jump and is refused.
 
@@ -270,11 +305,18 @@ cdal_result cdal_unhook(cdal_hook_handle);
 uint32_t    cdal_hook_count(void);
 cdal_result cdal_hook_at(uint32_t index, cdal_hook_info* out);
 cdal_result cdal_read_original(uintptr_t target, void* out, size_t size, uint32_t* changed);  /* hooks API 2, CDAL 0.6 */
+
+/* hooks API 4, CDAL 0.11; options = {sizeof(cdal_hook_group_options), 0 or CDAL_HOOK_GROUP_START_OFF, "Mod Name", "Feature"} */
+cdal_result cdal_hook_group_install(const cdal_hook_group_options*, const cdal_hook_item* items, uint32_t count, cdal_hook_group* out);
+cdal_result cdal_hook_group_enable(cdal_hook_group, uint32_t on);
+cdal_result cdal_hook_group_remove(cdal_hook_group);
 ```
+
+A `cdal_hook_item` is one hook or patch of a [group](#hook-groups). Zero it, set `struct_size` and `kind`, then `id` or `target` (not both), and the fields of its kind: `detour` and `original`, `fn` and `user`, or `bytes`, `size` and (by `id`) `offset`. On failure no `*original` is changed.
 
 The first successful `cdal_init` or `cdal_init_ex` decides the folder, module and database for every mod in the process. Later calls return `CDAL_OK` and keep them; `hooks.log` notes a folder or module that was asked for and not used. From CDAL 0.11, a later `cdal_init_ex` with `allow_scan` turns scanning on, and after a failed start a call with other options tries again. Use `cdal_reinit` to try the same options again.
 
-`CDAL_HOOKS_API_VERSION` is 3 from CDAL 0.11: `cdal_hook_options` gained `id`, which `cdal_patch` uses to name the ID a target was worked out from (`Patch::create` with an offset sets it). It is ignored when `struct_size` ends before it, and an older `cdal.dll` ignores it too. Version 2 (CDAL 0.6) added `cdal_read_original`. Bytes a hook placed outside CDAL had already changed come back as that mod left them; `cdal_hook_info.foreign` names it. A mod that loads `cdal.dll` with `GetProcAddress` checks that `cdal_read_original` exists before calling it.
+`CDAL_HOOKS_API_VERSION` is 4 from CDAL 0.11. Version 4 added the hook groups, and `group` and `off` at the end of `cdal_hook_info` (an older `cdal.dll` doesn't fill them, so zero the struct first). Version 3 added `id` to `cdal_hook_options`, which `cdal_patch` uses to name the ID a target was worked out from (`Patch::create` with an offset sets it). It is ignored when `struct_size` ends before it, and an older `cdal.dll` ignores it too. Version 2 (CDAL 0.6) added `cdal_read_original`. Bytes a hook placed outside CDAL had already changed come back as that mod left them; `cdal_hook_info.foreign` names it. A mod that loads `cdal.dll` with `GetProcAddress` checks that `cdal_read_original` and `cdal_hook_group_install` exist before calling them.
 
 `cdal.dll` 0.6 and later also scan through CDAL's own changes: a signature that covers a CDAL hook's jump or patch is matched against, and its recipe reads, the game's bytes there. Before, an ID with no stored value that another mod had hooked or patched across through CDAL could fail with "pattern not found", depending on which mod started first.
 

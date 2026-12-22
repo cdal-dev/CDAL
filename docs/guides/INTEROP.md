@@ -154,7 +154,7 @@ if (GetModuleHandleExA(0, "BSX.asi", &bsx) && bsx) {
 
 ## 4. C++ `.asi` hook chains and `CDAL/hooks.log`
 
-All C++ `.asi` mods should hook through `cdal::hooks` (`FunctionHook`, `MidHook`, `Patch`) with their mod name as owner:
+All C++ `.asi` mods should hook through `cdal::hooks` (`FunctionHook`, `MidHook`, `Patch`, `HookGroup`) with their mod name as owner:
 
 ```cpp
 static cdal::hooks::FunctionHook<MyFn> g_hook;

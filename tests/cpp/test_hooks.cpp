@@ -42,7 +42,7 @@ static int g_failures = 0;
     } while (0)
 
 // Targets are big enough to hold a 14-byte absolute jump and are never inlined.
-volatile int g_sink = 0;
+std::atomic<int> g_sink{0};
 std::string g_trace;
 
 #define TARGET_BODY(expr)  \
@@ -528,6 +528,349 @@ static void test_toggling_reuses_the_link() {
     CHECK(cdal_hook_function(at, reinterpret_cast<void*>(&detour_moved), &a, &other, &ha) == CDAL_OK && a != first);
     CHECK(cdal_hook_function(at, reinterpret_cast<void*>(&detour_a), &b, &o, &hb) == CDAL_OK && b != a && b != first);
     CHECK(cdal_unhook(hb) == CDAL_OK && cdal_unhook(ha) == CDAL_OK && f() == 7);
+}
+
+// Hook groups: all of a feature's hooks and patches or none, and one switch for all of them.
+extern "C" NOINLINE int target_group1(int a) { TARGET_BODY(a + 20); }
+extern "C" NOINLINE int target_group2(int a) { TARGET_BODY(a + 21); }
+extern "C" NOINLINE int target_group3(int a) { TARGET_BODY(a + 22); }
+extern "C" NOINLINE int target_group4(int a) { TARGET_BODY(a + 23); }
+extern "C" NOINLINE double target_group_args(int a, double b, int c, double d, int e, double f, int g, double h, int i, int j) {
+    volatile double x = a + b + c + d + e + f + g + h + i + j;
+    g_sink = static_cast<int>(x);
+    g_sink = g_sink + 1;
+    return x;
+}
+
+using IntFn = int (*)(int);
+static cdal::hooks::Original<IntFn> g_group_orig1, g_group_orig2;
+static int group_detour1(int a) { return g_group_orig1.original()(a) + 1000; }
+static int group_detour2(int a) { return g_group_orig2.original()(a) + 2000; }
+using ArgsFn = double (*)(int, double, int, double, int, double, int, double, int, int);
+static cdal::hooks::Original<ArgsFn> g_group_orig_args;
+static double group_detour_args(int a, double b, int c, double d, int e, double f, int g, double h, int i, int j) {
+    return g_group_orig_args.original()(a, b, c, d, e, f, g, h, i, j) + 0.5;
+}
+
+static cdal_hook_item function_item(std::uintptr_t target, void* detour, void** original, int priority = 0) {
+    cdal_hook_item i{};
+    i.struct_size = sizeof i;
+    i.kind = CDAL_HOOK_FUNCTION;
+    i.target = target;
+    i.detour = detour;
+    i.original = original;
+    i.priority = priority;
+    return i;
+}
+static cdal_hook_item mid_item(std::uintptr_t target, cdal_mid_fn fn, void* user) {
+    cdal_hook_item i{};
+    i.struct_size = sizeof i;
+    i.kind = CDAL_HOOK_MID;
+    i.target = target;
+    i.fn = fn;
+    i.user = user;
+    return i;
+}
+static cdal_hook_item patch_item(std::uintptr_t target, const void* bytes, std::size_t size) {
+    cdal_hook_item i{};
+    i.struct_size = sizeof i;
+    i.kind = CDAL_HOOK_PATCH;
+    i.target = target;
+    i.bytes = bytes;
+    i.size = size;
+    return i;
+}
+static cdal_hook_group_options group_opts(const char* owner, const char* name, std::uint32_t flags = 0) {
+    cdal_hook_group_options o{};
+    o.struct_size = sizeof o;
+    o.flags = flags;
+    o.owner = owner;
+    o.name = name;
+    return o;
+}
+// mov eax, value; six bytes of nop; ret
+static void put_return(std::uint8_t* at, std::uint8_t value) {
+    const std::uint8_t body[] = {0xB8, value, 0x00, 0x00, 0x00, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0xC3};
+    std::memcpy(at, body, sizeof body);
+}
+
+static void test_group_on_and_off() {
+    auto* page = code_pages(4096);
+    if (!page) return;
+    put_return(page, 7);
+    const auto patched = reinterpret_cast<NoArgFn>(page);
+    const std::uint8_t to[] = {0xB8, 0x09};
+    auto one = opaque(&target_group1);
+    auto two = opaque(&target_group2);
+    int ten = 10;
+    // Two hooks on one address, a third mod in the same chain, and a patch.
+    cdal_hook_handle other = 0;
+    auto oo = opts("Other", 5);
+    CHECK(cdal_hook_function(FN(target_group1), reinterpret_cast<void*>(&group_detour1), g_group_orig1.slot(), &oo, &other) == CDAL_OK);
+    CHECK(one(1) == 1021);
+    static void* s_orig = nullptr;
+    static void* s_orig2 = nullptr;
+    struct Detours {
+        static int first(int a) { return reinterpret_cast<IntFn>(s_orig)(a) * 2; }
+        static int second(int a) { return reinterpret_cast<IntFn>(s_orig2)(a) + 5; }
+    };
+    const cdal_hook_item items[] = {
+        function_item(FN(target_group1), reinterpret_cast<void*>(&Detours::first), &s_orig),
+        mid_item(FN(target_group1), &mid_add, &ten),
+        function_item(FN(target_group2), reinterpret_cast<void*>(&Detours::second), &s_orig2),
+        patch_item(addr(page), to, sizeof to),
+    };
+    const auto before = cdal_hook_count();
+    auto o = group_opts("GroupMod", "Feature");
+    cdal_hook_group g = 0;
+    CHECK(cdal_hook_group_install(&o, items, 4, &g) == CDAL_OK && g != 0);
+    CHECK(cdal_hook_count() == before + 4);
+    auto on = [&] { return one(1) == (1 + 10 + 20) * 2 + 1000 && two(1) == 27 && patched() == 9; };
+    auto off = [&] { return one(1) == 1021 && two(1) == 22 && patched() == 7; };
+    CHECK(on());
+    CHECK(cdal_hook_group_enable(g, 1) == CDAL_OK && on());
+    for (int i = 0; i < 40; ++i) {
+        CHECK(cdal_hook_group_enable(g, 0) == CDAL_OK && off());
+        CHECK(cdal_hook_group_enable(g, 1) == CDAL_OK && on());
+    }
+
+    // Listed as one group; a member can't leave on its own.
+    int members = 0, off_members = 0;
+    CHECK(cdal_hook_group_enable(g, 0) == CDAL_OK);
+    for (const auto& h : cdal::hooks::list()) {
+        if (h.group != g) continue;
+        ++members;
+        off_members += h.off ? 1 : 0;
+        CHECK(h.owner == "GroupMod");
+        CHECK(cdal_unhook(h.handle) == CDAL_E_ARGS && std::strstr(cdal_last_error(), "cdal_hook_group_remove"));
+    }
+    CHECK(members == 4 && off_members == 4 && off());
+
+    // Switched off, its places stay reserved and its patch doesn't count as a change.
+    std::uint8_t now[2];
+    std::uint32_t changed = 9;
+    CHECK(cdal_read_original(addr(page), now, 2, &changed) == CDAL_OK && changed == 0 && now[1] == 7);
+    cdal_hook_handle h = 0;
+    CHECK(cdal_patch(addr(page) + 1, to, 1, &oo, &h) == CDAL_E_CONFLICT);
+    // Bytes that something else wrote meanwhile are not written over: the group stays off as a whole.
+    page[1] = 8;
+    CHECK(cdal_hook_group_enable(g, 1) == CDAL_E_HOOK_FAILED);
+    CHECK(one(1) == 1021 && two(1) == 22 && patched() == 8);
+    page[1] = 7;
+    CHECK(cdal_hook_group_enable(g, 1) == CDAL_OK && on());
+    CHECK(cdal_read_original(addr(page), now, 2, &changed) == CDAL_OK && changed == 1 && now[1] == 7);
+
+    CHECK(cdal_hook_group_remove(g) == CDAL_OK && off());
+    CHECK(cdal_hook_group_remove(g) == CDAL_E_ARGS && cdal_hook_group_enable(g, 1) == CDAL_E_ARGS);
+    CHECK(cdal_hook_count() == before);
+    CHECK(reinterpret_cast<IntFn>(s_orig2)(1) == 22);  // a stale original still leads on
+
+    // Installed switched off, then removed without ever running.
+    o.flags = CDAL_HOOK_GROUP_START_OFF;
+    CHECK(cdal_hook_group_install(&o, items, 4, &g) == CDAL_OK && off() && s_orig && s_orig2);
+    CHECK(cdal_hook_group_enable(g, 1) == CDAL_OK && on());
+    CHECK(cdal_hook_group_enable(g, 0) == CDAL_OK && cdal_hook_group_remove(g) == CDAL_OK && off());
+    CHECK(cdal_unhook(other) == CDAL_OK && one(1) == 21);
+}
+
+// Whichever item is refused, nothing of the group is left and the game's code is as it was.
+static void test_group_all_or_nothing() {
+    auto* page = code_pages(4096);
+    if (!page) return;
+    put_return(page, 7);
+    put_return(page + 64, 7);
+    const std::uint8_t to[] = {0xB8, 0x09};
+    const std::uint8_t loop[] = {0x90, 0xEB, 0xFD, 0x90, 0x90, 0x90, 0xC3};  // can't be hooked: jumps into itself
+    std::memcpy(page + 128, loop, sizeof loop);
+    auto other = opts("Other", 0);
+    cdal_hook_handle taken = 0;
+    CHECK(cdal_patch(addr(page + 64), to, sizeof to, &other, &taken) == CDAL_OK);
+
+    auto three = opaque(&target_group3);
+    auto four = opaque(&target_group4);
+    auto patched = reinterpret_cast<NoArgFn>(page);
+    void* mark = &g_failures;
+    void* orig3 = mark;
+    void* orig4 = mark;
+    int ten = 10;
+    const cdal_hook_item good[] = {
+        function_item(FN(target_group3), reinterpret_cast<void*>(&group_detour1), &orig3),
+        mid_item(FN(target_group3), &mid_add, &ten),
+        patch_item(addr(page), to, sizeof to),
+        mid_item(FN(target_group4), &mid_add, &ten),
+        function_item(FN(target_group4), reinterpret_cast<void*>(&group_detour2), &orig4),
+    };
+    void* orig_bad = mark;
+    const cdal_hook_item bad[] = {
+        patch_item(addr(page + 64), to, sizeof to),   // another mod's patch
+        function_item(addr(page + 128), reinterpret_cast<void*>(&group_detour1), &orig_bad),
+        patch_item(FN(target_group3) + 1, to, 1),     // the group's own hook is in the way, or gets there later
+        patch_item(addr(page) + 1, to, 1),            // so is its own patch
+    };
+    const auto before = cdal_hook_count();
+    auto o = group_opts("GroupMod", "Half");
+    for (const auto& b : bad)
+        for (std::size_t at = 0; at <= 5; ++at) {
+            std::vector<cdal_hook_item> items(std::begin(good), std::end(good));
+            items.insert(items.begin() + static_cast<std::ptrdiff_t>(at), b);
+            cdal_hook_group g = 77;
+            CHECK(cdal_hook_group_install(&o, items.data(), 6, &g) != CDAL_OK);
+            CHECK(g == 0 && std::strstr(cdal_last_error(), " of 6; none installed)"));
+            CHECK(cdal_hook_count() == before);
+            CHECK(orig3 == mark && orig4 == mark && orig_bad == mark);
+            CHECK(three(1) == 23 && four(1) == 24 && patched() == 7);
+        }
+    // And the same places can still be used.
+    cdal_hook_group g = 0;
+    CHECK(cdal_hook_group_install(&o, good, 5, &g) == CDAL_OK);
+    *g_group_orig1.slot() = orig3;
+    *g_group_orig2.slot() = orig4;
+    CHECK(three(1) == 1033 && four(1) == 2034 && patched() == 9);
+    CHECK(cdal_hook_group_remove(g) == CDAL_OK && three(1) == 23 && four(1) == 24 && patched() == 7);
+    CHECK(cdal_unhook(taken) == CDAL_OK);
+
+    // Lists that make no sense are refused before anything is looked at.
+    auto refused = [&](cdal_hook_item i, const char* why) {
+        const cdal_hook_item items[] = {good[0], i};
+        cdal_hook_group out = 77;
+        CHECK(cdal_hook_group_install(&o, items, 2, &out) == CDAL_E_ARGS && out == 0);
+        CHECK(std::strstr(cdal_last_error(), why) != nullptr);
+    };
+    auto i = good[3];
+    i.id = 4;
+    refused(i, "id or target");
+    i.id = 0;
+    i.target = 0;
+    refused(i, "id or target");
+    i = good[3];
+    i.offset = 1;
+    refused(i, "offset");
+    i = good[3];
+    i.fn = nullptr;
+    refused(i, "fn");
+    i = good[2];
+    i.size = 0;
+    refused(i, "bytes");
+    i = good[4];
+    i.original = &orig3;
+    refused(i, "share one original");
+    i = good[4];
+    i.struct_size = 8;
+    refused(i, "struct_size");
+    const int no_kind = 4;
+    std::vector<cdal_hook_item> odd{good[0], good[4]};
+    std::memcpy(&odd[1].kind, &no_kind, sizeof no_kind);
+    CHECK(cdal_hook_group_install(&o, odd.data(), 2, &g) == CDAL_E_ARGS && std::strstr(cdal_last_error(), "unknown kind"));
+    CHECK(cdal_hook_group_install(&o, good, 0, &g) == CDAL_E_ARGS);
+    CHECK(cdal_hook_group_install(&o, good, CDAL_HOOK_GROUP_MAX + 1, &g) == CDAL_E_ARGS);
+    CHECK(cdal_hook_group_install(&o, nullptr, 1, &g) == CDAL_E_ARGS);
+    CHECK(cdal_hook_group_install(nullptr, good, 1, &g) == CDAL_E_ARGS);
+    CHECK(cdal_hook_group_install(&o, good, 1, nullptr) == CDAL_E_ARGS);
+    o.name = "";
+    CHECK(cdal_hook_group_install(&o, good, 1, &g) == CDAL_E_ARGS);
+    CHECK(cdal_hook_count() == before - 1 && three(1) == 23);
+}
+
+// The hooks of a group start and stop at one instant: a thread that has seen one of them on (or off) never
+// sees another in the old state afterwards.
+static void test_group_switches_at_once() {
+    auto one = opaque(&target_group1);
+    auto two = opaque(&target_group2);
+    std::atomic<int> hits{0};
+    auto count = [](cdal_context*, void* user) { static_cast<std::atomic<int>*>(user)->fetch_add(1); };
+    auto* mid_page = code_pages(4096);
+    if (!mid_page) return;
+    put_return(mid_page, 7);
+    auto mid = reinterpret_cast<NoArgFn>(mid_page);
+    cdal::hooks::HookGroup group;
+    std::string err;
+    CHECK(group.install("GroupMod", "At once",
+                        {cdal::hooks::function_at(FN(target_group1), &group_detour1, g_group_orig1),
+                         cdal::hooks::mid_at(addr(mid_page), [&](cdal_context& c) { count(&c, &hits); }),
+                         cdal::hooks::function_at(FN(target_group2), &group_detour2, g_group_orig2)},
+                        &err, cdal::hooks::HookGroup::Start::Off));
+    std::atomic<int> round{0}, ready{0}, done{0}, torn{0};
+    std::atomic<bool> want{false}, stop{false};
+    auto watch = [&](bool reverse) {
+        for (int seen = 0; !stop;) {
+            if (round == seen) {
+                std::this_thread::yield();
+                continue;
+            }
+            seen = round;
+            const bool target = want;
+            ++ready;
+            // Calls one hook until it is in the new state; the other has to be in it too, at once.
+            for (;;) {
+                const bool first = (reverse ? two(1) == 2022 : one(1) == 1021) == target;
+                if (!first) continue;
+                if ((reverse ? one(1) == 1021 : two(1) == 2022) != target) ++torn;
+                break;
+            }
+            ++done;
+        }
+    };
+    std::thread a(watch, false), b(watch, true);
+    for (int i = 0; i < 3000; ++i) {
+        ready = 0;
+        done = 0;
+        want = i % 2 == 0;
+        ++round;
+        while (ready != 2) std::this_thread::yield();
+        CHECK(group.enable(i % 2 == 0));
+        while (done != 2) std::this_thread::yield();
+    }
+    stop = true;
+    a.join();
+    b.join();
+    CHECK(torn == 0);
+    CHECK(!group.enabled() && group);
+    hits = 0;
+    CHECK(mid() == 7 && hits == 0);
+    CHECK(group.enable(true) && group.enabled() && mid() == 7 && hits == 1);
+    CHECK(group.reset() && !group && mid() == 7 && hits == 1 && one(1) == 21 && two(1) == 22);
+    CHECK(!group.enable(true));
+}
+
+// Threads keep calling while groups come, go and switch.
+static void test_group_under_load() {
+    auto one = opaque(&target_group1);
+    auto two = opaque(&target_group2);
+    auto args = opaque(&target_group_args);
+    std::atomic<bool> stop{false};
+    std::atomic<int> wrong{0};
+    auto caller = [&] {
+        while (!stop) {
+            const int x = one(1), y = two(1);
+            if ((x != 21 && x != 31 && x != 1021 && x != 1031) || (y != 22 && y != 2022)) ++wrong;
+            const double z = args(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
+            if (z != 55 && z != 55.5) ++wrong;
+        }
+    };
+    int ten = 10;
+    auto install = [&](cdal::hooks::HookGroup& group) {
+        CHECK(group.install("GroupMod", "Load",
+                            {cdal::hooks::function_at(FN(target_group1), &group_detour1, g_group_orig1),
+                             cdal::hooks::mid_at(FN(target_group1), [&](cdal_context& c) { mid_add(&c, &ten); }),
+                             cdal::hooks::function_at(FN(target_group2), &group_detour2, g_group_orig2),
+                             cdal::hooks::function_at(FN(target_group_args), &group_detour_args, g_group_orig_args)}));
+    };
+    {
+        cdal::hooks::HookGroup first;  // sets the originals before any thread reads them: the thread checker can't
+        install(first);                // follow a jump stub, through which CDAL makes that order
+    }
+    std::thread a(caller), b(caller);
+    for (int i = 0; i < 150; ++i) {
+        cdal::hooks::HookGroup group;
+        install(group);
+        for (int j = 0; j < 6; ++j) CHECK(group.enable(j % 2 != 0));
+        CHECK(args(1, 2, 3, 4, 5, 6, 7, 8, 9, 10) == 55.5);
+    }
+    stop = true;
+    a.join();
+    b.join();
+    CHECK(wrong == 0);
+    CHECK(one(1) == 21 && two(1) == 22 && args(1, 2, 3, 4, 5, 6, 7, 8, 9, 10) == 55);
 }
 
 // A game image of its own with a database, for tests that need IDs at exact machine code.
@@ -1917,10 +2260,31 @@ static void test_ids_and_listing(const std::filesystem::path& fixture) {
     CHECK(cdal_unhook(h) == CDAL_OK);
     CHECK(cdal_unhook(h2) == CDAL_OK);
 
+    // The same by group: an ID that fails names itself and its place in the list.
+    static cdal::hooks::Original<AddFn> g_by_id;
+    cdal::hooks::HookGroup group;
+    std::string err;
+    auto by_id = [&](std::uint32_t patch_id) {
+        return group.install("IdMod", "By ID",
+                             {cdal::hooks::function(4, &detour_a, g_by_id, 3), cdal::hooks::mid(10, [](cdal_context&) {}),
+                              cdal::hooks::patch(patch_id, 0x40, {0x90})}, &err);
+    };
+    CHECK(!by_id(999) && err.find("(item 3 of 3; none installed)") != std::string::npos && cdal_hook_count() == 0);
+    const auto byte_at = [&] { return img[0x1300 + 0x40]; };
+    const auto was = byte_at();
+    CHECK(by_id(4) && cdal_hook_count() == 3 && byte_at() == 0x90);
+    all = cdal::hooks::list();
+    CHECK(all.size() == 3 && all.back().kind == CDAL_HOOK_PATCH && all.back().name == "Test::Direct" &&
+          all.back().target == addr(img.data()) + 0x1340);
+    CHECK(group.enable(false) && byte_at() == was && group.reset() && cdal_hook_count() == 0);
+
     std::ifstream logf(fixture / "exact" / "hooks.log");
     std::string log((std::istreambuf_iterator<char>(logf)), std::istreambuf_iterator<char>());
     CHECK(log.find("hook function exe+0x1300 (Test::Direct) owner=IdMod priority=3") != std::string::npos);
     CHECK(log.find("unhook function exe+0x1300") != std::string::npos);
+    CHECK(log.find("group \"By ID\" for IdMod: installed (3 hooks and patches), on") != std::string::npos);
+    CHECK(log.find("group \"By ID\" for IdMod: switched off") != std::string::npos);
+    CHECK(log.find("refused patch on id 999 for IdMod: ") != std::string::npos);
     CHECK(log.find("refused function hook on id 6 for IdMod: ") != std::string::npos);
     CHECK(log.find("refused function hook on id 999 for IdMod: ") != std::string::npos);
     CHECK(log.find("refused function hook on id 2 for IdMod: ") != std::string::npos);
@@ -3409,6 +3773,10 @@ int main(int argc, char** argv) {
     test_branches_into_the_hooked_bytes();
     test_function_hook_over_a_foreign_hook();
     test_toggling_reuses_the_link();
+    test_group_on_and_off();
+    test_group_all_or_nothing();
+    test_group_switches_at_once();
+    test_group_under_load();
 #ifdef _WIN32
     test_bad_write_on_a_hooked_page();
 #endif

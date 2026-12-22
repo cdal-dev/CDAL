@@ -145,7 +145,7 @@ static void install_infinite_stamina() {
         log("infinite stamina off on CDAL %s: %s", cdal::build().c_str(), missing.c_str());
         return;
     }
-    // ... hooks for this feature, recipes 1 to 3; when one fails:
+    // ... hooks for this feature, recipes 1 to 3 (more than one: a HookGroup); when it fails:
     //     log("infinite stamina disabled: %s", err.c_str()); g_stamina.off(err); return;
 }
 ```
@@ -226,12 +226,12 @@ if (!g_apply.install(ids::StatusComponent::ApplyStatDelta, &Hooked, {"Half Damag
     log("half damage off: %s", err.c_str());
 ```
 
-- `install()` places and enables the hook in one call. There is no separate enable step.
+- `install()` places and enables the hook in one call. There is no separate enable step. A mod that calls `MH_EnableHook` / `MH_DisableHook` to switch a feature uses a [HookGroup](API.md#hook-groups) and its `enable()`, also for a single hook.
 - Check the detour's signature against the ID's description for the current build: every argument the description lists must be taken and passed on to `original()`. A detour with fewer arguments than the game's function hands the game garbage for the rest (`ApplyStatDelta` reads eleven and writes through the last one). If the old signature disagrees with the description, follow the description and tell the author (rule 12).
 - To skip the game's function, return without calling `original()`. That also skips every mod after yours in the chain; only do it if the old code did.
 - SafetyHook inline: `g_hook.call<R>(args...)` or `g_hook.original<Fn>()(args...)` becomes `g_apply.original()(args...)`.
 - Detours: `DetourTransactionBegin/Attach/Commit` becomes the one `install()` call; the "real" pointer becomes `original()`.
-- **Multi-hook rollback:** When one feature installs multiple hooks and a later `install()` fails, call `.reset()` on the hooks already installed for that feature and mark it off with `feature.off(err)`.
+- **More than one hook or patch in a feature:** install them with one [HookGroup](API.md#hook-groups) (CDAL 0.11), which places all or none, and call `feature.off(err)` when it fails. `MH_QueueEnableHook` with `MH_ApplyQueued` becomes the one `install()`. Only when the author wants to support an older CDAL, call `.reset()` on the hooks already installed when a later one fails.
 - **Gradual migration and prologue checks:** `install_at(target, ...)` joins the same shared chain as `install(id, ...)` when moving hooks over one by one (final ports still remove private scanners in step 7). Use `cdal::hooks::read_original(target, n, &changed, &err)` (CDAL 0.6) to inspect original bytes at a target another CDAL mod may have hooked. Never compute `module_base + info.value` or read/patch bytes inside an adapted ID: always call through `cdal::address(id)` (or `cdal_lookup.address`) and hook via `install(id, ...)` or `install_at(cdal::address(id), ...)`.
 
 ## Recipe 2. Mid-function hook (SafetyHook mid, or a hand-written jump stub)

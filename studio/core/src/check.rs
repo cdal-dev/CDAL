@@ -86,6 +86,8 @@ struct Res {
     pack_store32: Regex,
     vtable_api: Regex,
     hooks_used: Regex,
+    hook_group: Regex,
+    group_item: Regex,
     function_hook_id: Regex,
     mid_hook_id: Regex,
     pack_recipe: Regex,
@@ -118,7 +120,10 @@ fn res() -> &'static Res {
         pack_find_ptr: Regex::new(r#""find_ptr""#).unwrap(),
         pack_store32: Regex::new(r#""\s*read\s+store32\s+[+-]?(?:0[xX][[:xdigit:]]+|[0-9]+)\s*""#).unwrap(),
         vtable_api: Regex::new(r"\bfind_vtable\s*\(|\bclass_name\s*\(|\bcdal_find_vtable\b|\bcdal_class_name\b").unwrap(),
-        hooks_used: Regex::new(r"\bFunctionHook\b|\bMidHook\b|\bPatch::create|\bcdal_hook_|\bcdal_patch").unwrap(),
+        hooks_used: Regex::new(r"\bFunctionHook\b|\bMidHook\b|\bHookGroup\b|\bPatch::create|\bcdal_hook_|\bcdal_patch").unwrap(),
+        hook_group: Regex::new(r"\bHookGroup\b|\bcdal_hook_group_\w+").unwrap(),
+        // HookGroup::install("My Mod", "Feature", {hooks::function(...), ...}): the owner is the first argument.
+        group_item: Regex::new(r#"(?s)^\s*(?:"[^"]+"|[A-Za-z_][\w:.]*)\s*,.*\b(?:function|mid|patch)(?:_at)?\s*\("#).unwrap(),
         function_hook_id: Regex::new(r"\.install\s*\(\s*ids::([A-Za-z_]\w*::[A-Za-z_]\w*)").unwrap(),
         mid_hook_id: Regex::new(r"MidHook::create\s*\(\s*ids::([A-Za-z_]\w*::[A-Za-z_]\w*)").unwrap(),
         pack_recipe: Regex::new(r#""(?:ptr|expect)\b"#).unwrap(),
@@ -487,7 +492,7 @@ pub fn run(cat: &Catalog, root: &Path) -> Result<Report> {
         for c in r.install.captures_iter(&code) {
             let args = &c[1];
             // `{"Mod Name", 0}`, an Options value, an owner() helper, or `{kModName, 0}` with the name in a constant.
-            if !(args.contains("{\"") || args.contains("Options") || args.contains("owner") || r.owner_const.is_match(args)) {
+            if !(args.contains("{\"") || args.contains("Options") || args.contains("owner") || r.owner_const.is_match(args) || r.group_item.is_match(args)) {
                 let line = code[..c.get(0).unwrap().start()].matches('\n').count() + 1;
                 no_owner.push(format!("{rel}:{line}"));
             }
@@ -733,7 +738,9 @@ pub fn run(cat: &Catalog, root: &Path) -> Result<Report> {
         .iter()
         .filter(|p| p.file_name().is_some_and(|n| n == "pack.json"))
         .any(|p| text::read_lossy(p).map(|t| r.pack_store32.is_match(&t)).unwrap_or(false));
-    let (ver, why) = if needs_store32 {
+    let (ver, why) = if r.hook_group.is_match(&src) {
+        ("0.11", tr("uses hook groups", &[]))
+    } else if needs_store32 {
         ("0.9.2", tr("its site pack uses a read store32 recipe", &[]))
     } else if uses_pack && pack_find_ptr {
         ("0.9", tr("its site pack uses a find_ptr recipe", &[]))
@@ -2250,6 +2257,18 @@ mod tests {
         )
         .unwrap();
         assert_eq!(hooks(&run(&cat, &dir).unwrap()), State::Warn, "no owner at all still warns");
+        let group = |owner: &str| {
+            let text = format!(
+                "{head} g.install({owner}, \"Half damage\", {{\n cdal::hooks::function(ids::WorldSystem::sInstance, &f, g_f),\n \
+                 cdal::hooks::patch(ids::WorldSystem::sInstance, 0, {{0x90}}),\n}}, &err);\n}}\ncdal::hooks::HookGroup g;\n"
+            );
+            std::fs::write(dir.join("main.cpp"), text).unwrap();
+            let r = run(&cat, &dir).unwrap();
+            (hooks(&r), r.requires_cdal)
+        };
+        assert_eq!(group("\"My Mod\""), (State::Ok, "0.11".into()));
+        assert_eq!(group("kModName"), (State::Ok, "0.11".into()));
+        assert_eq!(group("\"\"").0, State::Warn, "an empty owner warns");
         std::fs::remove_dir_all(dir).ok();
     }
 

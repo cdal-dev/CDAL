@@ -6,13 +6,15 @@
 //   std::string err;
 //   if (!g_apply.install(cdal::ids::StatusComponent::ApplyStatDelta, &detour, {"MyMod", 0}, &err)) log(err);
 //
-// Hooks are removed when the object is destroyed or reset().
+// Hooks are removed when the object is destroyed or reset(). A feature with more than one hook or
+// patch uses a HookGroup (below), which installs all of them or none.
 //
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #pragma once
 
 #include "hooks.h"
 
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -40,6 +42,27 @@ struct Options {
 inline void set_err(std::string* err) {
     if (err) *err = cdal_last_error();
 }
+
+namespace detail {
+using MidCallback = std::function<void(cdal_context&)>;
+
+inline void mid_thunk(cdal_context* ctx, void* user) { (*static_cast<MidCallback*>(user))(*ctx); }
+
+// Once a mid hook was placed, its callback is never freed: a game thread may have entered it just
+// before the unhook. That keeps one small std::function per removed mid hook.
+inline void keep_forever(std::unique_ptr<MidCallback> fn) {
+    // Never freed, like the hook stubs, so this also works during static destruction.
+    static auto* m = new std::mutex;
+    static auto* kept = new std::vector<std::unique_ptr<MidCallback>>;
+    std::lock_guard<std::mutex> lock(*m);
+    kept->push_back(std::move(fn));
+}
+
+template <class T>
+struct Same {
+    using type = T;
+};
+}  // namespace detail
 
 // Owns one hook handle; unhooks on destruction.
 class Handle {
@@ -113,7 +136,7 @@ private:
 
 class MidHook {
 public:
-    using Callback = std::function<void(cdal_context&)>;
+    using Callback = detail::MidCallback;
 
     MidHook() = default;
     MidHook(MidHook&&) noexcept = default;
@@ -145,22 +168,14 @@ public:
     cdal_hook_handle handle() const { return handle_.get(); }
 
 private:
-    // Once the hook was placed, the callback is never freed: a game thread may have entered it just
-    // before the unhook. That keeps one small std::function per removed mid hook.
     void drop() {
         if (!handle_) {
             fn_.reset();
             return;
         }
         handle_.reset();
-        // Never freed, like the hook stubs, so this also works during static destruction.
-        static auto* m = new std::mutex;
-        static auto* kept = new std::vector<std::unique_ptr<Callback>>;
-        std::lock_guard<std::mutex> lock(*m);
-        kept->push_back(std::move(fn_));
+        detail::keep_forever(std::move(fn_));
     }
-
-    static void thunk(cdal_context* ctx, void* user) { (*static_cast<Callback*>(user))(*ctx); }
 
     template <class Install>
     static MidHook make(Callback& fn, const Options& opt, std::string* err, Install install) {
@@ -168,7 +183,7 @@ private:
         h.fn_ = std::make_unique<Callback>(std::move(fn));
         const auto o = opt.c();
         cdal_hook_handle handle = 0;
-        if (install(&thunk, h.fn_.get(), &o, &handle) != CDAL_OK) set_err(err);
+        if (install(&detail::mid_thunk, h.fn_.get(), &o, &handle) != CDAL_OK) set_err(err);
         h.handle_ = Handle(handle);
         return h;
     }
@@ -229,6 +244,175 @@ private:
     Handle handle_;
 };
 
+// The original() of a function hook in a HookGroup. Keep it as a global or static: detours read it.
+template <class Fn>
+class Original {
+public:
+    Original() = default;
+    Original(const Original&) = delete;
+    Original& operator=(const Original&) = delete;
+
+    // As FunctionHook::original(): the next hook in the chain, then the game's function.
+    Fn original() const { return reinterpret_cast<Fn>(p_); }
+    void** slot() { return &p_; }
+
+private:
+    void* p_ = nullptr;
+};
+
+// One hook or patch of a HookGroup; made by the functions below.
+struct GroupItem {
+    cdal_hook_item c{};
+    detail::MidCallback fn;
+    std::vector<std::uint8_t> bytes;
+
+    explicit GroupItem(cdal_hook_kind kind, std::uint32_t id, std::uintptr_t target, std::int32_t priority) {
+        c.struct_size = sizeof c;
+        c.kind = kind;
+        c.id = id;
+        c.target = target;
+        c.priority = priority;
+    }
+};
+
+template <class Fn>
+GroupItem function(std::uint32_t id, typename detail::Same<Fn>::type detour, Original<Fn>& original,
+                   std::int32_t priority = 0) {
+    GroupItem i(CDAL_HOOK_FUNCTION, id, 0, priority);
+    i.c.detour = reinterpret_cast<void*>(detour);
+    i.c.original = original.slot();
+    return i;
+}
+
+template <class Fn>
+GroupItem function_at(std::uintptr_t target, typename detail::Same<Fn>::type detour, Original<Fn>& original,
+                      std::int32_t priority = 0) {
+    GroupItem i = function(0, detour, original, priority);
+    i.c.target = target;
+    return i;
+}
+
+inline GroupItem mid(std::uint32_t id, detail::MidCallback fn, std::int32_t priority = 0) {
+    GroupItem i(CDAL_HOOK_MID, id, 0, priority);
+    i.fn = std::move(fn);
+    return i;
+}
+
+inline GroupItem mid_at(std::uintptr_t target, detail::MidCallback fn, std::int32_t priority = 0) {
+    GroupItem i(CDAL_HOOK_MID, 0, target, priority);
+    i.fn = std::move(fn);
+    return i;
+}
+
+inline GroupItem patch(std::uint32_t id, std::ptrdiff_t offset, std::vector<std::uint8_t> bytes) {
+    GroupItem i(CDAL_HOOK_PATCH, id, 0, 0);
+    i.c.offset = offset;
+    i.bytes = std::move(bytes);
+    return i;
+}
+
+inline GroupItem patch_at(std::uintptr_t target, std::vector<std::uint8_t> bytes) {
+    GroupItem i(CDAL_HOOK_PATCH, 0, target, 0);
+    i.bytes = std::move(bytes);
+    return i;
+}
+
+// Every hook and patch of one feature (hooks API 4, CDAL 0.11): install() places all of them or none.
+//
+//   static cdal::hooks::Original<ApplyFn> g_apply;
+//   static cdal::hooks::HookGroup g_group;
+//
+//   if (!g_group.install("My Mod", "Half damage", {
+//           cdal::hooks::function(ids::A::B, &detour, g_apply),
+//           cdal::hooks::mid(ids::C::D, [](cdal_context& ctx) { ctx.rax = 0; }),
+//           cdal::hooks::patch(ids::E::F, 0, {0x90, 0x90}),
+//       }, &err)) g_feature.off(err);
+//
+// enable(false) and enable(true) switch the whole group without unhooking. hooks.h says what a call that is
+// already running sees when the group starts or stops. Install, enable and reset from one thread at a time.
+class HookGroup {
+public:
+    enum class Start { On, Off };
+
+    HookGroup() = default;
+    HookGroup(const HookGroup&) = delete;
+    HookGroup& operator=(const HookGroup&) = delete;
+    ~HookGroup() {
+        reset();
+        release();  // reset() failed: the callbacks may still run
+    }
+
+    // owner and name as in cdal::Feature: your plugin's name and the feature's.
+    bool install(const std::string& owner, const std::string& name, std::vector<GroupItem> items,
+                 std::string* err = nullptr, Start start = Start::On) {
+        if (!reset(err)) return false;
+        std::vector<std::unique_ptr<detail::MidCallback>> callbacks;
+        std::vector<cdal_hook_item> list;
+        for (auto& i : items) {
+            if (i.c.kind == CDAL_HOOK_MID && i.fn) {
+                callbacks.push_back(std::make_unique<detail::MidCallback>(std::move(i.fn)));
+                i.c.fn = &detail::mid_thunk;
+                i.c.user = callbacks.back().get();
+            } else if (i.c.kind == CDAL_HOOK_PATCH) {
+                i.c.bytes = i.bytes.data();
+                i.c.size = i.bytes.size();
+            }
+            list.push_back(i.c);
+        }
+        cdal_hook_group_options o{};
+        o.struct_size = sizeof o;
+        o.flags = start == Start::Off ? CDAL_HOOK_GROUP_START_OFF : 0u;
+        o.owner = owner.c_str();
+        o.name = name.c_str();
+        cdal_hook_group group = 0;
+        if (cdal_hook_group_install(&o, list.data(), static_cast<std::uint32_t>(list.size()), &group) != CDAL_OK) {
+            set_err(err);
+            return false;
+        }
+        group_ = group;
+        callbacks_ = std::move(callbacks);
+        on_ = start == Start::On;
+        return true;
+    }
+
+    // False if a patch could not be written or taken out; the group then stays as it was.
+    bool enable(bool on, std::string* err = nullptr) {
+        if (cdal_hook_group_enable(group_, on ? 1u : 0u) != CDAL_OK) {
+            set_err(err);
+            return false;
+        }
+        on_ = on;
+        return true;
+    }
+
+    bool enabled() const { return on_; }
+    explicit operator bool() const { return group_ != 0; }  // installed, on or off
+    cdal_hook_group handle() const { return group_; }
+
+    // Removes the whole group. False if a patch could not be taken out; the group is then still installed.
+    bool reset(std::string* err = nullptr) {
+        if (!group_) return true;
+        if (cdal_hook_group_remove(group_) != CDAL_OK) {
+            set_err(err);
+            return false;
+        }
+        group_ = 0;
+        on_ = false;
+        release();
+        return true;
+    }
+
+private:
+    void release() {
+        for (auto& c : callbacks_) detail::keep_forever(std::move(c));
+        callbacks_.clear();
+    }
+
+    std::vector<std::unique_ptr<detail::MidCallback>> callbacks_;
+    std::atomic<cdal_hook_group> group_{0};
+    std::atomic<bool> on_{false};
+};
+
 struct HookInfo {
     cdal_hook_handle handle;
     cdal_hook_kind kind;
@@ -239,6 +423,8 @@ struct HookInfo {
     std::string name;
     std::string foreign;
     std::uint32_t chain_index;
+    cdal_hook_group group = 0;  // hooks API 4: the group it belongs to, 0 if none
+    bool off = false;           // its group is switched off
 };
 
 // The bytes at target as the game had them before CDAL hooked or patched them (hooks API 2,
@@ -266,7 +452,7 @@ inline std::vector<HookInfo> list() {
         info.struct_size = sizeof info;
         if (cdal_hook_at(i, &info) != CDAL_OK) break;
         out.push_back({info.handle, info.kind, info.target, info.owner, info.priority, info.id, info.name,
-                       info.foreign, info.chain_index});
+                       info.foreign, info.chain_index, info.group, info.off != 0});
     }
     return out;
 }

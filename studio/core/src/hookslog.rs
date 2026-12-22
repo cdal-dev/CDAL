@@ -53,6 +53,9 @@ pub fn advice(kind: Kind, text: &str) -> Option<String> {
     };
     let a = match kind {
         Kind::Foreign => tr("{who} changed this place in the game without CDAL. CDAL chains on top of it, so both work, but CDAL can't order them or undo it cleanly. If you made that mod, port it to CDAL.", &[("who", (other("outside CDAL by ").map(|o| o.split(';').next().unwrap_or("").to_string()).unwrap_or_else(|| tr("Another mod", &[]))).to_string())]),
+        Kind::Refused if text.starts_with("refused group ") => {
+            tr("This feature installs its hooks and patches together or not at all, so none of them was placed and the feature is off. The end of the line names the one that failed.", &[])
+        }
         Kind::Refused if t.contains("overlaps") || t.contains("would overlap") => {
             let who = other("(owner ").or_else(|| other(" by ")).unwrap_or_else(|| tr("another mod", &[]));
             tr("Conflict with {who}: two mods can't write over the same game bytes, so CDAL refused the later one and kept the game safe. Hook the same function through CDAL instead of patching inside it (both hooks then run in a chain), or patch a different place.", &[("who", (who).to_string())])
@@ -85,6 +88,7 @@ struct Res {
     line: Regex,
     owner_eq: Regex,
     refused_for: Regex,
+    group_for: Regex,
     at: Regex,
     foreign: Regex,
 }
@@ -95,6 +99,7 @@ fn res() -> &'static Res {
         line: Regex::new(r"^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})  (.*)$").unwrap(),
         owner_eq: Regex::new(r" owner=(.+?) priority=-?\d+").unwrap(),
         refused_for: Regex::new(r"^refused .*? for (.+?): ").unwrap(),
+        group_for: Regex::new(r#"^(?:refused )?group ".+?" for (.+?): "#).unwrap(),
         at: Regex::new(r"\b(exe\+0x[0-9A-Fa-f]+|0x[0-9A-Fa-f]{6,})").unwrap(),
         foreign: Regex::new(r"already hooked outside CDAL by (.+?); ").unwrap(),
     })
@@ -129,6 +134,7 @@ pub fn parse_line(line: &str) -> Option<Entry> {
     let owner = r
         .owner_eq
         .captures(&text)
+        .or_else(|| r.group_for.captures(&text))
         .or_else(|| r.refused_for.captures(&text))
         .or_else(|| r.foreign.captures(&text))
         .map(|c| c[1].to_string());
@@ -287,6 +293,18 @@ pub fn summarize(entries: &[Entry]) -> Summary {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_group_line_names_its_mod() {
+        let line = |t: &str| parse_line(&format!("2026-11-01 12:00:01  {t}")).unwrap();
+        let e = line("group \"No damage for me\" for My Mod: installed (3 hooks and patches), on");
+        assert_eq!((e.kind, e.owner.as_deref()), (Kind::Other, Some("My Mod")));
+        let e = line("refused group \"Half damage\" for My Mod: X::Y: overlaps a patch at exe+0x1A2B3C0 by Other (item 2 of 3; none installed)");
+        assert_eq!((e.kind, e.owner.as_deref()), (Kind::Refused, Some("My Mod")));
+        assert!(e.advice.unwrap().contains("together or not at all"));
+        let e = line("hook function exe+0x10 (X::Y) owner=My Mod priority=0 group=\"Half damage\"; chain: My Mod(0)");
+        assert_eq!((e.owner.as_deref(), e.chain), (Some("My Mod"), vec!["My Mod".to_string()]));
+    }
 
     #[test]
     fn parses_hook_lines() {

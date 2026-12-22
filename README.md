@@ -13,7 +13,7 @@ Browse the [docs index](docs/README.md), browse every ID in [docs/reference/ids.
 | Piece | What it is | State |
 |---|---|---|
 | **CDAL** | Address library: header-only C++17 API, C ABI, and `cdal.dll` shared runtime (`db/` database + signature fallback). | Public Beta (0.10.0) |
-| **Hook manager** | Part of `cdal.dll`. Function hooks stack in priority chains; mid hooks and byte patches report conflicts ([interop](docs/guides/INTEROP.md)). | Public Beta (hooks API 2) |
+| **Hook manager** | Part of `cdal.dll`. Function hooks stack in priority chains; mid hooks and byte patches report conflicts ([interop](docs/guides/INTEROP.md)). | Public Beta |
 | **Database** | `db/`: IDs, signatures and per-build values ([builds list](docs/reference/builds.md)). | Updated after each game patch |
 | **Tools** | `cdal_tools` (Python) and `tools/` scripts for patch day, ID requests, site packs, bug reports and updates ([reference](docs/maintainers/MAINTAINING.md#command-and-script-reference)). | Released |
 | **[BSX](bsx/README.md)** | BlackSpace Extender (`BSX.asi`): loads `BSX/plugins/*.dll`, checks required IDs first and delivers game events. | Public Alpha (0.8.0, plugin API 3) |

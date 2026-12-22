@@ -14,6 +14,14 @@ Before CDAL takes its own mid hook out of the game's code (`mid_to_function_site
 
 `jumped_into` follows a function's code from its start, its chained parts and the hooked place, and refuses a hook when a direct jump lands inside the replaced bytes ([PF-212](../pitfalls/README.md#pf-212-a-jump-into-the-bytes-a-hook-replaced-crashed-the-game)). It looks only at instructions it reaches, so data between them can't cause a refusal, and it can't see jump tables.
 
+**Hook groups** (`install_group`, `switch_group`) keep these contracts:
+
+- **One flag starts and stops all hooks of a group.** Mid hooks use it as their `live` flag. A function hook is reached through a switch in the group's `SwitchBlock` (`cmp byte [flag], 0`, then a jump to the detour or to the next stub), so no chain is rewritten when a group goes on or off. The switch changes only the CPU flags, which no calling convention passes an argument in. Don't replace the flag with one per hook: `test_group_switches_at_once` fails then.
+- **Everything that can fail comes first**: IDs, sites, stubs, adapters and conflicts (`place_function`, `place_mid`, `place_patch`), then the patch bytes, then `link()`. `*original` is written only after that, before `link()`. A site CDAL created for a group that then failed stays, empty, as after an unhook.
+- **A `SwitchBlock` that was in a chain is never freed**, like a `Stub`: a thread may be in it. Don't put anything that is written often next to it, because a write near code that is running is slow.
+- **A patch that is switched off keeps its place** (`overlapping_patch` still sees it) but isn't applied, so `put_back_originals`, `jumped_into` and the scanner's snapshot skip it. `apply_patches` writes only over the bytes CDAL read there.
+- `CDAL Companion` takes the owner from the `group "<name>" for <owner>: ` lines (`studio/core/src/hookslog.rs`).
+
 Every export in `src/cdal_c.cpp` and `src/cdal_hooks.cpp` ends in `catch (...)` with `caught()` or `cdal_runtime_caught()`. Give a new export the same.
 
 ### Session record

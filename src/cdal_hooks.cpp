@@ -95,6 +95,8 @@ private:
 // ---------------------------------------------------------------------------
 // Bookkeeping
 // ---------------------------------------------------------------------------
+struct Group;
+
 struct Entry {
     cdal_hook_handle handle = 0;
     cdal_hook_kind kind = CDAL_HOOK_FUNCTION;
@@ -109,8 +111,11 @@ struct Entry {
     cdal::AdapterKind adapter_kind = cdal::AdapterKind::None;
     cdal::AdapterRecord adapter{};
     const char* target_name = "";
+    Group* group = nullptr;  // cdal_hook_group_install placed it: it goes on, off and away with its group
+    bool linked = false;     // in its site's chain
     // function hooks
-    void* detour = nullptr;      // what the chain calls: the mod's detour, or its adapter wrapper
+    void* detour = nullptr;      // the mod's detour, or its adapter wrapper
+    void* gated = nullptr;       // group hooks: what the chain calls, the group's switch in front of detour
     void* mod_detour = nullptr;  // the mod's own
     void* exposed = nullptr;     // *original as handed out
     Stub next;
@@ -124,6 +129,69 @@ struct Entry {
     // patches
     std::vector<std::uint8_t> original;
     std::vector<std::uint8_t> bytes;
+    bool applied = false;  // bytes are in the game now; false while the patch's group is switched off
+};
+
+// ---------------------------------------------------------------------------
+// Hook groups. All hooks of a group read one flag, so they start and stop together. A function hook
+// is reached through a switch: "cmp byte [on], 0; je off; jmp detour; off: jmp next". Flags are the
+// only register state it changes, and no calling convention passes anything in them. The flag and
+// the switches share one block, which keeps the flag in reach of a 32-bit displacement. Once a
+// switch was in a chain the block is never freed, like a Stub.
+// ---------------------------------------------------------------------------
+class SwitchBlock {
+public:
+    static constexpr std::size_t kHeader = 16, kSwitch = 48;
+
+    static std::unique_ptr<SwitchBlock> make(std::size_t switches, std::string* err) {
+        auto alloc = safetyhook::Allocator::global()->allocate(kHeader + 15 + switches * kSwitch);
+        if (!alloc) {
+            *err = "cannot allocate executable memory for the group's switch";
+            return nullptr;
+        }
+        auto b = std::unique_ptr<SwitchBlock>(new SwitchBlock);
+        b->memory_ = std::move(*alloc);
+        b->base_ = reinterpret_cast<std::uint8_t*>((b->memory_.address() + 15) & ~std::uintptr_t{15});
+        b->on_ = new (b->base_) std::atomic<bool>(false);
+        return b;
+    }
+
+    std::atomic<bool>* on() const { return on_; }
+
+    // The i-th switch, to detour while the group is on and to next (a Stub's entry) while it is off.
+    void* write(std::size_t i, void* detour, void* next) const {
+        auto* at = base_ + kHeader + i * kSwitch;
+        auto put32 = [&](std::size_t where, const std::uint8_t* to, std::size_t end) {
+            const auto d = static_cast<std::int32_t>(to - (at + end));
+            std::memcpy(at + where, &d, 4);
+        };
+        std::memset(at, 0xCC, kSwitch);
+        const std::uint8_t cmp[] = {0x80, 0x3D, 0, 0, 0, 0, 0x00, 0x74, 0x06, 0xFF, 0x25, 0, 0, 0, 0, 0xFF, 0x25};
+        std::memcpy(at, cmp, sizeof cmp);
+        put32(2, base_, 7);
+        put32(11, at + 32, 15);
+        put32(17, at + 40, 21);
+        std::memcpy(at + 32, &detour, 8);
+        std::memcpy(at + 40, &next, 8);
+        return at;
+    }
+
+private:
+    SwitchBlock() = default;
+    static_assert(sizeof(std::atomic<bool>) == 1 && std::atomic<bool>::is_always_lock_free);
+    safetyhook::Allocation memory_;
+    std::uint8_t* base_ = nullptr;
+    std::atomic<bool>* on_ = nullptr;
+};
+
+struct Group {
+    cdal_hook_group handle = 0;
+    const char* owner = "";
+    const char* name = "";
+    SwitchBlock* block = nullptr;
+    std::vector<Entry*> entries;  // in the order the mod listed them
+    unsigned switches = 0;        // times it was switched on or off, to keep hooks.log short
+    bool on() const { return block->on()->load(std::memory_order_acquire); }
 };
 
 bool runs_before(const Entry* a, const Entry* b) {
@@ -133,7 +201,7 @@ bool runs_before(const Entry* a, const Entry* b) {
 struct MidCall {
     cdal_mid_fn fn;
     void* user;
-    const std::atomic<bool>* live;  // false once unhooked: a list a thread already holds skips it
+    const std::atomic<bool>* live;  // false once unhooked (or its group is off): a list a thread holds skips it
     std::atomic<bool>* lost;        // adapted hooks: set once the lost change below was logged
     const char* owner;              // interned, for "thread T is inside <owner>'s callback" in hang notes
     std::uintptr_t site;
@@ -243,9 +311,11 @@ struct State {
     std::mutex mutex;
     std::map<std::uintptr_t, Site*> sites;  // owned forever
     std::map<cdal_hook_handle, std::unique_ptr<Entry>> entries;
+    std::map<cdal_hook_group, std::unique_ptr<Group>> groups;
     std::set<std::string> strings;
     std::deque<std::atomic<bool>> live_flags;  // of mid hooks, never freed
     cdal_hook_handle next_handle = 1;
+    cdal_hook_group next_group = 1;
     std::uint64_t next_seq = 1;
 };
 
@@ -593,8 +663,12 @@ std::string describe(const Entry& e) {
     } else if (*e.name) {
         s += " (" + std::string(e.name) + ")";
     }
-    return s + " owner=" + e.owner + " priority=" + std::to_string(e.priority);
+    s += std::string(" owner=") + e.owner + " priority=" + std::to_string(e.priority);
+    return e.group ? s + " group=\"" + e.group->name + "\"" : s;
 }
+
+// For the lists in crash and hang notes. Heap-free.
+const char* off_text(const Entry& e) { return e.group && !e.group->on() ? ", switched off" : ""; }
 
 // Range [target, target+len) used by an existing site or patch other than `self`.
 const Entry* overlapping_patch(std::uintptr_t target, std::size_t len, const Entry* self = nullptr) {
@@ -636,7 +710,7 @@ void publish_hooked_bytes() {
     auto v = std::make_shared<std::vector<cdal::HookedBytes>>();
     for (const auto& [t, s] : state().sites) v->push_back({s->target, displaced(*s)});
     for (const auto& [h, e] : state().entries)
-        if (e->kind == CDAL_HOOK_PATCH) v->push_back({e->target, e->original});
+        if (e->kind == CDAL_HOOK_PATCH && e->applied) v->push_back({e->target, e->original});
     std::lock_guard<std::mutex> lock(snapshot_mutex());
     snapshot() = std::move(v);
 }
@@ -654,7 +728,7 @@ bool put_back_originals(std::uintptr_t target, std::uint8_t* out, std::size_t si
     };
     for (const auto& [t, s] : state().sites) overlay(s->target, displaced(*s));
     for (const auto& [h, e] : state().entries)
-        if (e->kind == CDAL_HOOK_PATCH) overlay(e->target, e->original);
+        if (e->kind == CDAL_HOOK_PATCH && e->applied) overlay(e->target, e->original);
     return changed;
 }
 
@@ -674,7 +748,7 @@ void relink(Site& s) {
     };
     std::vector<Link> links;
     for (const auto* e : s.chain)
-        if (e->kind == CDAL_HOOK_FUNCTION) links.push_back({e->priority, e->seq, &e->next, e->detour});
+        if (e->kind == CDAL_HOOK_FUNCTION) links.push_back({e->priority, e->seq, &e->next, e->gated ? e->gated : e->detour});
     for (const auto& r : s.retired) links.push_back({r.priority, r.seq, &r.next, nullptr});
     std::sort(links.begin(), links.end(), [](const Link& a, const Link& b) {
         return a.priority != b.priority ? a.priority > b.priority : a.seq < b.seq;
@@ -1149,7 +1223,7 @@ std::string jumped_into(std::uintptr_t target, std::size_t len) {
     for (const auto& [t, site] : state().sites)
         if (auto b = displaced(*site); in_parts(t, b.size())) originals.emplace_back(t, std::move(b));
     for (const auto& [h, e] : state().entries)
-        if (e->kind == CDAL_HOOK_PATCH && in_parts(e->target, e->original.size()))
+        if (e->kind == CDAL_HOOK_PATCH && e->applied && in_parts(e->target, e->original.size()))
             originals.emplace_back(e->target, e->original);
     ZydisDecoder decoder{};
 #if SAFETYHOOK_ARCH_X86_64
@@ -1282,21 +1356,55 @@ cdal_result get_site(cdal_hook_kind kind, const Request& r, const char* owner, S
     return CDAL_OK;
 }
 
-// internal: a hook cdal.dll places for itself (cdal_runtime_hook_internal), left out of session.json's counts.
-cdal_result hook_function(const Request& r, void* detour, void** original, const cdal_hook_options* o,
-                          cdal_hook_handle* out, bool internal = false) {
-    if (auto e = check_options(o, out)) return e;
-    if (!detour || !original) return fail(CDAL_E_ARGS, "detour and original are required");
-    std::lock_guard<std::mutex> lock(state().mutex);
+// Takes e out of its chain, if it is in one, and forgets it. Its stub stays allocated and in the chain's
+// links, so a thread still inside the detour can safely call through its old *original.
+void discard(Entry* e) {
+    if (e->kind != CDAL_HOOK_PATCH) {
+        Site& site = *state().sites.at(e->target);
+        if (e->linked) site.chain.erase(std::find(site.chain.begin(), site.chain.end(), e));
+        if (e->kind == CDAL_HOOK_FUNCTION) {
+            site.retired.push_back({e->priority, e->seq, e->next, e->owner, e->id, e->adapted, e->adapter,
+                                    e->mod_detour, e->detour, e->exposed});
+            relink(site);
+        } else {
+            // A group's hooks share the group's flag, which stays off for good: nothing to use again.
+            if (!e->group) {
+                e->live->store(false, std::memory_order_release);
+                site.retired_mids.push_back({e->fn, e->user, e->owner, e->id, e->mid_proj, e->live, e->lost});
+            }
+            if (e->linked) republish_calls(site);
+        }
+    }
+    state().entries.erase(e->handle);
+}
+
+// Puts a placed function or mid hook into its site's chain.
+void link(Entry* e) {
+    Site& site = *state().sites.at(e->target);
+    site.chain.insert(std::upper_bound(site.chain.begin(), site.chain.end(), e, runs_before), e);
+    e->linked = true;
+    if (e->kind == CDAL_HOOK_FUNCTION) relink(site);
+    else republish_calls(site);
+}
+
+const void* code_of(const Entry& e) {
+    return e.kind == CDAL_HOOK_MID ? reinterpret_cast<const void*>(e.fn)
+                                   : e.kind == CDAL_HOOK_FUNCTION ? e.mod_detour : nullptr;
+}
+
+// Everything about a function hook that can fail: its site, its stub and its adapter. The game doesn't
+// reach the detour before link(). internal: a hook cdal.dll places for itself (cdal_runtime_hook_internal),
+// left out of session.json's counts. Caller holds the mutex.
+cdal_result place_function(const Request& r, void* detour, const cdal_hook_options* o, bool internal, Entry*& out) {
+    auto refuse = [&](cdal_result code, const std::string& why) {
+        log(std::string("refused function hook at ") + where(r.target) + " for " + o->owner + ": " + why);
+        if (!internal) cdal_session_hook_refused(mod_module(detour, r.caller).c_str(), o->owner);
+        return fail(code, why);
+    };
     Site* site = nullptr;
     const cdal_result got = get_site(CDAL_HOOK_FUNCTION, r, o->owner, site);
     publish_hooked_bytes();  // even on failure: a mid site that couldn't convert was put back
-    if (got) {
-        const std::string why = cdal_last_error();  // copy: where() may touch the error slot
-        log(std::string("refused function hook at ") + where(r.target) + " for " + o->owner + ": " + why);
-        if (!internal) cdal_session_hook_refused(mod_module(detour, r.caller).c_str(), o->owner);
-        return got;
-    }
+    if (got) return refuse(got, cdal_last_error());
     std::string err;
     const char* owner = intern(o->owner);
     const auto again = std::find_if(site->retired.begin(), site->retired.end(), [&](const RetiredLink& l) {
@@ -1305,21 +1413,14 @@ cdal_result hook_function(const Request& r, void* detour, void** original, const
     });
     const bool reuse = again != site->retired.end();
     Stub next = reuse ? again->next : Stub::make(&err);
-    if (!next) {
-        log(std::string("refused function hook at ") + where(r.target) + " for " + o->owner + ": " + err);
-        if (!internal) cdal_session_hook_refused(mod_module(detour, r.caller).c_str(), o->owner);
-        return fail(CDAL_E_HOOK_FAILED, err);
-    }
+    if (!next) return refuse(CDAL_E_HOOK_FAILED, err);
     void* effective_detour = reuse ? again->detour : detour;
     void* exposed_original = reuse ? again->exposed : next.entry();
     const std::uint64_t next_handle = state().next_handle;
     if (r.adapted && !reuse) {
         if (!cdal::adapters::create_hook_wrappers(r.adapter, next_handle, detour, next.entry(), r.name,
-                                                  r.target_name, o->owner, effective_detour, exposed_original, err)) {
-            log(std::string("refused function hook at ") + where(r.target) + " for " + o->owner + ": " + err);
-            if (!internal) cdal_session_hook_refused(mod_module(detour, r.caller).c_str(), o->owner);
-            return fail(CDAL_E_HOOK_FAILED, err);
-        }
+                                                  r.target_name, o->owner, effective_detour, exposed_original, err))
+            return refuse(CDAL_E_HOOK_FAILED, err);
     }
     Entry* e = new_entry(CDAL_HOOK_FUNCTION, r, o);
     if (reuse) site->retired.erase(again);
@@ -1332,46 +1433,50 @@ cdal_result hook_function(const Request& r, void* detour, void** original, const
     e->adapter_kind = r.adapter.kind;
     e->target_name = r.target_name;
     e->foreign = site->foreign;
-    auto pos = std::upper_bound(site->chain.begin(), site->chain.end(), e, runs_before);
-    site->chain.insert(pos, e);
-    // Publish *original before relinking: from then on another thread can be running the
+    out = e;
+    return CDAL_OK;
+}
+
+cdal_result hook_function(const Request& r, void* detour, void** original, const cdal_hook_options* o,
+                          cdal_hook_handle* out, bool internal = false) {
+    if (auto e = check_options(o, out)) return e;
+    if (!detour || !original) return fail(CDAL_E_ARGS, "detour and original are required");
+    std::lock_guard<std::mutex> lock(state().mutex);
+    Entry* e = nullptr;
+    if (auto refused = place_function(r, detour, o, internal, e)) return refused;
+    // Publish *original before linking: from then on another thread can be running the
     // detour, and the detour calls through *original.
-    *original = exposed_original;
-    relink(*site);
+    *original = e->exposed;
+    link(e);
     *out = e->handle;
-    log("hook " + describe(*e) + "; chain: " + chain_text(*site));
+    log("hook " + describe(*e) + "; chain: " + chain_text(*state().sites.at(e->target)));
     if (!internal) cdal_session_hook_placed(mod_module(detour, r.caller).c_str(), e->owner);
     return CDAL_OK;
 }
 
-cdal_result hook_mid(const Request& r, cdal_mid_fn fn, void* user, const cdal_hook_options* o, cdal_hook_handle* out,
-                     bool internal = false) {
-    if (auto e = check_options(o, out)) return e;
-    if (!fn) return fail(CDAL_E_ARGS, "fn is required");
+// As place_function, for a mid hook. With a group its callbacks run while the group's flag is on, otherwise
+// from link() on. Caller holds the mutex.
+cdal_result place_mid(const Request& r, cdal_mid_fn fn, void* user, const cdal_hook_options* o, bool internal,
+                      std::atomic<bool>* group_flag, Entry*& out) {
+    auto refuse = [&](cdal_result code, const std::string& why) {
+        log(std::string("refused mid hook at ") + where(r.target) + " for " + o->owner + ": " + why);
+        if (!internal) cdal_session_hook_refused(mod_module(reinterpret_cast<const void*>(fn), r.caller).c_str(), o->owner);
+        return fail(code, why);
+    };
     cdal::adapters::RegProjection proj{};
     if (r.adapted) {
         std::string err;
-        if (!cdal::adapters::build_mid_projection(r.adapter, proj, err)) {
-            std::lock_guard<std::mutex> lock(state().mutex);
-            log(std::string("refused mid hook at ") + where(r.target) + " for " + o->owner + ": " + err);
-            if (!internal) cdal_session_hook_refused(mod_module(reinterpret_cast<const void*>(fn), r.caller).c_str(), o->owner);
-            return fail(CDAL_E_HOOK_FAILED, err);
-        }
+        if (!cdal::adapters::build_mid_projection(r.adapter, proj, err)) return refuse(CDAL_E_HOOK_FAILED, err);
     }
-    std::lock_guard<std::mutex> lock(state().mutex);
     Site* site = nullptr;
     const cdal_result got = get_site(CDAL_HOOK_MID, r, o->owner, site);
     publish_hooked_bytes();
-    if (got) {
-        const std::string why = cdal_last_error();  // copy: where() may touch the error slot
-        log(std::string("refused mid hook at ") + where(r.target) + " for " + o->owner + ": " + why);
-        if (!internal) cdal_session_hook_refused(mod_module(reinterpret_cast<const void*>(fn), r.caller).c_str(), o->owner);
-        return got;
-    }
+    if (got) return refuse(got, cdal_last_error());
     Entry* e = new_entry(CDAL_HOOK_MID, r, o);
     e->fn = fn;
     e->user = user;
-    const auto again = std::find_if(site->retired_mids.begin(), site->retired_mids.end(), [&](const RetiredMid& m) {
+    const auto again = group_flag ? site->retired_mids.end()
+                                  : std::find_if(site->retired_mids.begin(), site->retired_mids.end(), [&](const RetiredMid& m) {
         return m.fn == fn && m.user == user && m.owner == e->owner && m.id == r.id && m.proj == proj;
     });
     if (again != site->retired_mids.end()) {
@@ -1380,7 +1485,7 @@ cdal_result hook_mid(const Request& r, cdal_mid_fn fn, void* user, const cdal_ho
         e->live->store(true, std::memory_order_release);
         site->retired_mids.erase(again);
     } else {
-        e->live = &state().live_flags.emplace_back(true);
+        e->live = group_flag ? group_flag : &state().live_flags.emplace_back(true);
         if (r.adapted) e->lost = &state().live_flags.emplace_back(false);
     }
     e->adapted = r.adapted;
@@ -1388,11 +1493,20 @@ cdal_result hook_mid(const Request& r, cdal_mid_fn fn, void* user, const cdal_ho
     e->target_name = r.target_name;
     e->mid_proj = proj;
     e->foreign = site->foreign;
-    auto pos = std::upper_bound(site->chain.begin(), site->chain.end(), e, runs_before);
-    site->chain.insert(pos, e);
-    republish_calls(*site);
+    out = e;
+    return CDAL_OK;
+}
+
+cdal_result hook_mid(const Request& r, cdal_mid_fn fn, void* user, const cdal_hook_options* o, cdal_hook_handle* out,
+                     bool internal = false) {
+    if (auto e = check_options(o, out)) return e;
+    if (!fn) return fail(CDAL_E_ARGS, "fn is required");
+    std::lock_guard<std::mutex> lock(state().mutex);
+    Entry* e = nullptr;
+    if (auto refused = place_mid(r, fn, user, o, internal, nullptr, e)) return refused;
+    link(e);
     *out = e->handle;
-    log("hook " + describe(*e) + "; chain: " + chain_text(*site));
+    log("hook " + describe(*e) + "; chain: " + chain_text(*state().sites.at(e->target)));
     if (!internal) cdal_session_hook_placed(mod_module(reinterpret_cast<const void*>(fn), r.caller).c_str(), e->owner);
     return CDAL_OK;
 }
@@ -1434,30 +1548,59 @@ bool write_code(std::uintptr_t target, const std::uint8_t* bytes, std::size_t n)
     return ok;
 }
 
+cdal_result refuse_patch(const Request& r, const cdal_hook_options* o, cdal_result code, const std::string& why) {
+    log(std::string("refused patch at ") + where(r.target) + " for " + o->owner + ": " + why);
+    cdal_session_hook_refused(mod_module(nullptr, r.caller).c_str(), o->owner);
+    return fail(code, why);
+}
+
+// Reserves a patch's bytes and remembers the game's; apply_patch() writes. Caller holds the mutex.
+cdal_result place_patch(const Request& r, const void* bytes, std::size_t size, const cdal_hook_options* o, Entry*& out) {
+    if (const Site* s = overlapping_site(r.target, size))
+        return refuse_patch(r, o, CDAL_E_CONFLICT, "overlaps the " + conflict_text(*s));
+    if (const Entry* p = overlapping_patch(r.target, size))
+        return refuse_patch(r, o, CDAL_E_CONFLICT, "overlaps a patch at " + where(p->target) + " by " + p->owner);
+    if (!readable(r.target, size)) return refuse_patch(r, o, CDAL_E_HOOK_FAILED, "target is not readable");
+    Entry* e = new_entry(CDAL_HOOK_PATCH, r, o);
+    e->original = bytes_at(r.target, size);
+    e->bytes.assign(static_cast<const std::uint8_t*>(bytes), static_cast<const std::uint8_t*>(bytes) + size);
+    out = e;
+    return CDAL_OK;
+}
+
+bool apply_patch(Entry& e) {
+    if (!e.applied) e.applied = write_code(e.target, e.bytes.data(), e.bytes.size());
+    return e.applied;
+}
+
+// Puts the game's bytes back, but only over CDAL's own: a later writer is left alone. False if they could
+// not be written; the patch is then still in place.
+bool revert_patch(Entry& e) {
+    if (!e.applied) return true;
+    if (!readable(e.target, e.bytes.size()) || bytes_at(e.target, e.bytes.size()) != e.bytes)
+        log("note: patch at " + where(e.target) + " by " + e.owner + " was overwritten or unmapped; left as is");
+    else if (!write_code(e.target, e.original.data(), e.original.size()))
+        return false;
+    e.applied = false;
+    return true;
+}
+
+void log_patch(const Entry& e) { log("patch " + describe(e) + " (" + std::to_string(e.bytes.size()) + " bytes)"); }
+
 cdal_result patch(const Request& r, const void* bytes, std::size_t size, const cdal_hook_options* o,
                   cdal_hook_handle* out) {
     if (auto e = check_options(o, out)) return e;
     if (!bytes || !size) return fail(CDAL_E_ARGS, "bytes and size are required");
     std::lock_guard<std::mutex> lock(state().mutex);
-    auto refuse = [&](cdal_result code, std::string why) {
-        log(std::string("refused patch at ") + where(r.target) + " for " + o->owner + ": " + why);
-        cdal_session_hook_refused(mod_module(nullptr, r.caller).c_str(), o->owner);
-        return fail(code, std::move(why));
-    };
-    if (const Site* s = overlapping_site(r.target, size)) return refuse(CDAL_E_CONFLICT, "overlaps the " + conflict_text(*s));
-    if (const Entry* p = overlapping_patch(r.target, size))
-        return refuse(CDAL_E_CONFLICT, "overlaps a patch at " + where(p->target) + " by " + p->owner);
-    if (!readable(r.target, size)) return refuse(CDAL_E_HOOK_FAILED, "target is not readable");
-    std::vector<std::uint8_t> original(size);
-    std::memcpy(original.data(), reinterpret_cast<const void*>(r.target), size);
-    if (!write_code(r.target, static_cast<const std::uint8_t*>(bytes), size))
-        return refuse(CDAL_E_HOOK_FAILED, "could not make the target writable");
-    Entry* e = new_entry(CDAL_HOOK_PATCH, r, o);
-    e->original = std::move(original);
-    e->bytes.assign(static_cast<const std::uint8_t*>(bytes), static_cast<const std::uint8_t*>(bytes) + size);
+    Entry* e = nullptr;
+    if (auto refused = place_patch(r, bytes, size, o, e)) return refused;
+    if (!apply_patch(*e)) {
+        discard(e);
+        return refuse_patch(r, o, CDAL_E_HOOK_FAILED, "could not make the target writable");
+    }
     publish_hooked_bytes();
     *out = e->handle;
-    log("patch " + describe(*e) + " (" + std::to_string(size) + " bytes)");
+    log_patch(*e);
     cdal_session_hook_placed(mod_module(nullptr, r.caller).c_str(), e->owner);
     pin_module();
     arm_crash_notes();
@@ -1480,6 +1623,224 @@ cdal_result refuse_id(cdal_result code, const char* what, std::uint32_t id, cons
         (has_owner ? o->owner : "(no owner)") + ": " + why);
     cdal_session_hook_refused(mod_module(nullptr, caller).c_str(), has_owner ? o->owner : "");
     return code;
+}
+
+// ---------------------------------------------------------------------------
+// Groups (hooks API 4)
+// ---------------------------------------------------------------------------
+constexpr unsigned kLoggedSwitches = 20;
+
+// The log lines read "group <title>: ..." and "refused group <title>: ..."; CDAL Companion takes the owner
+// from them (studio/core/src/hookslog.rs).
+std::string group_title(const Group& g) { return "\"" + std::string(g.name) + "\" for " + g.owner; }
+
+// Writes the patches of a group that are not in the game, all or none. A place whose bytes are no longer
+// the ones CDAL read there is not written over. Returns "" or why not. Caller holds the mutex.
+std::string apply_patches(Group& g) {
+    std::vector<Entry*> todo;
+    for (auto* e : g.entries)
+        if (e->kind == CDAL_HOOK_PATCH && !e->applied) todo.push_back(e);
+    for (const auto* e : todo)
+        if (!readable(e->target, e->original.size()) || bytes_at(e->target, e->original.size()) != e->original)
+            return "something else changed the bytes at " + where(e->target) + " while the patch was off";
+    for (std::size_t i = 0; i < todo.size(); ++i) {
+        if (apply_patch(*todo[i])) continue;
+        while (i-- > 0)
+            if (!revert_patch(*todo[i])) log("note: the patch at " + where(todo[i]->target) + " could not be taken back");
+        return "could not make the patch target writable";
+    }
+    return {};
+}
+
+// The other way round, last patch first. Returns "" or why not, with the patches back in the game.
+std::string revert_patches(Group& g) {
+    std::vector<Entry*> undone;
+    for (auto it = g.entries.rbegin(); it != g.entries.rend(); ++it) {
+        Entry* e = *it;
+        if (e->kind != CDAL_HOOK_PATCH || !e->applied) continue;
+        if (revert_patch(*e)) {
+            undone.push_back(e);
+            continue;
+        }
+        const std::string why = "could not write the original bytes back at " + where(e->target);
+        for (auto* u : undone)
+            if (bytes_at(u->target, u->original.size()) == u->original && !apply_patch(*u))
+                log("note: the patch at " + where(u->target) + " could not be put back");
+        return why;
+    }
+    return {};
+}
+
+// Patches go in before the hooks start and come out after they stop, so a hook never runs without the patch
+// it belongs to. On failure the group stays as it was. Caller holds the mutex.
+std::string switch_group(Group& g, bool on) {
+    if (g.on() == on) return {};
+    if (!on) g.block->on()->store(false);
+    std::string why = on ? apply_patches(g) : revert_patches(g);
+    g.block->on()->store(why.empty() ? on : !on);
+    if (std::any_of(g.entries.begin(), g.entries.end(), [](const Entry* e) { return e->kind == CDAL_HOOK_PATCH; }))
+        publish_hooked_bytes();
+    return why;
+}
+
+struct GroupRequest {
+    Request r;
+    cdal_hook_item item{};
+    cdal_hook_options options{};
+};
+
+// Turns the mod's list into requests. No lock held; nothing is placed yet. Returns the failed item's error.
+cdal_result read_items(const cdal_hook_group_options& o, const cdal_hook_item* items, std::uint32_t count,
+                       std::uintptr_t caller, std::vector<GroupRequest>& out) {
+    const auto stride = items->struct_size;
+    if (stride < sizeof(cdal_hook_item)) return fail(CDAL_E_ARGS, "items[0].struct_size not set");
+    std::set<void**> originals;
+    for (std::uint32_t i = 0; i < count; ++i) {
+        auto bad = [&](const std::string& why) {
+            return fail(CDAL_E_ARGS, "item " + std::to_string(i + 1) + " of " + std::to_string(count) + ": " + why);
+        };
+        GroupRequest q;
+        const auto* raw = reinterpret_cast<const std::uint8_t*>(items) + std::size_t{i} * stride;
+        const auto kind = cdal::detail::load<std::uint32_t>(raw + offsetof(cdal_hook_item, kind));
+        if (kind < CDAL_HOOK_FUNCTION || kind > CDAL_HOOK_PATCH) return bad("unknown kind");  // before it is an enum
+        std::memcpy(&q.item, raw, sizeof q.item);
+        const auto& it = q.item;
+        if (it.struct_size != stride) return bad("struct_size differs from the first item's");
+        if ((it.id != 0) == (it.target != 0)) return bad("set id or target, one of them");
+        if (it.offset && (it.kind != CDAL_HOOK_PATCH || !it.id)) return bad("offset is only for a patch by id");
+        if (it.kind == CDAL_HOOK_FUNCTION) {
+            if (!it.detour || !it.original) return bad("detour and original are required");
+            if (!originals.insert(it.original).second) return bad("two hooks share one original");
+        } else if (it.kind == CDAL_HOOK_MID) {
+            if (!it.fn) return bad("fn is required");
+        } else if (!it.bytes || !it.size) {
+            return bad("bytes and size are required");
+        }
+        q.options.struct_size = sizeof q.options;
+        q.options.owner = o.owner;
+        q.options.priority = it.priority;
+        out.push_back(q);
+    }
+    for (std::uint32_t i = 0; i < count; ++i) {
+        auto& q = out[i];
+        const bool is_patch = q.item.kind == CDAL_HOOK_PATCH;
+        q.r.caller = caller;
+        cdal_result e = CDAL_OK;
+        if (q.item.id) {
+            const char* what = is_patch ? "patch" : q.item.kind == CDAL_HOOK_MID ? "mid hook" : "function hook";
+            e = resolve_id(q.item.id, is_patch ? is_patchable : q.item.kind == CDAL_HOOK_MID ? is_code : is_function, what, q.r);
+            if (e) refuse_id(e, what, q.item.id, &q.options, caller);
+            else q.r.target += static_cast<std::uintptr_t>(q.item.offset);
+        } else {
+            q.r.target = q.item.target;
+            cdal::adapters::ThunkLookup tl;
+            if (!is_patch) enrich_from_thunk(q.r.target, q.r);
+            else if (cdal::adapters::lookup_call_thunk(q.r.target, tl))
+                e = fail(CDAL_E_HOOK_FAILED, "cannot patch an adapted ID");
+        }
+        if (e) return fail(e, std::string(cdal_last_error()) + " (item " + std::to_string(i + 1) + " of " +
+                                  std::to_string(count) + "; none installed)");
+    }
+    return CDAL_OK;
+}
+
+// Forgets a group that is switched off. Caller holds the mutex.
+void drop_group(Group& g) {
+    for (auto it = g.entries.rbegin(); it != g.entries.rend(); ++it) discard(*it);
+    g.entries.clear();
+    state().groups.erase(g.handle);
+}
+
+cdal_result install_group(const cdal_hook_group_options& o, const std::vector<GroupRequest>& items, cdal_hook_group* out) {
+    auto& st = state();
+    std::lock_guard<std::mutex> lock(st.mutex);
+    std::string err;
+    std::unique_ptr<SwitchBlock> block = SwitchBlock::make(
+        static_cast<std::size_t>(std::count_if(items.begin(), items.end(), [](const GroupRequest& q) {
+            return q.item.kind == CDAL_HOOK_FUNCTION;
+        })), &err);
+    if (!block) return fail(CDAL_E_HOOK_FAILED, err);
+    auto owned = std::make_unique<Group>();
+    Group& g = *owned;
+    g.handle = st.next_group++;
+    g.owner = intern(o.owner);
+    g.name = intern(o.name);
+    g.block = block.get();
+    g.entries.reserve(items.size());
+    st.groups.emplace(g.handle, std::move(owned));
+    struct Undo {  // on every way out but success, exceptions included
+        Group* g;
+        ~Undo() {
+            if (!g) return;
+            try {
+                g->block->on()->store(false);
+                (void)revert_patches(*g);
+                drop_group(*g);
+            } catch (...) {  // out of memory: what is left is switched off
+            }
+        }
+    } undo{&g};
+
+    // 1. Everything that can fail: sites, stubs and conflicts. The game doesn't reach the mod's code yet.
+    std::size_t switches = 0;
+    for (std::size_t i = 0; i < items.size(); ++i) {
+        const auto& q = items[i];
+        Entry* e = nullptr;
+        cdal_result refused = CDAL_OK;
+        if (q.item.kind == CDAL_HOOK_FUNCTION)
+            refused = place_function(q.r, q.item.detour, &q.options, false, e);
+        else if (q.item.kind == CDAL_HOOK_MID)
+            refused = place_mid(q.r, q.item.fn, q.item.user, &q.options, false, block->on(), e);
+        else
+            refused = place_patch(q.r, q.item.bytes, q.item.size, &q.options, e);
+        if (refused) {
+            std::string why = cdal_last_error();  // copy: where() may touch the error slot
+            if (*q.r.name) why = std::string(q.r.name) + ": " + why;
+            why += " (item " + std::to_string(i + 1) + " of " + std::to_string(items.size()) + "; none installed)";
+            log("refused group " + group_title(g) + ": " + why);
+            return fail(refused, why);
+        }
+        e->group = &g;
+        g.entries.push_back(e);  // reserved: can't throw between placing and remembering
+        if (e->kind == CDAL_HOOK_FUNCTION) e->gated = block->write(switches++, e->detour, e->next.entry());
+    }
+    const bool on = !(o.flags & CDAL_HOOK_GROUP_START_OFF);
+    if (on) {
+        if (const std::string why = apply_patches(g); !why.empty()) {
+            log("refused group " + group_title(g) + ": " + why);
+            return fail(CDAL_E_HOOK_FAILED, why + " (none installed)");
+        }
+    }
+    // 2. Into the chains, still switched off. From here a thread may be in a switch, so the block stays.
+    static auto* keep = new std::deque<std::unique_ptr<SwitchBlock>>;
+    keep->push_back(std::move(block));
+    for (std::size_t i = 0; i < items.size(); ++i) {
+        Entry* e = g.entries[i];
+        // Written before link(), as in hook_function(). Not when it already holds this stub (the feature was
+        // removed and installed again): a detour of the removed group may be reading it.
+        if (e->kind == CDAL_HOOK_FUNCTION && *items[i].item.original != e->exposed) *items[i].item.original = e->exposed;
+        if (e->kind != CDAL_HOOK_PATCH) link(e);
+    }
+    // 3. All of them at once.
+    if (on) g.block->on()->store(true);
+    undo.g = nullptr;
+    *out = g.handle;
+    publish_hooked_bytes();
+    for (const auto* e : g.entries) {
+        if (e->kind == CDAL_HOOK_PATCH) log_patch(*e);
+        else log("hook " + describe(*e) + "; chain: " + chain_text(*st.sites.at(e->target)));
+        cdal_session_hook_placed(mod_module(code_of(*e), e->caller).c_str(), e->owner);
+    }
+    log("group " + group_title(g) + ": installed (" + std::to_string(g.entries.size()) + " hooks and patches), " +
+        (on ? "on" : "off"));
+    pin_module();
+    arm_crash_notes();
+    return CDAL_OK;
+}
+
+Group* find_group(cdal_hook_group handle) {
+    const auto it = state().groups.find(handle);
+    return it == state().groups.end() ? nullptr : it->second.get();
 }
 
 // ---------------------------------------------------------------------------
@@ -1888,9 +2249,9 @@ void write_note(EXCEPTION_POINTERS* ep) {
                 ModuleRef m;
                 const bool in_module = crash_module_at(code, m);
                 if (!in_module) crash_module_at(e->caller, m);  // a thunk or broker: name who placed the hook
-                f.line("     %s%s (priority %d, code %s%s)%s", e->owner, e->kind != site->kind ? ", mid hook" : "",
+                f.line("     %s%s (priority %d, code %s%s)%s%s", e->owner, e->kind != site->kind ? ", mid hook" : "",
                        e->priority, in_module ? "in " : *m.name ? "outside any module, hooked from " : "outside any module",
-                       m.name, on_stack(m.mod) ? "  << on the crashed stack" : "");
+                       m.name, off_text(*e), on_stack(m.mod) ? "  << on the crashed stack" : "");
             }
         }
         for (const auto& [handle, e] : st.entries) {
@@ -1898,8 +2259,8 @@ void write_note(EXCEPTION_POINTERS* ep) {
             if (++lines > 300) break;
             crash_place(e->target, g_crash_where, sizeof g_crash_where);
             const bool near_patch = rip + 0x40 >= e->target && rip < e->target + e->bytes.size() + 0x40;
-            f.line("  patch %s%s%s%s, %zu bytes, by %s%s", g_crash_where, *e->name ? " (" : "", e->name, *e->name ? ")" : "",
-                   e->bytes.size(), e->owner, near_patch ? "  << the crash is at or next to this patch" : "");
+            f.line("  patch %s%s%s%s, %zu bytes, by %s%s%s", g_crash_where, *e->name ? " (" : "", e->name, *e->name ? ")" : "",
+                   e->bytes.size(), e->owner, off_text(*e), near_patch ? "  << the crash is at or next to this patch" : "");
         }
         if (lines > 300) f.line("  ... more in hooks.log");
         lock.unlock();
@@ -2113,8 +2474,8 @@ int cdal_runtime_hooks_describe(CdalNameOf name_of, CdalCodeOnStack code_on_stac
             if (m) std::snprintf(where_code, sizeof where_code, "code in %s", m);
             else if (placed_by) std::snprintf(where_code, sizeof where_code, "code in no module, placed from %s", placed_by);
             else std::snprintf(where_code, sizeof where_code, "code in no module");
-            std::snprintf(line, sizeof line, "   %s%s (priority %d, %s)%s", e->owner, e->kind != site->kind ? ", mid hook" : "",
-                          e->priority, where_code, on_stack ? "  << on the stuck thread's stack" : "");
+            std::snprintf(line, sizeof line, "   %s%s (priority %d, %s)%s%s", e->owner, e->kind != site->kind ? ", mid hook" : "",
+                          e->priority, where_code, off_text(*e), on_stack ? "  << on the stuck thread's stack" : "");
             emit(ctx, line);
         }
     }
@@ -2122,8 +2483,8 @@ int cdal_runtime_hooks_describe(CdalNameOf name_of, CdalCodeOnStack code_on_stac
         if (e->kind != CDAL_HOOK_PATCH) continue;
         if (++lines > 300) break;
         where_of(e->target);
-        std::snprintf(line, sizeof line, "patch %s%s%s%s, %zu bytes, by %s", at, *e->name ? " (" : "", e->name,
-                      *e->name ? ")" : "", e->bytes.size(), e->owner);
+        std::snprintf(line, sizeof line, "patch %s%s%s%s, %zu bytes, by %s%s", at, *e->name ? " (" : "", e->name,
+                      *e->name ? ")" : "", e->bytes.size(), e->owner, off_text(*e));
         emit(ctx, line);
     }
     if (lines > 300) emit(ctx, "... more in hooks.log");
@@ -2268,41 +2629,82 @@ CDAL_API cdal_result cdal_unhook(cdal_hook_handle handle) try {
     auto it = st.entries.find(handle);
     if (it == st.entries.end()) return fail(CDAL_E_ARGS, "unknown hook handle " + std::to_string(handle));
     Entry* e = it->second.get();
+    if (e->group)
+        return fail(CDAL_E_ARGS, "hook handle " + std::to_string(handle) + " belongs to the group " +
+                                     group_title(*e->group) + "; use cdal_hook_group_enable or cdal_hook_group_remove");
+    const std::string module = mod_module(code_of(*e), e->caller);
     if (e->kind == CDAL_HOOK_PATCH) {
-        // Restore only if the bytes are still readable and ours; never clobber a later writer.
-        if (readable(e->target, e->bytes.size()) &&
-            std::memcmp(reinterpret_cast<const void*>(e->target), e->bytes.data(), e->bytes.size()) == 0) {
-            if (!write_code(e->target, e->original.data(), e->original.size())) {
-                // Still patched, so it stays listed and the scanner keeps seeing the game's own bytes.
-                const std::string why = "could not write the original bytes back at " + where(e->target);
-                log("unpatch " + describe(*e) + " failed: " + why);
-                return fail(CDAL_E_HOOK_FAILED, why + "; the patch is still in place");
-            }
-        } else
-            log("note: patch at " + where(e->target) + " by " + e->owner + " was overwritten or unmapped; left as is");
+        if (!revert_patch(*e)) {
+            // Still patched, so it stays listed and the scanner keeps seeing the game's own bytes.
+            const std::string why = "could not write the original bytes back at " + where(e->target);
+            log("unpatch " + describe(*e) + " failed: " + why);
+            return fail(CDAL_E_HOOK_FAILED, why + "; the patch is still in place");
+        }
         log("unpatch " + describe(*e));
-        cdal_session_hook_removed(mod_module(nullptr, e->caller).c_str());
-        st.entries.erase(it);
+        discard(e);
         publish_hooked_bytes();
-        return CDAL_OK;
-    }
-    Site& site = *st.sites.at(e->target);
-    site.chain.erase(std::find(site.chain.begin(), site.chain.end(), e));
-    if (e->kind == CDAL_HOOK_FUNCTION) {
-        site.retired.push_back({e->priority, e->seq, e->next, e->owner, e->id, e->adapted, e->adapter, e->mod_detour,
-                                e->detour, e->exposed});
-        relink(site);
     } else {
-        e->live->store(false, std::memory_order_release);
-        site.retired_mids.push_back({e->fn, e->user, e->owner, e->id, e->mid_proj, e->live, e->lost});
-        republish_calls(site);
+        const std::string what = describe(*e);
+        const Site& site = *st.sites.at(e->target);
+        discard(e);
+        log("unhook " + what + "; chain: " + chain_text(site));
     }
-    log("unhook " + describe(*e) + "; chain: " + chain_text(site));
-    cdal_session_hook_removed(
-        mod_module(e->kind == CDAL_HOOK_MID ? reinterpret_cast<const void*>(e->fn) : e->detour, e->caller).c_str());
-    // The entry's stub stays allocated (Stub never frees), so a thread still inside the
-    // detour can safely call through its old *original.
-    st.entries.erase(it);
+    cdal_session_hook_removed(module.c_str());
+    return CDAL_OK;
+} catch (...) {
+    return cdal_runtime_caught();
+}
+
+CDAL_API cdal_result cdal_hook_group_install(const cdal_hook_group_options* options, const cdal_hook_item* items,
+                                             uint32_t count, cdal_hook_group* out) try {
+    cdal_runtime_begin();
+    if (!out) return fail(CDAL_E_ARGS, "out is NULL");
+    *out = 0;
+    if (!options || options->struct_size < sizeof(cdal_hook_group_options))
+        return fail(CDAL_E_ARGS, "options.struct_size not set");
+    if (!options->owner || !*options->owner || !options->name || !*options->name)
+        return fail(CDAL_E_ARGS, "options.owner and options.name are required");
+    if (options->flags & ~CDAL_HOOK_GROUP_START_OFF) return fail(CDAL_E_ARGS, "unknown flag in options.flags");
+    if (!items || !count || count > CDAL_HOOK_GROUP_MAX)
+        return fail(CDAL_E_ARGS, "a group holds 1 to " + std::to_string(CDAL_HOOK_GROUP_MAX) + " hooks and patches");
+    std::vector<GroupRequest> requests;
+    if (auto e = read_items(*options, items, count, CDAL_CALLER(), requests)) return e;
+    return install_group(*options, requests, out);
+} catch (...) {
+    return cdal_runtime_caught();
+}
+
+CDAL_API cdal_result cdal_hook_group_enable(cdal_hook_group group, uint32_t on) try {
+    if (process_exiting()) return CDAL_OK;
+    std::lock_guard<std::mutex> lock(state().mutex);
+    Group* g = find_group(group);
+    if (!g) return fail(CDAL_E_ARGS, "unknown hook group " + std::to_string(group));
+    if (g->on() == (on != 0)) return CDAL_OK;
+    const char* word = on ? "on" : "off";
+    if (const std::string why = switch_group(*g, on != 0); !why.empty()) {
+        log("group " + group_title(*g) + ": could not be switched " + word + ": " + why);
+        return fail(CDAL_E_HOOK_FAILED, why + "; the group is still " + (on ? "off" : "on"));
+    }
+    if (++g->switches <= kLoggedSwitches)
+        log("group " + group_title(*g) + ": switched " + word +
+            (g->switches == kLoggedSwitches ? "; later switches of this group are not logged" : ""));
+    return CDAL_OK;
+} catch (...) {
+    return cdal_runtime_caught();
+}
+
+CDAL_API cdal_result cdal_hook_group_remove(cdal_hook_group group) try {
+    if (process_exiting()) return CDAL_OK;
+    std::lock_guard<std::mutex> lock(state().mutex);
+    Group* g = find_group(group);
+    if (!g) return fail(CDAL_E_ARGS, "unknown hook group " + std::to_string(group));
+    if (const std::string why = switch_group(*g, false); !why.empty()) {
+        log("group " + group_title(*g) + ": could not be removed: " + why);
+        return fail(CDAL_E_HOOK_FAILED, why + "; the group is still on");
+    }
+    log("group " + group_title(*g) + ": removed");
+    for (const auto* e : g->entries) cdal_session_hook_removed(mod_module(code_of(*e), e->caller).c_str());
+    drop_group(*g);
     return CDAL_OK;
 } catch (...) {
     return cdal_runtime_caught();
@@ -2373,6 +2775,8 @@ CDAL_API cdal_result cdal_hook_at(uint32_t index, cdal_hook_info* out) try {
     info.name = e.name;
     info.foreign = e.foreign;
     info.chain_index = all[index].second;
+    info.group = e.group ? e.group->handle : 0;
+    info.off = e.group && !e.group->on() ? 1u : 0u;
     std::memcpy(out, &info, size < sizeof info ? size : sizeof info);
     return CDAL_OK;
 } catch (...) {
