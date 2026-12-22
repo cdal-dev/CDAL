@@ -4,7 +4,7 @@
       "id": 1660,
       "name": "CatchControl::ServerReleaseTest",
       "kind": "code",
-      "description": "The test BL, BL immediately before the server character-control release branch. BL is the preceding native catch-update decision; the following JE skips the reason-9 update. On the skipped path RBX is restored before reuse. A native rule can set BL to zero before this test. The test is global and has no built-in carry or teleport discriminator. Checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. See bsx/lua/recipes/r9-travel.md. Used by Bounty Teleportation (byte pattern; from CDAL's research records, commit f34ba283).",
+      "description": "The test BL, BL immediately before the server character-control release branch. BL is the preceding native catch-update decision; the following JE skips the reason-9 update. On the skipped path RBX is restored before reuse. A native rule can set BL to zero before this test. The test is global and has no built-in carry or teleport discriminator. Checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. Used by Bounty Teleportation (byte pattern; from CDAL's research records, commit f34ba283).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {
@@ -37,7 +37,7 @@
       "id": 1661,
       "name": "CatchControl::ClientReleaseTest",
       "kind": "code",
-      "description": "The test BL, BL immediately before the client character-control release branch. BL is the preceding native catch-update decision; the following JE skips the reason-9 update. On the skipped path RBX is restored before reuse. A native rule can set BL to zero before this test. The test is global and has no built-in carry or teleport discriminator. Checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. See bsx/lua/recipes/r9-travel.md. Used by Bounty Teleportation (byte pattern; from CDAL's research records, commit f34ba283).",
+      "description": "The test BL, BL immediately before the client character-control release branch. BL is the preceding native catch-update decision; the following JE skips the reason-9 update. On the skipped path RBX is restored before reuse. A native rule can set BL to zero before this test. The test is global and has no built-in carry or teleport discriminator. Checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. Used by Bounty Teleportation (byte pattern; from CDAL's research records, commit f34ba283).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {
@@ -72,7 +72,7 @@
       "id": 1662,
       "name": "CatchTransition::ReleaseTest",
       "kind": "code",
-      "description": "The test BL, BL immediately before the state-transition release branch. BL is the preceding native catch-update decision; the following JE skips the reason-9 update and the target immediately overwrites BL. A native rule can set BL to zero before this test. The test is global and has no built-in carry or teleport discriminator. Checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. See bsx/lua/recipes/r9-travel.md. Used by Bounty Teleportation (byte pattern; from CDAL's research records, commit f34ba283).",
+      "description": "The test BL, BL immediately before the state-transition release branch. BL is the preceding native catch-update decision; the following JE skips the reason-9 update and the target immediately overwrites BL. A native rule can set BL to zero before this test. The test is global and has no built-in carry or teleport discriminator. Checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. Used by Bounty Teleportation (byte pattern; from CDAL's research records, commit f34ba283).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {
@@ -91,7 +91,7 @@
       "id": 1663,
       "name": "CatchActorComponent::ReleaseWatchdogTest",
       "kind": "code",
-      "description": "The test EDI, EDI at the start of the catch watchdog release decision. The next branch tests EBX when EDI is zero; making both zero takes the same skip target as the older Bounty Teleportation patch. On that target RBX is reloaded before reuse and RDI is restored before return. This affects every catch while enabled; no player, carry or teleport discriminator is established here. Checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. See bsx/lua/recipes/r9-travel.md. Used by Bounty Teleportation (byte pattern; from CDAL's research records, commit f34ba283).",
+      "description": "The test EDI, EDI at the start of the catch watchdog release decision. The next branch tests EBX when EDI is zero; making both zero takes the same skip target as the older Bounty Teleportation patch. On that target RBX is reloaded before reuse and RDI is restored before return. This affects every catch while enabled; no player, carry or teleport discriminator is established here. Checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. Used by Bounty Teleportation (byte pattern; from CDAL's research records, commit f34ba283).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {

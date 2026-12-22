@@ -4,7 +4,7 @@
       "id": 1583,
       "name": "FlightFreedom::StartAiAction",
       "kind": "function",
-      "description": "Action-start function intercepted by Flight Freedom's BlackstarStays option. Offline instruction and caller checks on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. Its fourth entry argument R9 points to a record whose first eight bytes are compared by the mod with its takeoff action identifier; the matching path returns false in AL without running the function. The checked caller tests AL. The function's broader argument, actor and action semantics remain unclassified; the identifier's Blackstar meaning is reported by the mod, not independently established on these builds. See bsx/lua/recipes/r5-flight.md. Used by Flight Freedom (byte pattern; from CDAL's research records, commit 7c6bdc01).",
+      "description": "Action-start function intercepted by Flight Freedom's BlackstarStays option. Offline instruction and caller checks on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. Its fourth entry argument R9 points to a record whose first eight bytes are compared by the mod with its takeoff action identifier; the matching path returns false in AL without running the function. The checked caller tests AL. The function's broader argument, actor and action semantics remain unclassified; the identifier's Blackstar meaning is reported by the mod, not independently established on these builds. Used by Flight Freedom (byte pattern; from CDAL's research records, commit 7c6bdc01).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {

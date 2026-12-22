@@ -5,14 +5,14 @@
       "name": "ClientTransformSyncActorComponent::Owner",
       "kind": "offset",
       "found_by": "cdal",
-      "description": "Checked offline on 2976/3392/3424/3446/3460: owner actor pointer at +8 in ClientTransformSyncActorComponent, read by the field-entry handler before its actor operations. Safe Lua checks this back-pointer against the controlled actor, the component vtable and the repeated actor/component path. Borrowed observation only; no ownership, lock or world-readiness guarantee. See bsx/lua/READS_CONTRACT.md, Player and camera positions.",
+      "description": "Checked offline on 2976/3392/3424/3446/3460: owner actor pointer at +8 in ClientTransformSyncActorComponent, read by the field-entry handler before its actor operations. Safe Lua checks this back-pointer against the controlled actor, the component vtable and the repeated actor/component path. Borrowed observation only; no ownership, lock or world-readiness guarantee.",
       "signatures": [
         {
           "pattern": "48 8B 79 08 48 8D 50 B0 E8 ?? ?? ?? ?? 90",
           "ops": [
             "read u8 3"
           ],
-          "source": "CDAL d6-pos: five-build field-entry owner witness; bsx/lua/READS_CONTRACT.md"
+          "source": "CDAL d6-pos: five-build field-entry owner witness"
         },
         {
           "pattern": "rtti .?AVClientTransformSyncActorComponent@pa@@",
@@ -39,7 +39,7 @@
       "name": "TransformSnapshot::RelativeFrame",
       "kind": "offset",
       "found_by": "cdal",
-      "description": "Checked offline on 2976/3392/3424/3446/3460: inline relative transform at +0x38 inside the 0x78-byte TransformSnapshot (311), not a pointer. Its packed layout is scale XYZ float3 +0, quaternion XYZW float4 +0xC, local XYZ float3 +0x1C, signed int16 X/Z sectors +0x28/+0x2A. The local record at snapshot+0 uses the same layout. GetPackedPosition scales and rotates the local position including 1000-unit sectors, then adds this record's origin including its sectors. Safe Lua copies twice and performs only local arithmetic; no native getter/lock. Facing and compass/metre interpretation are not established. See bsx/lua/READS_CONTRACT.md.",
+      "description": "Checked offline on 2976/3392/3424/3446/3460: inline relative transform at +0x38 inside the 0x78-byte TransformSnapshot (311), not a pointer. Its packed layout is scale XYZ float3 +0, quaternion XYZW float4 +0xC, local XYZ float3 +0x1C, signed int16 X/Z sectors +0x28/+0x2A. The local record at snapshot+0 uses the same layout. GetPackedPosition scales and rotates the local position including 1000-unit sectors, then adds this record's origin including its sectors. Safe Lua copies twice and performs only local arithmetic; no native getter/lock. Facing and compass/metre interpretation are not established.",
       "signatures": [{
         "pattern": "48 8D 51 38 89 44 24 68 C5 FB 11 74 24 60 48 8B CA",
         "ops": ["read u8 3"],
@@ -53,7 +53,7 @@
       "id": 512,
       "name": "ViewRenderer::sInstance",
       "kind": "data",
-      "description": "Checked offline on 2976/3392/3424/3446/3460: global pointer slot publishing the view renderer; dereference once. Its CameraPosition is a copied float3 from the selected camera's world-position getter, already including origin/sector resolution. ViewRenderer is an inferred role name, not an RTTI class. This is the cached rendering observation, which may lag camera selection or gameplay; it is not PlayerCameraComponentScript and must not be used as a world-ready predicate. Safe Lua requires a controlled player and repeats the root/vptr/active-camera/position checks. See bsx/lua/READS_CONTRACT.md. Used by CrimsonDesertTelemetry (byte pattern; from CDAL's research records, commit f89f9dd0).",
+      "description": "Checked offline on 2976/3392/3424/3446/3460: global pointer slot publishing the view renderer; dereference once. Its CameraPosition is a copied float3 from the selected camera's world-position getter, already including origin/sector resolution. ViewRenderer is an inferred role name, not an RTTI class. This is the cached rendering observation, which may lag camera selection or gameplay; it is not PlayerCameraComponentScript and must not be used as a world-ready predicate. Safe Lua requires a controlled player and repeats the root/vptr/active-camera/position checks. Used by CrimsonDesertTelemetry (byte pattern; from CDAL's research records, commit f89f9dd0).",
       "signatures": [{
         "pattern": "48 8B 05 ?? ?? ?? ?? C5 FB 10 B0 C8 00 00 00 8B 98 D0 00 00 00",
         "ops": ["rip 3 7"],
@@ -68,7 +68,7 @@
       "name": "ViewRenderer::CameraPosition",
       "kind": "offset",
       "found_by": "cdal",
-      "description": "Checked offline on 2976/3392/3424/3446/3460: cached world-space camera XYZ float3 at view renderer +0xC8. The writer copies R8[0..11] after the selected-camera virtual +0x2B8 getter, separately from local coordinates and sector-origin parameters. Do not add an origin a second time. Observe using guarded double copies and stable renderer/active-camera identity; no ownership or atomicity. May lag the selected camera. See bsx/lua/READS_CONTRACT.md.",
+      "description": "Checked offline on 2976/3392/3424/3446/3460: cached world-space camera XYZ float3 at view renderer +0xC8. The writer copies R8[0..11] after the selected-camera virtual +0x2B8 getter, separately from local coordinates and sector-origin parameters. Do not add an origin a second time. Observe using guarded double copies and stable renderer/active-camera identity; no ownership or atomicity. May lag the selected camera.",
       "signatures": [{
         "pattern": "C4 C1 7B 10 00 C5 FB 11 81 C8 00 00 00 41 8B 40 08 89 81 D0 00 00 00",
         "ops": ["read u32 9"],
@@ -83,7 +83,7 @@
       "name": "ViewRenderer::ActiveCameraReference",
       "kind": "offset",
       "found_by": "cdal",
-      "description": "Checked offline on 2976/3392/3424/3446/3460: selected camera reference/subobject pointer at view renderer +0x2A0. The native view update adjusts this borrowed reference by -0x28 and calls virtual +0x2B8 for world XYZ before writing CameraPosition. Safe Lua only checks the reference is nonzero and unchanged; it does not dereference, adjust, retain, or call it. Stable identity does not guarantee a fresh or atomic camera cache. See bsx/lua/READS_CONTRACT.md.",
+      "description": "Checked offline on 2976/3392/3424/3446/3460: selected camera reference/subobject pointer at view renderer +0x2A0. The native view update adjusts this borrowed reference by -0x28 and calls virtual +0x2B8 for world XYZ before writing CameraPosition. Safe Lua only checks the reference is nonzero and unchanged; it does not dereference, adjust, retain, or call it. Stable identity does not guarantee a fresh or atomic camera cache.",
       "signatures": [{
         "pattern": "48 8B 83 A0 02 00 00 48 8D 54 24 ?? 48 85 C0 48 8D 48 D8 48 0F 44 CF 48 8B 01 FF 90 B8 02 00 00",
         "ops": ["read u32 3"],

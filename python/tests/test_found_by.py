@@ -66,11 +66,47 @@ def test_helped_by_names_research_hooks_and_projects(tmp_path):
     assert not h[5]  # the maintainer's own mod is not outside help
     md = credits.credits_md(db)
     assert "| [someone/project](https://github.com/someone/project) | someone | 1: 3 |" in md
-    assert "| Mod C |  |  | 1: 2 |  |" in md
+    assert "| Mod C |  |  | 1: 2 |" in md
     assert "**Found by CDAL**" in md and "| All active IDs | 5 |" in md
     assert "**Independently proven from the game's own code (`game_code`)**" in md
     assert "## Unlisted" in md
     assert "Not recorded yet" not in md
+
+
+def test_authors_come_from_credits_json_not_from_the_scan_records(tmp_path):
+    """The public repository has no db/compat, and generates the same files as the work repository."""
+    db = make_db(tmp_path, [
+        {"id": 1, "name": "A::Pattern", "kind": "function", "signatures": sig("Some Mod (byte pattern, cdal request on 1.0)")},
+        {"id": 2, "name": "A::Scan", "kind": "function", "signatures": sig("cdal, from the review of Nexus mods' addresses")},
+        {"id": 3, "name": "A::Twice", "kind": "code",
+         "description": "Used by hooks on 1 to identify saves. Used by Some Mod (byte pattern; x).",
+         "signatures": sig("cdal")},
+    ])
+    before = (credits.credits_md(db), catalog.catalog_md(db), catalog.catalog_json(db))
+    link = "https://www.nexusmods.com/crimsondesert/mods/7"
+    (db.root / "compat").mkdir()
+    (db.root / "compat" / "7-some-mod.json").write_text(json.dumps({
+        "cdal_compat": 2, "nexus_id": 7, "key": "7-some-mod", "name": "Some Mod", "author": "Ann", "nexus": link,
+        "ids": [{"name": "A::Scan"}]}))
+    assert (credits.credits_md(db), catalog.catalog_md(db), catalog.catalog_json(db)) == before
+    assert "Some Mod" not in json.dumps(json.loads(before[2])["ids"][1])
+    missing = credits.missing_authors(db)
+    assert len(missing) == 1 and link in missing[0] and "Ann" in missing[0]
+    (db.root / "credits.json").write_text(json.dumps({"mods": [{"name": "Some Mod", "author": "Ann", "link": link}]}))
+    assert credits.missing_authors(db) == []
+    assert f"| [Some Mod]({link}) | Ann | 2: 1, 3 |  |" in credits.credits_md(db)
+
+
+def test_id_texts_name_no_unpublished_file(tmp_path):
+    from cdal_tools import publish
+
+    db = make_db(tmp_path, [
+        {"id": 1, "name": "A::Bad", "kind": "function", "description": "See bsx/lua/recipes/r1-interact.md.", "signatures": sig("x")},
+        {"id": 2, "name": "A::BadSource", "kind": "function", "signatures": sig("offline; bsx/STATUS.md")},
+        {"id": 3, "name": "A::Fine", "kind": "function", "description": "See bsx/lua/README.md.", "signatures": sig("x")},
+    ])
+    errors = publish.unpublished_references(db)
+    assert len(errors) == 2 and "r1-interact.md" in errors[0] and "bsx/STATUS.md" in errors[1]
 
 
 def test_mod_gaps_used_by_counts_as_mod(tmp_path):

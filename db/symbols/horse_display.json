@@ -4,7 +4,7 @@
       "id": 1566,
       "name": "MountDisplay::CurrentComparison",
       "kind": "code",
-      "description": "Comparison in a native actor-value display routine. The instruction loads the display object's current field from [R14+0x230] into R10. The next instruction compares it with RDX on 2976 and RCX on 3392/3424/3446/3460/3462/3479; the following comparison reads the maximum at [R14+0x238]. The older Real infinite Horse Stamina mod fingerprinted and changed this separate presentation record; this address does not establish a native stamina refill, horse ownership, calling thread, or gameplay effect. Checked offline on all seven builds; no in-game validation. See bsx/lua/recipes/r4-stamina.md. Used by Real infinite Horse Stamina with optional LvL5 Speed for all Horses (byte pattern; from CDAL's research records, commit 7c6bdc01).",
+      "description": "Comparison in a native actor-value display routine. The instruction loads the display object's current field from [R14+0x230] into R10. The next instruction compares it with RDX on 2976 and RCX on 3392/3424/3446/3460/3462/3479; the following comparison reads the maximum at [R14+0x238]. The older Real infinite Horse Stamina mod fingerprinted and changed this separate presentation record; this address does not establish a native stamina refill, horse ownership, calling thread, or gameplay effect. Checked offline on all seven builds; no in-game validation. Used by Real infinite Horse Stamina with optional LvL5 Speed for all Horses (byte pattern; from CDAL's research records, commit 7c6bdc01).",
       "seen_in": "1.0.0.2976/1.0.0.3392/1.0.0.3424/1.0.0.3446/1.0.0.3460/1.0.0.3462/1.0.0.3479",
       "signatures": [
         {

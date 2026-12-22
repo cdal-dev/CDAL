@@ -2045,7 +2045,7 @@
       "id": 2161,
       "name": "Inventory::ExpandBucketCapacity",
       "kind": "function",
-      "description": "Retired 2026-11-19: its earlier evidence was withdrawn at the request of mod authors who asked to be left out of CDAL. Searched again from the game's code alone, two of four runs found ID 1005 InventoryBucket::AdjustExpansion, so it would only repeat that ID; use 1005. It has no value or signature on any build.",
+      "description": "Retired 2026-11-19: its earlier evidence was withdrawn. Searched again from the game's code alone, two of four runs found ID 1005 InventoryBucket::AdjustExpansion, so it would only repeat that ID; use 1005. It has no value or signature on any build.",
       "signatures": [],
       "retired": true
     },
@@ -2685,7 +2685,7 @@
       "id": 2180,
       "name": "ItemTiming::InitializeFromItem_RowLookup",
       "kind": "code",
-      "description": "Retired 2026-11-19: its earlier evidence was withdrawn at the request of mod authors who asked to be left out of CDAL, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs disagreed). It has no value or signature on any build. Do not use it.",
+      "description": "Retired 2026-11-19: its earlier evidence was withdrawn, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs disagreed). It has no value or signature on any build. Do not use it.",
       "signatures": [],
       "retired": true
     },
@@ -2766,7 +2766,7 @@
       "id": 2183,
       "name": "ItemValue::CopySixByteArray_ElementCopy",
       "kind": "code",
-      "description": "Retired 2026-11-19: its earlier evidence was withdrawn at the request of mod authors who asked to be left out of CDAL, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
+      "description": "Retired 2026-11-19: its earlier evidence was withdrawn, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
       "signatures": [],
       "retired": true
     },
@@ -3513,7 +3513,7 @@
       "id": 2205,
       "name": "PhysicsBody::IntegratePosition_VelocityRead",
       "kind": "code",
-      "description": "Retired 2026-11-19: its earlier evidence was withdrawn at the request of mod authors who asked to be left out of CDAL, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
+      "description": "Retired 2026-11-19: its earlier evidence was withdrawn, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
       "signatures": [],
       "retired": true
     },
@@ -4495,7 +4495,7 @@
       "id": 2221,
       "name": "SceneObject::PrepareDispatchAndCollectKeys_ResultRead",
       "kind": "code",
-      "description": "Retired 2026-11-19: its earlier evidence was withdrawn at the request of mod authors who asked to be left out of CDAL, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs disagreed). It has no value or signature on any build. Do not use it.",
+      "description": "Retired 2026-11-19: its earlier evidence was withdrawn, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs disagreed). It has no value or signature on any build. Do not use it.",
       "signatures": [],
       "retired": true
     },
@@ -4775,7 +4775,7 @@
       "id": 2230,
       "name": "StatusComponent::GetValueByKey_SlotIndexRead",
       "kind": "code",
-      "description": "Retired 2026-11-19: its earlier evidence was withdrawn at the request of mod authors who asked to be left out of CDAL, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
+      "description": "Retired 2026-11-19: its earlier evidence was withdrawn, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
       "signatures": [],
       "retired": true
     },
@@ -8309,7 +8309,7 @@
       "id": 2328,
       "name": "Unclassified::Withdrawn2328",
       "kind": "function",
-      "description": "Retired 2026-11-19: its earlier evidence was withdrawn at the request of mod authors who asked to be left out of CDAL, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
+      "description": "Retired 2026-11-19: its earlier evidence was withdrawn, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
       "signatures": [],
       "retired": true
     },
@@ -8800,7 +8800,7 @@
       "id": 2344,
       "name": "Unclassified::Withdrawn2344",
       "kind": "function",
-      "description": "Retired 2026-11-19: its earlier evidence was withdrawn at the request of mod authors who asked to be left out of CDAL, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
+      "description": "Retired 2026-11-19: its earlier evidence was withdrawn, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
       "signatures": [],
       "retired": true
     },
@@ -8808,7 +8808,7 @@
       "id": 2345,
       "name": "Unclassified::Withdrawn2345",
       "kind": "function",
-      "description": "Retired 2026-11-19: its earlier evidence was withdrawn at the request of mod authors who asked to be left out of CDAL, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
+      "description": "Retired 2026-11-19: its earlier evidence was withdrawn, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
       "signatures": [],
       "retired": true
     },
@@ -8845,7 +8845,7 @@
       "id": 2347,
       "name": "Unclassified::Withdrawn2347",
       "kind": "function",
-      "description": "Retired 2026-11-19: its earlier evidence was withdrawn at the request of mod authors who asked to be left out of CDAL, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
+      "description": "Retired 2026-11-19: its earlier evidence was withdrawn, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
       "signatures": [],
       "retired": true
     },
@@ -8853,7 +8853,7 @@
       "id": 2348,
       "name": "Unclassified::Withdrawn2348",
       "kind": "function",
-      "description": "Retired 2026-11-19: its earlier evidence was withdrawn at the request of mod authors who asked to be left out of CDAL, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
+      "description": "Retired 2026-11-19: its earlier evidence was withdrawn, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
       "signatures": [],
       "retired": true
     },
@@ -8861,7 +8861,7 @@
       "id": 2349,
       "name": "Unclassified::Withdrawn2349",
       "kind": "function",
-      "description": "Retired 2026-11-19: its earlier evidence was withdrawn at the request of mod authors who asked to be left out of CDAL, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs disagreed). It has no value or signature on any build. Do not use it.",
+      "description": "Retired 2026-11-19: its earlier evidence was withdrawn, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs disagreed). It has no value or signature on any build. Do not use it.",
       "signatures": [],
       "retired": true
     },
@@ -12041,7 +12041,7 @@
       "id": 2435,
       "name": "GameSplinePathTrailEventData::FindOrCreateTrail_Read",
       "kind": "code",
-      "description": "Retired 2026-11-19: its earlier evidence was withdrawn at the request of mod authors who asked to be left out of CDAL, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
+      "description": "Retired 2026-11-19: its earlier evidence was withdrawn, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
       "signatures": [],
       "retired": true
     },
@@ -12049,7 +12049,7 @@
       "id": 2436,
       "name": "GameSplinePathTrailEventData::FindOrCreateTrail_Read2",
       "kind": "code",
-      "description": "Retired 2026-11-19: its earlier evidence was withdrawn at the request of mod authors who asked to be left out of CDAL, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
+      "description": "Retired 2026-11-19: its earlier evidence was withdrawn, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
       "signatures": [],
       "retired": true
     },
@@ -12057,7 +12057,7 @@
       "id": 2437,
       "name": "GameSplinePathTrailEventData::FindOrCreateTrail_Site",
       "kind": "code",
-      "description": "Retired 2026-11-19: its earlier evidence was withdrawn at the request of mod authors who asked to be left out of CDAL, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
+      "description": "Retired 2026-11-19: its earlier evidence was withdrawn, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
       "signatures": [],
       "retired": true
     },
@@ -13335,7 +13335,7 @@
       "id": 2469,
       "name": "MiniMap::UpdateView_Read2",
       "kind": "code",
-      "description": "Retired 2026-11-19: its earlier evidence was withdrawn at the request of mod authors who asked to be left out of CDAL, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
+      "description": "Retired 2026-11-19: its earlier evidence was withdrawn, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
       "signatures": [],
       "retired": true
     },
@@ -13343,7 +13343,7 @@
       "id": 2470,
       "name": "MiniMap::UpdateView_Read3",
       "kind": "code",
-      "description": "Retired 2026-11-19: its earlier evidence was withdrawn at the request of mod authors who asked to be left out of CDAL, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
+      "description": "Retired 2026-11-19: its earlier evidence was withdrawn, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
       "signatures": [],
       "retired": true
     },
@@ -14014,7 +14014,7 @@
       "id": 2489,
       "name": "SplineTrailRegistry::InsertKeyedRecord_Site",
       "kind": "code",
-      "description": "Retired 2026-11-19: its earlier evidence was withdrawn at the request of mod authors who asked to be left out of CDAL, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
+      "description": "Retired 2026-11-19: its earlier evidence was withdrawn, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
       "signatures": [],
       "retired": true
     },
@@ -14022,7 +14022,7 @@
       "id": 2490,
       "name": "SplineTrailRegistry::UpdateFiltered_Site",
       "kind": "code",
-      "description": "Retired 2026-11-19: its earlier evidence was withdrawn at the request of mod authors who asked to be left out of CDAL, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
+      "description": "Retired 2026-11-19: its earlier evidence was withdrawn, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
       "signatures": [],
       "retired": true
     },
@@ -22253,7 +22253,7 @@
       "id": 2712,
       "name": "WorldMap::LoadResources_Read",
       "kind": "code",
-      "description": "Retired 2026-11-19: its earlier evidence was withdrawn at the request of mod authors who asked to be left out of CDAL, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
+      "description": "Retired 2026-11-19: its earlier evidence was withdrawn, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
       "signatures": [],
       "retired": true
     },
@@ -22306,7 +22306,7 @@
       "id": 2714,
       "name": "WorldMap::SetZoom_Read",
       "kind": "code",
-      "description": "Retired 2026-11-19: its earlier evidence was withdrawn at the request of mod authors who asked to be left out of CDAL, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
+      "description": "Retired 2026-11-19: its earlier evidence was withdrawn, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
       "signatures": [],
       "retired": true
     },
@@ -38761,7 +38761,7 @@
       "id": 3136,
       "name": "Unclassified::Withdrawn3136",
       "kind": "code",
-      "description": "Retired 2026-11-19: its earlier evidence was withdrawn at the request of mod authors who asked to be left out of CDAL, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
+      "description": "Retired 2026-11-19: its earlier evidence was withdrawn, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
       "signatures": [],
       "retired": true
     },
@@ -38769,7 +38769,7 @@
       "id": 3137,
       "name": "Unclassified::Withdrawn3137",
       "kind": "code",
-      "description": "Retired 2026-11-19: its earlier evidence was withdrawn at the request of mod authors who asked to be left out of CDAL, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
+      "description": "Retired 2026-11-19: its earlier evidence was withdrawn, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
       "signatures": [],
       "retired": true
     },
@@ -38777,7 +38777,7 @@
       "id": 3138,
       "name": "Unclassified::Withdrawn3138",
       "kind": "code",
-      "description": "Retired 2026-11-19: its earlier evidence was withdrawn at the request of mod authors who asked to be left out of CDAL, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
+      "description": "Retired 2026-11-19: its earlier evidence was withdrawn, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
       "signatures": [],
       "retired": true
     },
@@ -38785,7 +38785,7 @@
       "id": 3139,
       "name": "Unclassified::Withdrawn3139",
       "kind": "code",
-      "description": "Retired 2026-11-19: its earlier evidence was withdrawn at the request of mod authors who asked to be left out of CDAL, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
+      "description": "Retired 2026-11-19: its earlier evidence was withdrawn, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
       "signatures": [],
       "retired": true
     },
@@ -41473,7 +41473,7 @@
       "id": 4882,
       "name": "Unclassified::Withdrawn4882",
       "kind": "function",
-      "description": "Retired 2026-11-19: its earlier evidence was withdrawn at the request of mod authors who asked to be left out of CDAL, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
+      "description": "Retired 2026-11-19: its earlier evidence was withdrawn, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
       "signatures": [],
       "retired": true
     },
@@ -41481,7 +41481,7 @@
       "id": 4883,
       "name": "Unclassified::Withdrawn4883",
       "kind": "code",
-      "description": "Retired 2026-11-19: its earlier evidence was withdrawn at the request of mod authors who asked to be left out of CDAL, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
+      "description": "Retired 2026-11-19: its earlier evidence was withdrawn, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
       "signatures": [],
       "retired": true
     },
@@ -41567,7 +41567,7 @@
       "id": 4886,
       "name": "Unclassified::Withdrawn4886",
       "kind": "function",
-      "description": "Retired 2026-11-19: its earlier evidence was withdrawn at the request of mod authors who asked to be left out of CDAL, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
+      "description": "Retired 2026-11-19: its earlier evidence was withdrawn, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
       "signatures": [],
       "retired": true
     },
@@ -41602,7 +41602,7 @@
       "id": 4888,
       "name": "Unclassified::Withdrawn4888",
       "kind": "code",
-      "description": "Retired 2026-11-19: its earlier evidence was withdrawn at the request of mod authors who asked to be left out of CDAL, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
+      "description": "Retired 2026-11-19: its earlier evidence was withdrawn, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
       "signatures": [],
       "retired": true
     },
@@ -41610,7 +41610,7 @@
       "id": 4889,
       "name": "Unclassified::Withdrawn4889",
       "kind": "function",
-      "description": "Retired 2026-11-19: its earlier evidence was withdrawn at the request of mod authors who asked to be left out of CDAL, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
+      "description": "Retired 2026-11-19: its earlier evidence was withdrawn, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
       "signatures": [],
       "retired": true
     },
@@ -53299,7 +53299,7 @@
       "id": 5190,
       "name": "Unclassified::Withdrawn5190",
       "kind": "function",
-      "description": "Retired 2026-11-19: its earlier evidence was withdrawn at the request of mod authors who asked to be left out of CDAL, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
+      "description": "Retired 2026-11-19: its earlier evidence was withdrawn, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (four independent runs found nothing). It has no value or signature on any build. Do not use it.",
       "signatures": [],
       "retired": true
     },

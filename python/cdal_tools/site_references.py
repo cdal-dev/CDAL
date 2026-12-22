@@ -3,8 +3,7 @@
 Reviewed against db/symbols source fields and explicit mod-derived descriptions,
 README credits and docs/research/CAMERA.md. Names and Nexus links come from
 compatibility metadata; a compatibility match alone is not a research credit.
-This list is maintained separately from status enrollment and exclusions. Authors excluded from CDAL by
-request (db/compat-opt-out.json "scrub") are never listed.
+This list is maintained separately from status enrollment.
 Only public names, links and broad research roles belong here, never hook data.
 """
 

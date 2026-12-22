@@ -4,7 +4,7 @@
       "id": 1664,
       "name": "ClientTransformSyncActorComponent::RequestPackedPosition",
       "kind": "function",
-      "description": "Primary pa::ClientTransformSyncActorComponent vtable slot +0x1E8, a jump to a native body. RCX is the transform component; RDX is forwarded to a helper which reads float32 coordinates at +0/+4/+8 and signed 16-bit X/Z cells at +0xC/+0xE, adding 1000 times the cells to X/Z. The body forwards R8B, R9B and the byte at entry RSP+0x28 through a scope-protected path. The meanings of those byte arguments and all downstream outcomes are not established; no callable prototype is asserted. This is a research anchor, not an authorized Lua call or a completed teleport. Actor lifetime, thread/FRAME equivalence, native request priority, failure and completion need verification. Entry jump, body register forwarding and helper reads checked offline on 1.0.0.2976/3392/3424/3446/3460/3462/3479; no in-game validation. See bsx/lua/recipes/r9-travel.md. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19.",
+      "description": "Primary pa::ClientTransformSyncActorComponent vtable slot +0x1E8, a jump to a native body. RCX is the transform component; RDX is forwarded to a helper which reads float32 coordinates at +0/+4/+8 and signed 16-bit X/Z cells at +0xC/+0xE, adding 1000 times the cells to X/Z. The body forwards R8B, R9B and the byte at entry RSP+0x28 through a scope-protected path. The meanings of those byte arguments and all downstream outcomes are not established; no callable prototype is asserted. This is a research anchor, not an authorized Lua call or a completed teleport. Actor lifetime, thread/FRAME equivalence, native request priority, failure and completion need verification. Entry jump, body register forwarding and helper reads checked offline on 1.0.0.2976/3392/3424/3446/3460/3462/3479; no in-game validation. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462 and 1.0.0.3479",
       "signatures": [
         {
@@ -13,7 +13,7 @@
             "ptr 488",
             "expect E9"
           ],
-          "source": "g9-travel: primary RTTI slot and entry jump checked on all seven images; see bsx/lua/recipes/r9-travel.md"
+          "source": "g9-travel: primary RTTI slot and entry jump checked on all seven images"
         },
         {"pattern": "rtti .?AVClientTransformSyncActorComponent@pa@@", "ops": ["ptr 0x1E8", "expect E9"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"},
         {

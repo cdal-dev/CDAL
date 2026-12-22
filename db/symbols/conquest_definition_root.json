@@ -4,7 +4,7 @@
       "id": 1894,
       "name": "QuestGaugeInfo::sInstance",
       "kind": "data",
-      "description": "Dereference once to obtain the QuestGaugeInfo manager. See bsx/lua/recipes/r3-stacks.md. Before 1.0.0.3663: count at +0x08, row array at +0x58, row u16 list at +0x68 with count +0x70 and byte +0x84 (helper took u16* on 2976, EDX later). On 1.0.0.3663: count at +0x28, 0x18-byte entries at +0x20 (row ptr entry +0x08). On 1.0.0.3840 and 1.0.0.3850 (verified via lookup 0x6F5750, ProgressGauge::ReadRatio 1545, and 0x1D46470 on 1.0.0.3850): manager count is u32 at +0x20, 0x30-byte entry array at +0x18 (row ptr at entry +0x20), keyed hash fields at +0x48/+0x4C/+0x58/+0x60; lookup 0x6F5750 takes (manager*, u16 key in EDX) by value, and the row holds the u16 list at +0x60 (ID 1895) with count at +0x68, duration at +0x78, and mode byte at +0x7C.",
+      "description": "Dereference once to obtain the QuestGaugeInfo manager. Before 1.0.0.3663: count at +0x08, row array at +0x58, row u16 list at +0x68 with count +0x70 and byte +0x84 (helper took u16* on 2976, EDX later). On 1.0.0.3663: count at +0x28, 0x18-byte entries at +0x20 (row ptr entry +0x08). On 1.0.0.3840 and 1.0.0.3850 (verified via lookup 0x6F5750, ProgressGauge::ReadRatio 1545, and 0x1D46470 on 1.0.0.3850): manager count is u32 at +0x20, 0x30-byte entry array at +0x18 (row ptr at entry +0x20), keyed hash fields at +0x48/+0x4C/+0x58/+0x60; lookup 0x6F5750 takes (manager*, u16 key in EDX) by value, and the row holds the u16 list at +0x60 (ID 1895) with count at +0x68, duration at +0x78, and mode byte at +0x7C.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {
@@ -91,7 +91,7 @@
       "id": 1895,
       "name": "QuestGaugeInfo::RelatedKeys",
       "kind": "offset",
-      "description": "Pointer member of a questgaugeinfo definition row, followed by a u32 count at +0x70. Native callers on all seven checked builds load this pointer and compare u16 entries at two-byte stride against a key. The list's precise native identity, ownership, stability and lifetime across an enclosing call are not established. The source field is a pointer, not the list itself; no game call or mutation is authorized. See bsx/lua/recipes/r3-stacks.md. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19. On 1.0.0.3840 the row's related-key list pointer is at +0x60 (was +0x68); the row layout lost 8 bytes.",
+      "description": "Pointer member of a questgaugeinfo definition row, followed by a u32 count at +0x70. Native callers on all seven checked builds load this pointer and compare u16 entries at two-byte stride against a key. The list's precise native identity, ownership, stability and lifetime across an enclosing call are not established. The source field is a pointer, not the list itself; no game call or mutation is authorized. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19. On 1.0.0.3840 the row's related-key list pointer is at +0x60 (was +0x68); the row layout lost 8 bytes.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {

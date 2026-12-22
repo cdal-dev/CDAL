@@ -4,7 +4,7 @@
       "id": 1545,
       "name": "ProgressGauge::ReadRatio",
       "kind": "function",
-      "description": "Entry of a gauge-like ratio function. The function copies entry RCX to RDI and entry RDX to RBX. On one path it converts the u16 values at [RDI+0x4A] and [RDI+0x48] to floats and divides the former by the latter. The two entry arguments, ownership, full prototype, return paths and gameplay meaning are not established; the name describes the observed arithmetic rather than a proven game class. On 2976 the ratio fragment is 30 bytes after the entry; on later checked builds it is 33 bytes after. Entry and fragment checked offline against seven images; no gameplay validation. This ID alone does not reproduce the ASI's thread-local and membership checks. See bsx/lua/recipes/r3-stacks.md. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19. On 1.0.0.3840 the ratio fragment is 0x34 bytes after the entry (the definition check before it now goes through the table lookup, its byte at row +0x7C, was +0x84); RCX to RDI, RDX to RBX and the +0x4A/+0x48 words are unchanged. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.",
+      "description": "Entry of a gauge-like ratio function. The function copies entry RCX to RDI and entry RDX to RBX. On one path it converts the u16 values at [RDI+0x4A] and [RDI+0x48] to floats and divides the former by the latter. The two entry arguments, ownership, full prototype, return paths and gameplay meaning are not established; the name describes the observed arithmetic rather than a proven game class. On 2976 the ratio fragment is 30 bytes after the entry; on later checked builds it is 33 bytes after. Entry and fragment checked offline against seven images; no gameplay validation. This ID alone does not reproduce the ASI's thread-local and membership checks. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19. On 1.0.0.3840 the ratio fragment is 0x34 bytes after the entry (the definition check before it now goes through the table lookup, its byte at row +0x7C, was +0x84); RCX to RDI, RDX to RBX and the +0x4A/+0x48 words are unchanged. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {
@@ -69,7 +69,7 @@
       "id": 1546,
       "name": "ProgressGauge::RatioNumerator",
       "kind": "offset",
-      "description": "Byte offset of the u16 numerator loaded into EAX from RDI in a path through ProgressGauge::ReadRatio (1545); the checked instruction is movzx eax, word [rdi+0x4A] on all seven images. No ownership, thread, mutation or gameplay contract is implied by this offset. Offline evidence only; see bsx/lua/recipes/r3-stacks.md. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19.",
+      "description": "Byte offset of the u16 numerator loaded into EAX from RDI in a path through ProgressGauge::ReadRatio (1545); the checked instruction is movzx eax, word [rdi+0x4A] on all seven images. No ownership, thread, mutation or gameplay contract is implied by this offset. Offline evidence only. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {
@@ -117,7 +117,7 @@
       "id": 1547,
       "name": "ProgressGauge::RatioDenominator",
       "kind": "offset",
-      "description": "Byte offset of the u16 denominator loaded into EAX from RDI in a path through ProgressGauge::ReadRatio (1545); the checked instruction is movzx eax, word [rdi+0x48] on all seven images. No ownership, thread, mutation or gameplay contract is implied by this offset. Offline evidence only; see bsx/lua/recipes/r3-stacks.md. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19.",
+      "description": "Byte offset of the u16 denominator loaded into EAX from RDI in a path through ProgressGauge::ReadRatio (1545); the checked instruction is movzx eax, word [rdi+0x48] on all seven images. No ownership, thread, mutation or gameplay contract is implied by this offset. Offline evidence only. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {
@@ -165,7 +165,7 @@
       "id": 1548,
       "name": "ProgressGauge::ObservedPredicate",
       "kind": "function",
-      "description": "Entry of a general predicate. On the checked builds its entry uses RCX and the low 16 bits of RDX; one return path compares a resolved entry byte with 5 and returns the equality in AL. Many other callers also reach this function, so its name identifies this investigation, not a proven gauge-specific class or global override. Full prototype and complete gameplay meaning are not established. The unique terminal compare is 111 bytes after the entry on 2976 and 108 bytes after on the later six builds. Offline evidence only; see bsx/lua/recipes/r3-stacks.md. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19. Entry now zero-extends DX and resolves the row through the inlined getter with a cmovne fallback; the terminal compare cmp byte ptr [r8+0x2c],5 is 126 bytes after the entry (was 108). On 1.0.0.3999 moved to 0x1D4F2F0 (was 0x1D43970 on 1.0.0.3850); identical hash lookup and terminal cmp byte ptr [r8+0x2c], 5.",
+      "description": "Entry of a general predicate. On the checked builds its entry uses RCX and the low 16 bits of RDX; one return path compares a resolved entry byte with 5 and returns the equality in AL. Many other callers also reach this function, so its name identifies this investigation, not a proven gauge-specific class or global override. Full prototype and complete gameplay meaning are not established. The unique terminal compare is 111 bytes after the entry on 2976 and 108 bytes after on the later six builds. Offline evidence only. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19. Entry now zero-extends DX and resolves the row through the inlined getter with a cmovne fallback; the terminal compare cmp byte ptr [r8+0x2c],5 is 126 bytes after the entry (was 108). On 1.0.0.3999 moved to 0x1D4F2F0 (was 0x1D43970 on 1.0.0.3850); identical hash lookup and terminal cmp byte ptr [r8+0x2c], 5.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {
@@ -250,7 +250,7 @@
       "id": 1549,
       "name": "ProgressGauge::ObservedOuterCall",
       "kind": "function",
-      "description": "Retired 2026-11-19: its earlier evidence was withdrawn at the request of mod authors who asked to be left out of CDAL, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (two independent runs found nothing). It has no value or signature on any build. Do not use it.",
+      "description": "Retired 2026-11-19: its earlier evidence was withdrawn, and it could not be found again with confidence from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (two independent runs found nothing). It has no value or signature on any build. Do not use it.",
       "signatures": [],
       "retired": true
     }

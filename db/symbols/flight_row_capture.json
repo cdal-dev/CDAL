@@ -4,7 +4,7 @@
       "id": 1888,
       "name": "MercenaryClan::TimedStatusRowMemberLoad",
       "kind": "code",
-      "description": "MOVZX EDX,word [RAX+0x20] on 2976 or [RAX+0x24] on 3392/3424/3446/3460/3462/3479, inside MercenaryClan::CheckMemberTimedStatus (1085), after its natural call to OwnedMercenaryMap::FindByMercenaryNo (732) and its null test. RAX is the returned row at this instruction; EDX receives the u16 member after it. The member, status, row identity and lifetime are not established as Blackstar's. A capture here precedes the separate lookup made by the inspected Flight Freedom ASI after the function returns and is not necessarily equivalent. Checked offline on seven builds; no gameplay or calling-thread validation. See bsx/lua/recipes/r5-flight.md.",
+      "description": "MOVZX EDX,word [RAX+0x20] on 2976 or [RAX+0x24] on 3392/3424/3446/3460/3462/3479, inside MercenaryClan::CheckMemberTimedStatus (1085), after its natural call to OwnedMercenaryMap::FindByMercenaryNo (732) and its null test. RAX is the returned row at this instruction; EDX receives the u16 member after it. The member, status, row identity and lifetime are not established as Blackstar's. A capture here precedes the separate lookup made by the inspected Flight Freedom ASI after the function returns and is not necessarily equivalent. Checked offline on seven builds; no gameplay or calling-thread validation.",
       "seen_in": "1.0.0.2976/3392/3424/3446/3460/3462/3479",
       "signatures": [
         {

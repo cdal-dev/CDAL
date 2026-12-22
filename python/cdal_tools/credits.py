@@ -6,21 +6,23 @@ All read from db/ (sourcedb.helped_by):
 - Checked against a mod's pattern: the mod's published byte pattern, source or notes find the same address (the
   signature sources, `Used by <mod> (byte pattern ...)` in a description, or a source note naming the mod).
 - Checked against a mod's hook location: CDAL saw the mod hook there in game.
-- Mod scan: CDAL found the address while scanning which addresses Nexus mods use; credited to the scanned mods
-  whose patterns use it now.
-Everything else is "unlisted": opted-out authors who asked not to be named, successors of earlier IDs, or early
-CDAL research whose records don't name a source.
+- Mod scan: CDAL found the address while scanning which addresses Nexus mods use. No mod is named: which mod uses
+  which address is scan data, and stays in the work repository.
+Everything else is "unlisted": successors of earlier IDs, or records that don't name a source.
+Authors and links come from db/credits.json, never from db/compat, so the public repository, which has no db/compat,
+generates the same files. `missing_authors` says which entry to add there.
 The wording stays plain: a credit says the address was checked against a mod's work, nothing more.
 """
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import mdsafe
-from .sourcedb import OWN_MODS, SourceDB, Symbol, found_by, helped_by, proven_by_game_code
+from .sourcedb import SourceDB, Symbol, credited_mods, found_by, helped_by, proven_by_game_code
 
 
 @dataclass
@@ -30,25 +32,23 @@ class Who:
     link: str = ""
     research: list[int] = field(default_factory=list)
     hooks: list[int] = field(default_factory=list)
-    review: list[int] = field(default_factory=list)
 
 
-def _mods(db: SourceDB) -> tuple[dict[str, dict], dict[str, list[str]]]:
-    """Scanned mods by lower-case name, and the mods whose patterns use each ID name now (db/compat)."""
+def missing_authors(db: SourceDB) -> list[str]:
+    """Credited mods whose author and page the scan records know but db/credits.json doesn't. Always empty in the
+    public repository, which has no scan records."""
     from . import compat
 
     out = compat.opt_outs(db)
-    by_name: dict[str, dict] = {}
-    users: dict[str, list[str]] = {}
-    for m in compat.load(db):
-        if compat.opted_out(m, out):
-            continue
-        by_name.setdefault(m["name"].strip().lower(), m)
-        for e in m.get("ids", []):
-            users.setdefault(e["name"], [])
-            if m["name"] not in users[e["name"]]:
-                users[e["name"]].append(m["name"])
-    return by_name, users
+    scanned = {m["name"].strip().lower(): m for m in compat.load(db) if not compat.opted_out(m, out)}
+    errors = []
+    for w in Credits(db).who.values():
+        m = scanned.get(w.name.lower())
+        if m and not w.link:
+            line = json.dumps({"name": w.name, "author": m.get("author") or "", "link": m.get("nexus") or ""},
+                              ensure_ascii=False)
+            errors.append(f"db/credits.json: {w.name} is credited in db/symbols without its author; add {line}")
+    return errors
 
 
 def _references() -> dict[str, tuple[str, str]]:
@@ -60,7 +60,7 @@ def _references() -> dict[str, tuple[str, str]]:
 class Credits:
     def __init__(self, db: SourceDB):
         self.db = db
-        self.mods, self.users = _mods(db)
+        self.mods = {m["name"].strip().lower(): m for m in credited_mods(db)}
         self.refs = _references()
         self.who: dict[str, Who] = {}
         self.per_id: dict[int, dict] = {}
@@ -69,10 +69,8 @@ class Credits:
                 self.per_id[s.id] = self._one(s)
 
     def _find(self, key: str) -> tuple[str, str] | None:
-        m = self.mods.get(key) or next((v for k, v in self.mods.items()
-                                        if k.startswith(key + " (") or k.startswith(key + " -")), None)
-        if m:
-            return m.get("author") or "", m.get("nexus") or ""
+        if m := self.mods.get(key):
+            return m.get("author", ""), m.get("link", "")
         return self.refs.get(key)
 
     def _person(self, name: str) -> Who:
@@ -105,20 +103,17 @@ class Credits:
         if fb == "cdal":
             return {"found_by": "cdal"}
         h = helped_by(s)
-        review = [n for n in self.users.get(s.name, []) if n.lower() not in OWN_MODS] if h.review else []
         for n in h.research:
             self._person(n).research.append(s.id)
         for n in h.hooks:
             self._person(n).hooks.append(s.id)
-        for n in review:
-            self._person(n).review.append(s.id)
         out: dict = {"found_by": fb} if fb else {}
         if h.research:
             out["patterns"] = h.research
         if h.hooks:
             out["hooks"] = h.hooks
         if h.review:
-            out["mod_scan"] = review
+            out["mod_scan"] = True
         if h.unnamed and not (h.research or h.hooks or h.review):
             out["unnamed"] = True
         return out
@@ -136,8 +131,8 @@ class Credits:
             parts.append(f"{names('patterns')} (pattern)")
         if c.get("hooks"):
             parts.append(f"{names('hooks')} (hook location)")
-        if "mod_scan" in c:
-            parts.append(f"{names('mod_scan')} (mod scan)" if c["mod_scan"] else "the mod scan")
+        if c.get("mod_scan"):
+            parts.append("the mod scan")
         if c.get("unnamed"):
             parts.append("a mod named in the description")
         return "**Checked with:** " + "; ".join(parts)
@@ -183,7 +178,7 @@ def credits_md(db: SourceDB, cr: Credits | None = None) -> str:
     ours = sorted(i for i, v in cr.per_id.items() if v.get("found_by") == "cdal")
     unrecorded = sorted(i for i, v in cr.per_id.items() if not v.get("found_by"))
     unnamed = sorted(i for i, v in cr.per_id.items() if v.get("unnamed"))
-    review_unnamed = sorted(i for i, v in cr.per_id.items() if v.get("mod_scan") == [])
+    scanned = sorted(i for i, v in cr.per_id.items() if v.get("mod_scan"))
     out = [
         "# Who found each ID",
         "",
@@ -205,8 +200,7 @@ def credits_md(db: SourceDB, cr: Credits | None = None) -> str:
         f"| &nbsp;&nbsp;with a mod's pattern | {c['patterns']} |",
         f"| &nbsp;&nbsp;with a mod's hook location | {c['hooks']} |",
         f"| &nbsp;&nbsp;from CDAL's scan of the addresses Nexus mods use | {c['mod_scan']} |",
-        f"| **Unlisted**: opted-out authors who asked not to be named, successors of earlier IDs, or early research "
-        f"records without a named credit | {c['']} |",
+        f"| **Unlisted**: successors of earlier IDs, or records that don't name a source | {c['']} |",
         f"| All active IDs | {total} |",
         f"| **Independently proven from the game's own code (`game_code`)** | {gc_detail} |",
         "",
@@ -222,27 +216,26 @@ def credits_md(db: SourceDB, cr: Credits | None = None) -> str:
         "",
         "Each mod or project, its author where CDAL's records have one, and the IDs checked with it. **Pattern**: its "
         "published byte pattern or source finds the same address. **Hook location**: CDAL saw it hook there in "
-        "game. **Mod scan**: CDAL's scan of the addresses Nexus mods use found it, and this mod uses it now.",
+        "game.",
         "",
-        "| Mod or project | Author | Pattern | Hook location | Mod scan |",
-        "|---|---|---|---|---|",
+        "| Mod or project | Author | Pattern | Hook location |",
+        "|---|---|---|---|",
     ]
-    for w in sorted(cr.who.values(), key=lambda w: (-len(set(w.research + w.hooks + w.review)), w.name.lower())):
+    for w in sorted(cr.who.values(), key=lambda w: (-len(set(w.research + w.hooks)), w.name.lower())):
         name = mdsafe.text(w.name)
         if w.link.startswith(("https://www.nexusmods.com/", "https://github.com/")):
             name = f"[{name}]({w.link})"
-        cells = [f"{len(set(x))}: {_ranges(x)}" if x else "" for x in (w.research, w.hooks, w.review)]
+        cells = [f"{len(set(x))}: {_ranges(x)}" if x else "" for x in (w.research, w.hooks)]
         out.append(f"| {name} | {mdsafe.text(w.author)} | " + " | ".join(cells) + " |")
     out += [
         "",
         f"Also checked with a mod that is named only in the ID's description: {_ranges(unnamed) or 'none'}. "
-        f"From the mod scan, with no scanned mod using the address now: {_ranges(review_unnamed) or 'none'}.",
+        f"From CDAL's scan of the addresses Nexus mods use: {_ranges(scanned) or 'none'}.",
         "",
         "## Unlisted",
         "",
-        f"{len(unrecorded)} active IDs have no named credit listed here. Most come from authors who asked not to be "
-        "listed in CDAL, successors of earlier mod-checked IDs, or early research records from "
-        "[docs/research](../research/) that do not name a single source. They are not marked as found by CDAL alone, "
+        f"{len(unrecorded)} active IDs have no named credit: successors of earlier mod-checked IDs, and records "
+        "that don't name a source. They are not marked as found by CDAL alone, "
         f"even when CDAL has independently proven them from the game's own code: {_ranges(unrecorded) or 'none'}.",
         "",
     ]

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 from pathlib import Path
 
@@ -171,6 +172,39 @@ def test_maintainer_automation_is_left_out_by_default():
     # What players, authors and contributors use stays.
     for kept in ("tools/", "python/", "docs/", "studio/", "tools/update-data.ps1", ".github/workflows/ci.yml"):
         assert kept not in publish.EXCLUDE
+
+
+def test_nexus_scan_records_are_left_out(repos, tmp_path):
+    """The records of CDAL's scan of other people's mods stay in the work repository; db/credits.json goes along."""
+    work, clean = repos
+    records = {"db/compat/1-mod.json": "{}\n", "db/compat-code-reviews.json": "{}\n",
+               "db/compat-site-reviews.json": "{}\n", "db/nexus-patch.json": "{}\n"}
+    commit(work, "Records", {**records, "db/credits.json": '{"mods": []}\n'})
+    publish.start(work, str(clean), source="main", log=quiet)
+    files = git(clean, "ls-tree", "-r", "--name-only", "main").split()
+    assert "db/credits.json" in files and not set(records) & set(files)
+    for rel in records:
+        p = tmp_path / "sdk" / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text("{}", encoding="utf-8")
+    assert set(publish.prune_excluded(tmp_path / "sdk")) >= {"db/compat/", "db/nexus-patch.json"}
+    assert not list((tmp_path / "sdk" / "db").iterdir())
+
+
+def test_public_documents_say_nothing_about_who_was_left_out():
+    """Documents and ID texts that everyone reads don't mention requests to be left out (docs/maintainers/NEXUS.md)."""
+    repo = Path(__file__).resolve().parents[2]
+    said = re.compile(r"asked (?:not )?to be (?:left out|named|listed)|opted-out author|excluded author|"
+                      r"excluding an author|excluded .{0,20}by request|\"scrub", re.I)
+    hits = []
+    for rel in git(repo, "ls-files", "*.md", "db/*.json", "docs/*.json").splitlines():
+        if rel.startswith(publish.EXCLUDE) or not (repo / rel).is_file():
+            continue
+        text = (repo / rel).read_text(encoding="utf-8")
+        if rel == publish.CHANGELOG:
+            text = publish.public_changelog(text)
+        hits += [f"{rel}: {m.group(0)}" for m in said.finditer(text)]
+    assert not hits, hits
 
 
 def test_a_commit_that_changes_only_left_out_paths_is_not_copied(repos):

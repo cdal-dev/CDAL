@@ -65,7 +65,7 @@ bsx/               BSX loader (BSX.asi), BSX Lua (bsx/lua/), BSX Overlay (bsx/ov
 studio/            CDAL Companion: core/ (Rust shared crate), cli/ (cdal-studio), app/ (Tauri 2 + Svelte 5)
 tools/             patch-day, request, pack, diagnostics, updater and packaging scripts
 python/cdal_tools  resolver, validator, compiler, request/pack/port-scan, audit, repair and site tools
-db/                symbols/, builds/, candidates/, ids.lock.json, mods/ (enrolled), compat/ (Nexus scans)
+db/                symbols/, builds/, candidates/, ids.lock.json, credits.json, mods/ (enrolled)
 tests/             C++, C and Python tests on a synthetic PE image
 docs/              all guides sorted by reader (docs/README.md is the index)
 AGENTS.md          instructions for AI coding agents

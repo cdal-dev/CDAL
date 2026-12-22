@@ -4,7 +4,7 @@
       "id": 1887,
       "name": "UiControl::DescriptorLink",
       "kind": "offset",
-      "description": "Checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479: displacement of the descriptor pointer in the object reached through a UI control's +0xA0 member. The getter at ID 323 reads it at +0x10 on 2976 and +0x28 on the six later images, then tests the descriptor phase and speed. This is a layout witness, not a UI ownership or lifetime guarantee. See bsx/lua/recipes/r6-combat.md. No in-game validation.",
+      "description": "Checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479: displacement of the descriptor pointer in the object reached through a UI control's +0xA0 member. The getter at ID 323 reads it at +0x10 on 2976 and +0x28 on the six later images, then tests the descriptor phase and speed. This is a layout witness, not a UI ownership or lifetime guarantee. No in-game validation.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {

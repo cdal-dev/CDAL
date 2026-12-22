@@ -4,7 +4,7 @@
       "id": 1629,
       "name": "FriendlyRecord::NpcExistingCopy",
       "kind": "code",
-      "description": "Native record copy branch, checked offline on 2976/3392/3424/3446/3460/3462/3479/3527. RDI is the source record. RCX points to the existing destination record. The 2976 writer copies a 0x68-byte record and this hook follows its +0x20 copy; later writers copy 0x78 bytes and this hook follows its +0x08-containing copy. A mid hook here changes a destination, not the source; aliasing and in-game results are not established. See bsx/lua/recipes/r7-progress.md. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19. 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): on 1.0.0.3840 in 0xC42E7A0 right above ID 1631; the source register changed from RDI to RBX.",
+      "description": "Native record copy branch, checked offline on 2976/3392/3424/3446/3460/3462/3479/3527. RDI is the source record. RCX points to the existing destination record. The 2976 writer copies a 0x68-byte record and this hook follows its +0x20 copy; later writers copy 0x78 bytes and this hook follows its +0x08-containing copy. A mid hook here changes a destination, not the source; aliasing and in-game results are not established. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19. 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): on 1.0.0.3840 in 0xC42E7A0 right above ID 1631; the source register changed from RDI to RBX.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.3527",
       "signatures": [
         {
@@ -123,7 +123,7 @@
       "id": 1630,
       "name": "FriendlyRecord::NpcAppendCopy",
       "kind": "code",
-      "description": "Native record copy branch, checked offline on 2976/3392/3424/3446/3460/3462/3479/3527. RDI is the source record. RAX is the destination array base and RCX is the byte index of the new record. The 2976 writer copies a 0x68-byte record and this hook follows its +0x20 copy; later writers copy 0x78 bytes and this hook follows its +0x08-containing copy. A mid hook here changes a destination, not the source; aliasing and in-game results are not established. See bsx/lua/recipes/r7-progress.md. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19. 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): on 1.0.0.3840 in 0xC42E7A0 between 1629 and 1631; the source register changed from RDI to RBX. On 1.0.0.3999 moved to 0xC3FEBC7 (+0x207 in function, was +0x20B); identical vmovups ymm1/ymm0 copy sequence.",
+      "description": "Native record copy branch, checked offline on 2976/3392/3424/3446/3460/3462/3479/3527. RDI is the source record. RAX is the destination array base and RCX is the byte index of the new record. The 2976 writer copies a 0x68-byte record and this hook follows its +0x20 copy; later writers copy 0x78 bytes and this hook follows its +0x08-containing copy. A mid hook here changes a destination, not the source; aliasing and in-game results are not established. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19. 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): on 1.0.0.3840 in 0xC42E7A0 between 1629 and 1631; the source register changed from RDI to RBX. On 1.0.0.3999 moved to 0xC3FEBC7 (+0x207 in function, was +0x20B); identical vmovups ymm1/ymm0 copy sequence.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.3527",
       "signatures": [
         {
@@ -238,7 +238,7 @@
       "id": 1631,
       "name": "FriendlyRecord::NpcFirstCopy",
       "kind": "code",
-      "description": "Native record copy branch in the unkeyed FriendlyChanged friendship-record writer that overwrites the first record of a nonempty array without incrementing the count. RDI is the source record and RAX the first destination record. The site is the store of YMM2 to [RAX+0x20], right after the store that copied bytes +0x00 to +0x1F (which hold +0x08). A mid hook here changes a destination, not the source; aliasing and in-game results are not established. Found from the game's code alone on 1.0.0.3663 and 1.0.0.3732 by two independent runs that agree (2026-11-19); the earlier site 0xA bytes later and its values on earlier builds were withdrawn. See bsx/lua/recipes/r7-progress.md.",
+      "description": "Native record copy branch in the unkeyed FriendlyChanged friendship-record writer that overwrites the first record of a nonempty array without incrementing the count. RDI is the source record and RAX the first destination record. The site is the store of YMM2 to [RAX+0x20], right after the store that copied bytes +0x00 to +0x1F (which hold +0x08). A mid hook here changes a destination, not the source; aliasing and in-game results are not established. Found from the game's code alone on 1.0.0.3663 and 1.0.0.3732 by two independent runs that agree (2026-11-19); the earlier site 0xA bytes later and its values on earlier builds were withdrawn.",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
         {
@@ -267,7 +267,7 @@
       "id": 1632,
       "name": "FriendlyRecord::PetExistingCopy",
       "kind": "code",
-      "description": "Native record copy branch, checked offline on 2976/3392/3424/3446/3460/3462/3479/3527. RDI is the source record. RCX points to the existing destination record. The 2976 writer copies a 0x68-byte record and this hook follows its +0x20 copy; later writers copy 0x78 bytes and this hook follows its +0x08-containing copy. A mid hook here changes a destination, not the source; aliasing and in-game results are not established. See bsx/lua/recipes/r7-progress.md. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19.",
+      "description": "Native record copy branch, checked offline on 2976/3392/3424/3446/3460/3462/3479/3527. RDI is the source record. RCX points to the existing destination record. The 2976 writer copies a 0x68-byte record and this hook follows its +0x20 copy; later writers copy 0x78 bytes and this hook follows its +0x08-containing copy. A mid hook here changes a destination, not the source; aliasing and in-game results are not established. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.3527",
       "signatures": [
         {
@@ -368,7 +368,7 @@
       "id": 1633,
       "name": "FriendlyRecord::PetAppendCopy",
       "kind": "code",
-      "description": "Native record copy branch, checked offline on 2976/3392/3424/3446/3460/3462/3479. RDI is the source record. RAX is the destination array base and RCX is the byte index of the new record. The 2976 writer copies a 0x68-byte record and this hook follows its +0x20 copy; later writers copy 0x78 bytes and this hook follows its +0x08-containing copy. A mid hook here changes a destination, not the source; aliasing and in-game results are not established. See bsx/lua/recipes/r7-progress.md. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19.",
+      "description": "Native record copy branch, checked offline on 2976/3392/3424/3446/3460/3462/3479. RDI is the source record. RAX is the destination array base and RCX is the byte index of the new record. The 2976 writer copies a 0x68-byte record and this hook follows its +0x20 copy; later writers copy 0x78 bytes and this hook follows its +0x08-containing copy. A mid hook here changes a destination, not the source; aliasing and in-game results are not established. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {
@@ -427,7 +427,7 @@
       "id": 1634,
       "name": "FriendlyRecord::PetFirstCopy",
       "kind": "code",
-      "description": "Native record copy branch in the keyed AffinityChanged friendship-record writer that overwrites the first record of a nonempty array without incrementing the count. RDI is the source record and RAX the first destination record. The site is the store of YMM2 to [RAX+0x20], right after the store that copied bytes +0x00 to +0x1F (which hold +0x08). A mid hook here changes a destination, not the source; aliasing and in-game results are not established. Found from the game's code alone on 1.0.0.3663 and 1.0.0.3732 by two independent runs that agree (2026-11-19); the earlier site 0xA bytes later and its values on earlier builds were withdrawn. See bsx/lua/recipes/r7-progress.md.",
+      "description": "Native record copy branch in the keyed AffinityChanged friendship-record writer that overwrites the first record of a nonempty array without incrementing the count. RDI is the source record and RAX the first destination record. The site is the store of YMM2 to [RAX+0x20], right after the store that copied bytes +0x00 to +0x1F (which hold +0x08). A mid hook here changes a destination, not the source; aliasing and in-game results are not established. Found from the game's code alone on 1.0.0.3663 and 1.0.0.3732 by two independent runs that agree (2026-11-19); the earlier site 0xA bytes later and its values on earlier builds were withdrawn.",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
         {

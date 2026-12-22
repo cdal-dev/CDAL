@@ -4,7 +4,7 @@
       "id": 1892,
       "name": "pa::gameClientScript::MiniGamePhaseData_SeotdaDeal::vftable",
       "kind": "vtable",
-      "description": "Primary RTTI vtable for the Duo deal phase. Slot 2 is the existing ID 1136 on all seven checked images. ID 1136 itself takes a phase receiver whose +8 is a state pointer. This is an offline type and relation observation, not proof of current local-player ownership, lifecycle or a safe mutation. See bsx/lua/recipes/r3-stacks.md. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19.",
+      "description": "Primary RTTI vtable for the Duo deal phase. Slot 2 is the existing ID 1136 on all seven checked images. ID 1136 itself takes a phase receiver whose +8 is a state pointer. This is an offline type and relation observation, not proof of current local-player ownership, lifecycle or a safe mutation. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {
@@ -18,7 +18,7 @@
       "id": 1893,
       "name": "pa::gameClientScript::SeotdaMiniGamePlayerData::vftable",
       "kind": "vtable",
-      "description": "Primary RTTI vtable for SeotdaMiniGamePlayerData. A type match does not establish local-player identity, object lifetime, a complete draw contract or safe mutation. See bsx/lua/recipes/r3-stacks.md. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19.",
+      "description": "Primary RTTI vtable for SeotdaMiniGamePlayerData. A type match does not establish local-player identity, object lifetime, a complete draw contract or safe mutation. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {

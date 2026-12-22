@@ -267,7 +267,7 @@
       "id": 1602,
       "name": "FrameTimer::PrimaryScaleStore",
       "kind": "code",
-      "description": "Checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479: the first FrameTimer::AdvanceScaleCurve return is in the low float lane of XMM0 immediately before vmovss [rbx+offset],xmm0. RBX is the timer object. The destination offset is 0xCE0 on 2976 and 0xCF8 on the other six builds. The native timer subsequently calls the second curve and divides its result by this stored value. The Sandevistan mod clamps the first result at this instruction; its world-speed meaning and gameplay effects need an in-game check. See bsx/lua/recipes/r6-combat.md. Used by Crimson Sandevistan (byte pattern; from CDAL's research records, commit f34ba283).",
+      "description": "Checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479: the first FrameTimer::AdvanceScaleCurve return is in the low float lane of XMM0 immediately before vmovss [rbx+offset],xmm0. RBX is the timer object. The destination offset is 0xCE0 on 2976 and 0xCF8 on the other six builds. The native timer subsequently calls the second curve and divides its result by this stored value. The Sandevistan mod clamps the first result at this instruction; its world-speed meaning and gameplay effects need an in-game check. Used by Crimson Sandevistan (byte pattern; from CDAL's research records, commit f34ba283).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {
@@ -276,7 +276,7 @@
             "add 14",
             "expect C5 FA 11 83 ?? 0C 00 00 C5 F8 28 D6 B2 01 48 8B CB"
           ],
-          "source": "CDAL r6-combat: game-image instruction sequence, curve-call targets and register operands checked on seven builds; bsx/lua/recipes/r6-combat.md."
+          "source": "CDAL r6-combat: game-image instruction sequence, curve-call targets and register operands checked on seven builds."
         },
         {
           "pattern": "C5 F8 28 D6 33 D2 48 8B CB E8 ?? ?? ?? ?? C5 FA 11 83 F8 0C 00 00 C5 F8 28 D6 B2 01 48 8B CB",

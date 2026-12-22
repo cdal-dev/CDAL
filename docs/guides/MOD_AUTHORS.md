@@ -66,7 +66,7 @@ Many mods on Nexus were first written for game build 1.0.0.2976, before the DLC.
 | `Friendly::SetNpcRecord` (170), `Friendly::SetPetRecord` (171) | The writers copy 0x78-byte records with the key at +0x60; the pet writer takes its key in dx and the record in r8 | `Friendly::SetNpcRecord78` (752), `Friendly::SetPetRecord78` (753). Where trust sits inside the record is not established yet |
 | `Inventory::AddItemCount_Hook` (21) | Moved into the protector's virtualized code | `Inventory::InsertIntoHolder` (146) and `Inventory::GetItemCount` (168) |
 | `AffinityRecord::PrepareCommit_Hook` (22), `AffinityRecord::WriteCurrent_Hook` (23) | Not in ordinary code, likely virtualized | None found |
-| IDs described as "withdrawn" | Their only evidence was withdrawn at its authors' request | [Request a new ID](REQUEST_IDS.md) |
+| IDs described as "withdrawn" | Their only evidence was withdrawn | [Request a new ID](REQUEST_IDS.md) |
 | `Camera::WriteZoomFov` (26), `Camera::ZoomFov` (27) | No camera store to that offset is left | `PlayerCameraComponent::AfterApply` (186), the `PlayerCameraComponentScript` IDs (201, 202), the `ViewRenderer` camera offsets (513, 514) |
 | `ClientActor::PlayerCapture_Hook` (7) | The site is gone | The BSX FRAME event with `WorldSystem::sInstance` (1) and `ClientActorManager::ControlledActor` (194) |
 | `DragonMount::ForcedDismount_Write` (28) | The store pair is gone | The related no-fly checks `DragonSummon::RoofRestrict_Test` (29) and `DragonSummon::VillageRestrict_Branch` (30) |

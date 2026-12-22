@@ -2013,8 +2013,8 @@ def render(data: dict, lang: str = i18n.SOURCE) -> str:
 _GITHUB_LINK = re.compile(r"https://github\.com/[\w.-]+/[\w.-]+")
 
 
-def _credit_role(patterns: int, hooks: int, scan: int) -> str:
-    if hooks and (patterns or scan):
+def _credit_role(patterns: int, hooks: int) -> str:
+    if hooks and patterns:
         return "Pattern and hook location checked"
     return "Hook location checked" if hooks else "Pattern checked"
 
@@ -2034,7 +2034,7 @@ def credit_data(db: SourceDB) -> dict:
     who = list(cr.who.values())
     for author, title, url, role in REFERENCES:
         match = [w for w in who if w.name.strip().lower() == title.strip().lower() or (w.link and w.link == url)]
-        n = len({i for w in match for i in w.research + w.hooks + w.review})
+        n = len({i for w in match for i in w.research + w.hooks})
         used.update(w.name.lower() for w in match)
         entries.append({"author": author, "title": title, "url": url, "role": role, "ids": n})
     words = lambda t: frozenset(re.findall(r"[a-z]+", t.lower()))  # noqa: E731
@@ -2052,8 +2052,8 @@ def credit_data(db: SourceDB) -> dict:
                 e["author"].lower() == w.author.lower() for e in entries):
             continue  # the author is already credited by name
         entries.append({"author": w.author or "", "title": title, "url": url,
-                        "role": _credit_role(len(w.research), len(w.hooks), len(w.review)),
-                        "ids": len(set(w.research + w.hooks + w.review))})
+                        "role": _credit_role(len(w.research), len(w.hooks)),
+                        "ids": len(set(w.research + w.hooks))})
     proven = sum(proven_by_game_code(s) for s in db.symbols)
     # IDs a mod helped find first that CDAL has since found on its own, from the game's code.
     helped_proven = sum(proven_by_game_code(s) and found_by(s) == "mod" for s in db.symbols if not s.retired)

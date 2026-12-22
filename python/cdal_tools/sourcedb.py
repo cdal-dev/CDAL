@@ -217,7 +217,7 @@ OWN_REPOS = ("ratty123/",)  # the CDAL maintainer's own projects are not outside
 OWN_MODS = {"crimson fastload", "crimson live edit"}
 
 # "Used by Outfit Manager, Spouse Overhaul (byte pattern; ...)" or "(in-game hook seen ...)" in a description.
-_USED_BY = re.compile(r"Used by (.+?) \((byte pattern|in-game hook|hooked in game)")
+_USED_BY = re.compile(r"Used by ((?:(?!Used by ).)+?) \((byte pattern|in-game hook|hooked in game)")
 # A signature source `cdal request` writes: "<mod> (byte pattern, cdal request on ...)".
 _REQUEST = re.compile(r"^(.+?) \(byte pattern, cdal request on")
 _GITHUB = re.compile(r"\b([A-Za-z0-9][\w.-]*/[\w.-]+)@[0-9a-f]{7}")
@@ -377,9 +377,16 @@ def _validate_game_code(s: Symbol, db: SourceDB, known_builds: dict[str, Build] 
 _SITE_OF_OTHER_ID = re.compile(r"\(a site [^)]* uses\)")
 
 
+def credited_mods(db: SourceDB) -> list[dict]:
+    """db/credits.json: name, author and page of the mods the ID records credit."""
+    p = db.root / "credits.json"
+    return json.loads(p.read_text(encoding="utf-8"))["mods"] if p.is_file() else []
+
+
 def known_mod_names(db: SourceDB) -> set[str]:
-    """Mods and projects CDAL knows: the Nexus titles in db/compat and the projects already credited by owner/repo."""
-    names: set[str] = set()
+    """Mods and projects CDAL knows: the credited mods in db/credits.json, the Nexus titles in db/compat (only in the
+    work repository) and the projects already credited by owner/repo."""
+    names = {m["name"] for m in credited_mods(db) if len(m["name"]) >= 6}
     for f in (db.root / "compat").glob("*.json"):
         name = json.loads(f.read_text(encoding="utf-8")).get("name", "")
         if len(name) >= 6:

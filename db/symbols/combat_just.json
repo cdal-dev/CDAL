@@ -228,7 +228,7 @@
       "id": 1603,
       "name": "Combat::JustRangeAllowanceRead",
       "kind": "code",
-      "description": "Checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479. The instruction vaddss xmm3,xmm0,[rip+disp32] reads Combat::JustRangeAllowance, adds it to the preceding radius/allowance in XMM0 and produces the resulting low float in XMM3. The native evaluator uses that value in its range calculation. Later builds have a second branch reading the same shared float. This code site is a witness, not a complete parry outcome; no in-game validation. See bsx/lua/recipes/r6-combat.md. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19.",
+      "description": "Checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479. The instruction vaddss xmm3,xmm0,[rip+disp32] reads Combat::JustRangeAllowance, adds it to the preceding radius/allowance in XMM0 and produces the resulting low float in XMM3. The native evaluator uses that value in its range calculation. Later builds have a second branch reading the same shared float. This code site is a witness, not a complete parry outcome; no in-game validation. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {
@@ -236,14 +236,14 @@
           "ops": [
             "add 5"
           ],
-          "source": "CDAL r6-combat: game-image instruction sequence and range operand checked on seven builds; bsx/lua/recipes/r6-combat.md."
+          "source": "CDAL r6-combat: game-image instruction sequence and range operand checked on seven builds."
         },
         {
           "pattern": "C4 C1 32 58 C2 C5 FA 58 1D ?? ?? ?? ?? C4 C1 7A 10 0C 24 C5 F2 5C E4 C4 C1 7A 10 44 24 08",
           "ops": [
             "add 5"
           ],
-          "source": "CDAL r6-combat: game-image instruction sequence and range operand checked on seven builds; bsx/lua/recipes/r6-combat.md."
+          "source": "CDAL r6-combat: game-image instruction sequence and range operand checked on seven builds."
         },
         {
           "pattern": "C5 FA 58 1D ?? ?? ?? ?? C4 C1 7A 10 0C 24 C5 F2 5C E4 C4 C1 7A 10 44 24 08",
@@ -266,7 +266,7 @@
       "id": 1604,
       "name": "Combat::JustRangeAllowance",
       "kind": "data",
-      "description": "Checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479: direct address of the live shared float used by the just-window evaluator's planar range calculation. Its native initializer stores 2.5 here and in the adjacent float at +4. This value is global, not a defender-specific value. See bsx/lua/recipes/r6-combat.md. No in-game validation. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19. On 1.0.0.3840 a preceding vaddss register allocation changed; the global is 0x50 below the timing fraction as before.",
+      "description": "Checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479: direct address of the live shared float used by the just-window evaluator's planar range calculation. Its native initializer stores 2.5 here and in the adjacent float at +4. This value is global, not a defender-specific value. No in-game validation. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19. On 1.0.0.3840 a preceding vaddss register allocation changed; the global is 0x50 below the timing fraction as before.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {
@@ -292,7 +292,7 @@
             "add 5",
             "rip 4 8"
           ],
-          "source": "CDAL r6-combat: game-image instruction sequence and range operand checked on seven builds; bsx/lua/recipes/r6-combat.md."
+          "source": "CDAL r6-combat: game-image instruction sequence and range operand checked on seven builds."
         },
         {
           "pattern": "C4 C1 32 58 C2 C5 FA 58 1D ?? ?? ?? ?? C4 C1 7A 10 0C 24 C5 F2 5C E4 C4 C1 7A 10 44 24 08",
@@ -300,7 +300,7 @@
             "add 5",
             "rip 4 8"
           ],
-          "source": "CDAL r6-combat: game-image instruction sequence and range operand checked on seven builds; bsx/lua/recipes/r6-combat.md."
+          "source": "CDAL r6-combat: game-image instruction sequence and range operand checked on seven builds."
         },
         {
           "pattern": "C5 FA 58 1D ?? ?? ?? ?? C4 C1 7A 10 0C 24 C5 F2 5C E4 C4 C1 7A 10 44 24 08",

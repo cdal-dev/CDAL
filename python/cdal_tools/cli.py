@@ -11,7 +11,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import (__version__, audit, binfmt, bsx_events, catalog, compat, docs_check, fixture, headergen,
+from . import (__version__, audit, binfmt, bsx_events, catalog, compat, credits, docs_check, fixture, headergen,
                mods, overlay_i18n, pack, pe, pitfalls, port_scan, publish, request, rtti, site, sourcedb)
 from .pattern import parse_ops, resolve_signature
 
@@ -35,7 +35,8 @@ def _fail_on_errors(db: sourcedb.SourceDB) -> bool:
 
 
 def _fail_on_mod_errors(db: sourcedb.SourceDB) -> bool:
-    errors = mods.validate(db) + compat.validate(db)
+    errors = mods.validate(db) + compat.validate(db) + credits.missing_authors(db) \
+        + publish.unpublished_references(db)
     for e in errors:
         print(f"error: {e}", file=sys.stderr)
     return bool(errors)

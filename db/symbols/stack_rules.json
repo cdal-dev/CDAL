@@ -4,7 +4,7 @@
       "id": 1540,
       "name": "ItemValue::SubtractAmountChecked",
       "kind": "code",
-      "description": "The successful negative-adjustment path in ItemValue::AdjustAmount (1103), at `sub rdx,r9; jmp` before its amount store. RBX points to the value object, RDX is its old qword at +0x10, and R9 is the positive magnitude of the requested decrease. The native signed range check has already passed. This path is shared by inventory operations and does not identify a player or distinguish consumption from transfer. Zeroing R9 preserves the old amount on this path and changes the subtraction flags; it is not identical to Infinite Items' unsigned comparison at the later store for a decrease that wraps from nonnegative to negative. Offline disassembly and unique matching store signature checked on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. See bsx/lua/recipes/r3-stacks.md. Used by Infinite Items (byte pattern; from CDAL's research records, commit f34ba283).",
+      "description": "The successful negative-adjustment path in ItemValue::AdjustAmount (1103), at `sub rdx,r9; jmp` before its amount store. RBX points to the value object, RDX is its old qword at +0x10, and R9 is the positive magnitude of the requested decrease. The native signed range check has already passed. This path is shared by inventory operations and does not identify a player or distinguish consumption from transfer. Zeroing R9 preserves the old amount on this path and changes the subtraction flags; it is not identical to Infinite Items' unsigned comparison at the later store for a decrease that wraps from nonnegative to negative. Offline disassembly and unique matching store signature checked on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. Used by Infinite Items (byte pattern; from CDAL's research records, commit f34ba283).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {
@@ -20,7 +20,7 @@
       "id": 1541,
       "name": "InventoryInfo::DefaultSlotCount",
       "kind": "offset",
-      "description": "Signed 16-bit default slot count read from the InventoryInfo row by InventoryBucket::AdjustExpansion (1005). Offset +0x48 on 2976 and +0x10 on the six later checked builds. The lookup feeding this read is a capacity-bounded cache of borrowed row pointers; an offset does not establish row lifetime, ownership or atomic mutation. Checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. See bsx/lua/recipes/r3-stacks.md. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19. The default slot count is read at InventoryInfo row +0xE (was +0x10) in the relocated body of the adjust-expansion function (thunk 0x275AB20 jumps to 0xD6C5AB0): movsx ebx, word ptr [rcx+0xE].",
+      "description": "Signed 16-bit default slot count read from the InventoryInfo row by InventoryBucket::AdjustExpansion (1005). Offset +0x48 on 2976 and +0x10 on the six later checked builds. The lookup feeding this read is a capacity-bounded cache of borrowed row pointers; an offset does not establish row lifetime, ownership or atomic mutation. Checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19. The default slot count is read at InventoryInfo row +0xE (was +0x10) in the relocated body of the adjust-expansion function (thunk 0x275AB20 jumps to 0xD6C5AB0): movsx ebx, word ptr [rcx+0xE].",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {
@@ -89,7 +89,7 @@
       "id": 1542,
       "name": "InventoryInfo::MaxSlotCount",
       "kind": "offset",
-      "description": "Signed 16-bit maximum slot count read from the InventoryInfo row by InventoryBucket::AdjustExpansion (1005). Offset +0x4A on 2976 and +0x14 on the six later checked builds. This is not the live bucket capacity, and the borrowed row does not establish ownership or atomic mutation. Checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. See bsx/lua/recipes/r3-stacks.md. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19. The maximum slot count is read at InventoryInfo row +0x12 (was +0x14) in the relocated body 0xD6C5AB0: movsx eax, word ptr [rcx+0x12].",
+      "description": "Signed 16-bit maximum slot count read from the InventoryInfo row by InventoryBucket::AdjustExpansion (1005). Offset +0x4A on 2976 and +0x14 on the six later checked builds. This is not the live bucket capacity, and the borrowed row does not establish ownership or atomic mutation. Checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19. The maximum slot count is read at InventoryInfo row +0x12 (was +0x14) in the relocated body 0xD6C5AB0: movsx eax, word ptr [rcx+0x12].",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {

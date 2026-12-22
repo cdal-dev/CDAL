@@ -362,7 +362,7 @@ def validate(db: SourceDB) -> list[str]:
 
 
 def _validate_excluded(db: SourceDB) -> list[str]:
-    """Nothing in db/compat or db/symbols may name an author excluded by request (as a whole word: an ID named
+    """Nothing in db/compat, db/symbols or db/credits.json may name an author excluded by request (as a whole word: an ID named
     after one of their mods, a signature source, a lab run). Their names stay only in db/compat-opt-out.json."""
     authors = excluded_authors(db)
     if not authors:
@@ -370,10 +370,10 @@ def _validate_excluded(db: SourceDB) -> list[str]:
     word = re.compile("|".join(rf"(?<![A-Za-z0-9]){re.escape(a)}" for a in authors), re.I)
     errors = []
     root = Path(db.root)
-    for folder in ("compat", "symbols"):
-        for f in sorted((root / folder).glob("*.json")):
+    for pattern in ("compat/*.json", "symbols/*.json", "credits.json"):
+        for f in sorted(root.glob(pattern)):
             if m := word.search(f.read_text(encoding="utf-8")):
-                errors.append(f"db/{folder}/{f.name}: names {m.group(0)!r}, an author excluded by request "
+                errors.append(f"db/{f.relative_to(root).as_posix()}: names {m.group(0)!r}, an author excluded by request "
                               f"({OPT_OUT_FILE}); remove it (docs/maintainers/NEXUS.md#excluding-an-author-by-request)")
     return errors
 

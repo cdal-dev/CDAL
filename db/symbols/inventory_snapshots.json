@@ -11,7 +11,7 @@
         {
           "pattern": "4D 8B 01 66 41 39 50 ?? 74 ?? 49 83 C1 08 4C 3B C9 75 ??",
           "ops": ["add 3", "read u8 4"],
-          "source": "CDAL d7-inv: unique GetItem bucket comparison on all five supplied images; see bsx/lua/READS_CONTRACT.md. Offline only."
+          "source": "CDAL d7-inv: unique GetItem bucket comparison on all five supplied images. Offline only."
         },
         {"pattern": "4D 8B 01 66 41 39 50 ?? 74 ?? 49 83 C1 08 4C 3B C9 75 ?? 48 8B 05 ?? ?? ?? ?? 48 83 C4 ?? C3", "ops": ["read u8 0x7"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
       ],

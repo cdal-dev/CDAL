@@ -102,9 +102,9 @@ def catalog_json(db: SourceDB) -> str:
                    "need a new ID, removed = the game removed it). credit records who found it (found_by cdal = "
                    "CDAL, from the game's own code alone, found_by mod = checked with other mods). patterns lists "
                    "mods or projects whose published pattern finds the same address. hooks lists mods CDAL saw hook "
-                   "there in game. mod_scan records CDAL's scan of addresses Nexus mods use and names the mods using "
-                   "it now. unnamed means a mod is named only in the description. No credit means unlisted "
-                   "(opted-out author, successor, or early record). See credits.md. game_code records checks against the game's "
+                   "there in game. mod_scan means CDAL's scan of the addresses Nexus mods use found it. "
+                   "unnamed means a mod is named only in the description. No credit means unlisted "
+                   "(a successor, or a record that names no source). See credits.md. game_code records checks against the game's "
                    "own code (signature = zero-based index of the signature, how = evidence for the address, "
                    "checked_builds = builds where that signature found the stored value, agreed_runs = independent "
                    "runs that found the same address). signatures lists the patterns CDAL scans for so you can "
@@ -157,8 +157,7 @@ def catalog_md(db: SourceDB) -> str:
     out += ["**Found by** and **Checked with** credit other mods' work: **Found by: CDAL** means the game's own "
             f"code alone gave the address ({c['cdal']} IDs); **Checked with** names the mods whose published pattern "
             f"or hook location the address was checked against ({c['mod']} IDs); **unlisted** ({c['']} IDs) covers "
-            "opted-out authors who asked not to be named, successors of earlier IDs, and early research records without "
-            "a named credit. [credits.md](credits.md) lists every mod and project with its IDs; "
+            "successors of earlier IDs and records that don't name a source. [credits.md](credits.md) lists every mod and project with its IDs; "
             "[Recording who found an ID](../agents/ID_FINDING.md#recording-who-found-an-id) has the rules.", ""]
     proven = sum(proven_by_game_code(s) for s in live)
     out += [f"**Game code** records how CDAL found {proven} of the {len(live)} active IDs from the game's own "

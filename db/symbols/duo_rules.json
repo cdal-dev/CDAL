@@ -4,7 +4,7 @@
       "id": 1550,
       "name": "Duo::ObservedRngStateGetter",
       "kind": "function",
-      "description": "Thread-local RNG-state getter called by MiniGamePhaseData_SeotdaDeal::Slot2 (1136). The checked first two calls at 1136+0x112 and +0x266 return the state pointer in RAX; each following instruction starts imul edx, dword [rax], 0x343FD. Other callers also use the getter; the descriptive Duo name does not imply exclusivity. Full prototype, native lifetime and a safe card mutation contract are not established. The entry and both call destinations were checked offline on seven builds; no gameplay validation. See bsx/lua/recipes/r3-stacks.md. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19.",
+      "description": "Thread-local RNG-state getter called by MiniGamePhaseData_SeotdaDeal::Slot2 (1136). The checked first two calls at 1136+0x112 and +0x266 return the state pointer in RAX; each following instruction starts imul edx, dword [rax], 0x343FD. Other callers also use the getter; the descriptive Duo name does not imply exclusivity. Full prototype, native lifetime and a safe card mutation contract are not established. The entry and both call destinations were checked offline on seven builds; no gameplay validation. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {
@@ -61,7 +61,7 @@
       "id": 1551,
       "name": "Duo::RngCallerOneReturn",
       "kind": "code",
-      "description": "Return-address marker immediately after the first RNG-state call inside MiniGamePhaseData_SeotdaDeal::Slot2 (1136), at 1136+0x117 on all seven checked images. Instruction bytes are 69 10 FD 43 03 00: imul edx, dword [rax], 0x343FD, with RAX the returned RNG-state pointer. Offline evidence only; see bsx/lua/recipes/r3-stacks.md. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19. On 1.0.0.3999 moved to 0x152BC94 (was 0x15015C7 on 1.0.0.3850); identical LCG constants (0x343fd, 0x269ec3) in edx/ecx.",
+      "description": "Return-address marker immediately after the first RNG-state call inside MiniGamePhaseData_SeotdaDeal::Slot2 (1136), at 1136+0x117 on all seven checked images. Instruction bytes are 69 10 FD 43 03 00: imul edx, dword [rax], 0x343FD, with RAX the returned RNG-state pointer. Offline evidence only. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19. On 1.0.0.3999 moved to 0x152BC94 (was 0x15015C7 on 1.0.0.3850); identical LCG constants (0x343fd, 0x269ec3) in edx/ecx.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {
@@ -116,7 +116,7 @@
       "id": 1552,
       "name": "Duo::RngCallerTwoReturn",
       "kind": "code",
-      "description": "Return-address marker immediately after the second RNG-state call inside MiniGamePhaseData_SeotdaDeal::Slot2 (1136), at 1136+0x26B on all seven checked images. Instruction bytes are 69 10 FD 43 03 00: imul edx, dword [rax], 0x343FD, with RAX the returned RNG-state pointer. Offline evidence only; see bsx/lua/recipes/r3-stacks.md. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19. On 1.0.0.3999 moved to 0x152BDF4 (+0x274 in Slot2 0x152BB80, was 0x150171B / +0x26B); identical LCG sequence and count check.",
+      "description": "Return-address marker immediately after the second RNG-state call inside MiniGamePhaseData_SeotdaDeal::Slot2 (1136), at 1136+0x26B on all seven checked images. Instruction bytes are 69 10 FD 43 03 00: imul edx, dword [rax], 0x343FD, with RAX the returned RNG-state pointer. Offline evidence only. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19. On 1.0.0.3999 moved to 0x152BDF4 (+0x274 in Slot2 0x152BB80, was 0x150171B / +0x26B); identical LCG sequence and count check.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {

@@ -1,0 +1,510 @@
+{
+ "about": "Authors and pages of the mods that credits.md names (cdal gen reads it). name: the name as the ID's record writes it. Only mods an ID was checked with belong here.",
+ "mods": [
+  {
+   "name": "Abyss Gears in Kuku Pot",
+   "author": "MJ7L",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4134"
+  },
+  {
+   "name": "All Your Horses in Radial Menu",
+   "author": "MJ7L",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4215"
+  },
+  {
+   "name": "AltTab - Refinement and Embed Tabs",
+   "author": "Fyreon87",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4235"
+  },
+  {
+   "name": "Always Blinding Flash Vision Updated",
+   "author": "Ahplla",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/3550"
+  },
+  {
+   "name": "Ambient Sounds Control",
+   "author": "p0nx77",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/3509"
+  },
+  {
+   "name": "Be Hungry - Simple Survival System (2.05.01) DLC OK",
+   "author": "4yr0n94",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/806"
+  },
+  {
+   "name": "Better Farming",
+   "author": "MJ7L",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4298"
+  },
+  {
+   "name": "bHaptics Haptic Feedback Mod",
+   "author": "bHaptics",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/1439"
+  },
+  {
+   "name": "Bismuth Crabs Respawn",
+   "author": "MJ7L",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4152"
+  },
+  {
+   "name": "Bullet-time or Slow-motion mod",
+   "author": "p0nx77",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/3398"
+  },
+  {
+   "name": "Business HUD",
+   "author": "seunggil",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4286"
+  },
+  {
+   "name": "Camp Happens Enhanced",
+   "author": "AlexeySova",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4093"
+  },
+  {
+   "name": "CD Toolkit - Teleport Trainer and Loot Highlight",
+   "author": "coder2k",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4201"
+  },
+  {
+   "name": "Cinematic Visor Toggle",
+   "author": "RitLuke",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4085"
+  },
+  {
+   "name": "Clear the Road - No NPC Collision",
+   "author": "mrome",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4282"
+  },
+  {
+   "name": "Crimson Carnage - Ultimate Blood System 1.6",
+   "author": "AlexeySova",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/3609"
+  },
+  {
+   "name": "Crimson Collection",
+   "author": "Sisionestla",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4190"
+  },
+  {
+   "name": "Crimson Inventory Search",
+   "author": "Amelya",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4306"
+  },
+  {
+   "name": "CrimsonLoader - Loading Screen Overhaul",
+   "author": "Gametism",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/3493"
+  },
+  {
+   "name": "CrimsonSpoken",
+   "author": "TheNovaBomb",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4240"
+  },
+  {
+   "name": "CrimSouls - Unpaused Menus",
+   "author": "Gaidenre",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/3711"
+  },
+  {
+   "name": "Demi's Easy Fishing",
+   "author": "Demigro",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4142"
+  },
+  {
+   "name": "Demi's Fishing Journal",
+   "author": "Demigro",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4145"
+  },
+  {
+   "name": "DEPRECATED - Ship Steering Fix",
+   "author": "ghot93",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4037"
+  },
+  {
+   "name": "Drop Control - Custom Loot Filters",
+   "author": "Quackers24",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4124"
+  },
+  {
+   "name": "Dye All - dye everything you own at the camp dyer",
+   "author": "ogadassi",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4366"
+  },
+  {
+   "name": "Dynamic Waypoint Display and Hidden Hud-Minimap etc.",
+   "author": "RitLuke",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4132"
+  },
+  {
+   "name": "Easy Parry and Evade",
+   "author": "quanticX",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4305"
+  },
+  {
+   "name": "EEA - HUD Resizer",
+   "author": "Sisionestla",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4223"
+  },
+  {
+   "name": "Fast Smooth Flight - No Invisible Barriers - No Stuttering",
+   "author": "Ahplla",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/3792"
+  },
+  {
+   "name": "Faster Bank Refresh - Gold and Bonds",
+   "author": "gutzufuss1477",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/3669"
+  },
+  {
+   "name": "FasterSkillPoints",
+   "author": "Stevi",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/1020"
+  },
+  {
+   "name": "Female Kliff Longsword Animation Fix",
+   "author": "sevnupp",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/3477"
+  },
+  {
+   "name": "Focused Shot Auto Marking - Auto Volley",
+   "author": "Ahplla",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4219"
+  },
+  {
+   "name": "Free Placement Housing",
+   "author": "WOOJIKA",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4129"
+  },
+  {
+   "name": "Gear Hide Wheel",
+   "author": "powmod",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4183"
+  },
+  {
+   "name": "Gilded Compass",
+   "author": "jakester7xks",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4159"
+  },
+  {
+   "name": "Harem - Multiple Marriage and Partner Manager",
+   "author": "wumo114",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4072"
+  },
+  {
+   "name": "Hide Armor Weapons and Tools with Character Swapper (HAWT SWAP)",
+   "author": "LightningLast",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/237"
+  },
+  {
+   "name": "Horse Tap Brake - Tap to Drop One Gait - Hold to Stop",
+   "author": "gawein8888",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/3666"
+  },
+  {
+   "name": "HuntersGrip",
+   "author": "LynxD",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4257"
+  },
+  {
+   "name": "Improved Axiom - Aerial Maneuver",
+   "author": "Guy",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/1440"
+  },
+  {
+   "name": "Infinite Items",
+   "author": "UnLuckyLust",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/3419"
+  },
+  {
+   "name": "Instant Surgery - Ultimate Body Editor",
+   "author": "AlexeySova",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/3660"
+  },
+  {
+   "name": "InstantInteract MOD for Crimson Desert - No more Holding",
+   "author": "klosed89",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/178"
+  },
+  {
+   "name": "Kaehotic Creations",
+   "author": "Naesia",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/3810"
+  },
+  {
+   "name": "Kaehotic Creations - Gilded Compass Purpose",
+   "author": "Naesia",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4163"
+  },
+  {
+   "name": "Keep Two-Handed Weapon Selected",
+   "author": "lEggBreadl",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4227"
+  },
+  {
+   "name": "Kliff Heavy Weapon Access",
+   "author": "xoQuantum",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4322"
+  },
+  {
+   "name": "Leisure Knight in Towns (Hidden Helm and Gloves)",
+   "author": "RitLuke",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4084"
+  },
+  {
+   "name": "LET ME SLEEP",
+   "author": "Nostyx",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/355"
+  },
+  {
+   "name": "Loot Aura",
+   "author": "focuc11",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4404"
+  },
+  {
+   "name": "Map Marker Teleport",
+   "author": "EmpressAlae",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/3235"
+  },
+  {
+   "name": "Meditate Anywhere (2.05.00)",
+   "author": "carcinodehyde",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4258"
+  },
+  {
+   "name": "Mining Helmet Always On",
+   "author": "gutzufuss1477",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/3586"
+  },
+  {
+   "name": "More Citizen Stories - Resident Encounter Limit Uncap",
+   "author": "han7683",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/3520"
+  },
+  {
+   "name": "Mouse and Window Fixes",
+   "author": "Strahlimeier - Claude Anthropic",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4112"
+  },
+  {
+   "name": "Mousewheel Walk",
+   "author": "BusChaser",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4009"
+  },
+  {
+   "name": "Native Stern with Twin Boosters",
+   "author": "lEggBreadl",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4220"
+  },
+  {
+   "name": "Pinball Second Chance",
+   "author": "Laskco",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/3956"
+  },
+  {
+   "name": "player status modifier",
+   "author": "orcax1399",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/52"
+  },
+  {
+   "name": "Player Status Modifier (Updated)",
+   "author": "Created by Orcax1399 and Updated by sreerajjay",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/2356"
+  },
+  {
+   "name": "Press Play",
+   "author": "Ivan Karpan",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/834"
+  },
+  {
+   "name": "Private Storage Anywhere Continued",
+   "author": "sbabiy",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/3914"
+  },
+  {
+   "name": "PrivateStorageAnywherePLUS",
+   "author": "Stevi",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/388"
+  },
+  {
+   "name": "PrivateStoragePlus 2.0 - Community Maintained",
+   "author": "jkiip",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/3366"
+  },
+  {
+   "name": "Pywel Casino(gambling)",
+   "author": "seunggil",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4200"
+  },
+  {
+   "name": "Pywel Dominion(Stock Trading)",
+   "author": "seunggil",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4122"
+  },
+  {
+   "name": "Quick Menu Hotkeys",
+   "author": "Stevi",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/57"
+  },
+  {
+   "name": "Ragdoll on Command",
+   "author": "DoctorDaking",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4361"
+  },
+  {
+   "name": "Random Boss Encounters - Endless Battles",
+   "author": "namintelvn",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/2968"
+  },
+  {
+   "name": "Real infinite Horse Stamina with optional LvL5 Speed for all Horses",
+   "author": "gutzufuss1477",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/2365"
+  },
+  {
+   "name": "Reset Without Regret - Unlimited Respec",
+   "author": "Quackers24",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/3614"
+  },
+  {
+   "name": "Save Shortcuts",
+   "author": "p0nx77",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4259"
+  },
+  {
+   "name": "Share House in CD - export your housing",
+   "author": "WOOJIKA",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4131"
+  },
+  {
+   "name": "Ship Beds Usable",
+   "author": "lEggBreadl",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4130"
+  },
+  {
+   "name": "Ship Booster - Toggle and Hold",
+   "author": "lEggBreadl",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4041"
+  },
+  {
+   "name": "Ship's Wheel Fix",
+   "author": "lEggBreadl",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4092"
+  },
+  {
+   "name": "Simple Cinematic Travel",
+   "author": "Grimshad",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4071"
+  },
+  {
+   "name": "SkillVideoFix",
+   "author": "LynxD",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4187"
+  },
+  {
+   "name": "Spa Day",
+   "author": "vherok",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4334"
+  },
+  {
+   "name": "Stack Master",
+   "author": "shin234",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/3548"
+  },
+  {
+   "name": "Stamina Master",
+   "author": "shin234",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/3549"
+  },
+  {
+   "name": "Stay in Sight - Extended Despawn Distance",
+   "author": "han7683",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4218"
+  },
+  {
+   "name": "Steal Your Own MechaHorse",
+   "author": "MJ7L",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4125"
+  },
+  {
+   "name": "Summon Your Horse Ahead of You",
+   "author": "FableKhan",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4304"
+  },
+  {
+   "name": "Super Axiom Force (Updated)",
+   "author": "Created by Bambozu and updated by sreerajjay",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/2852"
+  },
+  {
+   "name": "Super Jump (Updated)",
+   "author": "Created by dukusmaximus Updated by sreerajjay",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/3041"
+  },
+  {
+   "name": "Swimming Speed Booster",
+   "author": "seunggil",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4250"
+  },
+  {
+   "name": "Timescale",
+   "author": "Johntaber",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/3399"
+  },
+  {
+   "name": "Trinity",
+   "author": "XeTrinityz",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/3109"
+  },
+  {
+   "name": "Trinity - Mod Menu and In-Game Trainer",
+   "author": "Liaaan",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/3289"
+  },
+  {
+   "name": "Trinity Fork - NPC Sides Ghost Mode and Knowledge Unlocks",
+   "author": "patosouls12",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/3726"
+  },
+  {
+   "name": "Two Reasons - Ultimate Full-body Physics",
+   "author": "AlexeySova",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/3636"
+  },
+  {
+   "name": "Ultimate Barefoot Sounds",
+   "author": "AlexeySova",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4299"
+  },
+  {
+   "name": "VFX Skill Combat Collection (VSCC)",
+   "author": "Repiem",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4343"
+  },
+  {
+   "name": "Wacatac the Trojan Horse - Now with A Custom Music Track",
+   "author": "Fyreon87",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4243"
+  },
+  {
+   "name": "Waypoint Route",
+   "author": "sbabiy",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/3931"
+  },
+  {
+   "name": "Weapon's Pot (Storage)",
+   "author": "MJ7L",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/4320"
+  },
+  {
+   "name": "Weapons and Combat Tweaks (no reload - infinite ammo)",
+   "author": "p0nx77",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/3470"
+  },
+  {
+   "name": "Winged Kliff",
+   "author": "him2142",
+   "link": "https://www.nexusmods.com/crimsondesert/mods/3667"
+  }
+ ]
+}

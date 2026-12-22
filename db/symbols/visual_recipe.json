@@ -4,7 +4,7 @@
       "id": 1640,
       "name": "Weather::DustClampedInput",
       "kind": "code",
-      "description": "Checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. At Weather::GetDustIntensity+0x50, vxorps xmm0,xmm0,xmm0 clears XMM0 after the base input has been capped in XMM1. The following je selects the second path using flags from the earlier state-byte comparison. XMM1's low float is the capped base input, which the next maximum clamps to zero. See bsx/lua/recipes/r8-visual.md for the native-tier wind example, its second site, and its scope and numerical limitations. On 1.0.0.3999, Weather::DustClampedInput resolved to 0x42EFB40.",
+      "description": "Checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. At Weather::GetDustIntensity+0x50, vxorps xmm0,xmm0,xmm0 clears XMM0 after the base input has been capped in XMM1. The following je selects the second path using flags from the earlier state-byte comparison. XMM1's low float is the capped base input, which the next maximum clamps to zero. The second path ends at Weather::DustSecondPathMaximum. On 1.0.0.3999, Weather::DustClampedInput resolved to 0x42EFB40.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {
@@ -24,7 +24,7 @@
             "expect C5 FA 5F D1 4D 85 C0 49 8D 80 ?? 01 00 00 BA ?? 01 00 00 48 0F 44 C2 C5 FA 10 00 C5 FA 59 89 ?? ?? ?? 00 C5 EA 5F C1 C3",
             "add -0xB"
           ],
-          "source": "CDAL g8-visual: getter and instruction witnesses checked on all seven supplied game images; bsx/lua/recipes/r8-visual.md."
+          "source": "CDAL g8-visual: getter and instruction witnesses checked on all seven supplied game images."
         },
         {
           "pattern": "48 8B 88 70 0F 00 00 E8 ?? ?? ?? ?? C5 7A 10 15 ?? ?? ?? ?? C5 78 2F D6 C5 7A 10 1D ?? ?? ?? ??",
@@ -60,7 +60,7 @@
       "id": 1641,
       "name": "Weather::DustSecondPathMaximum",
       "kind": "code",
-      "description": "Checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. At Weather::GetDustIntensity+0x7E, vmaxss xmm0,xmm2,xmm1 selects the final result on the second path, followed by ret. XMM2 is the nonnegative base input and XMM1 is the other weather input. See bsx/lua/recipes/r8-visual.md for the native-tier wind example, its first site, and its scope and numerical limitations. On 1.0.0.3999, Weather::DustSecondPathMaximum resolved to 0x42EFB72.",
+      "description": "Checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. At Weather::GetDustIntensity+0x7E, vmaxss xmm0,xmm2,xmm1 selects the final result on the second path, followed by ret. XMM2 is the nonnegative base input and XMM1 is the other weather input. The first path starts at Weather::DustClampedInput. On 1.0.0.3999, Weather::DustSecondPathMaximum resolved to 0x42EFB72.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {
@@ -79,7 +79,7 @@
             "add 0x23",
             "expect C5 EA 5F C1 C3 CC CC CC CC"
           ],
-          "source": "CDAL g8-visual: getter and instruction witnesses checked on all seven supplied game images; bsx/lua/recipes/r8-visual.md."
+          "source": "CDAL g8-visual: getter and instruction witnesses checked on all seven supplied game images."
         },
         {
           "pattern": "48 8B 88 70 0F 00 00 E8 ?? ?? ?? ?? C5 7A 10 15 ?? ?? ?? ?? C5 78 2F D6 C5 7A 10 1D ?? ?? ?? ??",

@@ -4,7 +4,7 @@
       "id": 1620,
       "name": "CustomProgress::FloatValueCopyA",
       "kind": "code",
-      "description": "Checked offline on 2976/3392/3424/3446/3460/3462/3479; no game test. In the custom progress update function, the instruction is vmovss [rbp-0x10], xmm1; xmm1.f32 holds the value immediately before it. RBP+0x68 is the u32 selector and RBP+0x70 is the f32 input. These are the sixth and seventh entry arguments after the same seven-register prologue on each build. The analysis name does not establish the stat enum, owner, thread or save behavior. These five sites cover the direct uses of that input in this function; see bsx/lua/recipes/r7-progress.md. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19.",
+      "description": "Checked offline on 2976/3392/3424/3446/3460/3462/3479; no game test. In the custom progress update function, the instruction is vmovss [rbp-0x10], xmm1; xmm1.f32 holds the value immediately before it. RBP+0x68 is the u32 selector and RBP+0x70 is the f32 input. These are the sixth and seventh entry arguments after the same seven-register prologue on each build. The analysis name does not establish the stat enum, owner, thread or save behavior. These five sites cover the direct uses of that input in this function. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {
@@ -45,7 +45,7 @@
       "id": 1621,
       "name": "CustomProgress::IntegerValueCopyA",
       "kind": "code",
-      "description": "Checked offline on 2976/3392/3424/3446/3460/3462/3479; no game test. In the custom progress update function, the instruction is mov [rbp-0x10], eax; eax holds the value immediately before it. RBP+0x68 is the u32 selector and RBP+0x70 is the f32 input. These are the sixth and seventh entry arguments after the same seven-register prologue on each build. The analysis name does not establish the stat enum, owner, thread or save behavior. These five sites cover the direct uses of that input in this function; see bsx/lua/recipes/r7-progress.md. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19.",
+      "description": "Checked offline on 2976/3392/3424/3446/3460/3462/3479; no game test. In the custom progress update function, the instruction is mov [rbp-0x10], eax; eax holds the value immediately before it. RBP+0x68 is the u32 selector and RBP+0x70 is the f32 input. These are the sixth and seventh entry arguments after the same seven-register prologue on each build. The analysis name does not establish the stat enum, owner, thread or save behavior. These five sites cover the direct uses of that input in this function. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {
@@ -89,7 +89,7 @@
       "id": 1622,
       "name": "CustomProgress::FloatValueCopyB",
       "kind": "code",
-      "description": "Checked offline on 2976/3392/3424/3446/3460/3462/3479; no game test. In the custom progress update function, the instruction is vmovss [rbp-0x10], xmm1; xmm1.f32 holds the value immediately before it. RBP+0x68 is the u32 selector and RBP+0x70 is the f32 input. These are the sixth and seventh entry arguments after the same seven-register prologue on each build. The analysis name does not establish the stat enum, owner, thread or save behavior. These five sites cover the direct uses of that input in this function; see bsx/lua/recipes/r7-progress.md. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19.",
+      "description": "Checked offline on 2976/3392/3424/3446/3460/3462/3479; no game test. In the custom progress update function, the instruction is vmovss [rbp-0x10], xmm1; xmm1.f32 holds the value immediately before it. RBP+0x68 is the u32 selector and RBP+0x70 is the f32 input. These are the sixth and seventh entry arguments after the same seven-register prologue on each build. The analysis name does not establish the stat enum, owner, thread or save behavior. These five sites cover the direct uses of that input in this function. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {
@@ -130,7 +130,7 @@
       "id": 1623,
       "name": "CustomProgress::IntegerValueCopyB",
       "kind": "code",
-      "description": "Checked offline on 2976/3392/3424/3446/3460/3462/3479; no game test. In the custom progress update function, the instruction is mov [rbp-0x10], eax; eax holds the value immediately before it. RBP+0x68 is the u32 selector and RBP+0x70 is the f32 input. These are the sixth and seventh entry arguments after the same seven-register prologue on each build. The analysis name does not establish the stat enum, owner, thread or save behavior. These five sites cover the direct uses of that input in this function; see bsx/lua/recipes/r7-progress.md. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19.",
+      "description": "Checked offline on 2976/3392/3424/3446/3460/3462/3479; no game test. In the custom progress update function, the instruction is mov [rbp-0x10], eax; eax holds the value immediately before it. RBP+0x68 is the u32 selector and RBP+0x70 is the f32 input. These are the sixth and seventh entry arguments after the same seven-register prologue on each build. The analysis name does not establish the stat enum, owner, thread or save behavior. These five sites cover the direct uses of that input in this function. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {
@@ -174,7 +174,7 @@
       "id": 1624,
       "name": "CustomProgress::FloatValueForward",
       "kind": "code",
-      "description": "Checked offline on 2976/3392/3424/3446/3460/3462/3479; no game test. In the custom progress update function, the instruction is mov rdx, rbx; xmm3.f32 holds the value immediately before it. RBP+0x68 is the u32 selector and RBP+0x70 is the f32 input. These are the sixth and seventh entry arguments after the same seven-register prologue on each build. The analysis name does not establish the stat enum, owner, thread or save behavior. These five sites cover the direct uses of that input in this function; see bsx/lua/recipes/r7-progress.md. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19.",
+      "description": "Checked offline on 2976/3392/3424/3446/3460/3462/3479; no game test. In the custom progress update function, the instruction is mov rdx, rbx; xmm3.f32 holds the value immediately before it. RBP+0x68 is the u32 selector and RBP+0x70 is the f32 input. These are the sixth and seventh entry arguments after the same seven-register prologue on each build. The analysis name does not establish the stat enum, owner, thread or save behavior. These five sites cover the direct uses of that input in this function. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {
@@ -393,7 +393,7 @@
       "id": 1628,
       "name": "SubLevelDefinition::MaximumComparison",
       "kind": "code",
-      "description": "Before cmp esi,[rax+0x18] on 2976 and cmp esi,[rax+0x28] on 3392/3424/3446/3460/3462/3479/3576 and 1.0.0.3732 (checked offline 2026-11-20). RAX is the definition returned by GetByOrdinal; up to 3576 EBX is the zero-extended original R8W ordinal passed in EDX, while on 2.05 the call passes a pointer to the u16 ordinal in RCX (lea rcx,[rbp+0x50] on 3732), and ESI holds the current sublevel. The getter can return a fallback row. This path is reached only during qualifying experience processing, not when a definition first loads. Definition edits are global and may persist after a rule is removed; no game test or save behavior is established. See bsx/lua/recipes/r7-progress.md. 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): on 1.0.0.3840 the compare is cmp esi,[rcx+0x24]; jge +0xE1 with the definition in RCX and R14D holding the sub-level ordinal (it was [rax+0x28] and EBX); signature 1 landed inside an instruction and was dropped.",
+      "description": "Before cmp esi,[rax+0x18] on 2976 and cmp esi,[rax+0x28] on 3392/3424/3446/3460/3462/3479/3576 and 1.0.0.3732 (checked offline 2026-11-20). RAX is the definition returned by GetByOrdinal; up to 3576 EBX is the zero-extended original R8W ordinal passed in EDX, while on 2.05 the call passes a pointer to the u16 ordinal in RCX (lea rcx,[rbp+0x50] on 3732), and ESI holds the current sublevel. The getter can return a fallback row. This path is reached only during qualifying experience processing, not when a definition first loads. Definition edits are global and may persist after a rule is removed; no game test or save behavior is established. 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): on 1.0.0.3840 the compare is cmp esi,[rcx+0x24]; jge +0xE1 with the definition in RCX and R14D holding the sub-level ordinal (it was [rax+0x28] and EBX); signature 1 landed inside an instruction and was dropped.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.3576, 1.0.0.3732",
       "signatures": [
         {
@@ -444,7 +444,7 @@
       "id": 1635,
       "name": "CustomProgress::StackArgumentReady",
       "kind": "code",
-      "description": "Immediately before sub rsp,0x70 following the seven-register prologue of the custom progress routine. On each of the seven checked builds RBP+0x68 is the sixth argument (u32 selector) and RBP+0x70 is the seventh argument (f32 input) in the original caller's stack argument area. This precedes all five direct consumers and the conditional virtual-callback path. Editing the argument there can be observed by the caller after return, unlike a detour with a private argument frame. Neither the selector gameplay meanings nor in-game behavior are established. See bsx/lua/recipes/r7-progress.md. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19.",
+      "description": "Immediately before sub rsp,0x70 following the seven-register prologue of the custom progress routine. On each of the seven checked builds RBP+0x68 is the sixth argument (u32 selector) and RBP+0x70 is the seventh argument (f32 input) in the original caller's stack argument area. This precedes all five direct consumers and the conditional virtual-callback path. Editing the argument there can be observed by the caller after return, unlike a detour with a private argument frame. Neither the selector gameplay meanings nor in-game behavior are established. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {

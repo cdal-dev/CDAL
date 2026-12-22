@@ -4,7 +4,7 @@
       "id": 1521,
       "name": "ConditionData_HasInteraction::Evaluate",
       "kind": "function",
-      "description": "Primary RTTI vtable slot +0xA8 of pa::ConditionData_HasInteraction, checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. RCX is the condition object, which the function copies to RDI and reads as a u16 at +0x18. RDX supplies a context from which the body reads +0x828. The evaluator acquires native actor/read scopes and compares the condition word with entries in a native list. Master Looter checks this word against the dynamically resolved Dead_Loot_Pet interaction row before returning its own refusal value. The word is not proven to identify a body interaction without that runtime lookup; this general condition has other uses. Its complete ABI, row lifetime and calling thread are not established. Do not replace every result or call this as a loot action. See bsx/lua/recipes/r2-loot.md. Used by Master Looter (byte pattern; from CDAL's research records, commit 7c6bdc01).",
+      "description": "Primary RTTI vtable slot +0xA8 of pa::ConditionData_HasInteraction, checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. RCX is the condition object, which the function copies to RDI and reads as a u16 at +0x18. RDX supplies a context from which the body reads +0x828. The evaluator acquires native actor/read scopes and compares the condition word with entries in a native list. Master Looter checks this word against the dynamically resolved Dead_Loot_Pet interaction row before returning its own refusal value. The word is not proven to identify a body interaction without that runtime lookup; this general condition has other uses. Its complete ABI, row lifetime and calling thread are not established. Do not replace every result or call this as a loot action. Used by Master Looter (byte pattern; from CDAL's research records, commit 7c6bdc01).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {
@@ -13,7 +13,7 @@
             "ptr 0xA8",
             "expect 48 89 5C 24 08 48 89 74 24 18 57 48 81 EC D0 05 00 00"
           ],
-          "source": "g2-loot: unique primary RTTI vtable and slot, with 2976 entry and receiver-word witness checked in the game image; bsx/lua/recipes/r2-loot.md."
+          "source": "g2-loot: unique primary RTTI vtable and slot, with 2976 entry and receiver-word witness checked in the game image."
         },
         {
           "pattern": "rtti .?AVConditionData_HasInteraction@pa@@",
@@ -21,7 +21,7 @@
             "ptr 0xA8",
             "expect 48 89 5C 24 08 57 48 81 EC C0 06 00 00 48 8B F9"
           ],
-          "source": "g2-loot: unique primary RTTI vtable and slot, with later-build entry and receiver-word witness checked in each game image; bsx/lua/recipes/r2-loot.md."
+          "source": "g2-loot: unique primary RTTI vtable and slot, with later-build entry and receiver-word witness checked in each game image."
         },
         {
           "pattern": "rtti .?AVConditionData_HasInteraction@pa@@",
@@ -55,12 +55,12 @@
       "id": 1522,
       "name": "pa::InteractionInfoManager::vftable",
       "kind": "vtable",
-      "description": "Primary RTTI vtable of pa::InteractionInfoManager, uniquely resolved offline on 2976/3392/3424/3446/3460/3462/3479. This is type identity only: it is not a manager singleton or the address of a row. A live manager pointer, its name-to-row lookup, ownership and table lifetime have not been established. Do not assume that a fixed ordinal identifies the Dead_Loot_Pet interaction. See bsx/lua/recipes/r2-loot.md. On 1.0.0.3663 this vtable has 14 slots, not 15: the shared slot 9 (+0x48) is gone, so slots 10 to 14 moved down by one (+0x50 is now +0x48, and so on); slots 0 to 8 kept their places. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation. On 1.0.0.3840 this vtable has 13 slots, not 14: the last slot (13, +0x68), a helper that copied a row's string through the row lookup, is gone; slots 0 to 12 kept their places, slot 2 still publishes the manager and slot 3 clears it, and the shared slot 12 (the row count getter) now reads +0x20 instead of +0x28 (PF-074). Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.",
+      "description": "Primary RTTI vtable of pa::InteractionInfoManager, uniquely resolved offline on 2976/3392/3424/3446/3460/3462/3479. This is type identity only: it is not a manager singleton or the address of a row. A live manager pointer, its name-to-row lookup, ownership and table lifetime have not been established. Do not assume that a fixed ordinal identifies the Dead_Loot_Pet interaction. On 1.0.0.3663 this vtable has 14 slots, not 15: the shared slot 9 (+0x48) is gone, so slots 10 to 14 moved down by one (+0x50 is now +0x48, and so on); slots 0 to 8 kept their places. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation. On 1.0.0.3840 this vtable has 13 slots, not 14: the last slot (13, +0x68), a helper that copied a row's string through the row lookup, is gone; slots 0 to 12 kept their places, slot 2 still publishes the manager and slot 3 clears it, and the shared slot 12 (the row count getter) now reads +0x20 instead of +0x28 (PF-074). Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {
           "pattern": "rtti .?AVInteractionInfoManager@pa@@",
-          "source": "g2-loot: unique primary RTTI type and vtable checked in each of the seven game images; bsx/lua/recipes/r2-loot.md."
+          "source": "g2-loot: unique primary RTTI type and vtable checked in each of the seven game images."
         },
         {
           "pattern": "48 8B 13 48 8B CF E8 ?? ?? ?? ?? EB 03 49 8B C7 4C 89 7D ?? 48 85 C0 74 04 48 89 45 ?? 48 8B 7B 08 48 8B 8F 88 00 00 00",

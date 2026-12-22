@@ -4,7 +4,7 @@
       "id": 1520,
       "name": "LootCatch::QuantityReady",
       "kind": "code",
-      "description": "Checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. This is the lea rdx,[rbp+0x1D0] immediately after mov r8d,1 and before lea rcx,[rbp+0xB0] and a call to TrItemValue::Construct (145). R8 holds the quantity one that the constructor stores at item value +0x10. This is an instruction address, not a callable entry or proof of an inventory award. Desert Tooling's catch multiplier uses the preceding constant at this site; its creature classification and actual gameplay effects need separate checks. A rule here runs after the constant has loaded, so it can adjust R8 before the constructor. See bsx/lua/recipes/r2-loot.md. Used by Desert Tooling - Autoloot - Gather - Dispatch Rates (byte pattern; from CDAL's research records, commit f34ba283).",
+      "description": "Checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. This is the lea rdx,[rbp+0x1D0] immediately after mov r8d,1 and before lea rcx,[rbp+0xB0] and a call to TrItemValue::Construct (145). R8 holds the quantity one that the constructor stores at item value +0x10. This is an instruction address, not a callable entry or proof of an inventory award. Desert Tooling's catch multiplier uses the preceding constant at this site; its creature classification and actual gameplay effects need separate checks. A rule here runs after the constant has loaded, so it can adjust R8 before the constructor. Used by Desert Tooling - Autoloot - Gather - Dispatch Rates (byte pattern; from CDAL's research records, commit f34ba283).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {
@@ -19,7 +19,7 @@
           "ops": [
             "add 6"
           ],
-          "source": "r2-loot: game-image instructions and following context, unique on 2976/3392/3424/3446/3460/3462/3479; see bsx/lua/recipes/r2-loot.md."
+          "source": "r2-loot: game-image instructions and following context, unique on 2976/3392/3424/3446/3460/3462/3479."
         },
         {
           "pattern": "rtti .?AVTrocTrPushCharacterToInventoryOnceTimer@pa@@",

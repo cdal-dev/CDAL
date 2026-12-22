@@ -13,7 +13,7 @@
             "add -0x50",
             "expect 40 53 48 83 EC 20 BA 9C 00 00 00"
           ],
-          "source": "CDAL d5 Lua changes: offline disassembly on 2976/3392/3424/3446/3460; see bsx/lua/CHANGES_CONTRACT.md."
+          "source": "CDAL d5 Lua changes: offline disassembly on 2976/3392/3424/3446/3460."
         },
         {
           "pattern": "48 8B 1D ?? ?? ?? ?? 33 C0 38 04 0A 48 0F 45 D8 C5 F8 77 E8 ?? ?? ?? ?? 4C 8D 0C 18",
@@ -68,7 +68,7 @@
         },
         {
           "pattern": "rtti .?AVClientStatusActorComponent@pa@@",
-          "source": "CDAL d5 Lua changes: offline disassembly on 2976/3392/3424/3446/3460; see bsx/lua/CHANGES_CONTRACT.md."
+          "source": "CDAL d5 Lua changes: offline disassembly on 2976/3392/3424/3446/3460."
         },
         {
           "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 01 48 81 C1 D8 04 00 00 E8 ?? ?? ?? ?? 90",
@@ -93,7 +93,7 @@
       "name": "StatDefinitions::ClientRoot",
       "kind": "data",
       "found_by": "cdal",
-      "description": "Address of the default-branch definition root pointer selected by ApplyStatDelta. Checked on 2976/3392/3424/3446/3460: dereference the slot, then read pointers at root+0, holder+8, data+0x10; u16 at resulting definition+0xA0 is the HP selector. The default branch is named client by the existing realm convention (inferred). No numeric HP selector is proven for every live data set; the disabled Lua prototype checked both roots, but that did not establish a safe mutation context. Lua stat changes currently refuse after a 3460 live fault; see bsx/lua/CHANGES_CONTRACT.md. the HP selector read in ApplyStatDelta is now at definition +0x80 (was +0x70 in the pattern's context); root global moved",
+      "description": "Address of the default-branch definition root pointer selected by ApplyStatDelta. Checked on 2976/3392/3424/3446/3460: dereference the slot, then read pointers at root+0, holder+8, data+0x10; u16 at resulting definition+0xA0 is the HP selector. The default branch is named client by the existing realm convention (inferred). No numeric HP selector is proven for every live data set; the disabled Lua prototype checked both roots, but that did not establish a safe mutation context. Lua stat changes currently refuse after a 3460 live fault. the HP selector read in ApplyStatDelta is now at definition +0x80 (was +0x70 in the pattern's context); root global moved",
       "signatures": [
         {
           "pattern": "8B 05 ?? ?? ?? ?? 44 38 75 ?? 48 0F 45 05 ?? ?? ?? ?? 48 8B 00 48 8B 50 08 4C 8B 42 10 45 0F B7 80 80 00 00 00 48 8D 54 24 ?? 48 8B 49 18",
@@ -116,7 +116,7 @@
             "expect 48 8B 0D ?? ?? ?? ??",
             "rip 3 7"
           ],
-          "source": "CDAL d5 Lua changes: offline disassembly on 2976/3392/3424/3446/3460; see bsx/lua/CHANGES_CONTRACT.md."
+          "source": "CDAL d5 Lua changes: offline disassembly on 2976/3392/3424/3446/3460."
         },
         {
           "pattern": "48 8B 05 ?? ?? ?? ?? 41 80 7D 00 00 48 0F 45 05 ?? ?? ?? ?? 48 8B 00 48 8B 48 08 48 8B 79 78",
@@ -141,7 +141,7 @@
       "name": "StatDefinitions::ServerRoot",
       "kind": "data",
       "found_by": "cdal",
-      "description": "Address of the alternate-branch definition root pointer selected by ApplyStatDelta when its realm TLS byte is nonzero. Same guarded pointer chain and HP selector as StatDefinitions::ClientRoot, checked on 2976/3392/3424/3446/3460. The alternate branch is named server by the existing realm convention (inferred). The disabled Lua prototype required both roots to identify HP as stat 0, but that did not establish thread-local state or safe mutation. Lua stat changes currently refuse; see bsx/lua/CHANGES_CONTRACT.md. same as 252 for the alternate root global",
+      "description": "Address of the alternate-branch definition root pointer selected by ApplyStatDelta when its realm TLS byte is nonzero. Same guarded pointer chain and HP selector as StatDefinitions::ClientRoot, checked on 2976/3392/3424/3446/3460. The alternate branch is named server by the existing realm convention (inferred). The disabled Lua prototype required both roots to identify HP as stat 0, but that did not establish thread-local state or safe mutation. Lua stat changes currently refuse. same as 252 for the alternate root global",
       "signatures": [
         {
           "pattern": "0F 45 05 ?? ?? ?? ?? 48 8B 00 48 8B 50 08 4C 8B 42 10 45 0F B7 80 80 00 00 00 48 8D 54 24 ?? 48 8B 49 18 E8 ?? ?? ?? ?? 48 8B 5C 24 ?? 48 85 DB 7E",
@@ -164,7 +164,7 @@
             "expect 48 0F 45 0D ?? ?? ?? ??",
             "rip 4 8"
           ],
-          "source": "CDAL d5 Lua changes: offline disassembly on 2976/3392/3424/3446/3460; see bsx/lua/CHANGES_CONTRACT.md."
+          "source": "CDAL d5 Lua changes: offline disassembly on 2976/3392/3424/3446/3460."
         },
         {
           "pattern": "48 8B 05 ?? ?? ?? ?? 41 80 7D 00 00 48 0F 45 05 ?? ?? ?? ?? 48 8B 00 48 8B 48 08 48 8B 79 78",

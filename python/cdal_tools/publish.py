@@ -39,11 +39,10 @@ from pathlib import Path
 from typing import Callable, Iterator
 
 # Paths left out of the copy, relative to the repository root ("folder/" or a file). Empty: copy everything.
-# Only the maintainer's own automation: what runs on his PCs or in the work repository's Actions, plus private
-# opt-out/exclusion lists, internal Nexus-scan/exclusion docs, and internal BSX QA status/coverage/trace/contract
-# docs. Players, testers and mod authors have no use for them, so they would only be noise there. Everything they
-# run, build or read stays, and so do the tests and the public docs. MAINTAINING.md, "The two repositories", lists
-# these for readers.
+# Only the maintainer's own automation: what runs on his PCs or in the work repository's Actions, plus the Nexus
+# scan's records, settings and docs, and internal BSX QA status/coverage/trace/contract docs. Players, testers and
+# mod authors have no use for them, so they would only be noise there. Everything they run, build or read stays,
+# and so do the tests and the public docs. MAINTAINING.md, "The two repositories", lists these for readers.
 EXCLUDE: tuple[str, ...] = (
     "tools/ghidra/",                             # Ghidra and REA in WSL for research and patch-day Version Tracking
     "command-center/",                           # the Command Center: the maintainer's control app for his PCs
@@ -70,9 +69,9 @@ EXCLUDE: tuple[str, ...] = (
     "tools/lab-world.ps1",                       # automated in-world lab harness
     "tools/lab-play.ps1",                        # automated fast-travel/menu-quit runner
     "tools/lab-play/",                           # reference screenshots for lab-play.ps1
-    "db/compat-opt-out.json",                    # excluded authors and mods list stays private
-    "db/status-exclusions.json",                 # status-page exclusions list stays private
-    "docs/maintainers/NEXUS.md",                 # internal Nexus scan, lab, and exclusion procedures stay in the work repository
+    "db/compat-opt-out.json",                    # the mod scan's settings
+    "db/status-exclusions.json",                 # the mod status page's settings
+    "docs/maintainers/NEXUS.md",                 # internal Nexus scan and lab procedures
     "bsx/STATUS.md",                             # internal BSX in-game QA ledger and playtest runbook
     "bsx/lua/COVERAGE.md",                       # internal Nexus-mod Lua parity matrix and lua-bytes log
     "bsx/lua/recipes/",                          # internal per-mod Lua rule port recipes
@@ -90,12 +89,63 @@ EXCLUDE: tuple[str, ...] = (
     "python/tests/test_nexus.py",                # tests for nexus.py and `cdal nexus`
     "python/tests/test_mod_review.py",           # tests for mod_review.py
     "python/tests/test_code_reviews.py",         # tests for code_reviews.py
+    "db/compat/",                                # scan records of other people's Nexus mods
+    "db/compat-code-reviews.json",               # reviews of those mods
+    "db/compat-site-reviews.json",
+    "db/nexus-patch.json",                       # patch day's results for those mods
 )
 
 # Every leave-out list used before EXCLUDE, newest first. The copy finds where the clean repository is by
 # comparing files, so after the list changes it must still recognise commits copied with an older list.
 # Add the old list here whenever EXCLUDE changes; never remove an entry.
 EXCLUDE_BEFORE: tuple[tuple[str, ...], ...] = (
+    (  # until the Nexus scan records were left out
+        "tools/ghidra/",
+        "command-center/",
+        "tools/backup-cdal.ps1",
+        "tools/mod-watch.ps1",
+        "tools/nexus-mods.ps1",
+        "tools/mod-lab.ps1",
+        "tools/patch-watch.ps1",
+        "tools/patch-status.ps1",
+        "tools/setup-patch-pc.ps1",
+        "tools/auto-repair-ai.ps1",
+        "tools/auto-repair-ai.py",
+        ".github/workflows/publish.yml",
+        ".github/workflows/release-mirror.yml",
+        ".github/workflows/release.yml",
+        ".github/workflows/data-release.yml",
+        ".github/workflows/steam-watch.yml",
+        ".github/workflows/site.yml",
+        ".github/workflows/public-issue-labels.yml",
+        ".github/workflows/issue-labels.yml",
+        ".github/workflows/enroll-intake.yml",
+        "tools/research/",
+        "tools/bsx-lab.ps1",
+        "tools/lab-world.ps1",
+        "tools/lab-play.ps1",
+        "tools/lab-play/",
+        "db/compat-opt-out.json",
+        "db/status-exclusions.json",
+        "docs/maintainers/NEXUS.md",
+        "bsx/STATUS.md",
+        "bsx/lua/COVERAGE.md",
+        "bsx/lua/recipes/",
+        "bsx/examples/bsx_selftest/TRACE.md",
+        "bsx/overlay/TRACE.md",
+        "bsx/lua/READS_CONTRACT.md",
+        "bsx/lua/CHANGES_CONTRACT.md",
+        "bsx/STAT_CHANGE.md",
+        "bsx/STAT_CHANGE_CALLERS.tsv",
+        "bsx/STAT_CHANGE_WRAPPERS.tsv",
+        "python/cdal_tools/nexus.py",
+        "python/cdal_tools/nexus_cli.py",
+        "python/cdal_tools/mod_review.py",
+        "python/cdal_tools/code_reviews.py",
+        "python/tests/test_nexus.py",
+        "python/tests/test_mod_review.py",
+        "python/tests/test_code_reviews.py",
+    ),
     (  # until Nexus mod-scanning and AI mod-review Python modules/tests were left out
         "tools/ghidra/",
         "command-center/",
@@ -415,6 +465,19 @@ class _Git:
 
     def ok(self, *args: str) -> bool:
         return subprocess.run(["git", "-C", str(self.repo), *args], capture_output=True).returncode == 0
+
+
+def unpublished_references(db) -> list[str]:
+    """ID descriptions and signature sources that send a reader to a file only the work repository has. Both end up
+    in docs/reference/ids.md and ids.json, which everyone reads."""
+    paths = re.compile("|".join(re.escape(p) + (r"[\w./-]*" if p.endswith("/") else r"(?![\w-])") for p in EXCLUDE))
+    errors = []
+    for s in db.symbols:
+        for text in (s.description, *(g.source for g in s.signatures)):
+            if m := paths.search(text):
+                errors.append(f"{s.file}: {s.name}: names {m.group(0)}, which isn't in the public repository or the "
+                              "SDK; say what matters in the text instead")
+    return errors
 
 
 def prune_excluded(root: Path, exclude: tuple[str, ...] = EXCLUDE) -> list[str]:
