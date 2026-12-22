@@ -383,6 +383,20 @@ The Python PE reader maps sections using these headers, for both disk executable
 - `duplicates`: loaded non-Windows modules whose file name appears more than once (when at least one copy lives under the game folder or ends in `.asi`), with `file` and `locations` (`(game folder)`, game-relative subfolder, or `(outside game folder)`). Each duplicate pair is also logged once to `hooks.log` (`warning: duplicate module ...`) and listed in crash, hang and exit notes when present.
 - Times are local. Only file names and game-relative subfolders appear, never full paths. Readers should ignore keys they don't know.
 
+### Known problems (`CDAL/known-problems.txt`)
+
+The crash signatures in the [pitfalls register](../pitfalls/README.md#crash-signatures), which the report tool compares with a crash note's `Signature:` line. `cdal gen` writes it, and the release and data zips carry it. UTF-8 text. The first line is `# CDAL known problems, format 1`; a reader stops at any other format number. Other lines that start with `#` are comments. Each remaining line is one signature, with five fields separated by tabs:
+
+| Field | Holds |
+|---|---|
+| Entry | The register entry, such as `PF-127` |
+| Signature | `build=`, `exc=`, `at=` and `pe=` of the note's line, those that must be equal. No `cdal=` or `bsx=` |
+| Fixed in | `CDAL X.Y.Z`, `BSX X.Y.Z` or `not fixed` |
+| Link | The entry's anchor in `docs/pitfalls/README.md` |
+| For players | One or two plain sentences |
+
+Fields added later go at the end of the line. A match says where the game crashed, not why, so show it as "looks like".
+
 ### Run history (`CDAL/runs/`)
 
 At each game start, before `session.json` becomes `session-prev.json` and before `hooks.log` rotates, `cdal.dll` copies the run in `session.json` into `bin64\CDAL\runs\<yyyymmdd>-<hhmmss>-<pid>\`, named after that run's `started` and `pid`, and adds a `run history: the last session (<how it ended>) is kept in runs\<folder>` line to `hooks.log`. A folder holds:

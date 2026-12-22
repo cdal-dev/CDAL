@@ -87,6 +87,7 @@ def test_publish_uses_checked_out_revision_not_trigger_revision(bash, tmp_path, 
         (tmp_path / name).write_text(f"Notice: {name}\n", encoding="utf-8")
     (tmp_path / "docs/reference").mkdir(parents=True)
     (tmp_path / "docs/reference/ids.json").write_text('{"builds": [1], "ids": [1]}', encoding="utf-8")
+    (tmp_path / "docs/reference/known-problems.txt").write_text("# CDAL known problems, format 1\n", encoding="utf-8")
     calls = tmp_path / "calls"
     current = "1234567" + "a" * 33
     mocks = '''
@@ -115,6 +116,7 @@ gh() {
     assert "b" * 40 not in commands
     # CDAL Studio's ID list rides along: this repository's ids.json, gzipped.
     import gzip
+    assert (tmp_path / "pkg/CDAL/known-problems.txt").read_text(encoding="utf-8").startswith("# CDAL known problems")
     assert gzip.decompress((tmp_path / "ids.json.gz").read_bytes()) == (tmp_path / "docs/reference/ids.json").read_bytes()
 
 
@@ -123,6 +125,8 @@ def test_with_a_clean_repository_the_release_goes_there_on_its_own_commit(bash, 
     # this commit, never on this repository's own SHA (the clean repository doesn't have it).
     for name in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
         (tmp_path / name).write_text("x\n", encoding="utf-8")
+    (tmp_path / "docs/reference").mkdir(parents=True)
+    (tmp_path / "docs/reference/known-problems.txt").write_text("# CDAL known problems, format 1\n", encoding="utf-8")
     calls = tmp_path / "calls"
     work, clean = "1234567" + "a" * 33, "7654321" + "c" * 33
     mocks = '''
@@ -154,6 +158,7 @@ def test_upload_failure_retries_without_certifying_that_tag_and_continues(bash, 
         (tmp_path / name).write_text("x")
     (tmp_path / "docs/reference").mkdir(parents=True)
     (tmp_path / "docs/reference/ids.json").write_text("{}")
+    (tmp_path / "docs/reference/known-problems.txt").write_text("# CDAL known problems, format 1\n", encoding="utf-8")
     mocks = """
 git() { printf '%s\\n' aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; }
 python() { printf 'python %s\\n' "$*" >> calls; }
@@ -184,6 +189,7 @@ def test_newest_build_is_recorded_immediately_before_older_builds_upload(bash, t
         (tmp_path / name).write_text("x")
     (tmp_path / "docs/reference").mkdir(parents=True)
     (tmp_path / "docs/reference/ids.json").write_text("{}")
+    (tmp_path / "docs/reference/known-problems.txt").write_text("# CDAL known problems, format 1\n", encoding="utf-8")
     runner_temp = tmp_path / "rtemp"
     (runner_temp / "cdal-delivery").mkdir(parents=True)
     (runner_temp / "cdal-delivery/pending.json").write_text("{}")

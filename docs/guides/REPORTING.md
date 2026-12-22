@@ -36,6 +36,15 @@ Something went wrong in the game with CDAL installed? The **report tool** gather
 
 When the window says **Done**, press Enter to close it. If it says **The report tool stopped**, take a screenshot of the window and send it to the CDAL maintainer.
 
+## A crash that looks like a known problem
+
+CDAL's crash notes name the place where the game crashed. The tool compares it with a list of crashes we already know (`CDAL\known-problems.txt`), which comes with CDAL and its data updates. The list is short and grows over time. When the place matches, **Things the tool noticed** in the window and **Things to look at** in `summary.md` say one of these:
+
+- **"looks like a known problem"**: it says what the problem is and which version fixed it, with a link to the details. If your version is older, [update CDAL and BSX](QUICKSTART.md) and try again.
+- **"at the same place as ..., which was fixed in ..."**: you already have the fix, so it is probably a new problem. Please send the report.
+
+It is a hint, not proof: two different bugs can crash at the same place. If the advice doesn't help, send the report. When nothing is said, the crash isn't on the list.
+
 ## Reporting an issue with a specific BSX Lua API or event
 
 If a specific BSX Lua function, event, payload struct, or type alias behaves unexpectedly (or returns a missing/wrong value) without needing a full crash zip first:

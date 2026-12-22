@@ -10,7 +10,8 @@
        game's own logs from its 3 newest starts;
     4. lists the game runs CDAL kept (CDAL\runs\ and the current CDAL\session.json), picks one
        (the newest that went wrong, -Run, or the player's choice) and builds the summary from
-       that run's own files: its session, notes, part of hooks.log, bsx.log and binaries;
+       that run's own files: its session, notes, part of hooks.log, bsx.log and binaries. A crash
+       note whose Signature line is in known-problems.txt is shown as "looks like" that problem;
     5. lists recent crashes of the game from the Windows event log and, only if the player
        agrees, copies the game's crash dumps from the last 7 days;
     6. replaces the Windows user name, PC name, Steam ids, e-mail addresses and anything that
@@ -43,7 +44,7 @@ param(
 $ErrorActionPreference = "Stop"
 # No progress bars: Windows PowerShell draws them over the console text and leaves pieces of them behind.
 $ProgressPreference = "SilentlyContinue"
-$toolVersion = "1.3"
+$toolVersion = "1.4"
 $repoUrl = "https://github.com/cdal-dev/CDAL"
 $appId = 3321460
 $exeName = "CrimsonDesert.exe"
@@ -362,6 +363,79 @@ function Get-HookProblems([string]$log, $session) {
     }
 }
 
+# Known problems: known-problems.txt, next to this script or in the game's CDAL folder, is generated from the
+# pitfalls register (python/cdal_tools/pitfalls.py). Each line is a register entry, its crash signature, the
+# release that fixed it, its anchor in the register and one sentence for players, separated by tabs.
+$script:knownProblems = @()
+function Read-KnownProblems([string[]]$paths) {
+    foreach ($p in $paths) {
+        if (-not (Test-Path -LiteralPath $p)) { continue }
+        try { $lines = @((Read-Shared $p) -split "\r?\n") } catch { continue }
+        if ($lines[0] -notmatch '^# CDAL known problems, format 1$') { continue }
+        foreach ($l in $lines) {
+            $c = @($l -split "\t")
+            if ($l.StartsWith("#") -or $c.Count -lt 5) { continue }
+            $sig = Split-Signature $c[1]
+            if ($sig) { [pscustomobject]@{ entry = $c[0]; signature = $sig; fixed_in = $c[2]; anchor = $c[3]; text = $c[4] } }
+        }
+        return
+    }
+}
+
+# The parts of a crash note's Signature line (write_note in src/cdal_hooks.cpp), or of one in known-problems.txt,
+# which has no cdal= and bsx=. Module names can hold spaces. Fields a later
+# cdal.dll adds at the end are ignored. $null for anything else.
+function Split-Signature([string]$text) {
+    $m = [regex]::Match($text.Trim(), '^(?:build=(?<build>.+?) )?(?:cdal=(?<cdal>\S+) bsx=(?<bsx>.+?) )?exc=(?<exc>0x[0-9A-Fa-f]{8}) at=(?<at>.+?)(?: pe=(?<pe>[0-9A-Fa-f]{8}:[0-9A-Fa-f]{8}))?(?: [a-z]+=.*)?$')
+    if (-not $m.Success) { return $null }
+    $parts = @{}
+    foreach ($k in @("build", "cdal", "bsx", "exc", "at", "pe")) { $parts[$k] = $m.Groups[$k].Value }
+    return $parts
+}
+
+# "0.7.1" or "0.7.1.0/<sha>" as a version with four numbers; $null when the text starts with none.
+function Get-TagVersion([string]$tag) {
+    $m = [regex]::Match($tag, '^(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?(?![\w.])')
+    if (-not $m.Success) { return $null }
+    return New-Object Version ([int]$m.Groups[1].Value), ([int]$m.Groups[2].Value), ([int]$m.Groups[3].Value), ([int]("0" + $m.Groups[4].Value))
+}
+
+# The known problem a crash note's Signature line looks like, or $null. Every part the known signature has must
+# be the same, so another game build or another file of the same mod never matches. fix says whether the run had
+# the fix: "missing", "present", "unknown" (no readable version) or "none" (there is no fix).
+function Find-KnownProblem([string]$signature) {
+    $note = Split-Signature $signature
+    if (-not $note) { return $null }
+    foreach ($k in $script:knownProblems) {
+        if (@($k.signature.Keys | Where-Object { $k.signature[$_] -and $k.signature[$_] -ne $note[$_] }).Count) { continue }
+        $fix = "none"; $had = ""
+        if ($k.fixed_in -match '^(CDAL|BSX) (.+)$') {
+            $product = $Matches[1]
+            $fixed = Get-TagVersion $Matches[2]
+            $tag = $note[$product.ToLowerInvariant()]
+            if ($product -eq "BSX" -and $tag -eq "none") { continue }   # a crash without BSX isn't a BSX bug
+            $have = Get-TagVersion $tag
+            if ($have) { $had = "$product " + ($tag -split "/")[0] }
+            $fix = if (-not $have -or -not $fixed) { "unknown" } elseif ($have -ge $fixed) { "present" } else { "missing" }
+        }
+        return [ordered]@{ entry = $k.entry; fix = $fix; fixed_in = $k.fixed_in; had = $had; text = $k.text; url = "$repoUrl/blob/main/docs/pitfalls/README.md#$($k.anchor)" }
+    }
+    return $null
+}
+
+# What the summary says about it. A signature is a place, not a cause, so it never says more than "looks like".
+function Get-KnownProblemText([string]$note, $known) {
+    if ($known.fix -eq "present") {
+        return "The crash in $note is at the same place as $($known.entry), which was fixed in $($known.fixed_in). This run had $($known.had), so it is probably a new problem: please send this report. $($known.entry): $($known.url)"
+    }
+    $what = switch ($known.fix) {
+        "missing" { " Fixed in $($known.fixed_in); this run had $($known.had). Update CDAL and BSX." }
+        "unknown" { " Fixed in $($known.fixed_in). Update CDAL and BSX if yours is older." }
+        default { "" }
+    }
+    return "The crash in $note looks like a known problem, $($known.entry): $($known.text)$what It matched by where the game crashed, which is not proof: if this doesn't help, send this report. $($known.entry): $($known.url)"
+}
+
 # A note (crash-, hang-, exit-*.txt, or a kind added later): its kind, its first "<Kind>:" line, and the
 # suspects it marks with "<<". A "<<" line of its own belongs to the line above it; a heading that says
 # what '<<' marks ("('<<' marks a suspect):") is not one. A hang note's suspects are first the mods on the
@@ -391,7 +465,7 @@ function Get-NoteSummary([string]$name, [string]$text) {
     }
     $sig = @($noteLines | Where-Object { $_ -match '^Signature:\s*(.+)$' } | Select-Object -First 1)
     $sigText = if ($sig.Count) { Protect-Text (($sig[0] -replace '^Signature:\s*', '').Trim()) } else { "" }
-    return [ordered]@{ file = (Protect-Text $name); kind = $kind; what = $(if ($what.Count) { Protect-Text $what[0] } else { "" }); signature = $sigText; suspects = $suspects.ToArray() }
+    return [ordered]@{ file = (Protect-Text $name); kind = $kind; what = $(if ($what.Count) { Protect-Text $what[0] } else { "" }); signature = $sigText; known_problem = $(if ($sig.Count) { Find-KnownProblem ($sig[0] -replace '^Signature:\s*', '') }); suspects = $suspects.ToArray() }
 }
 
 # ---------------------------------------------------------------------------------------------
@@ -777,6 +851,7 @@ try {
             $collected.Add("run\$($chosen.name)\$k")
         }
         $session = $chosen.session
+        $script:knownProblems = @(Read-KnownProblems @((Join-Path $PSScriptRoot "known-problems.txt"), (Join-Path $cdalDir "known-problems.txt")))
         $hookText = if ($files.Contains("hooks.log")) { $files["hooks.log"] } else { "" }
         $hp = Get-HookProblems $hookText $session
         $notes = @(foreach ($k in $files.Keys) { if ($k -match '^[a-z]+-\d{8}-\d{6}-\d+\.txt$') { Get-NoteSummary $k $files[$k] } })
@@ -827,6 +902,7 @@ try {
             $sigNote = if ($n.signature) { " Signature: $($n.signature)" } else { "" }
             $problems.Add("CDAL wrote $(if ($n.kind -match '^[aeiou]') { 'an' } else { 'a' }) $($n.kind) note, $($n.file)$(if ($n.what) { " ($($n.what))" }). " +
                 $(if ($n.suspects.Count) { "Suspects: " + ($n.suspects -join " | ") } else { "It marks no suspect; see the note in run\$($chosen.name)." }) + $sigNote)
+            if ($n.known_problem) { $problems.Add((Get-KnownProblemText $n.file $n.known_problem)) }
         }
         if ($chosen.failed -and -not $notes.Count) { $problems.Add("The game run $($chosen.name) went wrong ($($chosen.ended)), and CDAL wrote no note for it.") }
         foreach ($c in $changed) { $problems.Add("Since that run, $(Protect-Text $c).") }

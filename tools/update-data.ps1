@@ -356,7 +356,7 @@ function Get-FilesBelow([string]$rel) {
 # or to another mod, so it is never removed, and folders that hold only such files are never looked into.
 # With $bsxOnly, only what belongs to BSX.
 function Get-InstalledFiles([bool]$userFiles, [bool]$bsxOnly) {
-    $cdalFiles = @('cdal-*.cdal', 'ids.lua', 'release.txt', 'LICENSE', 'LICENSE-MIT-LEGACY.txt', 'THIRD_PARTY_NOTICES.md',
+    $cdalFiles = @('cdal-*.cdal', 'ids.lua', 'known-problems.txt', 'release.txt', 'LICENSE', 'LICENSE-MIT-LEGACY.txt', 'THIRD_PARTY_NOTICES.md',
                    'Update CDAL.cmd', 'Keep CDAL updated.cmd', 'Collect report.cmd', '*.cmd.new', 'update-data.ps1', 'cdal-diagnostics.ps1',
                    'data-release.json', 'bsx-release.json', 'auto-update.json', 'auto-update.log', 'hooks.log', 'hooks.old.log',
                    'session.json', 'session-prev.json', 'crash-*.txt', 'hang-*.txt', 'exit-*.txt', 'hook-times.txt')

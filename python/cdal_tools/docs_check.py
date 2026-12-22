@@ -36,7 +36,8 @@ REPO = Path(__file__).resolve().parents[2]
 
 GENERATED = ["include/cdal/ids.hpp", "include/cdal/ids.h", "include/cdal/game.hpp",
              "docs/reference/ids.md", "docs/reference/ids.json",
-             "docs/reference/mods.md", "docs/reference/mods.json", "docs/reference/credits.md", "docs/reference/builds.md", "bsx/lua/ids.lua",
+             "docs/reference/mods.md", "docs/reference/mods.json", "docs/reference/credits.md", "docs/reference/builds.md",
+             "docs/reference/known-problems.txt", "bsx/lua/ids.lua",
              "bsx/lua/game_layouts.lua", "docs/reference/game_types.md",
              "studio/app/src/lib/bsx_api_catalog.ts"]
 GUIDES = ["README.md", "CONTRIBUTING.md", "AGENTS.md", "CLAUDE.md", "llms.txt", "THIRD_PARTY_NOTICES.md",

@@ -56,12 +56,22 @@ def _fail_on_overlay_i18n_errors(db: sourcedb.SourceDB) -> bool:
     return bool(errors)
 
 
+def _fail_on_known_problem_errors(db: sourcedb.SourceDB) -> bool:
+    try:
+        pitfalls.known_problems(pitfalls.load(pitfalls.default_register(Path(db.root).resolve().parent)))
+    except ValueError as e:
+        print(f"error: docs/pitfalls/README.md: {e}", file=sys.stderr)
+        return True
+    return False
+
+
 def cmd_validate(args) -> int:
     db = _db(args)
     collapsed = [f"{b.file}: {msg}" for b, msg in sourcedb.collapsed_addresses(db)]
     for e in collapsed:
         print(f"error: {e}", file=sys.stderr)
-    if _fail_on_errors(db) | _fail_on_mod_errors(db) | _fail_on_overlay_i18n_errors(db) | bool(collapsed):
+    if _fail_on_errors(db) | _fail_on_mod_errors(db) | _fail_on_overlay_i18n_errors(db) \
+            | _fail_on_known_problem_errors(db) | bool(collapsed):
         return 1
     stale = [p for p, text in _generated(db, args).items() if not p.exists() or p.read_text(encoding="utf-8") != text]
     if args.check_generated and stale:
@@ -104,12 +114,16 @@ def _generated(db: sourcedb.SourceDB, args) -> dict[Path, str]:
     overlay_dir = Path(db.root).resolve().parent / "bsx" / "overlay"
     if (overlay_dir / "locales" / "ENG.json").is_file():
         out[overlay_dir / "locale_tables.inc"] = overlay_i18n.render_inc(overlay_dir / "locales")
+    register = pitfalls.default_register(Path(db.root).resolve().parent)
+    if register.is_file():
+        out[register.parents[1] / "reference" / pitfalls.KNOWN_PROBLEMS_FILE] = pitfalls.known_problems(pitfalls.load(register))
     return out
 
 
 def cmd_gen(args) -> int:
     db = _db(args)
-    if _fail_on_errors(db) | _fail_on_mod_errors(db) | _fail_on_overlay_i18n_errors(db):
+    if _fail_on_errors(db) | _fail_on_mod_errors(db) | _fail_on_overlay_i18n_errors(db) \
+            | _fail_on_known_problem_errors(db):
         return 1
     for p, text in _generated(db, args).items():
         data = text.encode("utf-8")

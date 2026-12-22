@@ -14,6 +14,23 @@ It is for everyone who handles a report or a patch: the maintainer, AI agents wo
 
 `python/tests/test_pitfalls.py` checks the shape: every entry has every field, a known status and a matching index row, and every ID it names exists.
 
+## Crash signatures
+
+A crash note has a `Signature:` line. When an entry says which signature its crash leaves, the [report tool](../guides/REPORTING.md#a-crash-that-looks-like-a-known-problem) tells a player with the same one that it looks like that entry. Add these three fields after **Lessons**, all or none of them:
+
+```
+- **Crash signatures:** `build=1.0.0.4014 exc=0xC0000005 at=exe+0xB49B213`
+- **Fixed in:** BSX 0.7.1
+- **For players:** The game crashes when you hit an enemy while a combat physics script is on.
+```
+
+1. **Crash signatures:** copy it from a real note's `Signature:` line, or from a crash dump of the same crash, and leave out `cdal=` and `bsx=`. Never work one out from the code. List several as `` `...`, `...` ``. A game address (`at=exe+...`) needs `build=`, because every game build moves the code. An address in a mod or DLL needs `pe=`, which names the exact file. `at=outside` can't be used.
+2. **Fixed in:** `BSX X.Y.Z`, `CDAL X.Y.Z` or `not fixed`. The tool then says whether the player's version has the fix. A crash without BSX never matches an entry fixed in BSX.
+3. **For players:** one or two plain sentences without Markdown, at most 200 characters: what the player saw and, without a fixed version, what to do.
+4. Run `cdal gen`, which writes [known-problems.txt](../reference/known-problems.txt), the list the tool reads. `validate` refuses a signature that is too loose or used twice.
+
+Leave the fields out when many different bugs can crash at that place, for example a shared memory copy. A wrong match sends a player the wrong way.
+
 ## Statuses
 
 | Status | Means |
@@ -1957,6 +1974,9 @@ Recompose active hooks after restoring persistent tweaks, propagate refused sett
 - **Fix or workaround:** Added pure `inline` native decoders (`parse_build_pushback_arity` and `parse_post_process_hit_entry_offsets`) in `bsx/lua/combat_anim_runtime.hpp`, split `detour_build_pushback` into 6-arg and 7-arg detours dispatched dynamically from `cdal::hooks::read_original` (failing closed if unrecognized), and derived `hit_entry` `flags_off` and `bits_off` dynamically in `ensure_post_process_hit_hook` (`bsx/lua/combat_anim_runtime.cpp`); documented both contract shifts in `db/symbols/blood_physics_api9.json`.
 - **Check that catches it now:** `bsx_lua_tests api9` (`adapter_decode_tests` in `bsx/lua/tests/host_tests.cpp`) and `cdal_tools validate --check-generated`.
 - **Lessons:** Never hardcode multi-argument stack forwarding (`>= 5` parameters) or struct field offsets for `BSX.Lua` hooks without decoding the prologue/load instructions via `cdal::hooks::read_original` and failing closed when the binary pattern changes.
+- **Crash signatures:** `build=1.0.0.4014 exc=0xC0000005 at=exe+0xB49B213`
+- **Fixed in:** BSX 0.7.1
+- **For players:** The game crashes when you hit an enemy while a BSX Lua script changes combat physics, such as havok_physics_ragdoll_blood.
 
 ### PF-128: Enrolled BSX Lua mods showed Requirements met on unchecked builds
 

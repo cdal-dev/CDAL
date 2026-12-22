@@ -75,6 +75,33 @@ if ($CdalDll -and (Test-Path -LiteralPath $CdalDll)) {
 }
 Write-Host "PASS: signature extraction, disabled notes, and version mismatch check"
 
+# 1b. A crash note whose signature is in known-problems.txt: "looks like" with an older BSX, "probably a new
+# problem" with one that has the fix, nothing without BSX or on another game build.
+$known = @("# CDAL known problems, format 1", "# a comment",
+    "PF-900`tbuild=1.0.0.4014 exc=0xC0000005 at=exe+0xABC123`tBSX 0.7.1`tpf-900-example`tThe example crashes.")
+$cases = @(
+    @{ tag = "known-old"; build = "1.0.0.4014"; bsx = "0.7.0/0123456789ab"; fix = "missing"; says = "looks like a known problem, PF-900: The example crashes\. Fixed in BSX 0\.7\.1; this run had BSX 0\.7\.0\." },
+    @{ tag = "known-new"; build = "1.0.0.4014"; bsx = "0.10.0/0123456789ab"; fix = "present"; says = "same place as PF-900, which was fixed in BSX 0\.7\.1\. This run had BSX 0\.10\.0, so it is probably a new problem" },
+    @{ tag = "known-hash"; build = "1.0.0.4014"; bsx = "0123456789ab"; fix = "unknown"; says = "Fixed in BSX 0\.7\.1\. Update CDAL and BSX if yours is older" },
+    @{ tag = "known-nobsx"; build = "1.0.0.4014"; bsx = "none" },
+    @{ tag = "known-build"; build = "1.0.0.4090"; bsx = "0.7.0/0123456789ab" })
+foreach ($c in $cases) {
+    $g = New-FakeGame $c.tag
+    Set-Content "$g\bin64\winmm.dll" "asi loader stub"
+    Set-Content "$g\bin64\CDAL\known-problems.txt" $known
+    Set-Content "$g\bin64\CDAL\crash-20261211-120000-4242.txt" @("CDAL crash note", "Crash: access violation (0xC0000005) at CrimsonDesert.exe+0xABC123",
+        "Signature: build=$($c.build) cdal=0.9.0/0123456789ab bsx=$($c.bsx) exc=0xC0000005 at=exe+0xABC123")
+    Set-Content "$g\bin64\CDAL\session.json" ('{"cdal_session": 1, "cdal": "0.9.0", "build": "' + $c.build + '", "build_matched": true, "pid": 4242, "started": "2026-12-11 12:00:00", ' +
+        '"state": "crashed", "hooks": 1, "refused": 0, "modules": [], "foreign_hooks": [], "notes": ["crash-20261211-120000-4242.txt"], "features": []}')
+    $r = Invoke-Report $g $c.tag
+    $kp = $r.Json.run.notes[0].known_problem
+    if ($c.fix) {
+        if ($kp.entry -ne "PF-900" -or $kp.fix -ne $c.fix) { throw "$($c.tag): wrong known_problem: $($kp | ConvertTo-Json -Compress)" }
+        if ($r.Summary -notmatch $c.says -or $r.Summary -notmatch "pitfalls/README\.md#pf-900-example") { throw "$($c.tag): summary.md doesn't say: $($c.says)" }
+    } elseif ($kp -or $r.Summary -match "PF-900") { throw "$($c.tag): matched a known problem it shouldn't" }
+}
+Write-Host "PASS: known problems matched by crash signature"
+
 # 2. Early cdal_init failure logged in hooks.log when no session.json exists.
 $g2 = New-FakeGame "initfail"
 Set-Content "$g2\bin64\winmm.dll" "asi loader stub"

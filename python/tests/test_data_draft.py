@@ -10,6 +10,7 @@ def test_draft_recovery(bash, tmp_path, scenario):
         (tmp_path / name).write_text("x")
     (tmp_path / "docs/reference").mkdir(parents=True)
     (tmp_path / "docs/reference/ids.json").write_text("{}")
+    (tmp_path / "docs/reference/known-problems.txt").write_text("# CDAL known problems, format 1\n", encoding="utf-8")
     if scenario != "interrupted":
         (tmp_path / "draft").touch()
     mocks = r"""
