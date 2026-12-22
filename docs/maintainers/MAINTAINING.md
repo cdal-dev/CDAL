@@ -444,7 +444,7 @@ What the report says for each ID:
 | hooked, and it ran | The value is code the game runs. | Nothing. |
 | hooked, but it didn't run | The bytes there are valid code; that part of the game wasn't used in the run. | Nothing, unless the ID is for code that runs every frame or while loading. |
 | the hook could not be placed: ... | `cdal.dll` refused the place for a reason that points at the value; the message says why. | Check the value in a disassembler. |
-| couldn't be hooked here: ... | A limit of the hook manager, not a sign of a wrong value: SafetyHook can't move every instruction, another loaded mod hooks the same bytes, or the process ran out of mid hook sites. | Nothing, unless the ID is meant for a mid hook. |
+| couldn't be hooked here: ... | A limit of the hook manager, not a sign of a wrong value: SafetyHook can't move every instruction, other code jumps into the bytes the hook would replace, another loaded mod hooks the same bytes, or the process ran out of mid hook sites. | Nothing, unless the ID is meant for a mid hook. |
 | points to a `.?AVFoo@pa@@` | The global holds an object; for `Foo::sInstance`, of the right class. | Nothing. |
 | points to a `.?AVBar@pa@@`, not a Foo | `Foo::sInstance` holds another class, and the game has a class named Foo (or FooManager): the value is most likely another global. | Check it: a signature found the wrong place. |
 | points to a `.?AVBar@pa@@`; the game has no class named Foo | The ID's name isn't the class's name, so the check can't tell. | Check that Bar is what the ID's description means, and rename the ID if the name is misleading. |

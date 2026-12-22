@@ -11,6 +11,8 @@
 
 #include <algorithm>
 #include <atomic>
+#include <exception>
+#include <memory>
 #include <cstddef>
 #include <mutex>
 #include <new>
@@ -34,7 +36,11 @@ struct Runtime {
     std::shared_mutex mutex;
     cdal::Library lib;
     bool attempted = false;
+    bool reinit = false;  // the last start was cdal_reinit: later cdal_init calls leave it as it is
     cdal_result result = CDAL_E_NOT_INITIALIZED;
+    std::set<std::string> failed;   // options that a start failed with (options_key)
+    std::set<std::string> ignored;  // notes about ignored options already in hooks.log
+    std::string starter;            // module whose cdal_init started CDAL, "" for a lookup
     const char* build = "";
     std::set<std::string> builds;  // every build name handed out; cdal_build_name's text stays valid
 };
@@ -58,6 +64,25 @@ void see_through_hooks(cdal::Library& lib) {
 cdal_result set_error(cdal_result code, std::string msg) {
     t_error = std::move(msg);
     return code;
+}
+
+// The catch (...) of every export: an exception must never leave cdal.dll. The caller may be C, or a mod
+// built with another compiler or runtime, where it would end the game. Mostly out of memory.
+cdal_result caught() noexcept {
+    try {
+        try {
+            throw;
+        } catch (const std::bad_alloc&) {
+            t_error = "out of memory";
+        } catch (const std::exception& e) {
+            t_error = std::string("internal error: ") + e.what();
+        } catch (...) {
+            t_error = "internal error";
+        }
+    } catch (...) {
+        t_error.clear();  // no memory for the text either
+    }
+    return CDAL_E_INTERNAL;
 }
 
 bool read_options(const cdal_init_options* o, cdal::Options& opt) {
@@ -87,15 +112,22 @@ bool read_options(const cdal_init_options* o, cdal::Options& opt) {
     return true;
 }
 
-cdal_result do_init(const cdal_init_options* o, std::filesystem::path* fail_dir = nullptr,
+// What a start would use, to not try the same thing again after it failed.
+std::string options_key(const cdal::Options& o) {
+    return cdal::detail::path_utf8(o.directory) + "|" + std::to_string(reinterpret_cast<std::uintptr_t>(o.module_base)) +
+           "|" + std::to_string(o.module_size) + "|" +
+           std::to_string(reinterpret_cast<std::uintptr_t>(o.embedded_data)) + "|" + std::to_string(o.embedded_size);
+}
+
+cdal_result do_init(const cdal::Options& opt, std::filesystem::path* fail_dir = nullptr,
                     std::string* fail_err = nullptr) {
-    cdal::Options opt;
-    if (!read_options(o, opt)) return CDAL_E_ARGS;
     Runtime& r = rt();
     r.attempted = true;
+    r.result = CDAL_E_NOT_INITIALIZED;
     see_through_hooks(r.lib);
     if (!r.lib.init(opt)) {
         r.result = CDAL_E_NO_DATABASE;
+        r.failed.insert(options_key(opt));
         if (fail_dir) *fail_dir = opt.directory;
         if (fail_err) *fail_err = r.lib.last_error();
         return set_error(r.result, r.lib.last_error());
@@ -121,7 +153,9 @@ cdal_result ready(std::shared_lock<std::shared_mutex>& lock, bool start_session 
         lock.unlock();
         {
             std::unique_lock<std::shared_mutex> init(r.mutex);
-            if (!r.attempted) do_init(nullptr, &fail_dir, &fail_err);
+            cdal::Options opt;
+            read_options(nullptr, opt);
+            if (!r.attempted) do_init(opt, &fail_dir, &fail_err);
         }
         if (!fail_err.empty()) cdal_session_init_failed(fail_dir, fail_err);
         lock.lock();
@@ -130,12 +164,64 @@ cdal_result ready(std::shared_lock<std::shared_mutex>& lock, bool start_session 
         const std::filesystem::path dir = r.lib.directory();
         const std::string build = r.build;
         const bool matched = r.lib.exact_match();
+        const std::vector<std::string> skipped = r.lib.skipped();
+        const std::string source = r.lib.source();
         lock.unlock();
         cdal_session_start(dir, build, matched);
+        static std::atomic<bool> told{false};
+        if (!skipped.empty() && !told.exchange(true))
+            for (const auto& s : skipped)
+                cdal_session_log(dir, "warning: skipped a database that can't be used, " + s + "; using " + source);
         lock.lock();
     }
     if (r.result != CDAL_OK) return set_error(r.result, r.lib.last_error());
     return CDAL_OK;
+}
+
+std::string caller_module(std::uintptr_t caller) {
+    std::string m = cdal_runtime_module_name(caller);
+    return m.empty() ? "(unknown module)" : m;
+}
+
+// cdal_init and cdal_init_ex: starts CDAL, or starts it again with other options after a failure, so one mod's
+// bad options or missing folder doesn't keep every other mod off. Once CDAL runs, a later call can only turn
+// scanning on; a folder or module it asked for that isn't the one in use is noted in hooks.log.
+cdal_result start(const cdal_init_options* options, std::uintptr_t caller) {
+    cdal::Options opt;
+    if (!read_options(options, opt)) return CDAL_E_ARGS;
+    Runtime& r = rt();
+    std::filesystem::path fail_dir;
+    std::string fail_err, note;
+    cdal_result err = CDAL_OK;
+    {
+        std::unique_lock<std::shared_mutex> lock(r.mutex);
+        if (!r.attempted || (r.result != CDAL_OK && !r.failed.count(options_key(opt)))) {
+            err = do_init(opt, &fail_dir, &fail_err);
+            if (err == CDAL_OK) {
+                r.reinit = false;
+                r.starter = cdal_runtime_module_name(caller);
+            }
+        } else if (r.result == CDAL_OK && !r.reinit) {
+            if (opt.allow_scan) r.lib.enable_scan();
+            std::error_code ec;
+            const bool other_dir = !opt.directory.empty() && opt.directory != r.lib.directory() &&
+                                   !std::filesystem::equivalent(opt.directory, r.lib.directory(), ec);
+            const bool other_module = opt.module_base && opt.module_base != r.lib.image().base();
+            if (other_dir || other_module) {
+                note = "note: " + caller_module(caller) + " asked CDAL to use " +
+                       (other_dir ? "the folder " + cdal::detail::path_utf8(opt.directory) : std::string("another module")) +
+                       ", but " + (r.starter.empty() ? std::string("an earlier call") : r.starter) +
+                       " had already started it with " + r.lib.source() + ", which stays in use for every mod";
+                if (!r.ignored.insert(note).second) note.clear();
+            }
+        }
+    }
+    if (!fail_err.empty()) cdal_session_init_failed(fail_dir, fail_err);
+    if (err != CDAL_OK) return err;
+    std::shared_lock<std::shared_mutex> lock;
+    const cdal_result e = ready(lock);  // starts the session, outside the lock
+    if (e == CDAL_OK && !note.empty()) cdal_session_log(r.lib.directory(), note);
+    return e;
 }
 
 bool resolve_adapted_in(cdal::Library& lib, const cdal::AdapterRecord& ad, cdal_entry_info* out, std::string& err) {
@@ -273,31 +359,55 @@ uint32_t id_in(cdal::Library& lib, const char* name) {
     return id ? *id : 0;
 }
 
+void copy_to(char* out, std::size_t n, const std::string& s) {
+    const std::size_t k = s.size() < n - 1 ? s.size() : n - 1;
+    std::memcpy(out, s.data(), k);
+    out[k] = 0;
+}
+
+// The same for a reason people read: a cut one ends in "...".
+void copy_reason(char* out, std::size_t n, const std::string& s) {
+    copy_to(out, n, s.size() < n ? s : s.substr(0, n - 4) + "...");
+}
+
+// The missing IDs for a caller's buffer. A list that doesn't fit ends after a whole entry with how many were
+// left out, so a cut list never reads as a complete one.
+std::string fit_list(const std::vector<std::string>& parts, std::size_t room) {
+    std::string all;
+    for (const auto& p : parts) all += (all.empty() ? "" : "; ") + p;
+    if (all.size() <= room) return all;
+    std::string best;
+    std::string head;
+    for (std::size_t i = 0; i + 1 < parts.size(); ++i) {
+        head += (i ? "; " : "") + parts[i];
+        const std::string text = head + "; and " + std::to_string(parts.size() - i - 1) + " more";
+        if (text.size() > room) break;
+        best = text;
+    }
+    if (!best.empty()) return best;
+    if (room > 3) return all.substr(0, room - 3) + "...";
+    return all.substr(0, room);
+}
+
 cdal_result require_in(cdal::Library& lib, const uint32_t* ids, uint32_t count, char* msg, size_t msg_size,
                        std::string* missing_out = nullptr) {
-    std::string missing;
-    bool ok = true;
+    std::vector<std::string> parts;
+    lib.prefetch(ids, count);
     const auto* db = lib.database();
-    if (lib.exact_match() && db && !db->adapters().empty()) {
-        for (uint32_t i = 0; i < count; ++i) {
+    const bool adapters = lib.exact_match() && db && !db->adapters().empty();
+    for (uint32_t i = 0; i < count; ++i) {
+        if (adapters) {
             cdal_entry_info info{};
             info.struct_size = sizeof info;
-            if (lookup_in(lib, ids[i], &info) != CDAL_OK) {
-                ok = false;
-                if (!missing.empty()) missing += "; ";
-                missing += t_error;
-            }
+            if (lookup_in(lib, ids[i], &info) != CDAL_OK) parts.push_back(t_error);
+        } else if (const auto rec = lib.lookup(ids[i]); !rec.ok) {
+            parts.push_back((rec.name.empty() ? std::to_string(rec.id) : rec.name) + ": " + rec.error);
         }
-    } else {
-        ok = lib.require(ids, ids + count, &missing);
     }
+    const std::string missing = fit_list(parts, std::string::npos);
     if (missing_out) *missing_out = missing;
-    if (msg && msg_size) {
-        const size_t n = missing.size() < msg_size - 1 ? missing.size() : msg_size - 1;
-        std::memcpy(msg, missing.data(), n);
-        msg[n] = 0;
-    }
-    return ok ? CDAL_OK : set_error(CDAL_E_UNRESOLVED, missing);
+    if (msg && msg_size) copy_to(msg, msg_size, fit_list(parts, msg_size - 1));
+    return parts.empty() ? CDAL_OK : set_error(CDAL_E_UNRESOLVED, missing);
 }
 
 cdal_result entry_at_in(cdal::Library& lib, uint32_t index, cdal_entry_info* out) {
@@ -333,17 +443,6 @@ std::uint64_t ids_hash(const uint32_t* ids, uint32_t count, const char* pack = n
     return h ? h : 1;
 }
 
-void copy_to(char* out, std::size_t n, const std::string& s) {
-    const std::size_t k = s.size() < n - 1 ? s.size() : n - 1;
-    std::memcpy(out, s.data(), k);
-    out[k] = 0;
-}
-
-std::string caller_module(std::uintptr_t caller) {
-    std::string m = cdal_runtime_module_name(caller);
-    return m.empty() ? "(unknown module)" : m;
-}
-
 // A failed cdal_require or cdal_pack_require goes into the feature table under the module that
 // called it, and into hooks.log when that row changes.
 void record_failed_require(std::uintptr_t caller, const uint32_t* ids, uint32_t count, const std::string& missing,
@@ -352,7 +451,7 @@ void record_failed_require(std::uintptr_t caller, const uint32_t* ids, uint32_t 
     const std::string module = caller_module(caller);
     const std::string where = pack ? " in pack " + std::string(pack) : std::string();
     copy_to(row.module, sizeof row.module, module);
-    copy_to(row.reason, sizeof row.reason, "missing on " + build + where + ": " + missing);
+    copy_reason(row.reason, sizeof row.reason, "missing on " + build + where + ": " + missing);
     row.state = CDAL_FEATURE_OFF;
     row.ids = ids_hash(ids, count, pack);
     row.error_code = CDAL_FEATURE_ERR_MISSING_ID;
@@ -411,6 +510,8 @@ void cdal_runtime_begin() {
     t_error = std::move(saved);
 }
 
+cdal_result cdal_runtime_caught() noexcept { return caught(); }
+
 void cdal_runtime_set_error(std::string msg) { t_error = std::move(msg); }
 
 extern "C" {
@@ -418,66 +519,73 @@ extern "C" {
 CDAL_API uint32_t cdal_api_version(void) { return CDAL_API_VERSION; }
 CDAL_API const char* cdal_library_version(void) { return CDAL_VERSION_STRING; }
 
-CDAL_API cdal_result cdal_init(void) {
-    std::shared_lock<std::shared_mutex> lock;
-    return ready(lock);
+CDAL_API cdal_result cdal_init(void) try {
+    return start(nullptr, CDAL_CALLER());
+} catch (...) {
+    return caught();
 }
 
-CDAL_API cdal_result cdal_init_ex(const cdal_init_options* options) {
-    Runtime& r = rt();
-    std::filesystem::path fail_dir;
-    std::string fail_err;
-    cdal_result err = CDAL_OK;
-    {
-        std::unique_lock<std::shared_mutex> lock(r.mutex);
-        if (!r.attempted) {
-            if (const cdal_result e = do_init(options, &fail_dir, &fail_err)) err = e;
-        }
-    }
-    if (!fail_err.empty()) cdal_session_init_failed(fail_dir, fail_err);
-    if (err != CDAL_OK) return err;
-    return cdal_init();  // starts the session, outside the lock
+CDAL_API cdal_result cdal_init_ex(const cdal_init_options* options) try {
+    return start(options, CDAL_CALLER());
+} catch (...) {
+    return caught();
 }
 
-CDAL_API cdal_result cdal_reinit(const cdal_init_options* options) {
+CDAL_API cdal_result cdal_reinit(const cdal_init_options* options) try {
     std::filesystem::path fail_dir;
     std::string fail_err;
+    cdal::Options opt;
+    if (!read_options(options, opt)) return CDAL_E_ARGS;
     cdal_result e;
     {
         std::unique_lock<std::shared_mutex> lock(rt().mutex);
-        e = do_init(options, &fail_dir, &fail_err);
+        rt().reinit = true;
+        e = do_init(opt, &fail_dir, &fail_err);
     }
     if (!fail_err.empty()) cdal_session_init_failed(fail_dir, fail_err);
     if (e == CDAL_OK) cdal_runtime_begin();
     return e;
+} catch (...) {
+    return caught();
 }
 
-CDAL_API cdal_result cdal_lookup(uint32_t id, cdal_entry_info* out) {
+CDAL_API cdal_result cdal_lookup(uint32_t id, cdal_entry_info* out) try {
     if (bad_info(out)) return set_error(CDAL_E_ARGS, "out.struct_size not set");
     std::shared_lock<std::shared_mutex> lock;
     if (auto e = ready(lock)) return e;
     return lookup_in(rt().lib, id, out);
+} catch (...) {
+    return caught();
 }
 
-CDAL_API uintptr_t cdal_address(uint32_t id) {
+CDAL_API uintptr_t cdal_address(uint32_t id) try {
     std::shared_lock<std::shared_mutex> lock;
     if (ready(lock) != CDAL_OK) return 0;
     return address_in(rt().lib, id);
+} catch (...) {
+    caught();
+    return 0;
 }
 
-CDAL_API uint32_t cdal_id_by_name(const char* name) {
+CDAL_API uint32_t cdal_id_by_name(const char* name) try {
     if (!name) return 0;
     std::shared_lock<std::shared_mutex> lock;
     if (ready(lock) != CDAL_OK) return 0;
     return id_in(rt().lib, name);
+} catch (...) {
+    caught();
+    return 0;
 }
 
-CDAL_API uintptr_t cdal_address_by_name(const char* name) {
+CDAL_API uintptr_t cdal_address_by_name(const char* name) try {
     const uint32_t id = cdal_id_by_name(name);
     return id ? cdal_address(id) : 0;
+} catch (...) {
+    caught();
+    return 0;
 }
 
-CDAL_API cdal_result cdal_value(uint32_t id, uint64_t* out) {
+CDAL_API cdal_result cdal_value(uint32_t id, uint64_t* out) try {
     if (!out) return set_error(CDAL_E_ARGS, "out is NULL");
     std::shared_lock<std::shared_mutex> lock;
     if (auto e = ready(lock)) return e;
@@ -486,9 +594,11 @@ CDAL_API cdal_result cdal_value(uint32_t id, uint64_t* out) {
     if (rec.kind != cdal::Kind::Offset) return set_error(CDAL_E_WRONG_KIND, rec.name + " is not an offset");
     *out = rec.value;
     return CDAL_OK;
+} catch (...) {
+    return caught();
 }
 
-CDAL_API cdal_result cdal_require(const uint32_t* ids, uint32_t count, char* msg, size_t msg_size) {
+CDAL_API cdal_result cdal_require(const uint32_t* ids, uint32_t count, char* msg, size_t msg_size) try {
     const std::uintptr_t caller = CDAL_CALLER();
     if (msg && msg_size) msg[0] = 0;
     if (!ids && count) {
@@ -511,30 +621,43 @@ CDAL_API cdal_result cdal_require(const uint32_t* ids, uint32_t count, char* msg
         record_require_ok(caller, ids, count, rt().build, nullptr, rt().lib.directory());
     }
     return r;
+} catch (...) {
+    return caught();
 }
 
-CDAL_API uint32_t cdal_entry_count(void) {
+CDAL_API uint32_t cdal_entry_count(void) try {
     std::shared_lock<std::shared_mutex> lock;
     if (ready(lock) != CDAL_OK) return 0;
     return static_cast<uint32_t>(rt().lib.database()->size());
+} catch (...) {
+    caught();
+    return 0;
 }
 
-CDAL_API cdal_result cdal_entry_at(uint32_t index, cdal_entry_info* out) {
+CDAL_API cdal_result cdal_entry_at(uint32_t index, cdal_entry_info* out) try {
     if (bad_info(out)) return set_error(CDAL_E_ARGS, "out.struct_size not set");
     std::shared_lock<std::shared_mutex> lock;
     if (auto e = ready(lock)) return e;
     return entry_at_in(rt().lib, index, out);
+} catch (...) {
+    return caught();
 }
 
-CDAL_API const char* cdal_build_name(void) {
+CDAL_API const char* cdal_build_name(void) try {
     std::shared_lock<std::shared_mutex> lock(rt().mutex);
     return rt().result == CDAL_OK ? rt().build : "";
+} catch (...) {
+    caught();
+    return "";
 }
-CDAL_API int cdal_build_matched(void) {
+CDAL_API int cdal_build_matched(void) try {
     std::shared_lock<std::shared_mutex> lock(rt().mutex);
     return rt().result == CDAL_OK && rt().lib.exact_match() ? 1 : 0;
+} catch (...) {
+    caught();
+    return 0;
 }
-CDAL_API int cdal_build_supports(uint32_t id, int require_checked) {
+CDAL_API int cdal_build_supports(uint32_t id, int require_checked) try {
     std::shared_lock<std::shared_mutex> lock(rt().mutex);
     if (rt().result != CDAL_OK) return 0;
     if (rt().lib.build_supports(id, require_checked != 0)) return 1;
@@ -547,10 +670,13 @@ CDAL_API int cdal_build_supports(uint32_t id, int require_checked) {
     info.struct_size = sizeof info;
     std::string err;
     return resolve_adapted_in(rt().lib, *ad, &info, err) ? 1 : 0;
+} catch (...) {
+    caught();
+    return 0;
 }
 
-CDAL_API cdal_result cdal_lookup_adapter(uint32_t id, cdal_adapter_info* out) {
-    if (!out || out->struct_size < sizeof(cdal_adapter_info))
+CDAL_API cdal_result cdal_lookup_adapter(uint32_t id, cdal_adapter_info* out) try {
+    if (!out || out->struct_size < sizeof(uint32_t))
         return set_error(CDAL_E_ARGS, "out.struct_size not set");
     std::shared_lock<std::shared_mutex> lock;
     if (auto e = ready(lock)) return e;
@@ -569,22 +695,29 @@ CDAL_API cdal_result cdal_lookup_adapter(uint32_t id, cdal_adapter_info* out) {
     res.checked = ad->checked() ? 1 : 0;
     std::memcpy(out, &res, out->struct_size < sizeof res ? out->struct_size : sizeof res);
     return CDAL_OK;
+} catch (...) {
+    return caught();
 }
-CDAL_API uint32_t cdal_build_flags(void) {
+CDAL_API uint32_t cdal_build_flags(void) try {
     std::shared_lock<std::shared_mutex> lock(rt().mutex);
     return rt().result == CDAL_OK ? rt().lib.build_flags() : 0u;
+} catch (...) {
+    caught();
+    return 0;
 }
 CDAL_API const char* cdal_last_error(void) { return t_error.c_str(); }
 
-CDAL_API cdal_result cdal_write_report(const char* path_utf8) {
+CDAL_API cdal_result cdal_write_report(const char* path_utf8) try {
     if (!path_utf8) return set_error(CDAL_E_ARGS, "path is NULL");
     std::shared_lock<std::shared_mutex> lock;
     if (auto e = ready(lock)) return e;
     return rt().lib.write_report(cdal::detail::path_from_utf8(path_utf8)) ? CDAL_OK
                                                                      : set_error(CDAL_E_IO, "cannot write report");
+} catch (...) {
+    return caught();
 }
 
-CDAL_API uintptr_t cdal_vtable_by_type(const char* type_name) {
+CDAL_API uintptr_t cdal_vtable_by_type(const char* type_name) try {
     if (!type_name) {
         set_error(CDAL_E_ARGS, "type_name is NULL");
         return 0;
@@ -594,17 +727,23 @@ CDAL_API uintptr_t cdal_vtable_by_type(const char* type_name) {
     const uintptr_t vt = rt().lib.find_vtable(type_name);
     if (!vt) set_error(CDAL_E_UNRESOLVED, std::string("no unique RTTI vtable for ") + type_name);
     return vt;
+} catch (...) {
+    caught();
+    return 0;
 }
 
-CDAL_API const char* cdal_class_name(const void* object) {
+CDAL_API const char* cdal_class_name(const void* object) try {
     std::shared_lock<std::shared_mutex> lock;
     if (ready(lock) != CDAL_OK) return nullptr;
     const char* name = rt().lib.class_name(object);
     if (!name) set_error(CDAL_E_UNRESOLVED, "no RTTI for that object");
     return name;
+} catch (...) {
+    caught();
+    return nullptr;
 }
 
-CDAL_API size_t cdal_demangle(const char* type_name, char* out, size_t out_size) {
+CDAL_API size_t cdal_demangle(const char* type_name, char* out, size_t out_size) try {
     const std::string plain = type_name ? cdal::demangle_rtti(type_name) : std::string();
     if (out && out_size) {
         const size_t n = plain.size() < out_size - 1 ? plain.size() : out_size - 1;
@@ -612,9 +751,12 @@ CDAL_API size_t cdal_demangle(const char* type_name, char* out, size_t out_size)
         out[n] = 0;
     }
     return plain.size();
+} catch (...) {
+    caught();
+    return 0;
 }
 
-CDAL_API cdal_result cdal_pack_open(const char* name, const cdal_init_options* options, cdal_pack** out) {
+CDAL_API cdal_result cdal_pack_open(const char* name, const cdal_init_options* options, cdal_pack** out) try {
     if (!out) return set_error(CDAL_E_ARGS, "out is NULL");
     *out = nullptr;
     if (!name || !cdal::valid_pack_name(name))
@@ -622,45 +764,52 @@ CDAL_API cdal_result cdal_pack_open(const char* name, const cdal_init_options* o
     cdal::Options opt;
     if (!read_options(options, opt)) return CDAL_E_ARGS;
     opt.pack = name;
-    auto* p = new (std::nothrow) cdal_pack;
-    if (!p) return set_error(CDAL_E_ARGS, "out of memory");
+    auto p = std::make_unique<cdal_pack>();
     see_through_hooks(p->lib);
     if (!p->lib.init(opt)) {
-        const std::string err = p->lib.last_error();
-        delete p;
-        return set_error(CDAL_E_NO_DATABASE, std::string("pack ") + name + ": " + err);
+        return set_error(CDAL_E_NO_DATABASE, std::string("pack ") + name + ": " + p->lib.last_error());
     }
     p->build = p->lib.build();
     p->name = name;
-    *out = p;
+    *out = p.release();
     return CDAL_OK;
+} catch (...) {
+    return caught();
 }
 
 CDAL_API void cdal_pack_close(cdal_pack* pack) { delete pack; }
 
-CDAL_API cdal_result cdal_pack_lookup(cdal_pack* pack, uint32_t id, cdal_entry_info* out) {
+CDAL_API cdal_result cdal_pack_lookup(cdal_pack* pack, uint32_t id, cdal_entry_info* out) try {
     if (!pack || bad_info(out)) return set_error(CDAL_E_ARGS, "pack is NULL or out.struct_size not set");
     return lookup_in(pack->lib, id, out);
+} catch (...) {
+    return caught();
 }
 
-CDAL_API uintptr_t cdal_pack_address(cdal_pack* pack, uint32_t id) {
+CDAL_API uintptr_t cdal_pack_address(cdal_pack* pack, uint32_t id) try {
     if (!pack) {
         set_error(CDAL_E_ARGS, "pack is NULL");
         return 0;
     }
     return address_in(pack->lib, id);
+} catch (...) {
+    caught();
+    return 0;
 }
 
-CDAL_API uint32_t cdal_pack_id_by_name(cdal_pack* pack, const char* name) {
+CDAL_API uint32_t cdal_pack_id_by_name(cdal_pack* pack, const char* name) try {
     if (!pack || !name) {
         set_error(CDAL_E_ARGS, "pack or name is NULL");
         return 0;
     }
     return id_in(pack->lib, name);
+} catch (...) {
+    caught();
+    return 0;
 }
 
 CDAL_API cdal_result cdal_pack_require(cdal_pack* pack, const uint32_t* ids, uint32_t count, char* msg,
-                                       size_t msg_size) {
+                                       size_t msg_size) try {
     if (msg && msg_size) msg[0] = 0;
     const std::uintptr_t caller = CDAL_CALLER();
     if (!pack || (!ids && count)) {
@@ -690,27 +839,46 @@ CDAL_API cdal_result cdal_pack_require(cdal_pack* pack, const uint32_t* ids, uin
         record_require_ok(caller, ids, count, pack->build, pack->name.c_str(), dir);
     }
     return r;
+} catch (...) {
+    return caught();
 }
 
-CDAL_API uint32_t cdal_pack_entry_count(cdal_pack* pack) {
+CDAL_API uint32_t cdal_pack_entry_count(cdal_pack* pack) try {
     return pack ? static_cast<uint32_t>(pack->lib.database()->size()) : 0;
+} catch (...) {
+    caught();
+    return 0;
 }
 
-CDAL_API cdal_result cdal_pack_entry_at(cdal_pack* pack, uint32_t index, cdal_entry_info* out) {
+CDAL_API cdal_result cdal_pack_entry_at(cdal_pack* pack, uint32_t index, cdal_entry_info* out) try {
     if (!pack || bad_info(out)) return set_error(CDAL_E_ARGS, "pack is NULL or out.struct_size not set");
     return entry_at_in(pack->lib, index, out);
+} catch (...) {
+    return caught();
 }
 
-CDAL_API const char* cdal_pack_build_name(cdal_pack* pack) { return pack ? pack->build.c_str() : ""; }
-CDAL_API int cdal_pack_build_matched(cdal_pack* pack) { return pack && pack->lib.exact_match() ? 1 : 0; }
+CDAL_API const char* cdal_pack_build_name(cdal_pack* pack) try {
+    return pack ? pack->build.c_str() : "";
+} catch (...) {
+    caught();
+    return "";
+}
+CDAL_API int cdal_pack_build_matched(cdal_pack* pack) try {
+    return pack && pack->lib.exact_match() ? 1 : 0;
+} catch (...) {
+    caught();
+    return 0;
+}
 
-CDAL_API cdal_result cdal_pack_write_report(cdal_pack* pack, const char* path_utf8) {
+CDAL_API cdal_result cdal_pack_write_report(cdal_pack* pack, const char* path_utf8) try {
     if (!pack || !path_utf8) return set_error(CDAL_E_ARGS, "pack or path is NULL");
     return pack->lib.write_report(cdal::detail::path_from_utf8(path_utf8)) ? CDAL_OK
                                                                           : set_error(CDAL_E_IO, "cannot write report");
+} catch (...) {
+    return caught();
 }
 
-CDAL_API cdal_result cdal_report_feature(const cdal_feature_report* report) {
+CDAL_API cdal_result cdal_report_feature(const cdal_feature_report* report) try {
     const std::uintptr_t caller = CDAL_CALLER();
     if (!report || report->struct_size < offsetof(cdal_feature_report, reason) + sizeof(report->reason))
         return set_error(CDAL_E_ARGS, "cdal_feature_report.struct_size not set");
@@ -738,7 +906,7 @@ CDAL_API cdal_result cdal_report_feature(const cdal_feature_report* report) {
     copy_to(row.module, sizeof row.module, module);
     copy_to(row.owner, sizeof row.owner, report->owner);
     copy_to(row.feature, sizeof row.feature, report->feature);
-    copy_to(row.reason, sizeof row.reason, report->state == CDAL_FEATURE_OFF && report->reason ? report->reason : "");
+    copy_reason(row.reason, sizeof row.reason, report->state == CDAL_FEATURE_OFF && report->reason ? report->reason : "");
     row.state = report->state;
     row.ids = has_ids ? ids_hash(report->ids, report->id_count) : 0;
     row.error_code = report->state == CDAL_FEATURE_OFF ? code : CDAL_FEATURE_ERR_NONE;
@@ -766,11 +934,13 @@ CDAL_API cdal_result cdal_report_feature(const cdal_feature_report* report) {
     }
     cdal_session_log(dir, line);
     return CDAL_OK;
+} catch (...) {
+    return caught();
 }
 
 CDAL_API uint32_t cdal_feature_count(void) { return cdal_session_feature_count(); }
 
-CDAL_API cdal_result cdal_feature_at(uint32_t index, cdal_feature_info* out) {
+CDAL_API cdal_result cdal_feature_at(uint32_t index, cdal_feature_info* out) try {
     if (!out || out->struct_size < sizeof(uint32_t)) return set_error(CDAL_E_ARGS, "out.struct_size not set");
     CdalFeatureRow row{};
     if (!cdal_session_feature_at(index, row)) return set_error(CDAL_E_ARGS, "index out of range");
@@ -785,6 +955,8 @@ CDAL_API cdal_result cdal_feature_at(uint32_t index, cdal_feature_info* out) {
     info.error_code = row.error_code;
     std::memcpy(out, &info, size < sizeof info ? size : sizeof info);
     return CDAL_OK;
+} catch (...) {
+    return caught();
 }
 
 namespace {
@@ -808,6 +980,17 @@ void cdal_runtime_set_crash_context(const char* context) noexcept {
 
 const char* cdal_runtime_crash_context() noexcept { return t_crash_context; }
 
-extern "C" CDAL_API void cdal_set_crash_context(const char* context) {
-    cdal_runtime_set_crash_context(context);
+extern "C" {
+
+CDAL_API void cdal_set_crash_context(const char* context) { cdal_runtime_set_crash_context(context); }
+
+CDAL_API uint32_t cdal_get_crash_context(char* out, size_t out_size) {
+    if (!out || !out_size) return 0;
+    const std::size_t n = std::strlen(t_crash_context);
+    const std::size_t k = n < out_size - 1 ? n : out_size - 1;
+    std::memcpy(out, t_crash_context, k);
+    out[k] = 0;
+    return 1;
 }
+
+}  // extern "C"

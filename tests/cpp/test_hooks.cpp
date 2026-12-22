@@ -1,5 +1,6 @@
 // Hook manager tests: real hooks on functions in this executable.
 // Argument: the fixture folder (for the id-based tests and hooks.log).
+#include <cdal/cdal.hpp>
 #include <cdal/hooks.hpp>
 
 #include <algorithm>
@@ -381,16 +382,22 @@ using NoArgFn = int (*)();
 static void* g_orig_moved = nullptr;
 static int detour_moved() { return reinterpret_cast<NoArgFn>(g_orig_moved)() + 1; }
 
-static void test_branches_inside_the_moved_bytes() {
+// Writable and executable memory for machine code, filled with int3, or null.
+static std::uint8_t* code_pages(std::size_t size) {
 #ifdef _WIN32
-    auto* page = static_cast<std::uint8_t*>(::VirtualAlloc(nullptr, 4096, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE));
+    auto* page = static_cast<std::uint8_t*>(::VirtualAlloc(nullptr, size, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE));
 #else
-    void* mapped = ::mmap(nullptr, 4096, PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    void* mapped = ::mmap(nullptr, size, PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
     auto* page = mapped == MAP_FAILED ? nullptr : static_cast<std::uint8_t*>(mapped);
 #endif
     CHECK(page != nullptr);
+    if (page) std::memset(page, 0xCC, size);
+    return page;
+}
+
+static void test_branches_inside_the_moved_bytes() {
+    auto* page = code_pages(4096);
     if (!page) return;
-    std::memset(page, 0xCC, 4096);
     const std::uint8_t loop[] = {0xFF, 0xC9, 0x75, 0xFC, 0x90, 0x89, 0xC8, 0xC3};     // dec ecx; jne back to it
     const std::uint8_t across[] = {0x74, 0x02, 0xEB, 0x00, 0x90, 0x90, 0xC3};         // je over a short jmp
     const std::uint8_t forward[] = {0x74, 0x01, 0x90, 0x90, 0x90, 0xB8, 0x07, 0x00, 0x00, 0x00, 0xC3};  // returns 7
@@ -415,6 +422,297 @@ static void test_branches_inside_the_moved_bytes() {
     CHECK(cdal_unhook(h) == CDAL_OK);
     CHECK(f() == 7);
 }
+
+static int g_mid_runs = 0;
+static void mid_count(cdal_context*, void*) { ++g_mid_runs; }
+
+// The other way round: a jump from the rest of the function into the bytes CDAL's jump replaces would
+// run half of it, so the hook is refused and nothing is written.
+static void test_branches_into_the_hooked_bytes() {
+    auto* page = code_pages(4096);
+    if (!page) return;
+    // xor eax,eax; mov ecx,3; [+7] inc eax; [+9] add eax,2; dec ecx; jnz +9; ret
+    const std::uint8_t loop[] = {0x31, 0xC0, 0xB9, 0x03, 0x00, 0x00, 0x00, 0xFF, 0xC0, 0x83,
+                                 0xC0, 0x02, 0xFF, 0xC9, 0x75, 0xF9, 0xC3};
+    std::memcpy(page, loop, sizeof loop);
+    const auto at = reinterpret_cast<std::uintptr_t>(page);
+    const auto f = reinterpret_cast<NoArgFn>(page);
+    CHECK(f() == 7);
+    auto o = opts("Looper", 0);
+    cdal_hook_handle h = 0;
+    void* orig = nullptr;
+    CHECK(cdal_hook_mid(at + 7, &mid_count, nullptr, &o, &h) == CDAL_E_HOOK_FAILED && !h);
+    CHECK(std::strstr(cdal_last_error(), "jumps to") != nullptr);
+    CHECK(cdal_hook_function(at + 7, reinterpret_cast<void*>(&detour_moved), &orig, &o, &h) == CDAL_E_HOOK_FAILED);
+    CHECK(std::memcmp(page, loop, sizeof loop) == 0 && f() == 7);
+    // The start is fine: the loop jumps back to a byte after the ones replaced there.
+    g_mid_runs = 0;
+    CHECK(cdal_hook_mid(at, &mid_count, nullptr, &o, &h) == CDAL_OK);
+    CHECK(f() == 7 && g_mid_runs == 1);
+    CHECK(cdal_unhook(h) == CDAL_OK);
+}
+
+// Something outside CDAL hooks an address after CDAL's mid hook there. A function hook through CDAL then
+// goes on top, and both of the others still run.
+static void test_function_hook_over_a_foreign_hook() {
+    auto* page = code_pages(4096);
+    if (!page) return;
+    const std::uint8_t body[] = {0xB8, 0x07, 0x00, 0x00, 0x00, 0x90, 0x90, 0x90, 0x90, 0xC3};  // return 7
+    std::memcpy(page, body, sizeof body);
+    const auto at = reinterpret_cast<std::uintptr_t>(page);
+    const auto f = reinterpret_cast<NoArgFn>(page);
+    auto o = opts("Below", 0), top = opts("Top", 5);
+    cdal_hook_handle mid = 0, fn = 0, late = 0;
+    CHECK(cdal_hook_mid(at, &mid_count, nullptr, &o, &mid) == CDAL_OK);
+    CHECK(page[0] == 0xE9);
+    if (page[0] != 0xE9) return;
+    std::int32_t rel = 0;
+    std::memcpy(&rel, page + 1, 4);
+    const std::uint64_t cdal_code = at + 5 + static_cast<std::uint64_t>(static_cast<std::int64_t>(rel));
+    // The other hook: inc dword [page + 0x900]; jmp to where CDAL's jump went.
+    std::uint8_t* relay = page + 0x800;
+    const std::uint8_t head[] = {0xFF, 0x05, 0xFA, 0x00, 0x00, 0x00, 0xFF, 0x25, 0x00, 0x00, 0x00, 0x00};
+    std::memcpy(relay, head, sizeof head);
+    std::memcpy(relay + sizeof head, &cdal_code, 8);
+    auto* foreign_runs = reinterpret_cast<int*>(page + 0x900);
+    *foreign_runs = 0;
+    const std::int32_t to_relay = 0x800 - 5;
+    std::memcpy(page + 1, &to_relay, 4);
+    g_mid_runs = 0;
+    CHECK(f() == 7 && g_mid_runs == 1 && *foreign_runs == 1);
+
+    CHECK(cdal_hook_function(at, reinterpret_cast<void*>(&detour_moved), &g_orig_moved, &top, &fn) == CDAL_OK);
+    CHECK(f() == 8 && g_mid_runs == 2 && *foreign_runs == 2);
+    CHECK(cdal_hook_mid(at, &mid_count, nullptr, &top, &late) == CDAL_OK);
+    CHECK(f() == 8 && g_mid_runs == 4 && *foreign_runs == 3);
+    // Function hooks run first here, then the outside hook, then the mid hooks.
+    for (const auto& info : cdal::hooks::list()) {
+        if (info.target != at) continue;
+        CHECK(!info.foreign.empty());
+        if (info.owner == "Top" && info.kind == CDAL_HOOK_FUNCTION) CHECK(info.chain_index == 0);
+        if (info.kind == CDAL_HOOK_MID) CHECK(info.chain_index > 0);
+    }
+    std::uint8_t game[5]{};  // what the scanner sees is the game's code, under all three
+    CHECK(cdal_read_original(at, game, sizeof game, nullptr) == CDAL_OK && std::memcmp(game, body, sizeof game) == 0);
+    CHECK(cdal_unhook(late) == CDAL_OK && cdal_unhook(fn) == CDAL_OK);
+    CHECK(f() == 7 && g_mid_runs == 5 && *foreign_runs == 4);
+    CHECK(cdal_unhook(mid) == CDAL_OK);
+    CHECK(f() == 7 && g_mid_runs == 5 && *foreign_runs == 5);
+}
+
+// A mod that switches its hook off and on again gets the same original() back, not a new one each time.
+static void test_toggling_reuses_the_link() {
+    auto* page = code_pages(4096);
+    if (!page) return;
+    const std::uint8_t body[] = {0xB8, 0x07, 0x00, 0x00, 0x00, 0x90, 0x90, 0x90, 0x90, 0xC3};
+    std::memcpy(page, body, sizeof body);
+    const auto at = reinterpret_cast<std::uintptr_t>(page);
+    const auto f = reinterpret_cast<NoArgFn>(page);
+    auto o = opts("Toggler", 0), other = opts("Other", 0);
+    void* first = nullptr;
+    for (int i = 0; i < 50; ++i) {
+        cdal_hook_handle h = 0, m = 0;
+        CHECK(cdal_hook_function(at, reinterpret_cast<void*>(&detour_moved), &g_orig_moved, &o, &h) == CDAL_OK);
+        CHECK(cdal_hook_mid(at, &mid_count, nullptr, &o, &m) == CDAL_OK);
+        if (!first) first = g_orig_moved;
+        CHECK(g_orig_moved == first);
+        g_mid_runs = 0;
+        CHECK(f() == 8 && g_mid_runs == 1);
+        CHECK(cdal_unhook(h) == CDAL_OK && cdal_unhook(m) == CDAL_OK);
+        CHECK(f() == 7 && g_mid_runs == 1);
+    }
+    // Another mod's hook, and a second one next to the first, get their own.
+    void* a = nullptr;
+    void* b = nullptr;
+    cdal_hook_handle ha = 0, hb = 0;
+    CHECK(cdal_hook_function(at, reinterpret_cast<void*>(&detour_moved), &a, &other, &ha) == CDAL_OK && a != first);
+    CHECK(cdal_hook_function(at, reinterpret_cast<void*>(&detour_a), &b, &o, &hb) == CDAL_OK && b != a && b != first);
+    CHECK(cdal_unhook(hb) == CDAL_OK && cdal_unhook(ha) == CDAL_OK && f() == 7);
+}
+
+// A game image of its own with a database, for tests that need IDs at exact machine code.
+struct LiveEntry { std::uint32_t id; std::uint8_t kind, status; std::uint64_t value; const char* name; };
+static std::vector<std::uint8_t> live_db(std::uint32_t ts, std::uint32_t image_size, const std::vector<LiveEntry>& defs,
+                                         const std::vector<cdal::AdapterRecord>& adapters) {
+    auto put = [](std::vector<std::uint8_t>& b, auto v) {
+        const auto at = b.size();
+        b.resize(at + sizeof v);
+        std::memcpy(b.data() + at, &v, sizeof v);
+    };
+    std::vector<std::uint8_t> strings, entries, chunk, out;
+    for (const auto& d : defs) {
+        put(entries, d.id);
+        put(entries, d.kind);
+        put(entries, d.status);
+        put(entries, std::uint16_t{0});
+        put(entries, static_cast<std::uint32_t>(strings.size()));
+        put(entries, std::uint32_t{0});
+        put(entries, d.value);
+        strings.insert(strings.end(), d.name, d.name + std::strlen(d.name) + 1);
+    }
+    chunk.insert(chunk.end(), {'A', 'D', 'P', 'T'});
+    put(chunk, std::uint32_t{1});
+    put(chunk, static_cast<std::uint32_t>(adapters.size()));
+    put(chunk, std::uint32_t{0});
+    for (const auto& a : adapters) {
+        put(chunk, a.id);
+        put(chunk, a.target_id);
+        chunk.insert(chunk.end(), {static_cast<std::uint8_t>(a.kind), a.flags, a.old_arity, a.param_a, a.param_b, 0, 0, 0});
+        chunk.insert(chunk.end(), a.payload, a.payload + 16);
+    }
+    const auto sigs = static_cast<std::uint32_t>(64 + entries.size());
+    out.insert(out.end(), {'C', 'D', 'A', 'L'});
+    put(out, std::uint16_t{1});
+    put(out, static_cast<std::uint16_t>(cdal::kFlagHasValues | cdal::kFlagHasAdapters));
+    for (const std::uint32_t v : {ts, image_size, static_cast<std::uint32_t>(defs.size()), 64u, 0u, sigs,
+                                  static_cast<std::uint32_t>(sigs + chunk.size()),
+                                  static_cast<std::uint32_t>(strings.size())})
+        put(out, v);
+    char build[24] = "1.0.live.test";
+    out.insert(out.end(), build, build + sizeof build);
+    out.insert(out.end(), entries.begin(), entries.end());
+    out.insert(out.end(), chunk.begin(), chunk.end());
+    out.insert(out.end(), strings.begin(), strings.end());
+    return out;
+}
+
+static std::uint8_t* live_image(std::uint32_t ts, std::uint32_t size) {
+    auto* base = code_pages(size);
+    if (!base) return nullptr;
+    std::memset(base, 0, 0x1000);
+    auto put = [&](std::size_t at, auto v) { std::memcpy(base + at, &v, sizeof v); };
+    put(0, std::uint16_t{0x5A4D});
+    put(0x3C, std::uint32_t{0x40});
+    put(0x40, std::uint32_t{0x4550});
+    put(0x46, std::uint16_t{1});
+    put(0x48, ts);
+    put(0x54, std::uint16_t{0xF0});
+    put(0x58, std::uint16_t{0x20B});
+    put(0x58 + 56, size);
+    const std::size_t sec = 0x58 + 0xF0;
+    std::memcpy(base + sec, ".text", 5);
+    put(sec + 8, size - 0x1000);
+    put(sec + 12, std::uint32_t{0x1000});
+    put(sec + 36, std::uint32_t{0x60000020});
+    return base;
+}
+
+// A callback on an adapted ID may change any register, not only the renamed ones.
+static void test_adapted_mid_hook_changes() {
+    auto* base = live_image(0x44556677u, 0x3000);
+    if (!base) return;
+#ifdef _WIN32
+    const std::uint8_t mov_r11 = 0xD3, test_arg = 0xC9;  // mov r11, rdx (second argument); test ecx, ecx
+#else
+    const std::uint8_t mov_r11 = 0xFB, test_arg = 0xFF;  // mov r11, rdi (first integer argument); test edi, edi
+#endif
+    const std::uint8_t store[] = {0x49, 0x89, mov_r11, 0xF3, 0x41, 0x0F, 0x11, 0x43, 0x08, 0x90, 0x90, 0xC3};  // movss [r11+8], xmm0
+    const std::uint8_t jump[] = {0x85, test_arg, 0x0F, 0x85, 6, 0, 0, 0, 0xB8, 1, 0, 0, 0, 0xC3, 0xB8, 2, 0, 0, 0, 0xC3};
+    const std::uint8_t value[] = {0xB8, 5, 0, 0, 0, 0x0F, 0x1F, 0x80, 0, 0, 0, 0, 0xC3};
+    std::memcpy(base + 0x1000, store, sizeof store);
+    std::memcpy(base + 0x1100, jump, sizeof jump);
+    std::memcpy(base + 0x1200, value, sizeof value);
+    const auto alias = [](std::uint32_t id, std::uint32_t target) {  // old r12 is now r11
+        return cdal::AdapterRecord{id, target, cdal::AdapterKind::RegAlias, 0, 0, 1, 0, {12, 11}};
+    };
+    const auto db = live_db(0x44556677u, 0x3000,
+                            {{1, 5, 0, 0, "Old::Store"}, {2, 5, 0, 0, "Old::Jump"}, {3, 5, 0, 0, "Old::Value"},
+                             {11, 5, 2, 0x1003, "New::Store"}, {12, 5, 2, 0x1102, "New::Jump"}, {13, 5, 2, 0x1205, "New::Value"}},
+                            {alias(1, 11), alias(2, 12), alias(3, 13)});
+    cdal_init_options io{};
+    io.struct_size = sizeof io;
+    io.directory_utf8 = "no/such/folder";
+    io.module_base = base;
+    io.module_size = 0x3000;
+    io.embedded_data = db.data();
+    io.embedded_size = db.size();
+    CHECK(cdal_reinit(&io) == CDAL_OK && cdal_build_matched());
+    auto o = opts("Adapted", 0);
+    cdal_hook_handle h = 0;
+
+    const auto store_fn = reinterpret_cast<void (*)(float, void*)>(base + 0x1000);
+    alignas(16) float mem[4]{};
+    CHECK(cdal_hook_mid_id(1, [](cdal_context* c, void*) { c->xmm0.f32[0] *= 0.5f; }, nullptr, &o, &h) == CDAL_OK);
+    store_fn(8.0f, mem);
+    CHECK(mem[2] == 4.0f);
+    CHECK(cdal_unhook(h) == CDAL_OK);
+    // r12 holds what r11 does now; r11 itself had another meaning in the mod's build, so that change is dropped.
+    CHECK(cdal_hook_mid_id(1, [](cdal_context* c, void*) { c->r12 -= 4; c->r11 = 0; }, nullptr, &o, &h) == CDAL_OK);
+    store_fn(3.0f, mem);
+    CHECK(mem[1] == 3.0f);
+    CHECK(cdal_unhook(h) == CDAL_OK);
+
+    const auto jump_fn = reinterpret_cast<int (*)(int)>(base + 0x1100);
+    CHECK(jump_fn(1) == 2);
+    CHECK(cdal_hook_mid_id(2, [](cdal_context* c, void*) { c->rflags |= 0x40; }, nullptr, &o, &h) == CDAL_OK);
+    CHECK(jump_fn(1) == 1);  // zero flag set: the jne is not taken
+    CHECK(cdal_unhook(h) == CDAL_OK);
+
+    const auto value_fn = reinterpret_cast<NoArgFn>(base + 0x1200);
+    CHECK(cdal_hook_mid_id(3, [](cdal_context* c, void*) { c->rax = 42; }, nullptr, &o, &h) == CDAL_OK);
+    CHECK(value_fn() == 42);
+    CHECK(cdal_unhook(h) == CDAL_OK && value_fn() == 5);
+
+    // A patch at an offset from an ID still says which ID it belongs to.
+    std::string err;
+    auto patch = cdal::hooks::Patch::create(13, 7, std::vector<std::uint8_t>{0x90}, {"Patcher", 0}, &err);
+    CHECK(patch);
+    if (!patch) std::fprintf(stderr, "patch: %s\n", err.c_str());
+    bool seen = false;
+    for (const auto& info : cdal::hooks::list())
+        if (info.owner == "Patcher") seen = info.id == 13 && info.name == "New::Value" && info.target == addr(base + 0x120C);
+    CHECK(seen);
+    patch.reset();
+    // The options of hooks API 2 end before the id: whatever lies there is not read.
+    std::uint8_t old_options[24];
+    std::memset(old_options, 0xEE, sizeof old_options);
+    const std::uint32_t old_size = 24;
+    const char* owner = "OldPatcher";
+    const std::int32_t priority = 0;
+    std::memcpy(old_options, &old_size, 4);
+    std::memcpy(old_options + offsetof(cdal_hook_options, owner), &owner, sizeof owner);
+    std::memcpy(old_options + offsetof(cdal_hook_options, priority), &priority, 4);
+    const std::uint8_t nop = 0x90;
+    CHECK(cdal_patch(addr(base + 0x120C), &nop, 1, reinterpret_cast<const cdal_hook_options*>(old_options), &h) == CDAL_OK);
+    for (const auto& info : cdal::hooks::list())
+        if (info.owner == "OldPatcher") CHECK(info.id == 0 && info.name.empty());
+    CHECK(cdal_unhook(h) == CDAL_OK && base[0x120C] == 0xC3);
+}
+
+#ifdef _WIN32
+static std::uint8_t* g_locked_page = nullptr;
+static int g_locked_faults = 0;
+static LONG CALLBACK unlock_page(EXCEPTION_POINTERS* e) {
+    const auto* rec = e->ExceptionRecord;
+    if (rec->ExceptionCode != EXCEPTION_ACCESS_VIOLATION || rec->NumberParameters < 2 || rec->ExceptionInformation[0] != 1 ||
+        rec->ExceptionInformation[1] != addr(g_locked_page + 0x100))
+        return EXCEPTION_CONTINUE_SEARCH;
+    ++g_locked_faults;
+    DWORD old = 0;
+    ::VirtualProtect(g_locked_page, 4096, PAGE_EXECUTE_READWRITE, &old);
+    return EXCEPTION_CONTINUE_EXECUTION;
+}
+
+// A bad write to a page that holds a hook reaches the handlers after SafetyHook's. It used to answer
+// "try again" for ever, so this test then never ends.
+static void test_bad_write_on_a_hooked_page() {
+    g_locked_page = code_pages(4096);
+    if (!g_locked_page) return;
+    const std::uint8_t body[] = {0xB8, 0x07, 0x00, 0x00, 0x00, 0x90, 0x90, 0x90, 0x90, 0xC3};
+    std::memcpy(g_locked_page, body, sizeof body);
+    DWORD old = 0;
+    CHECK(::VirtualProtect(g_locked_page, 4096, PAGE_EXECUTE_READ, &old));
+    auto o = opts("Locked", 0);
+    cdal_hook_handle h = 0;
+    CHECK(cdal_hook_mid(addr(g_locked_page), &mid_count, nullptr, &o, &h) == CDAL_OK);
+    void* veh = ::AddVectoredExceptionHandler(0, &unlock_page);  // after SafetyHook's
+    *reinterpret_cast<volatile std::uint8_t*>(g_locked_page + 0x100) = 1;
+    ::RemoveVectoredExceptionHandler(veh);
+    CHECK(g_locked_faults == 1 && g_locked_page[0x100] == 1);
+    CHECK(reinterpret_cast<NoArgFn>(g_locked_page)() == 7);
+    CHECK(cdal_unhook(h) == CDAL_OK);
+}
+#endif
 
 static std::atomic<int> g_ready{0};
 static void* g_conc_orig[8];
@@ -3108,6 +3406,12 @@ int main(int argc, char** argv) {
     test_stale_original_skips_removed_hooks();
     test_mid_unhook_during_dispatch();
     test_branches_inside_the_moved_bytes();
+    test_branches_into_the_hooked_bytes();
+    test_function_hook_over_a_foreign_hook();
+    test_toggling_reuses_the_link();
+#ifdef _WIN32
+    test_bad_write_on_a_hooked_page();
+#endif
     test_concurrent_impl(std::make_integer_sequence<int, 8>{});
     test_foreign_detection();
 #ifdef _WIN32
@@ -3118,6 +3422,7 @@ int main(int argc, char** argv) {
     if (argc > 1) test_ids_and_listing(argv[1]);
     if (argc > 1) test_scan_sees_through_hooks(argv[1]);
     if (argc > 1) test_reinit_during_lookups(argv[1]);
+    if (argc > 1) test_adapted_mid_hook_changes();
 #ifdef _WIN32
     if (argc > 1) {
         test_insert_arg_adapters(argv[1]);

@@ -269,7 +269,12 @@ static std::uintptr_t __cdecl pre_marshal(ThunkCtx* ctx, AdapterCallBuf* buf) no
             const std::uintptr_t saved_out = ad.source_is_const() ? 0 : static_cast<std::uintptr_t>(buf->args[pos]);
             for (int i = static_cast<int>(pos); i < static_cast<int>(oa); ++i) {
                 buf->args[i] = buf->args[i + 1];
-                if (i < 3) buf->xmms[i] = buf->xmms[i + 1];
+                if (i < 3) {
+                    buf->xmms[i] = buf->xmms[i + 1];
+                } else if (i == 3) {
+                    buf->xmms[3] = {};
+                    std::memcpy(&buf->xmms[3], &buf->args[4], 8);  // args[4] is on the stack for both kinds
+                }
             }
             link_tls_frame(buf->tls_frame, ctx->entry_tag, saved_out);
             return reinterpret_cast<std::uintptr_t>(ctx->mod_detour);
@@ -940,28 +945,49 @@ bool build_mid_projection(const AdapterRecord& ad, RegProjection& out, std::stri
     return false;
 }
 
-void run_projected_mid_call(cdal_mid_fn fn, void* user, const RegProjection& proj, cdal_context* ctx) {
+bool run_projected_mid_call(cdal_mid_fn fn, void* user, const RegProjection& proj, cdal_context* ctx) {
     if (!proj.count) {
         fn(ctx, user);
-        return;
+        return true;
     }
     const cdal_context incoming = *ctx;
     cdal_context view = incoming;
     cdal_xmm x{};
     std::uintptr_t g = 0;
+    std::uint64_t old_mask = 0, new_mask = 0;  // register codes 0..32: rax..r15, xmm0..xmm15, rflags
     for (std::uint8_t i = 0; i < proj.count; ++i) {
+        old_mask |= std::uint64_t{1} << (proj.old_regs[i] & 63u);
+        new_mask |= std::uint64_t{1} << (proj.new_regs[i] & 63u);
         read_reg(incoming, proj.new_regs[i], x, g);
         write_reg(view, proj.old_regs[i], x, g);
     }
     const cdal_context pre_call = view;
     fn(&view, user);
-    // Apply only registers the callback changed cleanly (safe for swap cycles via snapshot comparison).
+    // Registers the adapter doesn't rename mean the same on both builds, so a change to one goes
+    // straight through. One that now carries a renamed value (r11 for "old r12, new r11") had another
+    // meaning on the build the mod was written for: there is nowhere to put that change.
+    bool kept_all = true;
+    constexpr std::uint8_t kRsp = 4;  // read-only for callbacks, as without an adapter
+    for (std::uint8_t code = 0; code <= 32; ++code) {
+        const std::uint64_t bit = std::uint64_t{1} << code;
+        if (code == kRsp || (old_mask & bit) || !reg_changed(view, pre_call, code)) continue;
+        if (new_mask & bit) {
+            kept_all = false;
+            continue;
+        }
+        read_reg(view, code, x, g);
+        write_reg(*ctx, code, x, g);
+    }
+    if (view.trampoline_rsp != pre_call.trampoline_rsp) ctx->trampoline_rsp = view.trampoline_rsp;
+    if (view.rip != pre_call.rip) ctx->rip = view.rip;
+    // Renamed registers: only the ones the callback changed (safe for swap cycles via snapshot comparison).
     for (std::uint8_t i = 0; i < proj.count; ++i) {
         if (reg_changed(view, pre_call, proj.old_regs[i])) {
             read_reg(view, proj.old_regs[i], x, g);
             write_reg(*ctx, proj.new_regs[i], x, g);
         }
     }
+    return kept_all;
 }
 
 bool verify_code_adapter(const AdapterRecord& ad, std::uintptr_t target_addr, std::size_t max_bytes, std::string& err) {

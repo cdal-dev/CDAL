@@ -1,6 +1,7 @@
 // Internal to cdal.dll: shared between the C ABI translation units.
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #pragma once
+#include "cdal/cdal.h"
 #include "cdal/cdal.hpp"
 #ifdef CDAL_HAS_HOOKS
 #include "cdal/hooks.h"
@@ -23,6 +24,9 @@ RuntimeLibrary cdal_runtime_library();
 
 // Sets the calling thread's cdal_last_error() text.
 void cdal_runtime_set_error(std::string msg);
+
+// For the catch (...) of an export: turns the exception in flight into the thread's last error.
+cdal_result cdal_runtime_caught() noexcept;
 
 // Zero-heap thread-local crash context breadcrumb recorded on cdal_set_crash_context().
 void cdal_runtime_set_crash_context(const char* context) noexcept;

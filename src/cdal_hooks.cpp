@@ -23,8 +23,10 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <set>
 #include <string>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -105,14 +107,18 @@ struct Entry {
     const char* foreign = "";
     bool adapted = false;
     cdal::AdapterKind adapter_kind = cdal::AdapterKind::None;
+    cdal::AdapterRecord adapter{};
     const char* target_name = "";
     // function hooks
-    void* detour = nullptr;
+    void* detour = nullptr;      // what the chain calls: the mod's detour, or its adapter wrapper
+    void* mod_detour = nullptr;  // the mod's own
+    void* exposed = nullptr;     // *original as handed out
     Stub next;
     // mid hooks
     cdal_mid_fn fn = nullptr;
     void* user = nullptr;
     std::atomic<bool>* live = nullptr;  // cleared by unhook; never freed (old call lists still point at it)
+    std::atomic<bool>* lost = nullptr;  // adapted: a change with no place on this build was logged; never freed
     cdal::adapters::RegProjection mid_proj{};
     std::uintptr_t caller = 0;  // code that asked for the hook: names a mod whose detour is outside any module
     // patches
@@ -128,10 +134,31 @@ struct MidCall {
     cdal_mid_fn fn;
     void* user;
     const std::atomic<bool>* live;  // false once unhooked: a list a thread already holds skips it
+    std::atomic<bool>* lost;        // adapted hooks: set once the lost change below was logged
     const char* owner;              // interned, for "thread T is inside <owner>'s callback" in hang notes
     std::uintptr_t site;
     cdal::adapters::RegProjection proj;
+
+    bool operator==(const MidCall& o) const = default;
 };
+
+// An adapted callback changed a register that means something else on this build. Said once per hook:
+// the callback may run thousands of times a frame. Heap-free, on the game's thread.
+void note_lost_change(const MidCall& c) {
+    if (!c.lost || c.lost->exchange(true, std::memory_order_acq_rel)) return;
+#ifdef _WIN32
+    const DWORD saved = ::GetLastError();
+#endif
+    char line[240];
+    std::snprintf(line, sizeof line,
+                  "warning: %s's mid hook at 0x%llX changed a register that holds something else on this game build; "
+                  "that change is not applied (contract adapter)",
+                  c.owner, static_cast<unsigned long long>(c.site));
+    cdal_session_log_heap_free(line);
+#ifdef _WIN32
+    ::SetLastError(saved);
+#endif
+}
 
 // Which thread is inside which mid hook callback right now, for hang notes: a few stores around each
 // call, in a fixed table indexed by thread id (linear-probed with CAS on tid, seqlock for fields). Never locked.
@@ -154,11 +181,30 @@ unsigned long this_thread_id() {
 
 // A function hook that was removed. Its stub (its original()) stays in the chain's links, so a
 // thread still inside its detour continues to the next hook that is still placed, never into one
-// removed after it.
+// removed after it. When the same mod hooks the same place with the same detour again (a menu
+// toggle), it gets this link's stub back, so toggling needs no new memory and no longer chain.
 struct RetiredLink {
     std::int32_t priority = 0;
     std::uint64_t seq = 0;
     Stub next;
+    const char* owner = "";
+    std::uint32_t id = 0;
+    bool adapted = false;
+    cdal::AdapterRecord adapter{};
+    void* mod_detour = nullptr;
+    void* detour = nullptr;
+    void* exposed = nullptr;
+};
+
+// The live flag of a removed mid hook, for the same reason.
+struct RetiredMid {
+    cdal_mid_fn fn = nullptr;
+    void* user = nullptr;
+    const char* owner = "";
+    std::uint32_t id = 0;
+    cdal::adapters::RegProjection proj{};
+    std::atomic<bool>* live = nullptr;
+    std::atomic<bool>* lost = nullptr;
 };
 
 // One site per hooked address. kind is what CDAL placed in the game's code there. A function
@@ -172,6 +218,13 @@ struct Site {
     const char* foreign = "";
     std::vector<Entry*> chain;
     std::vector<RetiredLink> retired;  // removed function hooks, in no order
+    std::vector<RetiredMid> retired_mids;
+    // The displaced bytes as CDAL left them. Different bytes later mean something outside CDAL wrote there.
+    std::vector<std::uint8_t> installed;
+    // CDAL's mid hook is still in place below a hook from outside CDAL, and CDAL's function hook sits on
+    // top of both (function_over_foreign). The mid hooks then run after the function hooks. Holds the
+    // game's own bytes for the whole range.
+    std::vector<std::uint8_t> under_foreign;
     // function
     safetyhook::InlineHook inline_hook;
     Stub head;
@@ -191,7 +244,7 @@ struct State {
     std::map<std::uintptr_t, Site*> sites;  // owned forever
     std::map<cdal_hook_handle, std::unique_ptr<Entry>> entries;
     std::set<std::string> strings;
-    std::deque<std::atomic<bool>> live_flags;  // one per mid hook ever placed, never freed
+    std::deque<std::atomic<bool>> live_flags;  // of mid hooks, never freed
     cdal_hook_handle next_handle = 1;
     std::uint64_t next_seq = 1;
 };
@@ -291,8 +344,11 @@ void run_mid_calls(const std::vector<MidCall>& calls, cdal_context* ctx) {
         for (std::size_t i = 0; i < n; ++i) {
             if (!c[i].live->load(std::memory_order_acquire)) continue;
             write_callback_slot(slot, c[i].owner, c[i].site);
-            if (c[i].proj.count) cdal::adapters::run_projected_mid_call(c[i].fn, c[i].user, c[i].proj, ctx);
-            else c[i].fn(ctx, c[i].user);
+            if (c[i].proj.count) {
+                if (!cdal::adapters::run_projected_mid_call(c[i].fn, c[i].user, c[i].proj, ctx)) note_lost_change(c[i]);
+            } else {
+                c[i].fn(ctx, c[i].user);
+            }
         }
     } __except (mid_crash_filter(GetExceptionInformation())) {
         ::TerminateProcess(::GetCurrentProcess(), GetExceptionCode());
@@ -310,8 +366,11 @@ void run_mid_calls(const std::vector<MidCall>& calls, cdal_context* ctx) {
     for (const auto& c : calls) {
         if (!c.live->load(std::memory_order_acquire)) continue;
         write_callback_slot(slot, c.owner, c.site);
-        if (c.proj.count) cdal::adapters::run_projected_mid_call(c.fn, c.user, c.proj, ctx);
-        else c.fn(ctx, c.user);
+        if (c.proj.count) {
+            if (!cdal::adapters::run_projected_mid_call(c.fn, c.user, c.proj, ctx)) note_lost_change(c);
+        } else {
+            c.fn(ctx, c.user);
+        }
     }
     release_callback_slot(slot, prev_tid, prev_owner, prev_site);
 }
@@ -509,10 +568,12 @@ void pin_module() {
 #endif
 }
 
-// In the order they run: on a function site with mid hooks, the mid hooks come first.
+// In the order they run: on a function site with mid hooks, the mid hooks come first, unless a hook from
+// outside CDAL sits between the two.
 std::string chain_text(const Site& s) {
     std::string out;
-    for (const auto kind : {CDAL_HOOK_MID, CDAL_HOOK_FUNCTION})
+    const bool mids_first = s.under_foreign.empty();
+    for (const auto kind : {mids_first ? CDAL_HOOK_MID : CDAL_HOOK_FUNCTION, mids_first ? CDAL_HOOK_FUNCTION : CDAL_HOOK_MID})
         for (const auto* e : s.chain) {
             if (e->kind != kind) continue;
             if (!out.empty()) out += " > ";
@@ -555,6 +616,7 @@ const Site* overlapping_site(std::uintptr_t target, std::size_t len, const Site*
 // The bytes a site's jump displaced, as they were when CDAL placed it. A function site's game code
 // holds the inline hook (its mid hooks sit on the gate); a mid-only site holds the mid hook.
 const std::vector<std::uint8_t>& displaced(const Site& s) {
+    if (!s.under_foreign.empty()) return s.under_foreign;
     return s.kind == CDAL_HOOK_FUNCTION ? s.inline_hook.original_bytes() : s.mid_hook.original_bytes();
 }
 
@@ -632,7 +694,14 @@ void relink(Site& s) {
 void republish_calls(Site& s) {
     std::vector<MidCall> calls;
     for (const auto* e : s.chain)
-        if (e->kind == CDAL_HOOK_MID) calls.push_back({e->fn, e->user, e->live, e->owner, s.target, e->mid_proj});
+        if (e->kind == CDAL_HOOK_MID)
+            calls.push_back({e->fn, e->user, e->live, e->lost, e->owner, s.target, e->mid_proj});
+    // The same hooks as before (one was toggled): use that list again. Lists are never freed.
+    for (const auto& old : s.call_lists)
+        if (old == calls) {
+            s.calls.store(&old, std::memory_order_release);
+            return;
+        }
     s.call_lists.push_back(std::move(calls));
     s.calls.store(&s.call_lists.back(), std::memory_order_release);
 }
@@ -756,6 +825,22 @@ void enrich_from_thunk(std::uintptr_t target, Request& r) {
     if (!tgt_s.empty()) r.target_name = intern(tgt_s);
 }
 
+// cdal_hook_options.id on a patch by address: the ID that address was worked out from, for hooks.log and the
+// hook list. Only a known ID is taken; the patch itself doesn't depend on it.
+void name_patch_id(const cdal_hook_options* o, Request& r) {
+    if (!o || o->struct_size < offsetof(cdal_hook_options, id) + sizeof(o->id) || !o->id) return;
+    std::string name;
+    {
+        const auto lib = cdal_runtime_library();
+        const auto* e = lib && lib->database() ? lib->database()->find(o->id) : nullptr;
+        if (!e) return;
+        name.assign(e->name);
+    }
+    r.id = o->id;
+    std::lock_guard<std::mutex> lock(state().mutex);
+    r.name = intern(name);
+}
+
 Entry* new_entry(cdal_hook_kind kind, const Request& r, const cdal_hook_options* o) {
     auto& st = state();
     auto e = std::make_unique<Entry>();
@@ -798,57 +883,6 @@ cdal_result open_gate(Site& s) {
     republish_calls(s);
     relink(s);  // the game's jump now leads through the gate
     log("site " + where(s.target) + ": mid hooks now run before its function hooks");
-    return CDAL_OK;
-}
-
-// A function hook joins an address that has only mid hooks: the mid hook comes out of the game's
-// code, a function hook goes in, and the mid hooks move onto a gate in front of the chain. Their
-// callbacks and order stay. Caller holds the mutex.
-cdal_result mid_to_function_site(Site& s) {
-    std::string err;
-    Stub head = Stub::make(&err);
-    if (!head) return fail(CDAL_E_HOOK_FAILED, err);
-    if (!s.mid_hook.disable()) return fail(CDAL_E_HOOK_FAILED, "could not lift the mid hook at " + where(s.target));
-    s.retired_mid_hooks.push_back(std::move(s.mid_hook));  // not reset(): a running callback still needs its stub
-    s.mid_hook = safetyhook::MidHook{};
-    auto hook = safetyhook::InlineHook::create(reinterpret_cast<void*>(s.target), head.entry(),
-                                               safetyhook::InlineHook::StartDisabled);
-    auto put_back = [&] {  // the mid hook back in the game's code, as it was
-        if (auto back = safetyhook::MidHook::create(reinterpret_cast<void*>(s.target), g_mid_dispatchers[s.mid_slot]))
-            s.mid_hook = std::move(*back);
-        else
-            log("note: the mid hooks at " + where(s.target) + " could not be put back and no longer run");
-    };
-    if (!hook) {
-        put_back();
-        return fail(CDAL_E_HOOK_FAILED, "SafetyHook could not hook " + where(s.target) + " (error " +
-                                            std::to_string(static_cast<int>(hook.error().type)) + ")");
-    }
-    const auto length = hook->original_bytes().size();
-    if (overlapping_site(s.target, length, &s) || overlapping_patch(s.target, length)) {
-        hook->reset();
-        put_back();
-        return fail(CDAL_E_CONFLICT, "a function hook at " + where(s.target) + " would overlap another hook or patch");
-    }
-    s.kind = CDAL_HOOK_FUNCTION;
-    s.head = head;
-    s.inline_hook = std::move(*hook);
-    s.trampoline = s.inline_hook.trampoline().address();
-    s.length = length;
-    const cdal_result gate = open_gate(s);
-    if (gate || !s.inline_hook.enable()) {
-        const std::string why = gate ? std::string(cdal_last_error()) : "could not enable the hook at " + where(s.target);
-        s.inline_hook.reset();
-        s.mid_hook.reset();
-        s.gate = Stub{};
-        s.head = Stub{};
-        s.trampoline = 0;
-        s.kind = CDAL_HOOK_MID;
-        put_back();
-        s.length = s.mid_hook.original_bytes().size();
-        return fail(gate ? gate : CDAL_E_HOOK_FAILED, why);
-    }
-    log("site " + where(s.target) + " is now a function hook (" + std::to_string(s.length) + " bytes); its mid hooks run first");
     return CDAL_OK;
 }
 
@@ -901,6 +935,263 @@ std::string unsafe_to_move(std::uintptr_t target) {
     return {};
 }
 
+std::vector<std::uint8_t> bytes_at(std::uintptr_t target, std::size_t n) {
+    std::vector<std::uint8_t> b(n);
+    if (n) std::memcpy(b.data(), reinterpret_cast<const void*>(target), n);
+    return b;
+}
+
+// After SafetyHook says it wrote a site's jump: checks that it did (it reports success when the page could
+// not be changed) and remembers the bytes, to tell later whether they are still CDAL's.
+bool jump_written(Site& s, const std::vector<std::uint8_t>& before) {
+    auto now = bytes_at(s.target, before.size());
+    if (now == before) return false;
+    s.installed = std::move(now);
+    return true;
+}
+
+// mid_to_function_site() when something outside CDAL hooked the address after CDAL's mid hook. Taking the
+// mid hook out would write the game's old bytes over that hook and silently end it. So CDAL's function hook
+// goes on top of it instead, and the mid hook stays where it is, below: function hooks, then the outside
+// hook, then the mid hooks. Caller holds the mutex.
+cdal_result function_over_foreign(Site& s) {
+    std::string who = foreign_hook_at(s.target);
+    if (who.empty()) who = "unknown code";
+    const std::string on = where(s.target) + ", which " + who + " changed after CDAL hooked it";
+    if (const auto why = unsafe_to_move(s.target); !why.empty())
+        return fail(CDAL_E_CONFLICT, "can't hook " + on + ": " + why);
+    std::string err;
+    Stub head = Stub::make(&err);
+    if (!head) return fail(CDAL_E_HOOK_FAILED, err);
+    auto hook = safetyhook::InlineHook::create(reinterpret_cast<void*>(s.target), head.entry(),
+                                               safetyhook::InlineHook::StartDisabled);
+    if (!hook) return fail(CDAL_E_CONFLICT, "SafetyHook could not hook " + on + " (error " +
+                                                std::to_string(static_cast<int>(hook.error().type)) + ")");
+    const std::vector<std::uint8_t> before = hook->original_bytes();
+    if (overlapping_site(s.target, before.size(), &s) || overlapping_patch(s.target, before.size()))
+        return fail(CDAL_E_CONFLICT, "a function hook at " + on + ", would overlap another hook or patch");
+    std::vector<std::uint8_t> game = s.mid_hook.original_bytes();
+    if (before.size() > game.size()) game.insert(game.end(), before.begin() + static_cast<std::ptrdiff_t>(game.size()), before.end());
+    s.head = head;
+    s.trampoline = hook->trampoline().address();
+    s.head.set(s.trampoline);
+    s.inline_hook = std::move(*hook);
+    if (!s.inline_hook.enable() || !jump_written(s, before)) {
+        s.inline_hook.reset();
+        s.head = Stub{};
+        s.trampoline = 0;
+        return fail(CDAL_E_HOOK_FAILED, "could not enable the hook at " + on);
+    }
+    s.kind = CDAL_HOOK_FUNCTION;
+    s.length = game.size();
+    s.under_foreign = std::move(game);
+    s.foreign = intern(who);
+    for (auto* e : s.chain) e->foreign = s.foreign;
+    log("note: " + who + " hooked " + where(s.target) + " outside CDAL after CDAL's mid hook; the function hook goes on top "
+        "of it, and the mid hooks run after both");
+    cdal_session_foreign_hook(who.c_str());
+    return CDAL_OK;
+}
+
+// A function hook joins an address that has only mid hooks: the mid hook comes out of the game's
+// code, a function hook goes in, and the mid hooks move onto a gate in front of the chain. Their
+// callbacks and order stay. Caller holds the mutex.
+cdal_result mid_to_function_site(Site& s) {
+    const std::vector<std::uint8_t> game = s.mid_hook.original_bytes();
+    if (!readable(s.target, s.installed.size()))
+        return fail(CDAL_E_HOOK_FAILED, where(s.target) + " is not readable any more");
+    if (const auto now = bytes_at(s.target, s.installed.size()); now != s.installed && now != game)
+        return function_over_foreign(s);
+    std::string err;
+    Stub head = Stub::make(&err);
+    if (!head) return fail(CDAL_E_HOOK_FAILED, err);
+    if (!s.mid_hook.disable()) return fail(CDAL_E_HOOK_FAILED, "could not lift the mid hook at " + where(s.target));
+    if (bytes_at(s.target, game.size()) != game) {  // the page could not be written: the mid hook is still in place
+        (void)s.mid_hook.enable();
+        return fail(CDAL_E_HOOK_FAILED, "could not write the game's bytes back at " + where(s.target));
+    }
+    s.retired_mid_hooks.push_back(std::move(s.mid_hook));  // not reset(): a running callback still needs its stub
+    s.mid_hook = safetyhook::MidHook{};
+    auto hook = safetyhook::InlineHook::create(reinterpret_cast<void*>(s.target), head.entry(),
+                                               safetyhook::InlineHook::StartDisabled);
+    auto put_back = [&] {  // the mid hook back in the game's code, as it was
+        if (auto back = safetyhook::MidHook::create(reinterpret_cast<void*>(s.target), g_mid_dispatchers[s.mid_slot]))
+            s.mid_hook = std::move(*back);
+        if (!s.mid_hook || !jump_written(s, game))
+            log("note: the mid hooks at " + where(s.target) + " could not be put back and no longer run");
+    };
+    if (!hook) {
+        put_back();
+        return fail(CDAL_E_HOOK_FAILED, "SafetyHook could not hook " + where(s.target) + " (error " +
+                                            std::to_string(static_cast<int>(hook.error().type)) + ")");
+    }
+    const auto length = hook->original_bytes().size();
+    if (overlapping_site(s.target, length, &s) || overlapping_patch(s.target, length)) {
+        hook->reset();
+        put_back();
+        return fail(CDAL_E_CONFLICT, "a function hook at " + where(s.target) + " would overlap another hook or patch");
+    }
+    s.kind = CDAL_HOOK_FUNCTION;
+    s.head = head;
+    s.inline_hook = std::move(*hook);
+    s.trampoline = s.inline_hook.trampoline().address();
+    s.length = length;
+    const cdal_result gate = open_gate(s);
+    if (gate || !s.inline_hook.enable() || !jump_written(s, s.inline_hook.original_bytes())) {
+        const std::string why = gate ? std::string(cdal_last_error()) : "could not enable the hook at " + where(s.target);
+        s.inline_hook.reset();
+        s.mid_hook.reset();
+        s.gate = Stub{};
+        s.head = Stub{};
+        s.trampoline = 0;
+        s.kind = CDAL_HOOK_MID;
+        put_back();
+        s.length = s.mid_hook.original_bytes().size();
+        return fail(gate ? gate : CDAL_E_HOOK_FAILED, why);
+    }
+    log("site " + where(s.target) + " is now a function hook (" + std::to_string(s.length) + " bytes); its mid hooks run first");
+    return CDAL_OK;
+}
+
+// Jumps from the rest of a function into the bytes [target + 1, target + len) a hook replaces: they would
+// land in the middle of CDAL's jump and crash the game. unsafe_to_move() covers the moved bytes themselves.
+//
+// The code is followed from the hooked place and, when the exe's exception directory knows the function, from
+// the start of each of its parts. Only instructions that are reached that way are looked at, never data
+// between them, so nothing is refused by accident. A place reached only through a jump table is not seen.
+// Caller holds the mutex. Returns "" or what jumps there.
+struct FunctionParts {
+    const std::uint8_t* base = nullptr;
+    std::unique_ptr<cdal::detail::ReadableRuns> runs;
+    std::vector<std::pair<std::uint32_t, cdal::detail::RuntimeFunction>> chained;  // by primary function's start
+};
+
+using CodeRange = std::pair<std::uintptr_t, std::uintptr_t>;
+
+std::vector<CodeRange> function_ranges(std::uintptr_t target) {
+    static auto* cache = new FunctionParts;  // of the game: walking its whole exception directory takes a while
+    std::optional<cdal::Image> held;
+    {
+        const auto lib = cdal_runtime_library();
+        if (!lib) return {};
+        held = lib->image();
+    }
+    const cdal::Image& img = *held;
+    const auto base = reinterpret_cast<std::uintptr_t>(img.base());
+    if (!base || target < base || target >= base + img.size() || !img.pdata_count()) return {};
+    namespace d = cdal::detail;
+    if (cache->base != img.base()) {
+        cache->base = nullptr;
+        cache->chained.clear();
+        cache->runs = std::make_unique<d::ReadableRuns>(img);
+        if (!cache->runs->has(img.pdata_rva(), img.pdata_count() * 12)) return {};
+        const std::uint8_t* t = img.base() + img.pdata_rva();
+        for (std::size_t i = 0; i < img.pdata_count(); ++i) {
+            const d::RuntimeFunction e{d::load<std::uint32_t>(t + i * 12), d::load<std::uint32_t>(t + i * 12 + 4),
+                                       d::load<std::uint32_t>(t + i * 12 + 8)};
+            if (e.end <= e.begin) continue;
+            if (!(e.unwind & 1u)) {
+                const std::uint64_t u = e.unwind;
+                if (!img.contains(u, 4) || !cache->runs->has(u, 4) || !((img.base()[u] >> 3) & 4)) continue;
+            }
+            d::RuntimeFunction p;
+            if (d::chain_primary(img, *cache->runs, e, p) && p.begin != e.begin) cache->chained.emplace_back(p.begin, e);
+        }
+        std::stable_sort(cache->chained.begin(), cache->chained.end(),
+                         [](const auto& a, const auto& b) { return a.first < b.first; });
+        cache->base = img.base();
+    }
+    d::RuntimeFunction f, p, own;
+    if (!d::pdata_entry(img, *cache->runs, target - base, f) || !d::chain_primary(img, *cache->runs, f, p) ||
+        !d::pdata_entry(img, *cache->runs, p.begin, own) || own.begin != p.begin)
+        return {};
+    std::vector<CodeRange> out{{base + own.begin, base + own.end}};
+    auto it = std::lower_bound(cache->chained.begin(), cache->chained.end(), p.begin,
+                               [](const auto& a, std::uint32_t v) { return a.first < v; });
+    for (; it != cache->chained.end() && it->first == p.begin; ++it)
+        out.emplace_back(base + it->second.begin, base + it->second.end);
+    std::size_t total = 0;
+    for (const auto& [lo, hi] : out) {
+        if (hi > base + img.size() || !readable(lo, hi - lo)) return {};
+        total += hi - lo;
+    }
+    return total <= d::kFindInFuncMax ? out : std::vector<CodeRange>{};
+}
+
+// Up to 15 bytes of code, the longest instruction. Readable memory, but maybe not all of it one object, so the
+// bytes are read one at a time, out of AddressSanitizer's sight.
+#if defined(__GNUC__) || defined(__clang__)
+__attribute__((no_sanitize_address))
+#endif
+void read_code(std::uintptr_t from, std::uint8_t* to, std::size_t n) {
+    const volatile auto* p = reinterpret_cast<const volatile std::uint8_t*>(from);
+    for (std::size_t i = 0; i < n; ++i) to[i] = p[i];
+}
+
+std::string jumped_into(std::uintptr_t target, std::size_t len) {
+    std::vector<CodeRange> parts = function_ranges(target);
+    std::vector<std::uintptr_t> todo{target};
+    for (const auto& part : parts) todo.push_back(part.first);
+    if (parts.empty()) {  // no function known (a leaf function, another module): the pages around the place
+        constexpr std::uintptr_t kPage = 4096;
+        const std::uintptr_t page = target & ~(kPage - 1);
+        if (!readable(page, kPage)) return {};
+        parts.emplace_back(page >= kPage && readable(page - kPage, kPage) ? page - kPage : page,
+                           readable(page + kPage, kPage) ? page + 2 * kPage : page + kPage);
+    }
+    std::unordered_set<std::uintptr_t> seen;
+    // The game's code under CDAL's hooks and patches in these parts.
+    std::vector<std::pair<std::uintptr_t, std::vector<std::uint8_t>>> originals;
+    auto in_parts = [&](std::uintptr_t at, std::size_t n) {
+        return std::any_of(parts.begin(), parts.end(),
+                           [&](const CodeRange& p) { return at < p.second && p.first < at + n; });
+    };
+    for (const auto& [t, site] : state().sites)
+        if (auto b = displaced(*site); in_parts(t, b.size())) originals.emplace_back(t, std::move(b));
+    for (const auto& [h, e] : state().entries)
+        if (e->kind == CDAL_HOOK_PATCH && in_parts(e->target, e->original.size()))
+            originals.emplace_back(e->target, e->original);
+    ZydisDecoder decoder{};
+#if SAFETYHOOK_ARCH_X86_64
+    ZydisDecoderInit(&decoder, ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64);
+#else
+    ZydisDecoderInit(&decoder, ZYDIS_MACHINE_MODE_LEGACY_32, ZYDIS_STACK_WIDTH_32);
+#endif
+    while (!todo.empty()) {
+        std::uintptr_t ip = todo.back();
+        todo.pop_back();
+        const auto part = std::find_if(parts.begin(), parts.end(),
+                                       [&](const CodeRange& p) { return ip >= p.first && ip < p.second; });
+        if (part == parts.end()) continue;  // a tail call, or out of the pages looked at
+        while (ip < part->second && seen.insert(ip).second) {
+            std::uint8_t code[ZYDIS_MAX_INSTRUCTION_LENGTH];
+            const std::size_t n = std::min<std::size_t>(sizeof code, part->second - ip);
+            read_code(ip, code, n);
+            for (const auto& [at, bytes] : originals)
+                for (std::size_t i = at > ip ? at - ip : 0; i < n && ip + i < at + bytes.size(); ++i)
+                    code[i] = bytes[ip + i - at];
+            ZydisDecodedInstruction ix{};
+            if (!ZYAN_SUCCESS(ZydisDecoderDecodeInstruction(&decoder, nullptr, code, n, &ix)))
+                break;
+            const auto cat = ix.meta.category;
+            const bool conditional = cat == ZYDIS_CATEGORY_COND_BR;
+            if (conditional || cat == ZYDIS_CATEGORY_UNCOND_BR) {
+                if ((ix.attributes & ZYDIS_ATTRIB_IS_RELATIVE) && ix.raw.imm[0].is_relative) {
+                    const std::uintptr_t dest = ip + ix.length + static_cast<std::uintptr_t>(ix.raw.imm[0].value.s);
+                    if (dest > target && dest < target + len && (ip < target || ip >= target + len))
+                        return "the instruction at " + where(ip) + " jumps to " + where(dest) + ", inside the " +
+                               std::to_string(len) + " bytes the hook's jump replaces; the game would crash there";
+                    todo.push_back(dest);
+                }
+                if (!conditional) break;
+            }
+            if (cat == ZYDIS_CATEGORY_RET || ix.mnemonic == ZYDIS_MNEMONIC_INT3 || ix.mnemonic == ZYDIS_MNEMONIC_UD2) break;
+            ip += ix.length;
+        }
+    }
+    return {};
+}
+
 // Finds or creates the site for a function or mid hook at r.target. Caller holds the mutex.
 cdal_result get_site(cdal_hook_kind kind, const Request& r, const char* owner, Site*& out) {
     auto& st = state();
@@ -908,7 +1199,7 @@ cdal_result get_site(cdal_hook_kind kind, const Request& r, const char* owner, S
         Site* s = it->second;
         if (s->kind == CDAL_HOOK_MID && kind == CDAL_HOOK_FUNCTION) {
             if (auto e = mid_to_function_site(*s)) return e;
-        } else if (s->kind == CDAL_HOOK_FUNCTION && kind == CDAL_HOOK_MID && !s->gate) {
+        } else if (s->kind == CDAL_HOOK_FUNCTION && kind == CDAL_HOOK_MID && !s->gate && s->under_foreign.empty()) {
             if (auto e = open_gate(*s)) return e;
         }
         out = s;
@@ -959,17 +1250,20 @@ cdal_result get_site(cdal_hook_kind kind, const Request& r, const char* owner, S
     // Now that the displaced length is known, check the full range.
     const Site* other = overlapping_site(r.target, site->length);
     const Entry* patch = overlapping_patch(r.target, site->length);
-    if (other || patch) {
+    const std::string jump = other || patch ? std::string() : jumped_into(r.target, site->length);
+    if (other || patch || !jump.empty()) {
         // Unhooked before it was ever enabled: nothing has run through it.
         site->inline_hook.reset();
         site->mid_hook.reset();
         if (site->mid_slot != SIZE_MAX) g_mid_sites[site->mid_slot].store(nullptr);
+        if (!jump.empty()) return fail(CDAL_E_HOOK_FAILED, "can't hook " + where(r.target) + ": " + jump);
         return fail(CDAL_E_CONFLICT, other ? "overlaps the " + conflict_text(*other)
                                            : "overlaps a patch at " + where(patch->target) + " by " + patch->owner);
     }
+    const std::vector<std::uint8_t> before = displaced(*site);
     const bool enabled = kind == CDAL_HOOK_FUNCTION ? site->inline_hook.enable().has_value()
                                                     : site->mid_hook.enable().has_value();
-    if (!enabled) {
+    if (!enabled || !jump_written(*site, before)) {
         site->inline_hook.reset();
         site->mid_hook.reset();
         if (site->mid_slot != SIZE_MAX) g_mid_sites[site->mid_slot].store(nullptr);
@@ -1004,16 +1298,22 @@ cdal_result hook_function(const Request& r, void* detour, void** original, const
         return got;
     }
     std::string err;
-    Stub next = Stub::make(&err);
+    const char* owner = intern(o->owner);
+    const auto again = std::find_if(site->retired.begin(), site->retired.end(), [&](const RetiredLink& l) {
+        return l.mod_detour == detour && l.owner == owner && l.id == r.id && l.adapted == r.adapted &&
+               (!r.adapted || std::memcmp(&l.adapter, &r.adapter, sizeof r.adapter) == 0);
+    });
+    const bool reuse = again != site->retired.end();
+    Stub next = reuse ? again->next : Stub::make(&err);
     if (!next) {
         log(std::string("refused function hook at ") + where(r.target) + " for " + o->owner + ": " + err);
         if (!internal) cdal_session_hook_refused(mod_module(detour, r.caller).c_str(), o->owner);
         return fail(CDAL_E_HOOK_FAILED, err);
     }
-    void* effective_detour = detour;
-    void* exposed_original = next.entry();
+    void* effective_detour = reuse ? again->detour : detour;
+    void* exposed_original = reuse ? again->exposed : next.entry();
     const std::uint64_t next_handle = state().next_handle;
-    if (r.adapted) {
+    if (r.adapted && !reuse) {
         if (!cdal::adapters::create_hook_wrappers(r.adapter, next_handle, detour, next.entry(), r.name,
                                                   r.target_name, o->owner, effective_detour, exposed_original, err)) {
             log(std::string("refused function hook at ") + where(r.target) + " for " + o->owner + ": " + err);
@@ -1022,9 +1322,13 @@ cdal_result hook_function(const Request& r, void* detour, void** original, const
         }
     }
     Entry* e = new_entry(CDAL_HOOK_FUNCTION, r, o);
+    if (reuse) site->retired.erase(again);
     e->detour = effective_detour;
+    e->mod_detour = detour;
+    e->exposed = exposed_original;
     e->next = next;
     e->adapted = r.adapted;
+    e->adapter = r.adapter;
     e->adapter_kind = r.adapter.kind;
     e->target_name = r.target_name;
     e->foreign = site->foreign;
@@ -1067,7 +1371,18 @@ cdal_result hook_mid(const Request& r, cdal_mid_fn fn, void* user, const cdal_ho
     Entry* e = new_entry(CDAL_HOOK_MID, r, o);
     e->fn = fn;
     e->user = user;
-    e->live = &state().live_flags.emplace_back(true);
+    const auto again = std::find_if(site->retired_mids.begin(), site->retired_mids.end(), [&](const RetiredMid& m) {
+        return m.fn == fn && m.user == user && m.owner == e->owner && m.id == r.id && m.proj == proj;
+    });
+    if (again != site->retired_mids.end()) {
+        e->live = again->live;
+        e->lost = again->lost;
+        e->live->store(true, std::memory_order_release);
+        site->retired_mids.erase(again);
+    } else {
+        e->live = &state().live_flags.emplace_back(true);
+        if (r.adapted) e->lost = &state().live_flags.emplace_back(false);
+    }
     e->adapted = r.adapted;
     e->adapter_kind = r.adapter.kind;
     e->target_name = r.target_name;
@@ -1687,9 +2002,11 @@ DWORD WINAPI rearm_thread(void*) {
 void prune_notes(const std::filesystem::path& dir) {
     std::error_code ec;
     std::vector<std::filesystem::path> notes;
-    for (const auto& de : std::filesystem::directory_iterator(dir, ec)) {
-        const auto name = de.path().filename().wstring();
-        if (name.rfind(L"crash-", 0) == 0 && de.path().extension() == L".txt") notes.push_back(de.path());
+    // increment(ec), not a range-for: its ++ throws when the folder changes or can't be read on.
+    for (auto it = std::filesystem::directory_iterator(dir, ec); !ec && it != std::filesystem::directory_iterator();
+         it.increment(ec)) {
+        const auto name = it->path().filename().wstring();
+        if (name.rfind(L"crash-", 0) == 0 && it->path().extension() == L".txt") notes.push_back(it->path());
     }
     if (notes.size() < kKeepNotes) return;
     std::sort(notes.begin(), notes.end());  // names start with the date and time
@@ -1873,64 +2190,78 @@ std::shared_ptr<const std::vector<cdal::HookedBytes>> cdal_runtime_hooked_bytes(
 extern "C" {
 
 CDAL_API cdal_result cdal_hook_function(uintptr_t target, void* detour, void** original,
-                                        const cdal_hook_options* options, cdal_hook_handle* out) {
+                                        const cdal_hook_options* options, cdal_hook_handle* out) try {
     cdal_runtime_begin();
     if (!target) return fail(CDAL_E_ARGS, "target is 0");
     Request r{target, 0, "", CDAL_CALLER()};
     enrich_from_thunk(target, r);
     return hook_function(r, detour, original, options, out);
+} catch (...) {
+    return cdal_runtime_caught();
 }
 
 CDAL_API cdal_result cdal_hook_function_id(uint32_t id, void* detour, void** original,
-                                           const cdal_hook_options* options, cdal_hook_handle* out) {
+                                           const cdal_hook_options* options, cdal_hook_handle* out) try {
     cdal_runtime_begin();
     if (out) *out = 0;
     Request r;
     r.caller = CDAL_CALLER();
     if (auto e = resolve_id(id, is_function, "function hook", r)) return refuse_id(e, "function hook", id, options, r.caller);
     return hook_function(r, detour, original, options, out);
+} catch (...) {
+    return cdal_runtime_caught();
 }
 
 CDAL_API cdal_result cdal_hook_mid(uintptr_t target, cdal_mid_fn fn, void* user, const cdal_hook_options* options,
-                                   cdal_hook_handle* out) {
+                                   cdal_hook_handle* out) try {
     cdal_runtime_begin();
     if (!target) return fail(CDAL_E_ARGS, "target is 0");
     Request r{target, 0, "", CDAL_CALLER()};
     enrich_from_thunk(target, r);
     return hook_mid(r, fn, user, options, out);
+} catch (...) {
+    return cdal_runtime_caught();
 }
 
 CDAL_API cdal_result cdal_hook_mid_id(uint32_t id, cdal_mid_fn fn, void* user, const cdal_hook_options* options,
-                                      cdal_hook_handle* out) {
+                                      cdal_hook_handle* out) try {
     cdal_runtime_begin();
     if (out) *out = 0;
     Request r;
     r.caller = CDAL_CALLER();
     if (auto e = resolve_id(id, is_code, "mid hook", r)) return refuse_id(e, "mid hook", id, options, r.caller);
     return hook_mid(r, fn, user, options, out);
+} catch (...) {
+    return cdal_runtime_caught();
 }
 
 CDAL_API cdal_result cdal_patch(uintptr_t target, const void* bytes, size_t size, const cdal_hook_options* options,
-                                cdal_hook_handle* out) {
+                                cdal_hook_handle* out) try {
     cdal_runtime_begin();
     if (!target) return fail(CDAL_E_ARGS, "target is 0");
     cdal::adapters::ThunkLookup tl;
     if (cdal::adapters::lookup_call_thunk(target, tl))
         return fail(CDAL_E_HOOK_FAILED, "cannot patch an adapted ID");
-    return patch(Request{target, 0, "", CDAL_CALLER()}, bytes, size, options, out);
+    Request r{target, 0, "", CDAL_CALLER()};
+    name_patch_id(options, r);
+    return patch(r, bytes, size, options, out);
+} catch (...) {
+    return cdal_runtime_caught();
 }
 
 CDAL_API cdal_result cdal_patch_id(uint32_t id, const void* bytes, size_t size, const cdal_hook_options* options,
-                                   cdal_hook_handle* out) {
+                                   cdal_hook_handle* out) try {
     cdal_runtime_begin();
     if (out) *out = 0;
     Request r;
     r.caller = CDAL_CALLER();
     if (auto e = resolve_id(id, is_patchable, "patch", r)) return refuse_id(e, "patch", id, options, r.caller);
     return patch(r, bytes, size, options, out);
+} catch (...) {
+    return cdal_runtime_caught();
 }
 
-CDAL_API cdal_result cdal_unhook(cdal_hook_handle handle) {
+CDAL_API cdal_result cdal_unhook(cdal_hook_handle handle) try {
     if (process_exiting()) return CDAL_OK;
     auto& st = state();
     std::lock_guard<std::mutex> lock(st.mutex);
@@ -1940,9 +2271,14 @@ CDAL_API cdal_result cdal_unhook(cdal_hook_handle handle) {
     if (e->kind == CDAL_HOOK_PATCH) {
         // Restore only if the bytes are still readable and ours; never clobber a later writer.
         if (readable(e->target, e->bytes.size()) &&
-            std::memcmp(reinterpret_cast<const void*>(e->target), e->bytes.data(), e->bytes.size()) == 0)
-            write_code(e->target, e->original.data(), e->original.size());
-        else
+            std::memcmp(reinterpret_cast<const void*>(e->target), e->bytes.data(), e->bytes.size()) == 0) {
+            if (!write_code(e->target, e->original.data(), e->original.size())) {
+                // Still patched, so it stays listed and the scanner keeps seeing the game's own bytes.
+                const std::string why = "could not write the original bytes back at " + where(e->target);
+                log("unpatch " + describe(*e) + " failed: " + why);
+                return fail(CDAL_E_HOOK_FAILED, why + "; the patch is still in place");
+            }
+        } else
             log("note: patch at " + where(e->target) + " by " + e->owner + " was overwritten or unmapped; left as is");
         log("unpatch " + describe(*e));
         cdal_session_hook_removed(mod_module(nullptr, e->caller).c_str());
@@ -1953,10 +2289,12 @@ CDAL_API cdal_result cdal_unhook(cdal_hook_handle handle) {
     Site& site = *st.sites.at(e->target);
     site.chain.erase(std::find(site.chain.begin(), site.chain.end(), e));
     if (e->kind == CDAL_HOOK_FUNCTION) {
-        site.retired.push_back({e->priority, e->seq, e->next});
+        site.retired.push_back({e->priority, e->seq, e->next, e->owner, e->id, e->adapted, e->adapter, e->mod_detour,
+                                e->detour, e->exposed});
         relink(site);
     } else {
         e->live->store(false, std::memory_order_release);
+        site.retired_mids.push_back({e->fn, e->user, e->owner, e->id, e->mid_proj, e->live, e->lost});
         republish_calls(site);
     }
     log("unhook " + describe(*e) + "; chain: " + chain_text(site));
@@ -1966,9 +2304,11 @@ CDAL_API cdal_result cdal_unhook(cdal_hook_handle handle) {
     // detour can safely call through its old *original.
     st.entries.erase(it);
     return CDAL_OK;
+} catch (...) {
+    return cdal_runtime_caught();
 }
 
-CDAL_API cdal_result cdal_read_original(uintptr_t target, void* out, size_t size, uint32_t* changed) {
+CDAL_API cdal_result cdal_read_original(uintptr_t target, void* out, size_t size, uint32_t* changed) try {
     if (changed) *changed = 0;
     if (!out || !size) return fail(CDAL_E_ARGS, "out and size are required");
     cdal::adapters::ThunkLookup tl;
@@ -1982,25 +2322,31 @@ CDAL_API cdal_result cdal_read_original(uintptr_t target, void* out, size_t size
     const bool ours = put_back_originals(target, bytes, size);
     if (changed) *changed = ours ? 1u : 0u;
     return CDAL_OK;
+} catch (...) {
+    return cdal_runtime_caught();
 }
 
-CDAL_API uint32_t cdal_hook_count(void) {
+CDAL_API uint32_t cdal_hook_count(void) try {
     std::lock_guard<std::mutex> lock(state().mutex);
     return static_cast<uint32_t>(state().entries.size());
+} catch (...) {
+    cdal_runtime_caught();
+    return 0;
 }
 
-CDAL_API cdal_result cdal_hook_at(uint32_t index, cdal_hook_info* out) {
+CDAL_API cdal_result cdal_hook_at(uint32_t index, cdal_hook_info* out) try {
     if (!out || out->struct_size < sizeof(uint32_t)) return fail(CDAL_E_ARGS, "out.struct_size not set");
     auto& st = state();
     std::lock_guard<std::mutex> lock(st.mutex);
-    // Order: by target, then execution chain position (all mid hooks run first, then function hooks).
+    // Order: by target, then execution chain position (mid hooks run first, then function hooks; see chain_text).
     std::vector<std::pair<const Entry*, uint32_t>> all;
     for (const auto& [h, e] : st.entries) {
         uint32_t pos = 0;
         if (e->kind != CDAL_HOOK_PATCH) {
-            const auto& chain = st.sites.at(e->target)->chain;
-            for (const auto* c : chain) {
-                if (c->kind == CDAL_HOOK_MID && e->kind == CDAL_HOOK_FUNCTION) {
+            const Site& site = *st.sites.at(e->target);
+            const auto first = site.under_foreign.empty() ? CDAL_HOOK_MID : CDAL_HOOK_FUNCTION;
+            for (const auto* c : site.chain) {
+                if (c->kind == first && e->kind != first) {
                     ++pos;
                 } else if (c->kind == e->kind) {
                     if (c == e.get()) break;
@@ -2029,6 +2375,8 @@ CDAL_API cdal_result cdal_hook_at(uint32_t index, cdal_hook_info* out) {
     info.chain_index = all[index].second;
     std::memcpy(out, &info, size < sizeof info ? size : sizeof info);
     return CDAL_OK;
+} catch (...) {
+    return cdal_runtime_caught();
 }
 
 }  // extern "C"

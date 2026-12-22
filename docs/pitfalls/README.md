@@ -236,6 +236,14 @@ It is for everyone who handles a report or a patch: the maintainer, AI agents wo
 | [PF-206](#pf-206-a-cancelled-docs-check-counted-as-failed-ci) | A cancelled docs check counted as failed CI | tool | fixed |
 | [PF-207](#pf-207-patch-day-ran-old-tools-on-new-data) | Patch day ran old tools on new data | process | fixed |
 | [PF-208](#pf-208-a-patch-watch-run-that-windows-ended-never-counted-as-a-failure) | A patch watch run that Windows ended never counted as a failure | tool | fixed |
+| [PF-209](#pf-209-changes-to-other-registers-on-an-adapted-id-were-dropped) | Changes to other registers on an adapted ID were dropped | contract | fixed |
+| [PF-210](#pf-210-an-adapter-could-pass-garbage-for-a-float-argument) | An adapter could pass garbage for a float argument | contract | fixed |
+| [PF-211](#pf-211-a-function-hook-through-cdal-removed-another-mods-hook) | A function hook through CDAL removed another mod's hook | hook | fixed |
+| [PF-212](#pf-212-a-jump-into-the-bytes-a-hook-replaced-crashed-the-game) | A jump into the bytes a hook replaced crashed the game | hook | fixed |
+| [PF-213](#pf-213-the-game-froze-when-something-wrote-to-a-hooked-code-page) | The game froze when something wrote to a hooked code page | hook | fixed |
+| [PF-214](#pf-214-one-bad-database-or-folder-switched-every-mod-off) | One bad database or folder switched every mod off | process | fixed |
+| [PF-215](#pf-215-a-failed-scan-was-remembered-for-good) | A failed scan was remembered for good | process | fixed |
+| [PF-216](#pf-216-a-mods-crash-context-cleared-another-mods) | A mod's crash context cleared another mod's | contract | fixed |
 
 Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the wrong address), **contract** (registers, arguments or meaning), **hook** (the hook manager), **tool** (CDAL's own tools), **process** (how we work), **other mod** (a clash with, or a bug in, another mod or loader).
 
@@ -2986,3 +2994,107 @@ Recompose active hooks after restoring persistent tweaks, propagate refused sett
 - **Fix or workaround:** The watch saves the try as `started` before it launches patch day. When no result replaces it and patch day's lock is free, it counts as failed. The task's limit is 8 hours. A task installed before 2026-12-22 has to be installed again to get it.
 - **Check that catches it now:** `tests/powershell/watch.Tests.ps1`.
 - **Lessons:** Count a try before it starts. Whatever ends the program can't be relied on to write anything afterwards.
+
+### PF-209: Changes to other registers on an adapted ID were dropped
+
+- **Status:** fixed
+- **Kind:** contract
+- **Reported:** 2026-12-22, our own review of the CDAL core.
+- **Builds:** 1.0.0.3999 and later
+- **IDs:** 5813, 5872, 6429, 6430
+- **What broke:** A `MidHook` callback on an adapted `code` ID could change only the registers the adapter renames. Halving `xmm0` at 5872, or setting the zero flag at 5813, did nothing.
+- **Root cause:** The callback works on a copy of the registers with the renamed ones filled in. Afterwards only the renamed ones were copied back, and nothing said that the rest was lost.
+- **Fix or workaround:** `cdal.dll` 0.11 copies every changed register back. A change to a register that now holds a renamed value has no place to go: it is dropped, and `hooks.log` says so once per hook.
+- **Check that catches it now:** `test_adapted_mid_hook_changes` changes `xmm0`, the zero flag and `rax` through adapted IDs and runs the code.
+- **Lessons:** Test an adapter with a callback that changes something the adapter doesn't mention.
+
+### PF-210: An adapter could pass garbage for a float argument
+
+- **Status:** fixed
+- **Kind:** contract
+- **Reported:** 2026-12-22, our own review of the CDAL core.
+- **Builds:** 1.0.0.3999 and later
+- **IDs:** 601, 6421
+- **What broke:** Nothing yet. A function adapter that moves an argument from a register to the stack takes it from the integer register. A `float` passed in `xmm3` would have arrived as garbage. 601 is the only adapter that moves one across, and its argument is a pointer.
+- **Root cause:** The thunk can't see an argument's type, and nothing in the adapter's data said it.
+- **Fix or workaround:** `validate` asks for `float_args` on every adapter that moves an argument between a register and the stack, and refuses a float there ([FORMAT.md](../reference/FORMAT.md)). Float arguments that go from the stack back into `xmm3` for a hook's detour are now loaded.
+- **Check that catches it now:** `test_float_args_on_adapters_that_cross_registers_and_stack`, and `validate` on every build file.
+- **Lessons:** Data that selects machine code has to carry everything that code can't find out itself.
+
+### PF-211: A function hook through CDAL removed another mod's hook
+
+- **Status:** fixed
+- **Kind:** hook
+- **Reported:** 2026-12-22, our own review of the CDAL core.
+- **Builds:** all
+- **IDs:** none
+- **What broke:** A mod outside CDAL hooked a function after CDAL had a mid hook there (the hang watchdog has one on `Game::Update`). When a mod then placed a function hook through CDAL, the outside hook stopped working without a message.
+- **Root cause:** To add a function hook, CDAL takes its mid hook out of the game's code first, and that writes the game's old bytes back, over the other mod's jump.
+- **Fix or workaround:** `cdal.dll` 0.11 looks at the bytes first. When they are no longer its own, the function hook goes on top of the other mod's and the mid hook stays below it. `hooks.log` names the other mod.
+- **Check that catches it now:** `test_function_hook_over_a_foreign_hook` runs all three and removes them again.
+- **Lessons:** Compare the bytes with what was written before writing a hook's old bytes back.
+
+### PF-212: A jump into the bytes a hook replaced crashed the game
+
+- **Status:** fixed
+- **Kind:** hook
+- **Reported:** 2026-12-22, our own review of the CDAL core.
+- **Builds:** all
+- **IDs:** none
+- **What broke:** A hook a few bytes before a loop's start worked until the loop ran a second time, then the game crashed.
+- **Root cause:** A hook replaces at least five bytes. When code further on jumps back to an instruction inside them, it lands in the middle of the hook's own jump. CDAL checked only for jumps out of the replaced bytes.
+- **Fix or workaround:** `cdal.dll` 0.11 follows the function's code and refuses such a hook, naming the jump. Hook an earlier or later instruction. Jumps through a jump table are not seen.
+- **Check that catches it now:** `test_branches_into_the_hooked_bytes`.
+- **Lessons:** Look for the start of a loop near a mid hook before you pick the address.
+
+### PF-213: The game froze when something wrote to a hooked code page
+
+- **Status:** fixed
+- **Kind:** hook
+- **Reported:** 2026-12-22, our own review of the CDAL core.
+- **Builds:** all
+- **IDs:** none
+- **What broke:** A bad write to a read-only code page that also held a hook stopped the thread for ever at full load, with no crash and no crash note.
+- **Root cause:** SafetyHook keeps an exception handler for the short time a hook is written. It answered every access violation on such a page with "try again", also long afterwards and also for writes.
+- **Fix or workaround:** CDAL's SafetyHook patch (`cmake/safetyhook-system-pages.cmake`) makes the handler take only execute faults, and only while the page is written or can run again. Everything else goes on to the game's crash handling and gives a crash note.
+- **Check that catches it now:** `test_bad_write_on_a_hooked_page` never ends without the patch.
+- **Lessons:** An exception handler that continues must know that the cause is gone.
+
+### PF-214: One bad database or folder switched every mod off
+
+- **Status:** fixed
+- **Kind:** process
+- **Reported:** 2026-12-22, our own review of the CDAL core.
+- **Builds:** all
+- **IDs:** none
+- **What broke:** A cut-off `.cdal` file, or one mod starting CDAL with a wrong folder, made every CDAL mod fail for the whole session, even with a good database next to it.
+- **Root cause:** CDAL picked one database by its header and gave up when the rest of the file was damaged. After a failed start it gave every later caller the same error.
+- **Fix or workaround:** `cdal.dll` 0.11 goes on to the next best database and names the skipped one in `hooks.log`. After a failed start, a mod that asks with other options gets a new try. Players: run `Update CDAL.cmd` to replace a damaged file.
+- **Check that catches it now:** `test_damaged_databases`, and the first calls in `tests/c/test_c_api.c`.
+- **Lessons:** One mod's mistake must not decide for the others.
+
+### PF-215: A failed scan was remembered for good
+
+- **Status:** fixed
+- **Kind:** process
+- **Reported:** 2026-12-22, our own review of the CDAL core.
+- **Builds:** all
+- **IDs:** none
+- **What broke:** On a game build without stored values, an ID that another mod's patch had hidden during one start stayed missing on every later start. The first start was also slow: each ID scanned the whole game.
+- **Root cause:** The scan cache kept failures as well as results, and lookups batched their scans only for site packs.
+- **Fix or workaround:** `cdal.dll` 0.11 remembers only what it found; the old cache files are replaced on the first start. `require()` scans its IDs together, and after a few separate scans CDAL scans for everything that is left at once. 40 IDs on a test image went from 7.1 to 1.7 seconds.
+- **Check that catches it now:** `test_scan_cache`, `test_lazy_prefetch` and `test_hooked_batch`.
+- **Lessons:** Remember results, not failures that can have a passing cause.
+
+### PF-216: A mod's crash context cleared another mod's
+
+- **Status:** fixed
+- **Kind:** contract
+- **Reported:** 2026-12-22, our own review of the CDAL core.
+- **Builds:** all
+- **IDs:** none
+- **What broke:** When a mod's hook ran inside another mod's callback, the crash note no longer had the first mod's context.
+- **Root cause:** `ScopedCrashContext` put back what its own mod had set before. The text in `cdal.dll` is one per thread, for all mods.
+- **Fix or workaround:** Mods built with the 0.11 SDK put back the text `cdal.dll` had, read with the new `cdal_get_crash_context` (C API 11).
+- **Check that catches it now:** The crash context checks in `tests/cpp/test_shared.cpp`.
+- **Lessons:** State shared by all mods has to be read from where it is shared.

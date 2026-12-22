@@ -373,6 +373,32 @@ def test_sourcedb_rejects_invalid_adapters(tmp_path: Path):
     assert any("cannot mix GPR, XMM, and RFLAGS" in e for e in errs_reg)
 
 
+def test_float_args_on_adapters_that_cross_registers_and_stack():
+    insert = {"pos": 2, "source": "const", "const_size": 1, "const_value": 0, "old_arity": 4}
+    crossings = sourcedb.adapter_crossings
+    assert crossings("insert_arg", insert) == [3]
+    assert crossings("insert_arg", {**insert, "old_arity": 3}) == []
+    assert crossings("insert_arg", {**insert, "pos": 4, "old_arity": 6}) == []
+    assert crossings("move_arg", {"old_arity": 5, "perm": [4, 1, 2, 3, 0]}) == [0, 4]
+    assert crossings("drop_arg", {"pos": 0, "old_arity": 6, "default_value": 0}) == [4]
+    ret = {"out_pos": 1, "out_size": 4, "old_arity": 5}
+    assert crossings("return_ptr_to_value", {**ret, "direction": "out_ptr_to_scalar"}) == [3]
+    assert crossings("return_ptr_to_value", {**ret, "direction": "scalar_to_out_ptr"}) == [4]
+    assert crossings("reg_alias", {"aliases": []}) == []
+
+    def check(floats=None, **params):
+        spec = {"kind": "insert_arg", "params": {**insert, **params}}
+        if floats is not None:
+            spec["float_args"] = floats
+        return sourcedb._validate_float_args(spec)
+
+    assert "add float_args" in check()[0]
+    assert check([]) == [] and check([0, 1]) == [] and check(old_arity=3) == []
+    assert "can't adapt" in check([3])[0]
+    for bad in ([4], [1, 0], [1, 1], ["0"], "xmm3"):
+        assert "in order" in check(bad)[0]
+
+
 def test_repair_wave1_carries_forward_adapters(tmp_path: Path, monkeypatch):
     def run_analyze(subdir: str, resolved_map: dict[int, int], second_findings: dict[int, str],
                     *, write_bsx: bool = False):

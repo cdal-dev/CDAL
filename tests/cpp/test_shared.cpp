@@ -177,6 +177,24 @@ int main(int argc, char** argv) {
             cdal::ScopedCrashContext inner("inner-ctx");
         }
     }
+#ifdef _WIN32
+    {   // A context another mod set around this one is back afterwards.
+        char text[192];
+        auto now = [&] { return cdal_get_crash_context(text, sizeof text) ? std::string(text) : std::string("?"); };
+        cdal_set_crash_context("their-ctx");
+        {
+            cdal::ScopedCrashContext outer("outer-ctx");
+            check(now() == "outer-ctx", "scoped crash context");
+            {
+                cdal::ScopedCrashContext inner("inner-ctx");
+                check(now() == "inner-ctx", "nested crash context");
+            }
+            check(now() == "outer-ctx", "the outer crash context is back");
+        }
+        check(now() == "their-ctx", "another mod's crash context is back");
+        cdal_set_crash_context(nullptr);
+    }
+#endif
     cdal::Pack bad;
     check(!bad.open("Bad Name", opt) && bad.last_error().find("pack name") != std::string::npos, "bad pack name");
     if (!failures) std::puts("all shared-mode tests passed");

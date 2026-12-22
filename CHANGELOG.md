@@ -4,6 +4,18 @@ Library and tool versions follow the `vX.Y.Z` release tags. Database updates for
 
 ## Unreleased
 
+- **`cdal.dll` start-up and lookups:**
+  - A damaged database no longer switches every mod off: CDAL uses the next best one and names the damaged file in `hooks.log`. When one mod starts CDAL with a wrong folder, the next mod's call gets a new try ([PF-214](docs/pitfalls/README.md#pf-214-one-bad-database-or-folder-switched-every-mod-off)).
+  - The first start on a game build CDAL has no values for is faster, because IDs are scanned together. Failed scans are no longer remembered for later starts ([PF-215](docs/pitfalls/README.md#pf-215-a-failed-scan-was-remembered-for-good)).
+  - A list of missing IDs that doesn't fit the caller's buffer ends with how many were left out.
+- **`cdal.dll` hooks:**
+  - A bad write to a code page that holds a hook gives a crash note again instead of freezing the game ([PF-213](docs/pitfalls/README.md#pf-213-the-game-froze-when-something-wrote-to-a-hooked-code-page)).
+  - A function hook no longer removes a hook another mod placed outside CDAL at the same address ([PF-211](docs/pitfalls/README.md#pf-211-a-function-hook-through-cdal-removed-another-mods-hook)).
+  - CDAL refuses a hook when other code in the function jumps into the bytes it would replace, and names that jump ([PF-212](docs/pitfalls/README.md#pf-212-a-jump-into-the-bytes-a-hook-replaced-crashed-the-game)).
+  - A callback on an adapted ID can change any register, not only the renamed ones ([PF-209](docs/pitfalls/README.md#pf-209-changes-to-other-registers-on-an-adapted-id-were-dropped)).
+  - Removing a patch reports a failure when the original bytes could not be written back. Switching a hook off and on again reuses its stub instead of adding one each time.
+- **C API 11 and hooks API 3** (additions only): `cdal_get_crash_context`, `CDAL_E_INTERNAL`, and `id` in `cdal_hook_options`, so a patch at an offset from an ID keeps its name in `hooks.log`. `ScopedCrashContext` puts another mod's context back ([PF-216](docs/pitfalls/README.md#pf-216-a-mods-crash-context-cleared-another-mods)). No exception leaves `cdal.dll` any more: the call returns an error.
+- The header-only library starts from an embedded database without a `CDAL` folder on every platform.
 - **`Update CDAL.cmd`** from CDAL 0.8.0 to 0.9.2 accepts the BSX zip again. It refused the 0.10.0 release when BSX was installed, because of two new Linux files ([PF-198](docs/pitfalls/README.md#pf-198-players-updaters-refused-a-release-with-a-new-file-type)). To get to 0.10.0 itself, [install it by hand once](docs/guides/QUICKSTART.md#installing-a-newer-cdal-release). The updater also:
   - leaves out a harmless file it doesn't know instead of stopping;
   - tries again without your GitHub sign-in when GitHub refuses it;

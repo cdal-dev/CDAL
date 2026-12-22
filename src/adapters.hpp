@@ -6,6 +6,7 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <string>
 
 namespace cdal::adapters {
@@ -21,6 +22,10 @@ struct RegProjection {
     std::uint8_t count = 0;
     std::uint8_t old_regs[8]{};
     std::uint8_t new_regs[8]{};
+    bool operator==(const RegProjection& o) const noexcept {
+        return count == o.count && std::memcmp(old_regs, o.old_regs, sizeof old_regs) == 0 &&
+               std::memcmp(new_regs, o.new_regs, sizeof new_regs) == 0;
+    }
 };
 
 // Clear active call-thunk -> target mappings when cdal_init() reloads a database.
@@ -43,8 +48,10 @@ bool create_hook_wrappers(const AdapterRecord& ad, std::uint64_t entry_tag, void
 // Returns false and sets `err` when mid hooks are unsupported on that adapter.
 bool build_mid_projection(const AdapterRecord& ad, RegProjection& out, std::string& err);
 
-// Snapshot/project `cdal_context` around a mid-hook callback and write back modified old registers.
-void run_projected_mid_call(cdal_mid_fn fn, void* user, const RegProjection& proj, cdal_context* ctx);
+// Snapshot/project `cdal_context` around a mid-hook callback and write back what the callback changed: renamed
+// registers to their new place, every other register, rflags, rip and trampoline_rsp as they are. False if it
+// changed a register that now carries a renamed value, whose change has no place on this build and is dropped.
+bool run_projected_mid_call(cdal_mid_fn fn, void* user, const RegProjection& proj, cdal_context* ctx);
 
 // Validate code adapter invariants against the resolved target address (always succeeds for non-code adapters).
 bool verify_code_adapter(const AdapterRecord& ad, std::uintptr_t target_addr, std::size_t max_bytes, std::string& err);

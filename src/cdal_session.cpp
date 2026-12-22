@@ -652,9 +652,11 @@ void pin_self() {
 void prune_notes(const std::filesystem::path& dir, const wchar_t* prefix) {
     std::error_code ec;
     std::vector<std::filesystem::path> notes;
-    for (const auto& de : std::filesystem::directory_iterator(dir, ec)) {
-        const auto name = de.path().filename().wstring();
-        if (name.rfind(prefix, 0) == 0 && de.path().extension() == L".txt") notes.push_back(de.path());
+    // increment(ec), not a range-for: its ++ throws when the folder changes or can't be read on.
+    for (auto it = std::filesystem::directory_iterator(dir, ec); !ec && it != std::filesystem::directory_iterator();
+         it.increment(ec)) {
+        const auto name = it->path().filename().wstring();
+        if (name.rfind(prefix, 0) == 0 && it->path().extension() == L".txt") notes.push_back(it->path());
     }
     if (notes.size() < 5) return;
     std::sort(notes.begin(), notes.end());
@@ -1090,6 +1092,8 @@ void cdal_session_init_failed(const std::filesystem::path& explicit_dir, const s
 #endif
 }
 
+static void start_session(const std::filesystem::path& dir, const std::string& build, bool matched);
+
 void cdal_session_start(const std::filesystem::path& dir, const std::string& build, bool matched) {
     int expected = 0;
     if (!g_started.compare_exchange_strong(expected, 1)) {
@@ -1102,6 +1106,15 @@ void cdal_session_start(const std::filesystem::path& dir, const std::string& bui
         }
         return;
     }
+    try {
+        start_session(dir, build, matched);
+    } catch (...) {  // out of memory, or a folder that can't be read: the game goes on without what is left
+    }
+    int stuck = 1;  // it never got as far as running or deciding against it: no session, and nobody waits for one
+    g_started.compare_exchange_strong(stuck, 3);
+}
+
+static void start_session(const std::filesystem::path& dir, const std::string& build, bool matched) {
 #ifdef _WIN32
     std::error_code ec;
     // Not the game (crashpad_handler.exe loads mods too), or no CDAL folder to write in: no session.

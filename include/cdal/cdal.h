@@ -43,8 +43,9 @@ extern "C" {
  *   8: adds cdal_set_crash_context
  *   9: adds CDAL_E_FULL, cdal_feature_error, and error_code on cdal_feature_report / cdal_feature_info
  *  10: adds CDAL_STATUS_ADAPTED, CDAL_BUILD_HAS_ADAPTERS, cdal_adapter_kind,
- *      cdal_adapter_info, and cdal_lookup_adapter */
-#define CDAL_API_VERSION 10u
+ *      cdal_adapter_info, and cdal_lookup_adapter
+ *  11: CDAL 0.11, adds CDAL_E_INTERNAL and cdal_get_crash_context */
+#define CDAL_API_VERSION 11u
 
 typedef enum cdal_result {
     CDAL_OK = 0,
@@ -57,7 +58,8 @@ typedef enum cdal_result {
     CDAL_E_IO = 7,              /* file could not be written */
     CDAL_E_CONFLICT = 8,        /* hooks.h: overlaps another plugin's hook or patch */
     CDAL_E_HOOK_FAILED = 9,     /* hooks.h: the hook could not be installed at that address */
-    CDAL_E_FULL = 10            /* fixed-size table (such as the feature table) is full */
+    CDAL_E_FULL = 10,           /* fixed-size table (such as the feature table) is full */
+    CDAL_E_INTERNAL = 11        /* out of memory, or an unexpected error inside CDAL; see cdal_last_error */
 } cdal_result;
 
 typedef enum cdal_kind {
@@ -101,7 +103,10 @@ typedef struct cdal_entry_info {
 CDAL_API uint32_t cdal_api_version(void);
 CDAL_API const char* cdal_library_version(void);
 
-/* Idempotent: later calls return the first call's result unless cdal_reinit is used. */
+/* The first successful call decides the folder, module and database for every mod in the process; later calls
+ * return CDAL_OK and keep them (hooks.log notes a folder or module that was asked for and not used). What a
+ * later call can still change: allow_scan turns scanning on, and after a failed start other options are tried
+ * (API version 11). The same options are not tried again; use cdal_reinit for that. */
 CDAL_API cdal_result cdal_init(void);
 CDAL_API cdal_result cdal_init_ex(const cdal_init_options* options);
 /* Safe while other threads look IDs up: it waits for calls in progress, and each call sees either
@@ -115,7 +120,8 @@ CDAL_API cdal_result cdal_value(uint32_t id, uint64_t* out);
 CDAL_API uint32_t cdal_id_by_name(const char* name); /* 0 if unknown; 0 is never a valid id */
 CDAL_API cdal_result cdal_lookup(uint32_t id, cdal_entry_info* out);
 
-/* Resolves every id. On failure writes "name: reason; ..." into msg (if given). */
+/* Resolves every id. On failure writes "name: reason; ..." into msg (if given). A list that doesn't fit ends
+ * with "; and N more". */
 CDAL_API cdal_result cdal_require(const uint32_t* ids, uint32_t count, char* msg, size_t msg_size);
 
 CDAL_API uint32_t cdal_entry_count(void);
@@ -242,6 +248,10 @@ CDAL_API cdal_result cdal_feature_at(uint32_t index, cdal_feature_info* out);
  * Up to 191 UTF-8 bytes are copied; NULL or empty clears it. CDAL's crash note
  * writer reads this lock-free on an unhandled exception without touching the heap. */
 CDAL_API void cdal_set_crash_context(const char* context);
+
+/* Copies this thread's crash context, so nested code can put it back afterwards (API version 11). 192 bytes
+ * hold any text. Returns 1, or 0 when out is NULL or out_size is 0; out is "" when no context is set. */
+CDAL_API uint32_t cdal_get_crash_context(char* out, size_t out_size);
 
 typedef enum cdal_adapter_kind {
     CDAL_ADAPTER_NONE = 0,

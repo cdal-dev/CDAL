@@ -263,7 +263,7 @@ if (!g_wear) log("no wear off: %s", err.c_str());
 - A hand-written stub (allocate near memory, write `jmp`, save registers, call C++) becomes the same `MidHook::create` call with the C++ part as the callback.
 - Mid hooks are callbacks: there is no `original()` to call.
 - The [on-foot and mounted movement example](../guides/HORSE_MOVEMENT.md) pairs a borrowed vector at one mid hook with the component's stored copy at the next.
-- **Adapted `code` IDs:** A `reg_alias` adapted ID returns `0` from `cdal::address` and works only through `MidHook::create` (which projects moved registers in `cdal_context`). A `return_address_map` adapted ID returns its target instruction address from `cdal::address` so return-address checks (`cdal::address(id) + insn_len`) and `MidHook::create` both keep working.
+- **Adapted `code` IDs:** A `reg_alias` adapted ID returns `0` from `cdal::address` and works only through `MidHook::create` (which projects moved registers in `cdal_context`). The callback may change any register, except one that now holds a renamed value: that change is dropped and noted in `hooks.log`. A `return_address_map` adapted ID returns its target instruction address from `cdal::address` so return-address checks (`cdal::address(id) + insn_len`) and `MidHook::create` both keep working.
 
 ## Recipe 3. Byte patch (`VirtualProtect` + `memcpy`, or `WriteProcessMemory`)
 

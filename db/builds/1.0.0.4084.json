@@ -21115,6 +21115,7 @@
         "const_value": 0,
         "old_arity": 4
       },
+      "float_args": [],
       "checked": false,
       "reason": "1.0.0.3840+ Appearance::BuildPartInOutEx (6421) inserted a u8 skip_equip_loop flag at arg 2 (R8B), shifting transition_storage to R9 and out_flag to stack arg 5; passing 0 preserves the 4-argument Appearance::BuildPartInOut (601) loop."
     },

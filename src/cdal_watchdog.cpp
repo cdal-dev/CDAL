@@ -733,9 +733,11 @@ DWORD WINAPI watchdog(void*) {
 void prune_notes(const std::filesystem::path& dir) {
     std::error_code ec;
     std::vector<std::filesystem::path> notes;
-    for (const auto& de : std::filesystem::directory_iterator(dir, ec)) {
-        const auto name = de.path().filename().wstring();
-        if (name.rfind(L"hang-", 0) == 0 && de.path().extension() == L".txt") notes.push_back(de.path());
+    // increment(ec), not a range-for: its ++ throws when the folder changes or can't be read on.
+    for (auto it = std::filesystem::directory_iterator(dir, ec); !ec && it != std::filesystem::directory_iterator();
+         it.increment(ec)) {
+        const auto name = it->path().filename().wstring();
+        if (name.rfind(L"hang-", 0) == 0 && it->path().extension() == L".txt") notes.push_back(it->path());
     }
     if (notes.size() < kKeepNotes) return;
     std::sort(notes.begin(), notes.end());

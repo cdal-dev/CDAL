@@ -53,9 +53,21 @@ int main(int argc, char** argv) {
     opt.directory_utf8 = dir;
     opt.module_base = img;
     opt.module_size = size;
+    /* One mod's bad folder doesn't keep the others off: other options are tried. */
+    opt.directory_utf8 = "no/such/folder";
+    CHECK(cdal_init_ex(&opt) == CDAL_E_NO_DATABASE);
+    CHECK(cdal_address(4) == 0);
+    CHECK(cdal_init_ex(&opt) == CDAL_E_NO_DATABASE); /* the same ones are not */
+    opt.directory_utf8 = dir;
+    CHECK(cdal_init_ex(&opt) == CDAL_OK);
+    CHECK(cdal_lookup(999, NULL) == CDAL_E_ARGS);
+    /* Started without scanning; a later caller that wants it turns it on. */
     opt.allow_scan = 1;
     CHECK(cdal_init_ex(&opt) == CDAL_OK);
     CHECK(cdal_init() == CDAL_OK); /* idempotent */
+    opt.directory_utf8 = "no/such/folder"; /* once started, the folder in use stays */
+    CHECK(cdal_init_ex(&opt) == CDAL_OK && cdal_address(4) == (uintptr_t)img + 0x1300);
+    opt.directory_utf8 = dir;
     CHECK(strcmp(cdal_build_name(), "fixture-1.0") == 0);
     CHECK(cdal_build_matched() == 1);
 
@@ -244,7 +256,7 @@ int main(int argc, char** argv) {
     }
 
     CHECK(cdal_api_version() == CDAL_API_VERSION);
-    CHECK(CDAL_API_VERSION == 10u);
+    CHECK(CDAL_API_VERSION == 11u);
     {
         cdal_adapter_info ainfo;
         memset(&ainfo, 0, sizeof ainfo);
@@ -252,9 +264,29 @@ int main(int argc, char** argv) {
         CHECK(cdal_lookup_adapter(4, &ainfo) == CDAL_E_ARGS);
         ainfo.struct_size = sizeof ainfo;
         CHECK(cdal_lookup_adapter(4, &ainfo) == CDAL_E_UNRESOLVED);
+        ainfo.struct_size = 8; /* a struct from an older or shorter header is no argument error */
+        CHECK(cdal_lookup_adapter(4, &ainfo) == CDAL_E_UNRESOLVED);
     }
-    cdal_set_crash_context("c-api-test");
-    cdal_set_crash_context(NULL);
+    {
+        char ctx[192], tiny[4];
+        CHECK(cdal_get_crash_context(NULL, 8) == 0 && cdal_get_crash_context(ctx, 0) == 0);
+        cdal_set_crash_context("c-api-test");
+        CHECK(cdal_get_crash_context(ctx, sizeof ctx) == 1 && strcmp(ctx, "c-api-test") == 0);
+        CHECK(cdal_get_crash_context(tiny, sizeof tiny) == 1 && strcmp(tiny, "c-a") == 0);
+        cdal_set_crash_context(NULL);
+        CHECK(cdal_get_crash_context(ctx, sizeof ctx) == 1 && ctx[0] == 0);
+    }
+    {
+        /* A list that doesn't fit says how many it left out. */
+        uint32_t many[40];
+        char cut[200];
+        uint32_t i;
+        for (i = 0; i < 40; ++i) many[i] = 900000 + i;
+        CHECK(cdal_require(many, 40, cut, sizeof cut) == CDAL_E_UNRESOLVED);
+        CHECK(strlen(cut) < sizeof cut && strstr(cut, "900000") == cut && strstr(cut, "; and ") != NULL);
+        CHECK(strcmp(cut + strlen(cut) - 5, " more") == 0);
+        CHECK(strstr(cdal_last_error(), "900039") != NULL);
+    }
 
     /* Filling the 256-row feature table returns CDAL_E_FULL for new rows while existing rows still update. */
     {

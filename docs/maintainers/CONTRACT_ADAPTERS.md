@@ -72,8 +72,10 @@ Adapter machine code lives exclusively in `cdal.dll`, never in `.cdal` or JSON d
 | `move_arg` | `function` | `old_arity` (`1..8`), `perm` (bijection mapping each old arg index `0..old_arity-1` to new arg index) | Permutes argument registers/stack slots cleanly across Win64 ABI boundaries for calls, `original()`, and inbound detours. |
 | `drop_arg` | `function` | `pos` (`0..7`), `old_arity` (`1..8`), `default_value` (`u64`) | Call / `original()`: drops arg at `pos` and shifts later args left by 1. Inbound detour: inserts `default_value` at `pos` and shifts new args right so old detours receive `old_arity` arguments. |
 | `return_ptr_to_value` | `function` | `out_pos` (`0..3`), `out_size` (`1\|2\|4\|8`), `direction` (`out_ptr_to_scalar` or `scalar_to_out_ptr`), `old_arity` (`0..8`) | Converts between a hidden `out_ptr` parameter and a direct scalar return in `RAX`/`EAX`/`AL` (for `out_ptr_to_scalar`: call allocates stack temp, calls target, returns loaded value; inbound detour takes caller's `out_ptr`, calls old detour, stores scalar result to `*out_ptr`, returns `out_ptr` in `RAX`). |
-| `reg_alias` | `code` | `aliases`: non-empty list of `{old_reg, new_reg}` (`RAX`..`R15`, `XMM0`..`XMM15`, `RFLAGS`) with distinct `old_reg` and distinct `new_reg` | For `cdal_hook_mid_id`: snapshots incoming `cdal_context`, populates every `old_reg` from the corresponding `new_reg` before calling callback, writes modified `old_reg` values back to `new_reg` on return (handling swaps/cycles without clobbering). `cdal_address` returns `0`. |
+| `reg_alias` | `code` | `aliases`: non-empty list of `{old_reg, new_reg}` (`RAX`..`R15`, `XMM0`..`XMM15`, `RFLAGS`) with distinct `old_reg` and distinct `new_reg` | For `cdal_hook_mid_id`: snapshots incoming `cdal_context`, populates every `old_reg` from the corresponding `new_reg` before calling callback, writes modified `old_reg` values back to `new_reg` on return (handling swaps/cycles without clobbering), and every other register the callback changed to itself. `cdal_address` returns `0`. |
 | `return_address_map` | `code` | `insn_len` (`1..15`, e.g. `5` for `E8 rel32`), optional `reg_aliases` (same shape as `reg_alias`) | Verifies target instruction length equals `insn_len` (when disassemblable, else fails closed). `cdal_address` returns real target call-site address so `addr + insn_len` matches the stack return address. `cdal_hook_mid_id` projects `reg_aliases`; `cdal_patch_id` fails closed. |
+
+A function adapter that moves an argument between a register and the stack (`601` at `pos = 2`, `old_arity = 4`: old argument 3 goes from `R9` to the fifth slot) must say which old arguments are floats in `float_args`, next to `params`, `[]` for none. The thunk moves the integer register there and can't see that a caller passed `XMM3`, so `validate` refuses a float at such a position.
 
 ### Explicitly out of scope (non-goals)
 
@@ -115,7 +117,7 @@ All additions are append-only:
 
    CDAL_API cdal_result cdal_lookup_adapter(uint32_t id, cdal_adapter_info* out);
    ```
-4. `CDAL_HOOKS_API_VERSION` stays `2u` (no new hook exports needed because existing `cdal_hook_*` and `cdal_hook_*_id` functions handle adapted IDs and registered thunk addresses).
+4. `CDAL_HOOKS_API_VERSION` stayed `2u` for adapters (no new hook exports needed because existing `cdal_hook_*` and `cdal_hook_*_id` functions handle adapted IDs and registered thunk addresses).
 
 ### Lookup, calls, and header-only behavior
 

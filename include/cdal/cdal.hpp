@@ -28,6 +28,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <deque>
 #include <filesystem>
 #include <fstream>
 #include <functional>
@@ -633,24 +634,35 @@ inline std::size_t hook_jump(const std::uint8_t* p, std::size_t before, std::siz
     return 0;
 }
 
-// Appends offsets where pat matches once a hook jump at its start is allowed for: the jump, then
-// up to kMaxInsn - 1 bytes that are the pattern's own, NOP or INT3, then the rest of the pattern exactly.
+// The longest hook jump that still leaves enough of pat to match exactly, 0 when none does.
+inline std::size_t longest_hook_jump(const Pattern& pat) {
+    std::size_t longest = 0;
+    for (std::size_t j : kHookJumps)
+        if (pat.size() > j + kMaxInsn - 1 && pat.fixed_from(j + kMaxInsn - 1) >= kHookedTailFixed) longest = j;
+    return longest;
+}
+
+// Whether pat, whose bytes from `longest + kMaxInsn - 1` on match at p, starts there with a hook jump: the
+// jump, then up to kMaxInsn - 1 bytes that are the pattern's own, NOP or INT3, then the pattern exactly.
+inline bool hooked_start(const Pattern& pat, std::size_t longest, const std::uint8_t* p, std::size_t before,
+                         std::size_t after) {
+    const std::size_t j = hook_jump(p, before, after);
+    if (!j || j > longest) return false;
+    for (std::size_t i = j; i < longest + kMaxInsn - 1; ++i) {
+        const bool own = !pat.fixed(i) || p[i] == pat.byte(i);
+        if (i < j + kMaxInsn - 1 ? !(own || p[i] == 0x90 || p[i] == 0xCC) : !own) return false;
+    }
+    return true;
+}
+
+// Appends offsets where pat matches once a hook jump at its start is allowed for.
 inline void find_hooked(const Pattern& pat, const std::uint8_t* data, std::size_t len, std::vector<std::size_t>& out,
                         std::size_t max_total, std::size_t offset_bias) {
-    const std::size_t n = pat.size();
-    std::size_t longest = 0;  // longest jump that still leaves enough of the pattern to match exactly
-    for (std::size_t j : kHookJumps)
-        if (n > j + kMaxInsn - 1 && pat.fixed_from(j + kMaxInsn - 1) >= kHookedTailFixed) longest = j;
+    const std::size_t longest = longest_hook_jump(pat);
     if (!longest || out.size() >= max_total || len <= longest + kMaxInsn - 1) return;
     const std::size_t from = longest + kMaxInsn - 1;
     pat.tail(from).for_each_match(data + from, len - from, [&](std::size_t s) {
-        const std::size_t j = hook_jump(data + s, s, len - s);
-        if (!j || j > longest) return true;
-        for (std::size_t i = j; i < from; ++i) {
-            const std::uint8_t b = data[s + i];
-            const bool own = !pat.fixed(i) || b == pat.byte(i);
-            if (i < j + kMaxInsn - 1 ? !(own || b == 0x90 || b == 0xCC) : !own) return true;
-        }
+        if (!hooked_start(pat, longest, data + s, s, len - s)) return true;
         out.push_back(s + offset_bias);
         return out.size() < max_total;
     });
@@ -1276,6 +1288,17 @@ public:
         return true;
     }
 
+    // The same for find_hooked: pat's matches behind a hook jump on its first bytes. pat must outlive run().
+    bool add_hooked(const Pattern& pat, std::size_t want) {
+        const std::size_t longest = longest_hook_jump(pat);
+        if (!longest) return false;
+        tails_.push_back(pat.tail(longest + kMaxInsn - 1));
+        if (!add(tails_.back(), want)) return false;
+        items_.back().whole = &pat;
+        items_.back().longest = longest;
+        return true;
+    }
+
     std::size_t size() const { return items_.size(); }
     const std::vector<std::size_t>& hits(std::size_t i) const { return items_[i].hits; }
 
@@ -1298,8 +1321,14 @@ public:
                     for (std::uint32_t k = first[b]; k < first[b + 1]; ++k) {
                         Item& it = items_[order[k]];
                         if (it.key != v || it.hits.size() >= it.want || pos < it.off) continue;
-                        const std::size_t start = pos - it.off;
+                        std::size_t start = pos - it.off;
                         if (start + it.pat->size() > n || !it.pat->matches(d + start)) continue;
+                        if (it.whole) {
+                            const std::size_t from = it.longest + kMaxInsn - 1;
+                            if (start < from) continue;
+                            start -= from;
+                            if (!hooked_start(*it.whole, it.longest, d + start, start, n - start)) continue;
+                        }
                         it.hits.push_back(start + bias);
                         if (it.hits.size() == it.want) --open;
                     }
@@ -1326,8 +1355,11 @@ private:
         std::uint32_t key = 0;
         std::size_t want = 0;
         std::vector<std::size_t> hits;
+        const Pattern* whole = nullptr;  // add_hooked: the pattern pat is the tail of
+        std::size_t longest = 0;
     };
     std::vector<Item> items_;
+    std::deque<Pattern> tails_;
 };
 }  // namespace detail
 
@@ -2515,7 +2547,8 @@ private:
 // Library: a database bound to a live module. Thread-safe after init().
 // ---------------------------------------------------------------------------
 struct Options {
-    // Folder holding *.cdal files. Default: "CDAL" next to the game executable.
+    // Folder holding *.cdal files. Default: "CDAL" next to the game executable (Windows). On other platforms
+    // it is required, unless there is an embedded database.
     std::filesystem::path directory;
     // Module to resolve against. Default: the process executable (Windows only).
     const std::uint8_t* module_base = nullptr;
@@ -2575,9 +2608,12 @@ public:
         slots_.clear();
         vtables_.clear();
         found_.clear();
+        behind_.clear();
         rtti_.clear();
         str_.clear();
         db_.reset();
+        skipped_.clear();
+        single_scans_ = 0;
         cache_path_.clear();
         cache_header_.clear();
         cache_header_ok_ = false;
@@ -2609,67 +2645,78 @@ public:
             dir = std::filesystem::path(std::wstring(buf, n)).parent_path() / L"CDAL";
             if (!opt.pack.empty()) dir = dir / L"packs" / std::filesystem::path(opt.pack);
 #else
-            return fail("Options::directory is required on this platform");
+            if (!opt.embedded_data || !opt.embedded_size)
+                return fail("Options::directory is required on this platform");
 #endif
         }
 
-        std::optional<Header> embedded;
-        if (opt.embedded_data && opt.embedded_size) {
-            embedded = Header::parse(opt.embedded_data, opt.embedded_size, &err);
-            if (!embedded) return fail("embedded database: " + err);
-        }
-
-        std::error_code ec;
-        std::filesystem::path exact, newest;
-        std::uint16_t exact_flags = 0;
-        std::uint32_t newest_ts = 0;
-        bool have_newest = false;
-        auto better_exact = [](std::uint16_t a, const std::filesystem::path& ap, std::uint16_t b,
-                               const std::filesystem::path& bp) {
-            const bool a_rt = (a & kFlagRuntime) != 0;
-            const bool b_rt = (b & kFlagRuntime) != 0;
-            if (a_rt != b_rt) return !a_rt;
-            const bool a_chk = (a & (4u | kFlagBsxChecked)) != 0;
-            const bool b_chk = (b & (4u | kFlagBsxChecked)) != 0;
-            if (a_chk != b_chk) return a_chk;
-            return ap.filename().wstring() < bp.filename().wstring();
+        // Every database there is, best first: files for this exact build, the embedded one if it is, then the
+        // newest. A damaged one is skipped and listed in skipped(), so a bad download or a half-written file
+        // doesn't switch every mod off while a usable database lies next to it.
+        struct Candidate {
+            std::filesystem::path path;  // empty: the embedded database
+            std::uint16_t flags = 0;
+            std::uint32_t timestamp = 0;
+            bool exact = false;
         };
-        for (auto it = std::filesystem::directory_iterator(dir, ec); !ec && it != std::filesystem::directory_iterator();
-             it.increment(ec)) {
+        auto is_exact = [&](const Header& h) {
+            return h.has_values() && h.pe_timestamp == image_.timestamp() && h.size_of_image == image_.size_of_image();
+        };
+        auto skip = [&](const std::string& what, const std::string& why) { skipped_.push_back(what + ": " + why); };
+        std::error_code ec;
+        std::vector<Candidate> files;
+        for (auto it = dir.empty() ? std::filesystem::directory_iterator() : std::filesystem::directory_iterator(dir, ec);
+             !ec && it != std::filesystem::directory_iterator(); it.increment(ec)) {
             if (it->path().extension() != ".cdal") continue;
-            auto h = Database::peek(it->path());
-            if (!h) continue;
-            if (h->has_values() && h->pe_timestamp == image_.timestamp() &&
-                h->size_of_image == image_.size_of_image()) {
-                if (exact.empty() || better_exact(h->flags, it->path(), exact_flags, exact)) {
-                    exact = it->path();
-                    exact_flags = h->flags;
-                }
+            if (auto h = Database::peek(it->path(), &err))
+                files.push_back({it->path(), h->flags, h->pe_timestamp, is_exact(*h)});
+            else
+                skip(detail::path_utf8(it->path()), err);
+        }
+        const bool has_embedded = opt.embedded_data && opt.embedded_size;
+        if (ec && !has_embedded) return fail("cannot read " + detail::path_utf8(dir) + ": " + ec.message());
+        std::sort(files.begin(), files.end(), [](const Candidate& a, const Candidate& b) {
+            if (a.exact != b.exact) return a.exact;
+            if (a.exact) {
+                const bool a_rt = (a.flags & kFlagRuntime) != 0, b_rt = (b.flags & kFlagRuntime) != 0;
+                if (a_rt != b_rt) return !a_rt;
+                const bool a_chk = (a.flags & (4u | kFlagBsxChecked)) != 0;
+                const bool b_chk = (b.flags & (4u | kFlagBsxChecked)) != 0;
+                if (a_chk != b_chk) return a_chk;
+            } else if (a.timestamp != b.timestamp) {
+                return a.timestamp > b.timestamp;
             }
-            if (!have_newest || h->pe_timestamp > newest_ts ||
-                (h->pe_timestamp == newest_ts && it->path().filename().wstring() < newest.filename().wstring())) {
-                newest = it->path();
-                newest_ts = h->pe_timestamp;
-                have_newest = true;
+            return a.path.filename().wstring() < b.path.filename().wstring();
+        });
+        if (has_embedded) {
+            if (auto h = Header::parse(opt.embedded_data, opt.embedded_size, &err)) {
+                const Candidate c{{}, h->flags, h->pe_timestamp, is_exact(*h)};
+                // After the exact files, and before the others when it is for this build or newer than them all.
+                auto at = std::find_if(files.begin(), files.end(), [](const Candidate& f) { return !f.exact; });
+                if (!c.exact && at != files.end() && c.timestamp <= at->timestamp) at = files.end();
+                files.insert(at, c);
+            } else {
+                skip("embedded database", err);
             }
         }
-        if (ec && !embedded) return fail("cannot read " + detail::path_utf8(dir) + ": " + ec.message());
-        const bool embedded_exact = embedded && embedded->has_values() &&
-                                    embedded->pe_timestamp == image_.timestamp() &&
-                                    embedded->size_of_image == image_.size_of_image();
-        const bool use_embedded =
-            exact.empty() && embedded && (embedded_exact || !have_newest || embedded->pe_timestamp > newest_ts);
-        exact_ = use_embedded ? embedded_exact : !exact.empty();
-        const auto& pick = exact.empty() ? newest : exact;
-        if (!use_embedded && pick.empty()) return fail("no .cdal database in " + detail::path_utf8(dir));
+        for (const auto& c : files) {
+            const bool inside = c.path.empty();
+            db_ = inside ? Database::from_bytes(
+                               std::vector<std::uint8_t>(opt.embedded_data, opt.embedded_data + opt.embedded_size), &err)
+                         : Database::load(c.path, &err);
+            if (db_) {
+                exact_ = c.exact;
+                source_ = inside ? std::string("embedded") : detail::path_utf8(c.path);
+                break;
+            }
+            skip(inside ? std::string("embedded database") : detail::path_utf8(c.path), err);
+        }
+        if (!db_) {
+            std::string why;
+            for (const auto& s : skipped_) why += (why.empty() ? "" : "; ") + s;
+            return fail(why.empty() ? "no .cdal database in " + detail::path_utf8(dir) : why);
+        }
         directory_ = dir;
-        source_ = use_embedded ? std::string("embedded") : detail::path_utf8(pick);
-        auto db = use_embedded ? Database::from_bytes(std::vector<std::uint8_t>(opt.embedded_data,
-                                                                                opt.embedded_data + opt.embedded_size),
-                                                      &err)
-                               : Database::load(pick, &err);
-        if (!db) return fail(use_embedded ? "embedded database: " + err : err);
-        db_ = std::move(*db);
         slots_.assign(db_->size(), Slot{});
         ready_ = true;
         error_.clear();
@@ -2679,12 +2726,43 @@ public:
     }
 
     // Scans, in one pass over the module, the signatures of every entry that has no stored value for
-    // this build, so the lookups after it don't each scan. Lookups do this lazily one entry at a time
-    // otherwise, which is fine for a few entries and slow for hundreds. Returns the number of patterns
-    // scanned. init() calls it for a pack; resolve_all() always does.
+    // this build, so the lookups after it don't each scan. Returns the number of patterns scanned. init()
+    // calls it for a pack, resolve_all() always does, and lookups do once a few of them had to scan.
     std::size_t prefetch() {
         std::lock_guard<std::mutex> lock(mutex_);
         return prefetch_locked();
+    }
+
+    // The same for some IDs only. require() starts with it, so one feature's IDs are scanned together.
+    void prefetch(const std::uint32_t* ids, std::size_t count) {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (!ready_ || !options_.allow_scan) return;
+        std::vector<std::size_t> some;
+        for (std::size_t k = 0; k < count; ++k)
+            if (const auto i = db_->index_of(ids[k]); i && must_scan(*i)) some.push_back(*i);
+        if (some.size() < 2) return;
+        if (++single_scans_ >= kMaxSingleScans)
+            prefetch_locked();
+        else
+            prefetch_locked(&some);
+    }
+
+    // Turns scanning on for a library that started with Options::allow_scan off.
+    void enable_scan() {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (options_.allow_scan) return;
+        options_.allow_scan = true;
+        if (!ready_) return;
+        for (auto& s : slots_)
+            if (!s.rec.ok) s = Slot{};
+        if (options_.scan_cache) load_cache();
+    }
+
+    // Databases init() could not use, each as "<path or 'embedded database'>: <why>". Not empty after a
+    // successful init() means it fell back to another one.
+    std::vector<std::string> skipped() const {
+        std::lock_guard<std::mutex> lock(mutex_);
+        return skipped_;
     }
 
     bool ready() const {
@@ -2820,10 +2898,12 @@ public:
 
     template <class It>
     bool require(It first, It last, std::string* missing = nullptr) {
+        const std::vector<std::uint32_t> ids(first, last);
+        prefetch(ids.data(), ids.size());
         bool ok = true;
         std::string out;
-        for (; first != last; ++first) {
-            auto r = lookup(*first);
+        for (const std::uint32_t id : ids) {
+            auto r = lookup(id);
             if (r.ok) continue;
             ok = false;
             if (!out.empty()) out += "; ";
@@ -2919,13 +2999,17 @@ private:
     // prefetch(), with mutex_ held. Byte patterns go through one MultiScan pass; rtti and str signatures through
     // their batch passes (resolve_rtti_batch, find_string_leas_batch). What the lookups after it get is exactly
     // what they would have found one by one.
-    std::size_t prefetch_locked() {
+    // With `only`, for those entries.
+    std::size_t prefetch_locked(const std::vector<std::size_t>* only = nullptr) {
         if (!ready_ || !options_.allow_scan) return 0;
+        if (!only) single_scans_ = kAllPrefetched;
         std::vector<std::pair<std::string, Pattern>> pats;
         std::unordered_map<std::string_view, std::size_t> want;
         std::vector<std::string> rtti_names, str_texts;
         std::unordered_map<std::string_view, bool> seen;
-        for (std::size_t i = 0; i < db_->size(); ++i) {
+        const std::size_t count = only ? only->size() : db_->size();
+        for (std::size_t k = 0; k < count; ++k) {
+            const std::size_t i = only ? (*only)[k] : k;
             const EntryView& e = db_->at(i);
             if (slots_[i].done || (exact_ && e.status != Status::Missing)) continue;
             for (const auto& sig : db_->signatures(e)) {
@@ -2975,7 +3059,31 @@ private:
             const auto& name = pats[batched[k]].first;
             found_[name] = Found{scan.hits(k), want[name]};
         }
+        if (options_.allow_hooked) {
+            // What wasn't found is looked for again behind another mod's hook (see scan()), also in one pass.
+            detail::MultiScan behind;
+            std::vector<const std::string*> names;
+            for (std::size_t k = 0; k < batched.size(); ++k)
+                if (scan.hits(k).empty() && behind.add_hooked(pats[batched[k]].second, 2))
+                    names.push_back(&pats[batched[k]].first);
+            behind.run(image_);
+            for (std::size_t k = 0; k < names.size(); ++k) behind_[*names[k]] = behind.hits(k);
+        }
         return batched.size() + rtti_names.size() + str_texts.size();
+    }
+
+    // Whether looking this entry up goes over the module at least once more, with mutex_ held.
+    bool must_scan(std::size_t i) const {
+        const EntryView& e = db_->at(i);
+        if (slots_[i].done || !options_.allow_scan || !e.sig_count) return false;
+        if (exact_ && (e.status != Status::Missing || db_->find_adapter(e.id))) return false;
+        for (const auto& s : db_->signatures(e)) {
+            const bool have = detail::is_rtti(s.pattern) ? rtti_.count(std::string(s.pattern.substr(detail::kRtti.size()))) != 0
+                              : detail::is_str(s.pattern) ? str_.count(std::string(s.pattern)) != 0
+                                                          : found_.count(std::string(s.pattern)) != 0;
+            if (!have) return true;
+        }
+        return false;
     }
 
     // A pattern's matches in scan order, up to `want` of them (fewer means that's all there are).
@@ -3004,8 +3112,22 @@ private:
         std::shared_ptr<const std::vector<HookedBytes>> keep;
         const auto ov = overlays(keep);
         if (!ov.empty()) detail::add_overlay_hits(image_, pat, ov, want, hits);
-        if (hits.empty() && index < 0 && options_.allow_hooked)
-            return detail::resolve_with_overlays(image_, pat, recipe, index, true, ov.empty() ? nullptr : &ov);
+        if (hits.empty() && index < 0 && options_.allow_hooked) {
+            auto b = behind_.find(text);
+            if (b == behind_.end()) {
+                std::vector<std::size_t> found;
+                if (detail::longest_hook_jump(pat))
+                    detail::for_each_scan_range(
+                        image_,
+                        [&](const std::uint8_t* d, std::size_t n, std::size_t bias) {
+                            detail::find_hooked(pat, d, n, found, want, bias);
+                        },
+                        [&] { return found.size() >= want; });
+                b = behind_.emplace(text, std::move(found)).first;
+            }
+            return detail::apply_recipe(image_, b->second, !b->second.empty(), recipe, index,
+                                        ov.empty() ? nullptr : &ov);
+        }
         return detail::apply_recipe(image_, hits, false, recipe, index, ov.empty() ? nullptr : &ov);
     }
 
@@ -3116,6 +3238,9 @@ private:
     Record record_locked(std::size_t i) {
         Slot& slot = slots_[i];
         if (slot.done) return slot.rec;
+        // Each entry scanned on its own is a pass over the whole game. After a few, one pass for everything
+        // that is left costs less than the lookups still to come.
+        if (single_scans_ < kMaxSingleScans && must_scan(i) && ++single_scans_ == kMaxSingleScans) prefetch_locked();
         const EntryView& e = db_->at(i);
         Record r;
         r.id = e.id;
@@ -3251,11 +3376,9 @@ private:
         return r;
     }
 
-    // Scan cache (Options::scan_cache). Each line is "<crc> <id> <kind> ok <value> <matches> <hooked>" or
-    // "<crc> <id> <kind> fail <error>", where crc is the low 32 bits of the FNV-1a of the rest of the line.
-    static constexpr const char* kCacheSuffix =
-        " (remembered from an earlier start on this game executable; delete the cache folder to scan again)";
-
+    // Scan cache (Options::scan_cache). Each line is "<crc> <id> <kind> ok <value> <matches> <hooked>", where
+    // crc is the low 32 bits of the FNV-1a of the rest of the line. Only what was found is remembered: a miss
+    // can come from another mod's patch at that moment, and remembering it kept the feature off for good.
     static std::string cache_crc(std::string_view body) {
         char b[16];
         std::snprintf(b, sizeof b, "%08X", static_cast<unsigned>(detail::fnv1a64(body.data(), body.size())));
@@ -3275,7 +3398,8 @@ private:
         cache_path_ = dir / name;
         // Version 1 could remember a false unique match after filtering a patch from a capped scan.
         // Version 2 could accept a vtable from shifted slot pointers alone.
-        cache_header_ = "cdal-scan-cache 3 " + detail::hex(image_.timestamp()) + " " +
+        // Version 3 remembered failures.
+        cache_header_ = "cdal-scan-cache 4 " + detail::hex(image_.timestamp()) + " " +
                         detail::hex(image_.size_of_image()) + " " + detail::hex(hash);
         // Files for this executable and an older database: their results may be stale.
         for (auto it = std::filesystem::directory_iterator(dir, ec); !ec && it != std::filesystem::directory_iterator();
@@ -3328,8 +3452,6 @@ private:
                 r.value = value;
                 r.matches = static_cast<std::size_t>(matches);
                 r.hooked = end[1] == '1';
-            } else if (std::strncmp(p, "fail ", 5) == 0) {
-                r.error = std::string(p + 5) + kCacheSuffix;
             } else {
                 continue;
             }
@@ -3341,19 +3463,10 @@ private:
     }
 
     // record_locked(), with mutex_ held: appends a scan result to the cache file.
-    // Transient hook interference failures are not persisted so future runs can retry cleanly.
     void remember(const Record& r) {
-        if (cache_path_.empty()) return;
-        if (!r.ok && (r.hooked || r.error.find("hook") != std::string::npos)) return;
-        std::string body = std::to_string(r.id) + " " + std::to_string(static_cast<unsigned>(r.kind));
-        if (r.ok) {
-            body += " ok " + detail::hex(r.value) + " " + std::to_string(r.matches) + (r.hooked ? " 1" : " 0");
-        } else {
-            std::string err = r.error;
-            std::replace(err.begin(), err.end(), '\n', ' ');
-            std::replace(err.begin(), err.end(), '\r', ' ');
-            body += " fail " + err;
-        }
+        if (cache_path_.empty() || !r.ok) return;
+        const std::string body = std::to_string(r.id) + " " + std::to_string(static_cast<unsigned>(r.kind)) + " ok " +
+                                 detail::hex(r.value) + " " + std::to_string(r.matches) + (r.hooked ? " 1" : " 0");
         std::error_code ec;
         if (!cache_header_ok_) std::filesystem::create_directories(cache_path_.parent_path(), ec);
         std::ofstream f(cache_path_, std::ios::binary | (cache_header_ok_ ? std::ios::app : std::ios::trunc));
@@ -3364,15 +3477,21 @@ private:
         if (f) cache_header_ok_ = true;
     }
 
+    static constexpr int kMaxSingleScans = 4;
+    static constexpr int kAllPrefetched = 1 << 20;
+
     mutable std::mutex mutex_;
     Options options_;
     Image image_;
+    std::vector<std::string> skipped_;  // databases init() could not use
+    int single_scans_ = 0;              // passes made for single lookups or features; kAllPrefetched after a full one
     std::filesystem::path directory_;
     std::string source_;
     std::optional<Database> db_;
     std::vector<Slot> slots_;
     std::unordered_map<std::string, std::uint64_t> vtables_;  // find_vtable results, 0 = not found
     std::unordered_map<std::string, Found> found_;            // pattern text -> its matches
+    std::unordered_map<std::string, std::vector<std::size_t>> behind_;  // not found: its matches behind a hook jump
     std::unordered_map<std::string, Resolution> rtti_;        // rtti name -> its vtable
     std::unordered_map<std::string, std::pair<Resolution, std::vector<std::size_t>>> str_;  // str text -> its leas
     HookedBytesSource hooked_;                                // cdal.dll: bytes its hooks and patches replaced
@@ -3413,6 +3532,10 @@ inline std::string build() { return instance().build(); }
 inline std::uintptr_t find_vtable(std::string_view type) { return instance().find_vtable(type); }
 inline const char* class_name(const void* object) { return instance().class_name(object); }
 #else
+namespace detail {
+// Room for what cdal_require writes about that many IDs. When a list is longer, it says how many it left out.
+inline std::size_t missing_size(std::size_t ids) { return (std::max)(std::size_t{2048}, ids * 256); }
+}  // namespace detail
 inline bool init(const Options& opt = {}) {
     cdal_init_options o{};
     o.struct_size = sizeof(o);
@@ -3433,9 +3556,10 @@ inline std::optional<std::uint64_t> value(std::uint32_t id) {
     return v;
 }
 inline bool require(std::initializer_list<std::uint32_t> ids, std::string* missing = nullptr) {
-    char buf[2048] = {};
-    const bool ok = cdal_require(ids.begin(), static_cast<std::uint32_t>(ids.size()), buf, sizeof buf) == CDAL_OK;
-    if (missing) *missing = buf;
+    std::string buf(detail::missing_size(ids.size()), '\0');
+    const bool ok =
+        cdal_require(ids.begin(), static_cast<std::uint32_t>(ids.size()), buf.data(), buf.size()) == CDAL_OK;
+    if (missing) *missing = buf.c_str();
     return ok;
 }
 inline std::string last_error() { return cdal_last_error(); }
@@ -3683,10 +3807,10 @@ public:
         return cdal_pack_lookup(pack_, id, &info) == CDAL_OK ? static_cast<Status>(info.status) : Status::Missing;
     }
     bool require(std::initializer_list<std::uint32_t> ids, std::string* missing = nullptr) {
-        char buf[2048] = {};
-        const bool ok =
-            cdal_pack_require(pack_, ids.begin(), static_cast<std::uint32_t>(ids.size()), buf, sizeof buf) == CDAL_OK;
-        if (missing) *missing = buf;
+        std::string buf(detail::missing_size(ids.size()), '\0');
+        const bool ok = cdal_pack_require(pack_, ids.begin(), static_cast<std::uint32_t>(ids.size()), buf.data(),
+                                          buf.size()) == CDAL_OK;
+        if (missing) *missing = buf.c_str();
         return ok;
     }
     std::string last_error() const { return pack_ ? std::string(cdal_last_error()) : error_; }
@@ -3705,39 +3829,66 @@ inline const char*& crash_context_slot() noexcept {
     thread_local const char* current = nullptr;
     return current;
 }
+
+// An export of cdal.dll, found at run time, or null: an older cdal.dll, or none loaded.
+template <class Fn>
+Fn find_export([[maybe_unused]] const char* name, [[maybe_unused]] std::atomic<Fn>& cached) noexcept {
+#if defined(CDAL_SHARED) && defined(_WIN32)
+    const Fn absent = reinterpret_cast<Fn>(std::uintptr_t{1});  // cdal.dll is loaded and doesn't have it
+    Fn fn = cached.load(std::memory_order_acquire);
+    if (!fn) {
+        const HMODULE m = ::GetModuleHandleW(L"cdal.dll");
+        if (!m) return nullptr;
+        fn = reinterpret_cast<Fn>(reinterpret_cast<void (*)()>(::GetProcAddress(m, name)));
+        if (!fn) fn = absent;
+        cached.store(fn, std::memory_order_release);
+    }
+    return fn == absent ? nullptr : fn;
+#else
+    return nullptr;
+#endif
+}
+
+inline void set_shared_crash_context(const char* context) noexcept {
+    using Fn = void (*)(const char*);
+    static std::atomic<Fn> cached{nullptr};
+    if (const Fn fn = find_export("cdal_set_crash_context", cached)) fn(context);
+}
+
+using GetCrashContextFn = std::uint32_t (*)(char*, std::size_t);
+inline GetCrashContextFn find_get_crash_context() noexcept {
+    static std::atomic<GetCrashContextFn> cached{nullptr};
+    return find_export("cdal_get_crash_context", cached);
+}
 }  // namespace detail
 
 // Thread-local crash context breadcrumb (C API 8; resolves via GetProcAddress when available,
 // so using it never requires a newer cdal.dll at load time).
 inline void set_crash_context(const char* context) noexcept {
     detail::crash_context_slot() = context;
-#if defined(CDAL_SHARED) && defined(_WIN32)
-    using SetCtxFn = void (*)(const char*);
-    static std::atomic<SetCtxFn> cached{nullptr};
-    SetCtxFn fn = cached.load(std::memory_order_acquire);
-    if (!fn) {
-        if (const HMODULE m = ::GetModuleHandleW(L"cdal.dll")) {
-            fn = reinterpret_cast<SetCtxFn>(reinterpret_cast<void (*)()>(::GetProcAddress(m, "cdal_set_crash_context")));
-            if (fn) cached.store(fn, std::memory_order_release);
-        }
-    }
-    if (fn) fn(context);
-#else
-    (void)context;
-#endif
+    detail::set_shared_crash_context(context);
 }
 
+// Sets the context for a scope and puts the one before it back, also when another mod on the same thread had
+// set that one (a detour of yours running inside one of theirs). That needs a cdal.dll with C API 11; with an
+// older one only contexts set by this mod are put back.
 class ScopedCrashContext {
 public:
     explicit ScopedCrashContext(const char* context) noexcept : prev_(detail::crash_context_slot()) {
+        if (const auto get = detail::find_get_crash_context()) shared_ = get(before_, sizeof before_) != 0;
         set_crash_context(context);
     }
-    ~ScopedCrashContext() { set_crash_context(prev_); }
+    ~ScopedCrashContext() {
+        set_crash_context(prev_);
+        if (shared_) detail::set_shared_crash_context(before_);
+    }
     ScopedCrashContext(const ScopedCrashContext&) = delete;
     ScopedCrashContext& operator=(const ScopedCrashContext&) = delete;
 
 private:
     const char* prev_ = nullptr;
+    char before_[192] = {};  // cdal.dll's text for this thread
+    bool shared_ = false;
 };
 
 }  // namespace cdal

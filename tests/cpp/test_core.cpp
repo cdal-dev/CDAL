@@ -1147,6 +1147,9 @@ static std::string cache_line(const std::string& body) {
 static void test_scan_cache(const fs::path& dir) {
     auto img = read_all(dir / "fixture.exe");
     const auto expected = read_expected(dir / "expected.txt");
+    std::size_t found = 0;
+    for (const auto& [id, want] : expected) found += want.has_value();
+    CHECK(found < expected.size());  // the fixture has misses too
     const auto work = make_report_directory();
     fs::copy_file(dir / "scan" / "cdal-signatures.cdal", work / "cdal-signatures.cdal");
     cdal::Options opt;
@@ -1172,13 +1175,13 @@ static void test_scan_cache(const fs::path& dir) {
         CHECK(first_file.filename().string().rfind("scan-6A1B2C3D-", 0) == 0);
         for (const auto& [id, want] : expected) CHECK(lib.lookup(id).ok == want.has_value());
         const auto lines = read_lines(first_file);
-        CHECK(lines.size() == expected.size() + 1);
-        CHECK(!lines.empty() && lines[0].rfind("cdal-scan-cache 3 0x6A1B2C3D ", 0) == 0);
+        CHECK(lines.size() == found + 1);
+        CHECK(!lines.empty() && lines[0].rfind("cdal-scan-cache 4 0x6A1B2C3D ", 0) == 0);
     }
-    for (const auto old : {"cdal-scan-cache 1", "cdal-scan-cache 2"}) {
-        // Old scans could remember false unique results or shifted vtable starts.
+    for (const auto old : {"cdal-scan-cache 1", "cdal-scan-cache 2", "cdal-scan-cache 3"}) {
+        // Old scans could remember false unique results, shifted vtable starts or failures.
         auto lines = read_lines(first_file);
-        lines.front().replace(0, std::strlen("cdal-scan-cache 3"), old);
+        lines.front().replace(0, std::strlen("cdal-scan-cache 4"), old);
         std::ofstream f(first_file, std::ios::binary | std::ios::trunc);
         for (const auto& line : lines) f << line << '\n';
         f.close();
@@ -1187,18 +1190,17 @@ static void test_scan_cache(const fs::path& dir) {
         CHECK(lib.cached() == 0);
         for (const auto& [id, want] : expected) CHECK(lib.lookup(id).ok == want.has_value());
     }
-    {   // Next start: the same results without scanning, failures included.
+    {   // Next start: what was found, without scanning. A miss is not remembered, it is looked for again.
         cdal::Library lib;
         CHECK(lib.init(opt));
         CHECK(lib.cache_file() == first_file);
-        CHECK(lib.cached() == expected.size());
+        CHECK(lib.cached() == found);
         for (const auto& [id, want] : expected) {
             const auto r = lib.lookup(id);
             CHECK(r.ok == want.has_value());
             if (want) CHECK(r.value == *want && r.status == cdal::Status::Scanned);
-            else CHECK(r.error.find("remembered") != std::string::npos);
         }
-        CHECK(read_lines(first_file).size() == expected.size() + 1);  // nothing new to write
+        CHECK(read_lines(first_file).size() == found + 1);  // nothing new to write
     }
     {   // A damaged line, an address outside the image and an unknown ID are not used; the entry is scanned again.
         auto lines = read_lines(first_file);
@@ -1223,7 +1225,7 @@ static void test_scan_cache(const fs::path& dir) {
         f.close();
         cdal::Library lib;
         CHECK(lib.init(opt));
-        CHECK(lib.cached() == expected.size() - 2);
+        CHECK(lib.cached() == found - 2);
         CHECK(lib.lookup(1).ok && lib.lookup(1).value == 0x2040);
         CHECK(lib.lookup(3).ok && lib.lookup(3).value == 0x1300);
     }
@@ -1247,10 +1249,140 @@ static void test_scan_cache(const fs::path& dir) {
         CHECK(lib.cached() == 0);
         CHECK(lib.lookup(2).ok);
         const auto lines = read_lines(file);
-        CHECK(lines.size() == 2 && lines[0].rfind("cdal-scan-cache 3 ", 0) == 0);
+        CHECK(lines.size() == 2 && lines[0].rfind("cdal-scan-cache 4 ", 0) == 0);
     }
     std::error_code ec;
     fs::remove_all(work, ec);
+}
+
+static void write_all(const fs::path& p, const std::vector<std::uint8_t>& b, std::size_t n) {
+    std::ofstream f(p, std::ios::binary | std::ios::trunc);
+    f.write(reinterpret_cast<const char*>(b.data()), static_cast<std::streamsize>(n));
+}
+
+// A damaged database is skipped for the next best one, and listed.
+static void test_damaged_databases(const fs::path& dir) {
+    auto img = read_all(dir / "fixture.exe");
+    const auto exact = read_all(dir / "exact" / "cdal-fixture-1.0.cdal");
+    const auto scan = read_all(dir / "scan" / "cdal-signatures.cdal");
+    const auto work = make_report_directory();
+    cdal::Options opt;
+    opt.directory = work;
+    opt.module_base = img.data();
+    opt.module_size = img.size();
+    write_all(work / "a.cdal", exact, exact.size() - 8);  // cut short, and first in the order
+    {
+        cdal::Library lib;
+        CHECK(!lib.init(opt) && lib.last_error().find("a.cdal") != std::string::npos);
+        CHECK(lib.last_error().find("corrupt") != std::string::npos && lib.skipped().size() == 1);
+    }
+    {   // the embedded copy
+        auto with = opt;
+        with.embedded_data = exact.data();
+        with.embedded_size = exact.size();
+        cdal::Library lib;
+        CHECK(lib.init(with) && lib.exact_match() && lib.source() == "embedded" && lib.skipped().size() == 1);
+    }
+    write_all(work / "signatures.cdal", scan, scan.size());
+    {   // the signatures, when no other file is for this build
+        cdal::Library lib;
+        CHECK(lib.init(opt) && !lib.exact_match() && lib.lookup(4).status == cdal::Status::Scanned);
+    }
+    write_all(work / "b.cdal", exact, exact.size());
+    write_all(work / "c.cdal", exact, 10);  // not even a header
+    {
+        cdal::Library lib;
+        CHECK(lib.init(opt) && lib.exact_match() && lib.source().find("b.cdal") != std::string::npos);
+        CHECK(lib.skipped().size() == 2);
+        CHECK(lib.init(opt) && lib.skipped().size() == 2);  // not added up over inits
+    }
+    {   // a damaged embedded database doesn't stop a good file
+        const std::vector<std::uint8_t> junk(16, 0);
+        auto with = opt;
+        with.embedded_data = junk.data();
+        with.embedded_size = junk.size();
+        cdal::Library lib;
+        CHECK(lib.init(with) && lib.exact_match() && lib.skipped().size() == 3);
+    }
+    std::error_code ec;
+    fs::remove_all(work, ec);
+}
+
+// The batched search behind hook jumps finds what find_hooked does, pattern by pattern.
+static void test_hooked_batch(const fs::path& dir) {
+    auto img = read_all(dir / "fixture.exe");
+    const std::uint8_t body[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x74, 0x24, 0x10, 0x57, 0x48, 0x83, 0xEC, 0x30, 0x48,
+                                 0x8B, 0xF9, 0x48, 0x8B, 0xF2, 0x33, 0xDB, 0x48, 0x8B, 0x0D, 0x11, 0x22, 0x33, 0x44, 0x48, 0x85,
+                                 0xC9, 0x74, 0x1E, 0x8B, 0x41, 0x18, 0x3B, 0x47, 0x20, 0x0F, 0x8D, 0xA0, 0x00, 0x00, 0x00};
+    const std::uint8_t jump[] = {0xE9, 0x10, 0x20, 0x30, 0x40};
+    const std::uint8_t mov_jump[] = {0x48, 0xB8, 1, 2, 3, 4, 5, 6, 7, 8, 0xFF, 0xE0, 0xCC, 0xCC, 0xCC};
+    for (const std::size_t at : {0x1800, 0x1880, 0x1900}) std::memcpy(img.data() + at, body, sizeof body);
+    std::memcpy(img.data() + 0x1800, jump, sizeof jump);
+    std::memcpy(img.data() + 0x1880, mov_jump, sizeof mov_jump);
+    img[0x1900] = 0x50;  // changed, but not a hook
+    const char* texts[] = {
+        "48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 30 48 8B F9 48 8B F2 33 DB 48 8B 0D ?? ?? ?? ?? 48 85 C9 74 1E "
+        "8B 41 18 3B 47 20 0F 8D A0 00 00 00",
+        "48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 30 48 8B F9 48 8B F2 33 DB 48 8B 0D ?? ?? ?? ?? 48 85 C9 74 1E",
+        "48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 30 48 8B F9 48 8B F2",  // too short past the window
+        "48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 30 48 8B F9 48 8B F2 33 DB 48 8B 0D ?? ?? ?? ?? 48 85 C9 75 1E",
+    };
+    const auto image = cdal::Image::from_mapped(img.data(), img.size());
+    std::vector<cdal::Pattern> pats;
+    for (const char* t : texts) pats.push_back(*cdal::Pattern::parse(t));
+    for (const std::size_t want : {std::size_t{1}, std::size_t{2}, std::size_t{9}}) {
+        cdal::detail::MultiScan scan;
+        std::vector<std::size_t> in;
+        for (std::size_t i = 0; i < pats.size(); ++i)
+            if (scan.add_hooked(pats[i], want)) in.push_back(i);
+        CHECK(in.size() == 3);
+        scan.run(*image);
+        for (std::size_t k = 0; k < in.size(); ++k) {
+            std::vector<std::size_t> one;
+            cdal::detail::for_each_scan_range(
+                *image,
+                [&](const std::uint8_t* d, std::size_t n, std::size_t bias) {
+                    cdal::detail::find_hooked(pats[in[k]], d, n, one, want, bias);
+                },
+                [&] { return one.size() >= want; });
+            CHECK(scan.hits(k) == one);
+            // The second is too short for the longer jump, the third has no match.
+            const std::size_t places[] = {2, 1, 0};
+            CHECK(one.size() == (std::min)(want, places[k]));
+        }
+    }
+}
+
+// Lookups and require() give the same results however many of them scan on their own first.
+static void test_lazy_prefetch(const fs::path& dir) {
+    auto img = read_all(dir / "fixture.exe");
+    cdal::Options opt;
+    opt.directory = dir / "scan";
+    opt.module_base = img.data();
+    opt.module_size = img.size();
+    cdal::Library all, one_by_one, backwards, together, late;
+    CHECK(all.init(opt) && one_by_one.init(opt) && backwards.init(opt) && together.init(opt));
+    std::vector<std::uint32_t> ids;
+    for (const auto& e : all.database()->entries()) ids.push_back(e.id);
+    CHECK(ids.size() > 8);
+    const auto want = all.resolve_all();
+    auto same = [&](cdal::Library& lib, std::size_t i) {
+        const auto r = lib.lookup(ids[i]);
+        CHECK(r.ok == want[i].ok && r.value == want[i].value && r.matches == want[i].matches &&
+              r.hooked == want[i].hooked && r.error == want[i].error && r.status == want[i].status);
+    };
+    std::string missing;
+    CHECK(!together.require(ids.begin(), ids.end(), &missing) && !missing.empty());
+    for (std::size_t i = 0; i < ids.size(); ++i) {
+        same(one_by_one, i);
+        same(backwards, ids.size() - 1 - i);
+        same(together, i);
+    }
+    // Scanning turned on later: what had no value is looked up again.
+    opt.allow_scan = false;
+    CHECK(late.init(opt) && !late.lookup(4).ok);
+    late.enable_scan();
+    for (std::size_t i = 0; i < ids.size(); ++i) same(late, i);
 }
 
 int main(int argc, char** argv) {
@@ -1274,6 +1406,9 @@ int main(int argc, char** argv) {
         test_pack(argv[1]);
         test_adapters(argv[1]);
         test_scan_cache(argv[1]);
+        test_damaged_databases(argv[1]);
+        test_lazy_prefetch(argv[1]);
+        test_hooked_batch(argv[1]);
     }
     else std::fprintf(stderr, "no fixture folder given; skipping fixture tests\n");
     if (g_failures) std::fprintf(stderr, "%d check(s) failed\n", g_failures);

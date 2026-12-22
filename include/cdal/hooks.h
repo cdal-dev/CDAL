@@ -36,8 +36,9 @@ extern "C" {
 
 /* Raised whenever functions are added here.
  *   1: CDAL 0.2, the hook manager
- *   2: CDAL 0.6, adds cdal_read_original */
-#define CDAL_HOOKS_API_VERSION 2u
+ *   2: CDAL 0.6, adds cdal_read_original
+ *   3: CDAL 0.11, adds id to cdal_hook_options */
+#define CDAL_HOOKS_API_VERSION 3u
 
 typedef uint32_t cdal_hook_handle; /* 0 is never a valid handle */
 
@@ -51,6 +52,11 @@ typedef struct cdal_hook_options {
     uint32_t struct_size; /* sizeof(cdal_hook_options) */
     const char* owner;    /* plugin name, shown in logs; required */
     int32_t priority;     /* higher runs first; default 0 */
+    /* Hooks API 3. An older cdal.dll reads only the fields above; set struct_size to the whole struct. */
+    uint32_t reserved;    /* 0. In the first layout these bytes were padding, so they never carry a value */
+    uint32_t id;          /* cdal_patch only: the CDAL id target was worked out from (an id's address plus an
+                             offset), so hooks.log and cdal_hook_at can name it. 0: none */
+    uint32_t reserved2;   /* 0 */
 } cdal_hook_options;
 
 /* Register state at a mid hook. Same layout as SafetyHook's x64 context. */
@@ -104,7 +110,8 @@ CDAL_API cdal_result cdal_patch(uintptr_t target, const void* bytes, size_t size
 CDAL_API cdal_result cdal_patch_id(uint32_t id, const void* bytes, size_t size, const cdal_hook_options* options,
                                    cdal_hook_handle* out);
 
-/* Removes one hook or patch. Call before your plugin unloads. */
+/* Removes one hook or patch. Call before your plugin unloads. CDAL_E_HOOK_FAILED means a patch's original
+ * bytes could not be written back: it is still in place, and the handle stays valid. */
 CDAL_API cdal_result cdal_unhook(cdal_hook_handle handle);
 
 /* Every active hook and patch, ordered by target, then chain position. Strings stay valid for the life of the process. */

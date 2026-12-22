@@ -201,7 +201,9 @@ public:
                                                                        : "patch requires an address ID";
                     return p;
                 }
-                r = cdal_patch(info.address + static_cast<std::uintptr_t>(offset), bytes.data(), bytes.size(), &o,
+                auto named = o;
+                named.id = id;  // so hooks.log and the hook list still say which ID this patch belongs to
+                r = cdal_patch(info.address + static_cast<std::uintptr_t>(offset), bytes.data(), bytes.size(), &named,
                                &handle);
             }
         }

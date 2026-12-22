@@ -853,16 +853,59 @@ def _validate_reg_alias_list(aliases, required: bool, label: str) -> tuple[list[
     return pairs, None
 
 
+def adapter_crossings(kind: str, params: dict) -> list[int]:
+    """Old argument positions a function adapter moves between a register (0-3) and the stack (4 and up).
+
+    cdal.dll moves 64-bit integer registers and stack slots there. A float in XMM0-XMM3 needs another
+    instruction, and the thunk can't tell the two apart, so `validate` wants the author to say (`float_args`)."""
+    n = params.get("old_arity", 0)
+    if kind == "insert_arg":
+        moved = {i: i + (i >= params["pos"]) for i in range(n)}
+    elif kind == "move_arg":
+        moved = dict(enumerate(params["perm"]))
+    elif kind == "drop_arg":
+        moved = {i: i - (i > params["pos"]) for i in range(n) if i != params["pos"]}
+    elif kind == "return_ptr_to_value":
+        out = params["out_pos"]
+        if params["direction"] == "out_ptr_to_scalar":
+            moved = {i: i + (i >= out) for i in range(n)}
+        else:
+            moved = {i: i - (i > out) for i in range(n) if i != out}
+    else:
+        return []
+    return [i for i, j in sorted(moved.items()) if (i < 4) != (j < 4)]
+
+
+def _validate_float_args(spec: dict) -> list[str]:
+    """`float_args`, for an adapter whose kind and params are already valid."""
+    crossings = adapter_crossings(spec["kind"], spec["params"])
+    floats = spec.get("float_args")
+    if floats is None:
+        if crossings:
+            return [f"argument(s) {', '.join(map(str, crossings))} move between a register and the stack: add "
+                    "float_args, the old positions (from 0) of float and double arguments, [] when there are none"]
+        return []
+    arity = spec["params"].get("old_arity", 0)
+    if (not isinstance(floats, list) or any(type(x) is not int or not 0 <= x < arity for x in floats)
+            or floats != sorted(set(floats))):
+        return ["float_args must list old argument positions (from 0) in order, each once"]
+    bad = [x for x in floats if x in crossings]
+    if bad:
+        return [f"argument(s) {', '.join(map(str, bad))} are floats that move between a register and the stack, "
+                "which cdal.dll can't adapt: leave the ID without an adapter"]
+    return []
+
+
 def validate_adapter_spec(sid: int, spec: dict, by_id: dict[int, Symbol], b: Build | None = None,
                           checked_ids: list[int] | None = None, all_adapters: dict | None = None) -> list[str]:
-    """Validate one adapter entry dict (`target`, `kind`, `params`, optional `checked`/`reason`)."""
+    """Validate one adapter entry dict (`target`, `kind`, `params`, optional `checked`/`reason`/`float_args`)."""
     errors: list[str] = []
     if not isinstance(spec, dict):
         return ["entry must be an object"]
     req = {"target", "kind", "params"}
-    opt = {"checked", "reason"}
+    opt = {"checked", "reason", "float_args"}
     if not req <= set(spec) <= req | opt:
-        return [f"must have target, kind, params (and optionally checked, reason); got {', '.join(sorted(spec))}"]
+        return [f"must have target, kind, params (and optionally checked, reason, float_args); got {', '.join(sorted(spec))}"]
     tid = spec["target"]
     if type(tid) is not int or tid not in by_id or by_id[tid].retired or tid == sid:
         errors.append("target must be another active ID")
@@ -898,6 +941,7 @@ def validate_adapter_spec(sid: int, spec: dict, by_id: dict[int, Symbol], b: Bui
     if not isinstance(params, dict):
         errors.append("params must be an object")
         return errors
+    before_params = len(errors)
     if kind == "insert_arg":
         src = params.get("source")
         if src == "out_ptr":
@@ -988,6 +1032,8 @@ def validate_adapter_spec(sid: int, spec: dict, by_id: dict[int, Symbol], b: Bui
                 _, err = _validate_reg_alias_list(params["reg_aliases"], False, "reg_aliases")
                 if err:
                     errors.append(err)
+    if len(errors) == before_params:
+        errors += _validate_float_args(spec)
     return errors
 
 
