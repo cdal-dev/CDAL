@@ -20,6 +20,8 @@ local FOOD_TERMS = {
     "fruit", "apple", "berry", "jerky", "roast", "cook", "eat", "ration", "drink", "wine",
     "ale", "tea", "potion", "elixir", "tonic", "herb", "bandage", "salve", "heal", "hp", "recover"
 }
+local IS_FOOD_TERM = {}
+for i = 1, #FOOD_TERMS do IS_FOOD_TERM[FOOD_TERMS[i]] = true end
 
 local p = bsx.ui.panel(T("panel.title"))
 local status_lbl
@@ -87,11 +89,11 @@ local function set_status_state(st)
     render_status()
 end
 
+-- Runs three times for every item in the bag: look each word up once instead of
+-- searching the text for every term, or a full bag takes longer than the time limit.
 local function matches_food_terms(txt)
-    local lo = tostring(txt or ""):lower():gsub("[%p_]+", " ")
-    if #lo == 0 then return false end
-    for i = 1, #FOOD_TERMS do
-        if lo:find("%f[%w]" .. FOOD_TERMS[i] .. "%f[%W]") then return true end
+    for word in tostring(txt or ""):lower():gmatch("%w+") do
+        if IS_FOOD_TERM[word] then return true end
     end
     return false
 end

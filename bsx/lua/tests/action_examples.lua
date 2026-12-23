@@ -207,4 +207,20 @@ do
     f.timers[1500]()
     assert(f.learned == 6)
 end
+do -- A full bag must not cost a text search for every item and every food term.
+    local f = example("cookbook/auto_potion_lifesaver")
+    f.game.item_display_name = function(row) return "Leather Boots of the North " .. row end
+    f.game.item_name = function(row) return "Item_Boots_Leather_" .. row end
+    f.inv = bag()
+    for i = 1, 512 do f.inv[i] = item(i, 1, tostring(i)); f.inv[i].row = i end
+    local searches, original = 0, {}
+    for _, name in ipairs({"find", "match", "gmatch", "gsub"}) do
+        original[name] = string[name]
+        string[name] = function(...) searches = searches + 1; return original[name](...) end
+    end
+    local ok, err = pcall(f.events.world_ready)
+    for name, call in pairs(original) do string[name] = call end
+    assert(ok, err)
+    assert(searches <= 512 * 8, "auto_potion_lifesaver: " .. searches .. " text searches for 512 items")
+end
 print("action example checks passed")
