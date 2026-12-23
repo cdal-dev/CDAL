@@ -9,6 +9,7 @@
 #include "focus_view.hpp"
 #include "adapter_decode.hpp"
 #include "terrain_ray.hpp"
+#include "hud_views.hpp"
 #include "action_reader.hpp"
 #include "tracked_destination.hpp"
 #include "audio_banks.hpp"
@@ -1801,6 +1802,25 @@ void terrain_ray_tests() {
     CHECK(hit.hit && near_to(hit.x, 210.0f, 0.1f) && near_to(hit.y, 10.0f, 0.1f));
 }
 
+void hud_views_tests() {
+    std::map<std::string, bool> overrides;
+    CHECK(hidden_hud_views(overrides).empty() && !hud_view_hidden(overrides, "MinimapView"));
+    // One view: the others stay.
+    overrides["MinimapView"] = false;
+    CHECK(hidden_hud_views(overrides) == std::set<std::string>{"MinimapView"});
+    // The whole HUD hides its views, also one a script asked to show.
+    overrides = {{"HudView", false}, {"MinimapView", true}, {"SubtitleTagView", true}};
+    CHECK(hidden_hud_views(overrides).size() == std::size(kWholeHudViews));
+    // The game's own HudView stays: no menu opens without it.
+    CHECK(!hidden_hud_views(overrides).count("HudView") && hud_view_hidden(overrides, "HudView"));
+    CHECK(hud_view_hidden(overrides, "MinimapView") && hud_view_hidden(overrides, "StatusGaugeView"));
+    CHECK(!hud_view_hidden(overrides, "SubtitleTagView"));
+    // Shown again: a view that was hidden by its own name stays hidden.
+    overrides = {{"HudView", true}, {"StatusGaugeView", false}};
+    CHECK(hidden_hud_views(overrides) == std::set<std::string>{"StatusGaugeView"});
+    CHECK(!hud_view_hidden(overrides, "MinimapView") && hud_view_hidden(overrides, "StatusGaugeView"));
+}
+
 void adapter_decode_tests() {
     unsigned char sr_a0[12]{0x48,0x89,0x83,0xA0,0x01,0x00,0x00,0x48,0x8B,0x5C,0x24,0x20};
     unsigned char sr_a8[12]{0x48,0x89,0x83,0xA8,0x01,0x00,0x00,0x48,0x8B,0x5C,0x24,0x20};
@@ -2097,7 +2117,7 @@ int main(int argc, char** argv) {
             clock_fast_forward_example(root / "clock_fast"); clock_slow_preview_example(root / "clock_slow");
         }
         else if (which == "api8") api8_tests(root);
-        else if (which == "api9") { adapter_decode_tests(); terrain_ray_tests(); api9_tests(root); }
+        else if (which == "api9") { adapter_decode_tests(); terrain_ray_tests(); hud_views_tests(); api9_tests(root); }
         else if (which == "companions") companion_tests(root);
         else if (which == "api10") api10_tests(root);
         else if (which == "bus_service") bus_service_tests(root);

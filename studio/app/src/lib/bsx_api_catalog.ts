@@ -20546,7 +20546,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "name": "game.ui.set_hud_element",
       "category": "game.ui",
       "detail": "(name, visible) -> boolean?, string?",
-      "doc": "Show or hide a named native HUD panel element on the UI thread, reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+. `HudView` is the whole HUD: returns nil and the owner's name while a native mod has it (BSX.Control/1).",
+      "doc": "Show or hide a named native HUD panel element on the UI thread, reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+. `HudView` is the whole HUD and hides its other views too; returns nil and the owner's name while a native mod has it (BSX.Control/1). A hidden element stays hidden when the game shows it again, for example after the map closes. `true` means the change is queued; `game.ui.hud_element(name).found` tells whether the game has an element with that name.",
       "insert": "game.ui.set_hud_element(",
       "tier": "changes",
       "luaApi": "Lua API 9+",

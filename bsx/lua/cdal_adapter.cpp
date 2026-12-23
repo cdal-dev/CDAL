@@ -14,6 +14,7 @@
 #include "vfx_runtime.hpp"
 #include "camera_input_runtime.hpp"
 #include "hud_runtime.hpp"
+#include "hud_views.hpp"
 #include "blood_physics_runtime.hpp"
 #include "havok_powers_runtime.hpp"
 #include "combat_anim_runtime.hpp"
@@ -2727,9 +2728,7 @@ bool set_photo_world_speed(bool active, float speed, bool frozen, std::string& e
     return ok;
 }
 
-// The view that holds the game's whole HUD. Only this one needs the lease: two mods can each change
-// their own part of the HUD.
-constexpr std::string_view kWholeHud = "HudView";
+// Only the whole HUD (kWholeHud) needs the lease: two mods can each change their own part of the HUD.
 
 void hud_shown() noexcept {
     state.hud_hidden.store(false, std::memory_order_release);
@@ -20018,7 +20017,7 @@ Requirements cdal_requirements(const bsx_interface* api) {
     };
     out.hud_clear_element = +[](void*, const char* name, std::string& error) {
         const bool ok = hud_runtime::clear_hud_element(name, error);
-        if (ok && name == server_queue::kWholeHud) server_queue::hud_shown();
+        if (ok && name == kWholeHud) server_queue::hud_shown();
         return ok;
     };
     out.hud_add_class = +[](void*, const char* name, const char* class_name, std::string& error) {

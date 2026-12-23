@@ -1,0 +1,4 @@
+- **BSX Lua** `game.ui.set_hud_element("HudView", false)` hides the whole HUD ([PF-821c](../docs/pitfalls/entries/PF-821c-hiding-the-hud-did-nothing.md)). It returned `true` and changed nothing, because the game keeps the map, the quest text and the health bar in other views.
+  - A hidden view stays hidden. The game used to bring it back when the map or the inventory closed.
+  - A view that the game itself had hidden stays hidden when a script shows the HUD again.
+  - The names and limits are in [Hide the HUD](../bsx/lua/README.md#hide-the-hud).

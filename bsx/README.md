@@ -504,7 +504,7 @@ Two mods that both slow the game down don't clash as hooks: CDAL chains them, an
 | Speed | `game.world.set_time_scale`, `game.world.set_game_speed`, `game.combat.hitstop`, `game.photo.set_world_speed` |
 | Pause | `game.photo.set_world_speed` when it freezes the world or sets speed 0 |
 | Input | `game.input.set_capture` |
-| HUD | `game.ui.set_hud_element` on `HudView`, the whole HUD. Other elements need no lease. |
+| HUD | `game.ui.set_hud_element` on `HudView`, [the whole HUD](lua/README.md#hide-the-hud). Other elements need no lease. |
 
 `bsx.log` says who takes a control and who was refused, once per pair. A mod that doesn't ask for the lease can still change the game, so this only helps between mods that use it. Menu time (`game.gameplay.set_menu_time_scale`) is separate. A camera lease with `BSX_CAMERA_FLAG_SUPPRESS_INPUT` also stops the player's input and doesn't need the input lease; input is back when both have ended.
 

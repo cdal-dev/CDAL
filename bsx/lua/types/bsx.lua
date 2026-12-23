@@ -5382,7 +5382,9 @@ function game.ui.hud_elements() end
 function game.ui.hud_element(name) end
 
 ---Show or hide a named native HUD panel element on the UI thread, reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
----`HudView` is the whole HUD: returns nil and the owner's name while a native mod has it (BSX.Control/1).
+---`HudView` is the whole HUD and hides its other views too; returns nil and the owner's name while a native mod has it (BSX.Control/1).
+---A hidden element stays hidden when the game shows it again, for example after the map closes.
+---`true` means the change is queued; `game.ui.hud_element(name).found` tells whether the game has an element with that name.
 ---@param name string
 ---@param visible boolean
 ---@return boolean? ok

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #include "hud_runtime.hpp"
+#include "hud_views.hpp"
 #include <cdal/cdal.h>
 #include <cdal/ids.hpp>
 #ifdef CDAL_HAS_HOOKS
@@ -31,6 +32,7 @@ constexpr bool is_canon_ptr(std::uintptr_t p) noexcept {
 
 constexpr std::size_t kMaxSeenElements = 2048u;
 constexpr std::size_t kMaxHudQueue = 1024u;
+constexpr uint64_t kKeepHiddenMs = 50u;
 
 class SrwExclusiveGuard {
     SRWLOCK& lock_;
@@ -56,6 +58,7 @@ enum class HudOpKind : uint8_t {
     RemoveClass = 4,
     SetFloatProperty = 5,
     ProbeElement = 6,
+    RestoreElement = 7,  // shows the view only if BSX hid it
 };
 
 struct PendingHudOp {
@@ -104,6 +107,9 @@ struct HudRuntimeState {
     std::uintptr_t off_ctrl_name_cache = 0x108u;
     std::atomic<bool> need_enum{true};
     std::atomic<uint32_t> enum_ticks{0};
+    // UI thread only. The game hides views with the same class, so BSX remembers which control it added it to.
+    uint64_t keep_hidden_at = 0;
+    std::map<std::string, void*> hidden_by_us;
 
     std::vector<PendingHudOp> queue;
     std::vector<SeenElement> seen;
@@ -242,6 +248,25 @@ bool seh_remove_and_refresh(std::uintptr_t fn_remove, std::uintptr_t fn_refresh,
     }
 }
 
+// The class list is {u32* items at +0, u32 count at +8} (ID 2899).
+bool seh_has_class(void* holder, uint32_t class_id, bool& out) noexcept {
+    out = false;
+    if (!holder || class_id == 0u) return false;
+    __try {
+        const auto list = *reinterpret_cast<const std::uintptr_t*>(reinterpret_cast<std::uintptr_t>(holder) + 8u);
+        if (list == 0u) return true;
+        if (!is_canon_ptr(list)) return false;
+        const uint32_t count = *reinterpret_cast<const uint32_t*>(list + 8u);
+        if (count == 0u) return true;
+        const auto items = *reinterpret_cast<const std::uintptr_t*>(list);
+        if (!is_canon_ptr(items) || count > 4096u) return false;
+        for (uint32_t i = 0; i < count && !out; ++i) out = reinterpret_cast<const uint32_t*>(items)[i] == class_id;
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+
 bool seh_set_float_prop(std::uintptr_t fn_addr, void* holder, uint8_t prop_id, float value,
                         uint8_t flag) noexcept {
     if (!fn_addr || !holder || !std::isfinite(value)) return false;
@@ -274,7 +299,8 @@ void prune_visibility_ops_locked(const char* name) {
     if (!name || !*name) return;
     g_hud.queue.erase(
         std::remove_if(g_hud.queue.begin(), g_hud.queue.end(), [&](const PendingHudOp& item) {
-            return (item.kind == HudOpKind::HideElement || item.kind == HudOpKind::ShowElement) &&
+            return (item.kind == HudOpKind::HideElement || item.kind == HudOpKind::ShowElement ||
+                    item.kind == HudOpKind::RestoreElement) &&
                    std::strcmp(item.name, name) == 0;
         }),
         g_hud.queue.end());
@@ -352,21 +378,37 @@ uint32_t resolve_cpp_none_id(std::uintptr_t addr_global, std::uintptr_t addr_int
     return id;
 }
 
+// Adds the hidden class unless it is there already, from BSX or from the game itself. `keeping` is the repeated check:
+// it leaves a view alone when its classes can't be read.
+void hide_ctrl(void* ctrl, void* holder, const char* name, uint32_t class_id, std::uintptr_t addr_add_refresh,
+               bool keeping) {
+    bool has = false;
+    const bool known = seh_has_class(holder, class_id, has);
+    if (has || (!known && keeping)) return;
+    if (seh_add_and_refresh(addr_add_refresh, holder, class_id)) g_hud.hidden_by_us[name] = ctrl;
+}
+
 void apply_hud_op_on_ctrl(void* ctrl, const PendingHudOp& op,
                           std::uintptr_t addr_intern, std::uintptr_t addr_cpp_none,
                           std::uintptr_t addr_add_refresh, std::uintptr_t addr_class_remove,
-                          std::uintptr_t addr_refresh_style, std::uintptr_t addr_set_float) noexcept {
+                          std::uintptr_t addr_refresh_style, std::uintptr_t addr_set_float) {
     if (!ctrl || op.kind == HudOpKind::ProbeElement) return;
     void* holder = nullptr;
     if (!seh_read_style_holder(ctrl, holder)) return;
 
     switch (op.kind) {
     case HudOpKind::HideElement: {
+        if (op.name == kWholeHud) break;  // no menu opens without the game's own HudView
         const uint32_t cid = resolve_cpp_none_id(addr_cpp_none, addr_intern);
-        if (cid != 0u) (void)seh_add_and_refresh(addr_add_refresh, holder, cid);
+        if (cid != 0u) hide_ctrl(ctrl, holder, op.name, cid, addr_add_refresh, false);
         break;
     }
+    case HudOpKind::RestoreElement:
     case HudOpKind::ShowElement: {
+        const auto ours = g_hud.hidden_by_us.find(op.name);
+        const bool hidden_by_us = ours != g_hud.hidden_by_us.end() && ours->second == ctrl;
+        if (ours != g_hud.hidden_by_us.end()) g_hud.hidden_by_us.erase(ours);
+        if (op.kind == HudOpKind::RestoreElement && !hidden_by_us) break;
         const uint32_t cid = resolve_cpp_none_id(addr_cpp_none, addr_intern);
         if (cid != 0u) (void)seh_remove_and_refresh(addr_class_remove, addr_refresh_style, holder, cid);
         break;
@@ -466,6 +508,38 @@ void parse_find_by_name_offsets(std::uintptr_t f_find, std::uintptr_t& off_array
             if (d >= 0x40u && d < 0x400u) off_name_cache = d;
         }
     }
+}
+
+// The game shows its HUD again by itself, for example after the map or the inventory closes. Hides again what
+// scripts want hidden, and touches only the views that are showing.
+void keep_views_hidden(void* mgr) {
+    const uint64_t now = ::GetTickCount64();
+    if (now - g_hud.keep_hidden_at < kKeepHiddenMs) return;
+    g_hud.keep_hidden_at = now;
+    std::set<std::string> names;
+    FindByNameFn find_fn = nullptr;
+    std::uintptr_t addr_intern = 0, addr_cpp_none = 0, addr_add_refresh = 0;
+    {
+        SrwExclusiveGuard lk(g_hud.lock);
+        if (g_hud.visibility_overrides.empty()) return;
+        names = hidden_hud_views(g_hud.visibility_overrides);
+        find_fn = g_hud.find_hook.original();
+        if (!find_fn) find_fn = reinterpret_cast<FindByNameFn>(g_hud.addr_find);
+        addr_intern = g_hud.addr_intern;
+        addr_cpp_none = g_hud.addr_cpp_none;
+        addr_add_refresh = g_hud.addr_add_refresh;
+    }
+    if (names.empty() || !find_fn) return;
+    const uint32_t hidden_class = resolve_cpp_none_id(addr_cpp_none, addr_intern);
+    if (hidden_class == 0u) return;
+    tl_in_hud_drain = true;
+    for (const auto& name : names) {
+        void* ctrl = nullptr;
+        void* holder = nullptr;
+        if (seh_call_find(find_fn, mgr, name.c_str(), ctrl) && ctrl && seh_read_style_holder(ctrl, holder))
+            hide_ctrl(ctrl, holder, name.c_str(), hidden_class, addr_add_refresh, true);
+    }
+    tl_in_hud_drain = false;
 }
 
 void drain_hud_queue(void* mgr) {
@@ -643,6 +717,7 @@ bool ensure_ui_hooks(std::string& error) {
         cdal::ids::UiControlManager::GetMenuTimeScale,
         [](cdal_context& ctx) {
             drain_hud_queue(reinterpret_cast<void*>(ctx.rcx));
+            if (ctx.rcx) keep_views_hidden(reinterpret_cast<void*>(ctx.rcx));
         },
         {"BSX.Lua.HUD.UiControlManager", 0}, &h_err);
     if (!tick) {
@@ -655,6 +730,28 @@ bool ensure_ui_hooks(std::string& error) {
     return true;
 }
 
+// Queues the change for one view, and for the whole HUD the change for each of its views. A view that is still
+// wanted hidden, by its own name or as a part of the whole HUD, stays hidden. Only a view that a script asks for by
+// name is shown when the game itself has hidden it.
+void push_visibility_ops_locked(const char* name) {
+    const auto push = [name](const std::string& view) {
+        const auto own = g_hud.visibility_overrides.find(view);
+        const bool asked_for = view == name && own != g_hud.visibility_overrides.end() && own->second;
+        PendingHudOp op{};
+        op.kind = hud_view_hidden(g_hud.visibility_overrides, view) ? HudOpKind::HideElement
+                  : asked_for                                       ? HudOpKind::ShowElement
+                                                                    : HudOpKind::RestoreElement;
+        std::strncpy(op.name, view.c_str(), sizeof(op.name) - 1u);
+        prune_visibility_ops_locked(op.name);
+        push_hud_op_locked(op);
+    };
+    if (name == kWholeHud) {
+        for (const auto view : kWholeHudViews) push(std::string(view));
+    } else {
+        push(name);
+    }
+}
+
 bool enqueue_hud_op(PendingHudOp op, const bool* opt_visible, std::string& error) {
     if (!op.name[0]) {
         error = "hud element name must not be empty";
@@ -664,8 +761,9 @@ bool enqueue_hud_op(PendingHudOp op, const bool* opt_visible, std::string& error
     SrwExclusiveGuard lk(g_hud.lock);
     if (opt_visible) {
         g_hud.visibility_overrides[op.name] = *opt_visible;
-        prune_visibility_ops_locked(op.name);
         record_seen_locked(op.name, false, opt_visible);
+        push_visibility_ops_locked(op.name);
+        return true;
     }
     push_hud_op_locked(op);
     return true;
@@ -678,10 +776,7 @@ void reset() noexcept {
     g_hud.letterbox_enabled.store(true, std::memory_order_release);
     g_hud.letterbox_scale.store(1.0f, std::memory_order_release);
 
-    std::set<std::string> to_restore;
-    for (const auto& [name, vis] : g_hud.visibility_overrides) {
-        if (!vis) to_restore.insert(name);
-    }
+    std::set<std::string> to_restore = hidden_hud_views(g_hud.visibility_overrides);
     for (auto& e : g_hud.seen) {
         if (e.has_visibility_override && !e.visible) {
             to_restore.insert(e.name);
@@ -693,7 +788,7 @@ void reset() noexcept {
     g_hud.queue.clear();
     for (const auto& name : to_restore) {
         PendingHudOp restore{};
-        restore.kind = HudOpKind::ShowElement;
+        restore.kind = HudOpKind::RestoreElement;
         std::strncpy(restore.name, name.c_str(), sizeof(restore.name) - 1u);
         push_hud_op_locked(restore);
     }
@@ -729,20 +824,18 @@ bool clear_hud_element(const char* name, std::string& error) {
         return false;
     }
     if (!ensure_ui_hooks(error)) return false;
-    PendingHudOp op{};
-    op.kind = HudOpKind::ShowElement;
-    std::strncpy(op.name, name, sizeof(op.name) - 1u);
+    char key[sizeof(SeenElement::name)]{};
+    std::strncpy(key, name, sizeof(key) - 1u);
     SrwExclusiveGuard lk(g_hud.lock);
-    g_hud.visibility_overrides.erase(op.name);
+    g_hud.visibility_overrides.erase(key);
     for (auto& e : g_hud.seen) {
-        if (std::strcmp(e.name, op.name) == 0) {
+        if (std::strcmp(e.name, key) == 0) {
             e.has_visibility_override = false;
             e.visible = true;
             break;
         }
     }
-    prune_visibility_ops_locked(op.name);
-    push_hud_op_locked(op);
+    push_visibility_ops_locked(key);
     return true;
 }
 
@@ -788,10 +881,7 @@ bool set_float_property(const char* name, uint8_t prop_id, float value, uint8_t 
 bool clear_hud_overrides(std::string& error) {
     if (!ensure_ui_hooks(error)) return false;
     SrwExclusiveGuard lk(g_hud.lock);
-    std::set<std::string> to_restore;
-    for (const auto& [name, vis] : g_hud.visibility_overrides) {
-        if (!vis) to_restore.insert(name);
-    }
+    std::set<std::string> to_restore = hidden_hud_views(g_hud.visibility_overrides);
     for (auto& e : g_hud.seen) {
         if (e.has_visibility_override && !e.visible) {
             to_restore.insert(e.name);
@@ -803,7 +893,7 @@ bool clear_hud_overrides(std::string& error) {
     for (const auto& name : to_restore) {
         prune_visibility_ops_locked(name.c_str());
         PendingHudOp restore{};
-        restore.kind = HudOpKind::ShowElement;
+        restore.kind = HudOpKind::RestoreElement;
         std::strncpy(restore.name, name.c_str(), sizeof(restore.name) - 1u);
         push_hud_op_locked(restore);
     }
@@ -830,6 +920,7 @@ bool get_hud_element(const char* name, HudElementInfo& out, std::string& error) 
                 out.has_visibility_override = e.has_visibility_override;
                 out.visible = e.visible;
             }
+            if (hud_view_hidden(g_hud.visibility_overrides, name)) out.visible = false;
             return true;
         }
     }
@@ -845,7 +936,7 @@ bool get_hud_element(const char* name, HudElementInfo& out, std::string& error) 
         out.visible = ov_it->second;
     } else {
         out.has_visibility_override = false;
-        out.visible = true;
+        out.visible = !hud_view_hidden(g_hud.visibility_overrides, name);
     }
     return true;
 }
@@ -869,6 +960,7 @@ std::vector<HudElementInfo> list_hud_elements(std::string& error) {
             item.has_visibility_override = e.has_visibility_override;
             item.visible = e.visible;
         }
+        if (hud_view_hidden(g_hud.visibility_overrides, e.name)) item.visible = false;
         emitted.insert(e.name);
         out.push_back(item);
     }
