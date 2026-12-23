@@ -264,7 +264,7 @@ only an already-running native path; Lua must never run there.
 | 6993 `FrameTimer::MenuTimeScaleReturn` | `C8A9EB` | `C8AABB` | `C8B21B` | XMM0 is the wanted scale the second call to 323 just returned; RBX is the UI list owner |
 | 6994 `FrameTimer::MenuTimeScaleResult` | `C8AA65` | `C8AB35` | `C8B295` | XMM6 is the smoothed scale the game is about to compare with 1; RBX is the UI list owner |
 
-At 6993 the game copies XMM0 and loads the smoothed scale (710) right after. A write of XMM0 to that field there makes the two equal, so the game skips the smoothing, as it did at 711. Everything below about ownership and the two scale channels applies to them too.
+At 6993 the game copies XMM0 and loads the smoothed scale (710) right after. A write of XMM0 to that field there makes the two equal, so the game skips the smoothing, as it did at 711. Tried in the game on 1.0.0.4090 on 2026-12-23 with the `menu_instant_smoothing` example: the quick wheel slowed the game within the next frames, about 10 frames sooner than without it, and the full speed came back after 20 to 40 frames instead of about 70. Everything below about ownership and the two scale channels applies to them too.
 
 ## IDs and the later implementation contract
 
