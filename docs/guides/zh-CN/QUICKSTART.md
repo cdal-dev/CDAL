@@ -1,4 +1,4 @@
-<!-- translated from QUICKSTART.md#players @ 08a2ed3b -->
+<!-- translated from QUICKSTART.md#players @ fba2b383 -->
 # 快速入门：玩家
 
 > 本页为自动翻译，以[英文版](../QUICKSTART.md#players)为准；发现错误请在 CDAL Discord 的 #help 中反馈。这里只翻译了玩家部分；插件作者部分为[英文](../QUICKSTART.md#plugin-authors)。
@@ -70,10 +70,10 @@ CDAL 是 Crimson Desert 模组的共享地址库。模组需要用到的 `Crimso
 
 不想自己运行 `Update CDAL.cmd`，就开启一次自动更新：
 
-1. 双击 `bin64\CDAL` 中的 `Keep CDAL updated.cmd`。它不需要管理员权限。
-2. 之后，只要你登录着 Windows，CDAL 每两小时会检查一次你的游戏版本是否有新数据并安装。游戏运行时它从不更新，也从不修改 `cdal.dll`。
+1. 双击 `bin64\CDAL` 中的 `Keep CDAL updated.cmd`。它不需要管理员权限。它会询问多久检查一次，以及是否隐藏每次检查时打开的 PowerShell 窗口。有些杀毒软件会对隐藏运行的脚本起疑，所以默认显示窗口。
+2. 之后，只要你登录着 Windows，CDAL 默认每两小时检查一次你的游戏版本是否有新数据并安装。游戏运行时它从不更新，也从不修改 `cdal.dll`。
 3. 安装了新数据时你会收到 Windows 通知；某个游戏版本还没有数据时也会通知一次。它不承诺数据何时发布。它的日志是 `bin64\CDAL\auto-update.log`。
-4. 要关闭它，再次双击 `Keep CDAL updated.cmd` 并输入 `Y`。或者在 Windows 任务计划程序中删除任务 **CDAL data update**。
+4. 要更改设置或关闭它，再次双击 `Keep CDAL updated.cmd`。或者在 Windows 任务计划程序中删除任务 **CDAL data update**。
 
 ## BSX（Public Alpha）
 

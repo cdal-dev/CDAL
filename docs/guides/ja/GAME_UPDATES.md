@@ -1,4 +1,4 @@
-<!-- translated from GAME_UPDATES.md @ 9028d558 -->
+<!-- translated from GAME_UPDATES.md @ 3b107bc9 -->
 # ゲームがアップデートされると何が起きるか
 
 > このページは自動翻訳です。[英語版](../GAME_UPDATES.md)が正となります。誤りは CDAL の Discord の #help でお知らせください。
@@ -15,7 +15,7 @@ MOD は `WorldSystem::sInstance` のような固定 ID を使って CDAL にア�
 4. [メッセージ](../QUICKSTART.md#when-theres-no-data-for-your-game-version-yet) に確認中、公開作業中、ダウンロードの検証失敗、または状態不明と表示されたら、しばらくしてから再試行してください。公開のお知らせは Discord の `#updates` に掲載されます。
 5. これで終わりです。CDAL の再インストールも、MOD の更新も不要です。
 
-ステップ 3 を省くには、`bin64\CDAL` の `Keep CDAL updated.cmd` を一度ダブルクリックしてください。以後 CDAL は 2 時間ごとに確認し、データが出たら自動でインストールして Windows の通知を出します（[自動アップデート](../QUICKSTART.md#automatic-updates)）。
+ステップ 3 を省くには、`bin64\CDAL` の `Keep CDAL updated.cmd` を一度ダブルクリックしてください。以後 CDAL は定期的に確認し、データが出たら自動でインストールして Windows の通知を出します（[自動アップデート](../QUICKSTART.md#automatic-updates)）。
 
 CDAL のデータは最新のゲームバージョンとその前の 2 つを対象にしています。それより古いバージョンでも MOD は動きます。CDAL がスキャンでアドレスを探すため、初回起動が遅くなり、オフになる機能が少し増えることがあります。正確なデータに戻すにはゲームをアップデートしてください。古いバージョンを使い続ける場合は、リリース [Older game versions](https://github.com/cdal-dev/CDAL/releases/tag/old-versions) にそのバージョンの正確なデータがあります。CDAL 0.11 以降は `Update CDAL.cmd` が自動でインストールし、CDAL Companion の**設定**でどのバージョンのデータも追加できます。
 

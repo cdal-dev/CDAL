@@ -1,4 +1,4 @@
-<!-- translated from QUICKSTART.md#players @ 08a2ed3b -->
+<!-- translated from QUICKSTART.md#players @ fba2b383 -->
 # Inicio rápido: jugadores
 
 > Esta página se tradujo automáticamente. La [versión en inglés](../QUICKSTART.md#players) es la referencia; avisa de un error en #help en el Discord de CDAL. Solo traduce la parte de los jugadores; la de los autores de plugins está [en inglés](../QUICKSTART.md#plugin-authors).
@@ -70,10 +70,10 @@ Tus mods pueden seguir funcionando con algunas funciones desactivadas. En el can
 
 Para no tener que ejecutar `Update CDAL.cmd` tú mismo, activa una vez las actualizaciones automáticas:
 
-1. Haz doble clic en `Keep CDAL updated.cmd` en `bin64\CDAL`. No necesita permisos de administrador.
-2. A partir de entonces, cada dos horas mientras tengas la sesión de Windows iniciada, CDAL busca datos nuevos para tu versión del juego y los instala. Nunca actualiza mientras el juego está abierto, y nunca cambia `cdal.dll`.
+1. Haz doble clic en `Keep CDAL updated.cmd` en `bin64\CDAL`. No necesita permisos de administrador. Te pregunta con qué frecuencia comprobar y si quieres ocultar la ventana de PowerShell que abre cada comprobación. Algunos antivirus sospechan de los scripts ocultos, así que la ventana se muestra por defecto.
+2. A partir de entonces, cada dos horas por defecto mientras tengas la sesión de Windows iniciada, CDAL busca datos nuevos para tu versión del juego y los instala. Nunca actualiza mientras el juego está abierto, y nunca cambia `cdal.dll`.
 3. Recibes una notificación de Windows cuando ha instalado datos nuevos, y una vez por versión del juego cuando aún no los hay. No promete cuándo saldrán los datos. Su registro es `bin64\CDAL\auto-update.log`.
-4. Para desactivarlas, vuelve a hacer doble clic en `Keep CDAL updated.cmd` y escribe `Y`. O borra la tarea **CDAL data update** en el Programador de tareas de Windows.
+4. Para cambiarlo o desactivarlo, vuelve a hacer doble clic en `Keep CDAL updated.cmd`. O borra la tarea **CDAL data update** en el Programador de tareas de Windows.
 
 ## BSX (Public Alpha)
 

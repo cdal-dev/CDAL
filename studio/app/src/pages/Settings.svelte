@@ -223,8 +223,30 @@
               </div>
               <button class="switch" role="switch" aria-checked={playerLocal.auto_update} disabled={!!store.playerBusy}
                 aria-label={t("Keep CDAL working after game updates")}
-                onclick={() => { const on = !playerLocal.auto_update; void store.runPlayerAction({ kind: "auto-update", on }, on ? t("Automatic address updates are on.") : t("Automatic address updates are off.")); }}></button>
+                onclick={() => { const on = !playerLocal.auto_update; void store.runPlayerAction({ kind: "auto-update", on, no_window: false, hours: 2 }, on ? t("Automatic address updates are on.") : t("Automatic address updates are off.")); }}></button>
             </div>
+            {#if playerLocal.auto_update}
+              <div class="opt-row">
+                <div class="grow">
+                  <div class="opt-title">{t("How often to check for updates")}</div>
+                </div>
+                <select value={String(playerLocal.auto_update_hours)} disabled={!!store.playerBusy} aria-label={t("How often to check for updates")} style="width:auto;flex:none"
+                  onchange={(e) => void store.runPlayerAction({ kind: "auto-update", on: true, no_window: playerLocal.auto_update_no_window, hours: Number((e.currentTarget as HTMLSelectElement).value) }, t("Automatic address updates are on."))}>
+                  <option value="2">{t("Every 2 hours")}</option>
+                  <option value="6">{t("Every 6 hours")}</option>
+                  <option value="24">{t("Once a day")}</option>
+                </select>
+              </div>
+              <div class="opt-row">
+                <div class="grow">
+                  <div class="opt-title">{t("Hide the update check's window")}</div>
+                  <div class="muted small">{t("Each check opens a PowerShell window for a moment, which can interrupt another game. Some antivirus programs get suspicious when it's hidden. If yours blocks it, automatic updates stop.")}</div>
+                </div>
+                <button class="switch" role="switch" aria-checked={playerLocal.auto_update_no_window} disabled={!!store.playerBusy}
+                  aria-label={t("Hide the update check's window")}
+                  onclick={() => { const no_window = !playerLocal.auto_update_no_window; void store.runPlayerAction({ kind: "auto-update", on: true, no_window, hours: playerLocal.auto_update_hours }, no_window ? t("The update check runs without a window.") : t("The update check shows its window.")); }}></button>
+              </div>
+            {/if}
             {#if playerLocal.bsx && playerLocal.bsx_overlay_installed}
               <div class="opt-row">
                 <div class="grow">

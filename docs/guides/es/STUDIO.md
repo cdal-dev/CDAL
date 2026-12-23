@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ ee5b6225 -->
+<!-- translated from STUDIO.md @ ceefcc11 -->
 # CDAL Companion (antes CDAL Studio)
 
 > Esta página se tradujo automáticamente. La [versión en inglés](../STUDIO.md) es la referencia; avisa de un error en #porting-help en el Discord de CDAL. Las páginas enlazadas están en inglés, salvo las marcadas en español.
@@ -51,7 +51,7 @@ CDAL Companion se abre aquí por defecto. **Herramientas para autores de mods** 
 - **Estado** muestra el progreso en vivo de los IDs (`status.json`), las versiones instaladas con enlaces de CDAL y UAL, **Tus mods en CDAL** (**Instalar script BSX…**, **Revisar** / **Permitir todos** para scripts Lua de nivel Changes; Native sigue en `Approve BSX scripts.cmd`), [**Ajustes de los mods**](../../../bsx/README.md#settings-for-c-and-c-plugins) y **Todos los mods registrados**. **Funciona** significa que CDAL tiene las direcciones, no una prueba dentro del juego.
 - **Archivos** explora `bin64` (solo archivos de mods por defecto), lista los mods `.asi` y scripts Lua de BSX, instala o elimina scripts Lua de BSX, muestra vista previa resaltada de `.lua`/`.json`/`.ini`/`.log`, revela archivos en el Explorador y abre scripts en **Lua Scripter**.
 - **Ayuda** muestra soluciones rápidas (**Reparar CDAL**, **Ver estado**, **Revisar**, **Informar de un error**), accesos rápidos a carpetas y el diagnóstico de la última partida.
-- **Ajustes** incluye interruptores para actualizaciones automáticas y el BSX Overlay desactivado por defecto, **Datos para otra versión del juego** (elige una de las [versiones anteriores](GAME_UPDATES.md) y **Descargar**), **Reparar CDAL**, **Desinstalar** (solo BSX o CDAL y BSX; otros mods y el cargador se quedan), idioma, apariencia, **Registro de la app** (**Copiar** y **Limpiar**) e **Informar de un error**.
+- **Ajustes** incluye interruptores para actualizaciones automáticas ([con qué frecuencia y si se muestra su ventana](../QUICKSTART.md#automatic-updates)) y el BSX Overlay desactivado por defecto, **Datos para otra versión del juego** (elige una de las [versiones anteriores](GAME_UPDATES.md) y **Descargar**), **Reparar CDAL**, **Desinstalar** (solo BSX o CDAL y BSX; otros mods y el cargador se quedan), idioma, apariencia, **Registro de la app** (**Copiar** y **Limpiar**) e **Informar de un error**.
 
 Suelta un `.zip` o carpeta de script BSX Lua en cualquier lugar de la vista de jugador para previsualizar, instalar (conservando `settings.ini` y `data/`) y opcionalmente permitir scripts de nivel Changes; los archivos `.pak`/`.asi`/`.dll` se rechazan. Cierra el juego antes de instalar, actualizar o desinstalar.
 

@@ -1073,7 +1073,7 @@ Everything in the Python toolkit runs via `python -m cdal_tools` (Python 3.10+, 
 | `step`, `detail` | `check` (the game build), `download` (the file), `install` (`data`, `cdal`, `cdal+bsx` or `bsx`), `remove` |
 | `code` | The exit code: 0 done, 1 an error, 3 stopped or, with `-Check`, data is waiting |
 | `status` | `done`, `up-to-date`, `update-waiting` (`reason` is `data`, `release`, or `needs-yes`: BSX wasn't checked or installed without `-Yes`), `waiting` (the data isn't out yet, or the game runs), `cancelled` (a question answered with no; `reason` is `bsx` for BSX), `stopped`, `failed` |
-| `reason`, `message` | Why it stopped: `game-running`, `bad-download`, `needs-yes`, `bad-options`, `no-data` (nothing to download for the version given to `-DataFor`), `linked-folder`, `remove-failed`, `data-<state>`, `error` or `stopped`; `message` is the English text |
+| `reason`, `message` | Why it stopped: `game-running`, `bad-download`, `needs-yes`, `bad-options`, `no-data` (nothing to download for the version given to `-DataFor`), `no-window-failed` (`-NoWindow` doesn't work on this PC), `linked-folder`, `remove-failed`, `data-<state>`, `error` or `stopped`; `message` is the English text |
 | `changed` | What this run changed: `data`, `cdal`, `bsx`, `uninstall`, `uninstall-bsx` |
 | `installed`, `newest` | The CDAL release in `bin64` after the run and the newest one, when known |
 | `data_pending` | The delivery state (`checking`, `publishing`, `failed`, `unknown`) when the data was skipped, otherwise empty. CDAL and BSX can still be installed then: `status` is `done`, with `data-<state>` as `reason` |
@@ -1085,8 +1085,12 @@ Everything in the Python toolkit runs via `python -m cdal_tools` (Python 3.10+, 
 | `-Yes -AddBsx` | The same, and BSX when it isn't installed |
 | `-UninstallCdal -Yes` | Removing CDAL and BSX; `-DeleteUserFiles` also deletes BSX scripts and settings |
 | `-UninstallBsx -Yes` | Removing only BSX; CDAL, its data and automatic updates stay. `-DeleteUserFiles` works here too |
+| `-Install`, `-Install -NoWindow -EveryHours 24` | Turning automatic updates on, or changing how they run: `-NoWindow` hides the window, `-EveryHours` is 2 (the default), 6 or 24 |
+| `-Uninstall` | Turning automatic updates off |
 | `-DataFor <build>` | Only the data for that game version, from the **Older game versions** release |
 
 `-UninstallCdal` removes files by name, from the list in `Get-InstalledFiles`. **A file that CDAL, BSX or a release zip newly writes has to be added there**, or an uninstall leaves it behind. `-Uninstall` is something else: it only turns the automatic update off. `CDAL\bsx-release.json` records the SHA-256 of the BSX files this tool installed or confirmed, so a run that has nothing to do doesn't download the BSX zip. `tests/powershell/updater.Tests.ps1` covers all of this offline.
+
+The automatic update's task runs `powershell.exe -WindowStyle Hidden`, which opens a window and hides it a moment later ([PF-833](../pitfalls/entries/PF-833-update-check-opened-a-window.md)). With `-NoWindow` it runs `conhost.exe --headless powershell` instead, which opens none. That stays the player's choice, behind a warning, because some antivirus programs get suspicious of it. Microsoft doesn't document `--headless`, so the script first tries it with a harmless command and changes nothing when that fails. Each change creates the task again, so pass both `-NoWindow` and `-EveryHours` when one of them should stay.
 
 `studio/core/src/installer.rs` runs this script and reads these lines, for `cdal-studio install` and `uninstall`. It uses the game's own `update-data.ps1` when that has every option Studio needs, and otherwise the copy built into Studio, so **rebuild Studio after changing the script**. Studio never installs over an ASI loader: `studio/core/src/loader.rs` adds the official Ultimate ASI Loader as `winmm.dll` only when the game has none and that name is free, after checking its SHA-256.

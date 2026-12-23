@@ -12,7 +12,7 @@ Mods ask CDAL for permanent IDs such as `WorldSystem::sInstance`. A single data 
 4. If the [updater](QUICKSTART.md#when-theres-no-data-for-your-game-version-yet) reports that checks or publication are in progress, verification failed or the status is unknown, try again later. Follow `#updates` on Discord for release news.
 5. No mod or CDAL reinstall needed.
 
-For hands-free checks every two hours, run `bin64\CDAL\Keep CDAL updated.cmd` once ([automatic updates](QUICKSTART.md#automatic-updates)).
+For hands-free checks, run `bin64\CDAL\Keep CDAL updated.cmd` once ([automatic updates](QUICKSTART.md#automatic-updates)).
 
 CDAL ships exact data for the newest three builds and scans older ones at startup (slightly slower, some extra features off). If you stay on an older version, the [Older game versions](https://github.com/cdal-dev/CDAL/releases/tag/old-versions) release has exact data for it. From CDAL 0.11, `Update CDAL.cmd` installs it by itself, and CDAL Companion can add data for any version under **Settings**. Only upgrade CDAL itself when a mod page requires it (`Update CDAL.cmd` prompts before installing, [how](QUICKSTART.md#installing-a-newer-cdal-release)).
 

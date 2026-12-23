@@ -71,10 +71,10 @@ Your mods can keep running with some features switched off. Discord’s `#update
 
 To skip running `Update CDAL.cmd` yourself, turn on automatic updates once:
 
-1. Double-click `Keep CDAL updated.cmd` in `bin64\CDAL`. It needs no administrator rights.
-2. From then on, every two hours while you're signed in to Windows, CDAL checks for new data for your game version and installs it. It never updates while the game is running, and never changes `cdal.dll`.
+1. Double-click `Keep CDAL updated.cmd` in `bin64\CDAL`. It needs no administrator rights. It asks how often to check, and whether to hide the PowerShell window each check opens. Some antivirus programs get suspicious of hidden scripts, so the window shows by default.
+2. From then on, every two hours by default while you're signed in to Windows, CDAL checks for new data for your game version and installs it. It never updates while the game is running, and never changes `cdal.dll`.
 3. You get a Windows notification when it installed new data, and once per game version when there's no data for it yet. It doesn't promise when the data will be out. Its log is `bin64\CDAL\auto-update.log`.
-4. To turn it off, double-click `Keep CDAL updated.cmd` again and type `Y`. Or delete the task **CDAL data update** in Windows Task Scheduler.
+4. To change that or turn it off, double-click `Keep CDAL updated.cmd` again. Or delete the task **CDAL data update** in Windows Task Scheduler.
 
 ### BSX (Public Alpha)
 

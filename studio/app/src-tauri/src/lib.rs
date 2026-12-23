@@ -1695,7 +1695,7 @@ enum PlayerAction {
     Install { bsx: bool },
     Repair { bsx: bool },
     Uninstall { bsx_only: bool, delete_user_files: bool },
-    AutoUpdate { on: bool },
+    AutoUpdate { on: bool, no_window: bool, hours: u32 },
     DataFor { build: String },
 }
 
@@ -1730,7 +1730,7 @@ async fn player_run(
         PlayerAction::Install { bsx } => installer::Action::Install { bsx },
         PlayerAction::Repair { bsx } => installer::Action::Repair { bsx },
         PlayerAction::Uninstall { bsx_only, delete_user_files } => installer::Action::Uninstall { bsx_only, delete_user_files },
-        PlayerAction::AutoUpdate { on } => installer::Action::AutoUpdate { on },
+        PlayerAction::AutoUpdate { on, no_window, hours } => installer::Action::AutoUpdate { on, no_window, hours },
         PlayerAction::DataFor { build } => installer::Action::DataFor { build },
     };
     let r = work(&st, "player_run", move || {

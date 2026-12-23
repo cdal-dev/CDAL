@@ -1,4 +1,4 @@
-<!-- translated from GAME_UPDATES.md @ 9028d558 -->
+<!-- translated from GAME_UPDATES.md @ 3b107bc9 -->
 # Qué pasa cuando el juego se actualiza
 
 > Esta página se tradujo automáticamente. La [versión en inglés](../GAME_UPDATES.md) es la referencia; avisa de un error en #help en el Discord de CDAL.
@@ -15,7 +15,7 @@ Los mods piden a CDAL identificadores permanentes como `WorldSystem::sInstance`.
 4. Si el [mensaje](../QUICKSTART.md#when-theres-no-data-for-your-game-version-yet) indica que la comprobación o la publicación sigue en curso, que ha fallado la verificación de la descarga o que se desconoce el estado, inténtalo más tarde. Las novedades se anuncian en `#updates` en Discord.
 5. Eso es todo. No reinstalas CDAL ni actualizas tus mods.
 
-Para saltarte el paso 3, haz doble clic una vez en `Keep CDAL updated.cmd` en `bin64\CDAL`. CDAL comprueba entonces cada dos horas e instala los datos solo cuando salen, con una notificación de Windows ([actualizaciones automáticas](../QUICKSTART.md#automatic-updates)).
+Para saltarte el paso 3, haz doble clic una vez en `Keep CDAL updated.cmd` en `bin64\CDAL`. CDAL comprueba entonces con regularidad e instala los datos solo cuando salen, con una notificación de Windows ([actualizaciones automáticas](../QUICKSTART.md#automatic-updates)).
 
 Los datos de CDAL cubren la versión más reciente del juego y las dos anteriores. En una versión más antigua tus mods siguen funcionando: CDAL encuentra las direcciones con un análisis, que es más lento en el primer arranque y puede desactivar algunas funciones más. Actualiza el juego para volver a tener datos exactos. Si te quedas en una versión más antigua, la versión publicada como [Older game versions](https://github.com/cdal-dev/CDAL/releases/tag/old-versions) tiene datos exactos para ella. Desde CDAL 0.11, `Update CDAL.cmd` los instala por sí solo y CDAL Companion puede añadir datos para cualquier versión en **Ajustes**.
 

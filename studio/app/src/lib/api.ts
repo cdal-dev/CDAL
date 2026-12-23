@@ -59,6 +59,8 @@ export interface PlayerStatus {
     data_builds: string[];
     bsx: boolean; bsx_version: string | null; bsx_release: string | null; bsx_lua: boolean;
     bsx_overlay_installed: boolean; bsx_overlay: boolean; has_collect_report: boolean; auto_update: boolean;
+    /** The automatic update runs without a PowerShell window. */
+    auto_update_no_window: boolean; auto_update_hours: number;
     last_run: { notes: number } | null;
     /** The player's own mods that use CDAL. */
     mods: PlayerMod[];
@@ -128,7 +130,7 @@ export type PlayerAction =
   | { kind: "install"; bsx: boolean }
   | { kind: "repair"; bsx: boolean }
   | { kind: "uninstall"; bsx_only: boolean; delete_user_files: boolean }
-  | { kind: "auto-update"; on: boolean }
+  | { kind: "auto-update"; on: boolean; no_window: boolean; hours: number }
   | { kind: "data-for"; build: string };
 export interface PlayerStep { step: string; detail: string }
 /** How the updater ended (docs/maintainers/MAINTAINING.md, "Progress lines of the updater"). */

@@ -29,8 +29,9 @@ pub enum Action {
     Repair { bsx: bool },
     /// Remove CDAL and BSX, or with `bsx_only` just BSX. Scripts and settings stay unless `delete_user_files`.
     Uninstall { bsx_only: bool, delete_user_files: bool },
-    /// The Windows task that keeps the game data current.
-    AutoUpdate { on: bool },
+    /// The Windows task that keeps the game data current. `no_window` runs it without a PowerShell window,
+    /// every 2, 6 or 24 `hours`.
+    AutoUpdate { on: bool, no_window: bool, hours: u32 },
     /// Add the data for one game version, "1.0.0.3663", also when another version is installed.
     DataFor { build: String },
 }
@@ -50,8 +51,14 @@ impl Action {
                 }
                 v
             }
-            Action::AutoUpdate { on: true } => vec!["-Install"],
-            Action::AutoUpdate { on: false } => vec!["-Uninstall"],
+            Action::AutoUpdate { on: true, no_window, hours } => {
+                let mut v = vec!["-Install".to_string(), "-EveryHours".into(), hours.to_string()];
+                if no_window {
+                    v.push("-NoWindow".into());
+                }
+                return v;
+            }
+            Action::AutoUpdate { on: false, .. } => vec!["-Uninstall"],
         };
         args.into_iter().map(str::to_string).collect()
     }
@@ -174,17 +181,37 @@ fn in_use(exe: &Path) -> Option<bool> {
     }
 }
 
-/// Whether the updater's Windows task is on.
-pub fn auto_update_on() -> bool {
-    let out = hidden(system32("schtasks.exe")).args(["/Query", "/TN", "CDAL data update"]).output();
-    out.is_ok_and(|o| o.status.success())
+/// How the updater's Windows task runs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AutoUpdate {
+    pub no_window: bool,
+    pub hours: u32,
+}
+
+/// The updater's Windows task, when it is on.
+pub fn auto_update() -> Option<AutoUpdate> {
+    let out = hidden(system32("schtasks.exe")).args(["/Query", "/TN", "CDAL data update", "/XML"]).output();
+    out.ok().filter(|o| o.status.success()).map(|o| parse_task(&o.stdout))
+}
+
+/// Reads the task's XML, which may be UTF-16. A daily task has no interval.
+fn parse_task(xml: &[u8]) -> AutoUpdate {
+    let ascii: Vec<u8> = xml.iter().copied().filter(|b| *b != 0).collect();
+    let xml = String::from_utf8_lossy(&ascii);
+    let interval = xml.split_once("<Interval>PT").and_then(|(_, r)| r.split_once("</Interval>")).map_or("", |(i, _)| i);
+    let hours = match (interval.strip_suffix('H'), interval.strip_suffix('M')) {
+        (Some(h), _) => h.parse().unwrap_or(2),
+        (_, Some(m)) => m.parse::<u32>().map_or(2, |m| m / 60),
+        _ => 24,
+    };
+    AutoUpdate { no_window: xml.contains("--headless"), hours }
 }
 
 /// The updater to run: the game's own when it has everything Studio needs, as it may be newer than Studio;
 /// otherwise the one Studio carries, written to `dir`.
 fn script(bin64: &Path, dir: &Path) -> std::io::Result<PathBuf> {
     let own = bin64.join("CDAL").join("update-data.ps1");
-    let needs = ["CDAL-PROGRESS", "$AddBsx", "$UninstallCdal", "$UninstallBsx", "$DeleteUserFiles", "$DataFor", "data_pending"];
+    let needs = ["CDAL-PROGRESS", "$AddBsx", "$UninstallCdal", "$UninstallBsx", "$DeleteUserFiles", "$DataFor", "data_pending", "$NoWindow", "$EveryHours"];
     if std::fs::read_to_string(&own).is_ok_and(|t| needs.iter().all(|n| t.contains(n))) {
         return Ok(own);
     }
@@ -206,7 +233,7 @@ pub fn run(bin64: &Path, action: Action, on: impl FnMut(&Step)) -> Result<Outcom
     let root = bin64.parent().filter(|_| bin64.join(EXE).is_file()).ok_or_else(|| {
         tr("{folder} has no {exe}.", &[("folder", bin64.display().to_string()), ("exe", EXE.to_string())])
     })?;
-    if matches!(action, Action::AutoUpdate { on: true }) && !bin64.join("CDAL").join("update-data.ps1").is_file() {
+    if matches!(action, Action::AutoUpdate { on: true, .. }) && !bin64.join("CDAL").join("update-data.ps1").is_file() {
         return Err(tr("Install CDAL first before turning automatic updates on.", &[]));
     }
     // Its own folder each time, so nothing but Studio has put a file there.
@@ -297,11 +324,25 @@ mod tests {
     }
 
     #[test]
+    fn reads_how_the_task_runs() {
+        let shown = "<Interval>PT2H</Interval><Command>powershell.exe</Command><Arguments>-WindowStyle Hidden</Arguments>";
+        assert_eq!(parse_task(shown.as_bytes()), AutoUpdate { no_window: false, hours: 2 });
+        assert_eq!(parse_task(b"<Interval>PT360M</Interval>").hours, 6);
+        let hidden = "<ScheduleByDay/><Command>conhost.exe</Command><Arguments>--headless powershell</Arguments>";
+        let utf16: Vec<u8> = hidden.encode_utf16().flat_map(u16::to_le_bytes).collect();
+        for xml in [hidden.as_bytes(), &utf16] {
+            assert_eq!(parse_task(xml), AutoUpdate { no_window: true, hours: 24 });
+        }
+    }
+
+    #[test]
     fn the_carried_updater_has_every_option_studio_uses() {
         let bsx = [true, false];
         let data_for = Action::DataFor { build: "1.0.0.1".into() };
         assert_eq!(data_for.clone().args(), ["-DataFor", "1.0.0.1"]);
-        let all = [Action::Check, Action::AutoUpdate { on: true }, Action::AutoUpdate { on: false }, data_for]
+        let auto = |on, no_window| Action::AutoUpdate { on, no_window, hours: 6 };
+        assert_eq!(auto(true, true).args(), ["-Install", "-EveryHours", "6", "-NoWindow"]);
+        let all = [Action::Check, auto(true, false), auto(true, true), auto(false, false), data_for]
             .into_iter()
             .chain(bsx.map(|bsx| Action::Install { bsx }))
             .chain(bsx.map(|bsx| Action::Repair { bsx }))
@@ -339,7 +380,7 @@ mod tests {
         std::fs::write(bin.join(EXE), b"MZ").unwrap();
         // Auto-update cannot point at a temporary bundled script before CDAL is installed.
         assert!(
-            run(&bin, Action::AutoUpdate { on: true }, |_| {}).is_err(),
+            run(&bin, Action::AutoUpdate { on: true, no_window: false, hours: 2 }, |_| {}).is_err(),
             "auto-update requires installed update-data.ps1"
         );
 
@@ -349,7 +390,7 @@ mod tests {
         assert_eq!(std::fs::read_to_string(script(&bin, &tmp).unwrap()).unwrap(), BUNDLED);
 
         // One that has it all is used as it is. This one says what it was given.
-        let fake = r#"param([string]$GameDir, [switch]$NoPause, [switch]$Progress, [switch]$Yes, [switch]$AddBsx, [switch]$UninstallCdal, [switch]$UninstallBsx, [switch]$DeleteUserFiles, [string]$DataFor, [switch]$Check)
+        let fake = r#"param([string]$GameDir, [switch]$NoPause, [switch]$Progress, [switch]$Yes, [switch]$AddBsx, [switch]$UninstallCdal, [switch]$UninstallBsx, [switch]$DeleteUserFiles, [string]$DataFor, [switch]$NoWindow, [int]$EveryHours, [switch]$Check)
 # data_pending
 if ($Check) { 'Something for people'; [Console]::Error.WriteLine('went wrong'); exit 1 }
 'CDAL-PROGRESS {"v":1,"event":"step","step":"check","detail":"x"}'

@@ -1,4 +1,4 @@
-<!-- translated from GAME_UPDATES.md @ 9028d558 -->
+<!-- translated from GAME_UPDATES.md @ 3b107bc9 -->
 # 游戏更新时会发生什么
 
 > 本页为自动翻译，以[英文版](../GAME_UPDATES.md)为准；发现错误请在 CDAL Discord 的 #help 中反馈。
@@ -15,7 +15,7 @@
 4. 如果[提示消息](../QUICKSTART.md#when-theres-no-data-for-your-game-version-yet)显示正在检查、正在发布、下载验证失败或状态未知，请稍后重试。发布通知会发到 Discord 的 `#updates` 频道。
 5. 就这样。不用重装 CDAL，也不用更新你的模组。
 
-想省掉第 3 步，就双击一次 `bin64\CDAL` 中的 `Keep CDAL updated.cmd`。之后 CDAL 每两小时检查一次，数据发布后会自动安装，并弹出 Windows 通知（[自动更新](../QUICKSTART.md#automatic-updates)）。
+想省掉第 3 步，就双击一次 `bin64\CDAL` 中的 `Keep CDAL updated.cmd`。之后 CDAL 会定期检查，数据发布后会自动安装，并弹出 Windows 通知（[自动更新](../QUICKSTART.md#automatic-updates)）。
 
 CDAL 的数据覆盖最新的游戏版本及之前的两个版本。在更旧的游戏版本上，你的模组仍能运行：CDAL 会通过扫描找到地址，首次启动较慢，也可能多关闭几个功能。更新游戏即可重新获得精确数据。如果你继续使用旧版本，[Older game versions](https://github.com/cdal-dev/CDAL/releases/tag/old-versions) 发布页提供该版本的精确数据。从 CDAL 0.11 起，`Update CDAL.cmd` 会自动安装，CDAL Companion 也可以在**设置**中添加任意版本的数据。
 

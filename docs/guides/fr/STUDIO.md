@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ ee5b6225 -->
+<!-- translated from STUDIO.md @ ceefcc11 -->
 # CDAL Companion (anciennement CDAL Studio)
 
 > Cette page a été traduite automatiquement. La [version anglaise](../STUDIO.md) fait foi ; signalez une erreur dans #porting-help sur le Discord de CDAL. Les pages vers lesquelles elle renvoie sont en anglais, sauf celles marquées en français.
@@ -51,7 +51,7 @@ CDAL Companion s’ouvre ici par défaut. **Outils pour auteurs de mods** dans l
 - **Statut** montre la progression des ID en direct (`status.json`), les versions installées avec liens CDAL/UAL, **Vos mods sur CDAL** (**Installer un script BSX…**, **Vérifier** / **Tout autoriser** pour les scripts Lua de niveau Changes ; Native reste dans `Approve BSX scripts.cmd`), [**Réglages des mods**](../../../bsx/README.md#settings-for-c-and-c-plugins) et **Tous les mods inscrits**. **Fonctionne** signifie que CDAL a les adresses, pas que le mod a été testé en jeu.
 - **Fichiers** parcourt `bin64` (fichiers de mods par défaut), liste les mods `.asi` et les scripts Lua BSX, installe ou supprime les scripts Lua BSX, affiche un aperçu coloré des fichiers `.lua`/`.json`/`.ini`/`.log`, révèle les éléments dans l’Explorateur et ouvre les scripts dans **Lua Scripter**.
 - **Aide** propose des solutions rapides (**Réparer CDAL**, **Voir le statut**, **Vérifier**, **Signaler un bug**), des raccourcis de dossiers et le diagnostic de la dernière session.
-- **Paramètres** regroupe les interrupteurs pour les mises à jour automatiques et le BSX Overlay désactivé par défaut, **Données pour une autre version du jeu** (choisissez une des [anciennes versions](GAME_UPDATES.md), puis **Télécharger**), **Réparer CDAL**, **Désinstaller** (BSX seul ou CDAL et BSX ; les autres mods et le chargeur restent), la langue, l’apparence, le **Journal de l’app** (**Copier** et **Effacer**) et **Signaler un bug**.
+- **Paramètres** regroupe les interrupteurs pour les mises à jour automatiques ([à quelle fréquence, et si leur fenêtre s’affiche](../QUICKSTART.md#automatic-updates)) et le BSX Overlay désactivé par défaut, **Données pour une autre version du jeu** (choisissez une des [anciennes versions](GAME_UPDATES.md), puis **Télécharger**), **Réparer CDAL**, **Désinstaller** (BSX seul ou CDAL et BSX ; les autres mods et le chargeur restent), la langue, l’apparence, le **Journal de l’app** (**Copier** et **Effacer**) et **Signaler un bug**.
 
 Déposez un `.zip` ou un dossier de script BSX Lua n’importe où dans la vue joueur pour vérifier, installer (en conservant `settings.ini` et `data/`) et autoriser en option les scripts de niveau Changes ; les fichiers `.pak`/`.asi`/`.dll` sont refusés. Fermez le jeu avant d’installer, de mettre à jour ou de désinstaller.
 

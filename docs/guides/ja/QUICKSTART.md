@@ -1,4 +1,4 @@
-<!-- translated from QUICKSTART.md#players @ 08a2ed3b -->
+<!-- translated from QUICKSTART.md#players @ fba2b383 -->
 # クイックスタート：プレイヤー
 
 > このページは自動翻訳です。[英語版](../QUICKSTART.md#players)が正となります。誤りは CDAL の Discord の #help でお知らせください。翻訳しているのはプレイヤー向けの部分だけで、プラグイン作者向けの部分は[英語](../QUICKSTART.md#plugin-authors)です。
@@ -70,10 +70,10 @@ MOD のページが新しい CDAL データを求めたら、そのたびにも�
 
 `Update CDAL.cmd` を自分で実行しなくて済むよう、自動アップデートを一度オンにしてください：
 
-1. `bin64\CDAL` の `Keep CDAL updated.cmd` をダブルクリックしてください。管理者権限は不要です。
-2. 以後、Windows にサインインしている間は 2 時間ごとに、CDAL がゲームバージョンの新しいデータを確認してインストールします。ゲームの実行中に更新することはなく、`cdal.dll` を変えることもありません。
+1. `bin64\CDAL` の `Keep CDAL updated.cmd` をダブルクリックしてください。管理者権限は不要です。確認の間隔と、確認のたびに開く PowerShell のウィンドウを隠すかどうかを聞かれます。隠れて動くスクリプトを疑うウイルス対策ソフトもあるため、既定ではウィンドウが表示されます。
+2. 以後、Windows にサインインしている間は 既定では 2 時間ごとに、CDAL がゲームバージョンの新しいデータを確認してインストールします。ゲームの実行中に更新することはなく、`cdal.dll` を変えることもありません。
 3. 新しいデータをインストールしたときと、ゲームバージョンごとにまだデータがないときに一度、Windows の通知が届きます。データがいつ出るかは約束しません。ログは `bin64\CDAL\auto-update.log` です。
-4. オフにするには、もう一度 `Keep CDAL updated.cmd` をダブルクリックして `Y` と入力してください。または Windows のタスク スケジューラーでタスク **CDAL data update** を削除してください。
+4. 設定を変えたりオフにしたりするには、もう一度 `Keep CDAL updated.cmd` をダブルクリックしてください。または Windows のタスク スケジューラーでタスク **CDAL data update** を削除してください。
 
 ## BSX（Public Alpha）
 

@@ -101,6 +101,10 @@ pub struct Local {
     /// bin64/CDAL/Collect report.cmd is present.
     pub has_collect_report: bool,
     pub auto_update: bool,
+    /// The automatic update runs without a PowerShell window.
+    pub auto_update_no_window: bool,
+    /// It checks every so many hours.
+    pub auto_update_hours: u32,
     pub last_run: Option<Run>,
     pub mods: Vec<MyMod>,
 }
@@ -176,6 +180,7 @@ fn read_local(bin: &Path) -> Local {
     let bsx_lua = plugins.join("BSX.Lua.dll").is_file();
     let bsx_overlay_installed = plugins.join("BSX.Overlay.dll").is_file();
     let game_build = pe::exe_version(&exe);
+    let auto = installer::auto_update();
     let run = lastrun::read(bin, None);
     let scripts = scripter::list_installed_scripts(bin).unwrap_or_default();
     let mods = my_mods(run.selected.as_ref(), game_build.as_deref(), &scripts, &asi_using_cdal(bin), bsx, bsx_lua);
@@ -194,7 +199,9 @@ fn read_local(bin: &Path) -> Local {
         bsx_overlay_installed,
         bsx_overlay: bsx_overlay_installed && overlay_on(),
         has_collect_report: bin.join("CDAL").join("Collect report.cmd").is_file(),
-        auto_update: installer::auto_update_on(),
+        auto_update: auto.is_some(),
+        auto_update_no_window: auto.is_some_and(|a| a.no_window),
+        auto_update_hours: auto.map_or(2, |a| a.hours),
         last_run: run.runs.first().map(|r| Run { notes: r.notes_count }),
         mods,
     }

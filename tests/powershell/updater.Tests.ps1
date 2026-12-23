@@ -74,10 +74,10 @@ function New-Game([string]$name, [switch]$NoVersionBsx) {
 }
 
 # Runs the updater; sets $script:text, $script:code and $script:events (the progress lines, parsed).
-function Run([string]$g, [string[]]$more, [string]$Answer) {
+function Run([string]$g, [string[]]$more, [string[]]$Answer) {
     $file = "$g\bin64\CDAL\update-data.ps1"
-    # With an answer it asks its questions as in a window; the empty line is for "Press Enter to close".
-    $script:text = if ($Answer) { $Answer, '' | & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $file -GameDir $g -Progress @more | Out-String -Width 4000 }
+    # With answers it asks its questions as in a window; the empty line is for "Press Enter to close".
+    $script:text = if ($Answer) { $Answer + '' | & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $file -GameDir $g -Progress @more | Out-String -Width 4000 }
                    else { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $file -GameDir $g -NoPause -Progress @more | Out-String -Width 4000 }
     $script:code = $LASTEXITCODE
     $script:events = @([regex]::Matches($script:text, '(?m)^CDAL-PROGRESS (.+?)\r?$') | ForEach-Object { $_.Groups[1].Value | ConvertFrom-Json })
@@ -338,19 +338,55 @@ try {
         Assert ($result.reason -eq 'auto-update-on' -and (& $there)) 'turning the automatic update on in a folder with a space'
         $xml = [Net.WebUtility]::HtmlDecode((& schtasks.exe /Query /TN $task /XML | Out-String))
         Assert ($xml.Contains("-File `"$file`" -Quiet -GameDir `"$g`"")) "the task must keep the quotes around its paths: $xml"
+        Assert ($xml -notmatch '--headless') 'hiding the window must be a choice'
+        # Without a window: the task's own command must run the automatic update, which writes its log.
+        $hidden = { $ErrorActionPreference = 'Continue'; (& schtasks.exe /Query /TN $task /XML | Out-String) -match '--headless powershell ' }
+        Run $g @('-Install', '-NoWindow')
+        Assert ($result.reason -eq 'auto-update-on' -and (& $hidden)) 'the automatic update without a window'
+        $log = "$g\bin64\CDAL\auto-update.log"
+        $action = ([xml](& schtasks.exe /Query /TN $task /XML | Out-String)).Task.Actions.Exec
+        Assert ($action.Arguments.Contains("-File `"$file`" -Quiet -GameDir `"$g`"")) "the hidden task must keep the quotes around its paths: $($action.Arguments)"
+        $env:CDAL_NO_NOTIFICATIONS = '1'
+        Start-Process $action.Command -ArgumentList $action.Arguments
+        foreach ($i in 1..60) { if ((Test-Path $log) -and (Get-Content $log -Raw) -match 'newest release') { break }; Start-Sleep -Milliseconds 500 }
+        Assert ((Test-Path $log) -and (Get-Content $log -Raw) -match 'newest release') 'the hidden task''s command must run the automatic update'
+        # How often it checks, and that a missed check runs later.
+        $taskXml = { $ErrorActionPreference = 'Continue'; & schtasks.exe /Query /TN $task /XML | Out-String }
+        $xml = & $taskXml
+        Assert ($xml -match '<Interval>PT(2H|120M)</Interval>' -and $xml -match '<StartWhenAvailable>true') "every two hours is the default: $xml"
+        Run $g @('-Install', '-EveryHours', '5')
+        Assert ($code -eq 3 -and $result.reason -eq 'bad-options' -and (& $hidden)) 'another number of hours must be refused and change nothing'
+        # "Keep CDAL updated.cmd": T changes how often, W shows the window again or hides it after the warning, Y turns it all off.
+        Run $g @('-Toggle') -Answer 't', '24'
+        $xml = & $taskXml
+        Assert ($xml -match '<ScheduleByDay>' -and $xml -notmatch '<Interval>' -and $xml -match '<StartWhenAvailable>true' -and (& $hidden)) "T must change only how often it checks: $xml"
+        Run $g @('-Toggle') -Answer 'w'
+        Assert ($result.reason -eq 'auto-update-on' -and $text -match 'once a day' -and (& $taskXml) -match '<ScheduleByDay>' -and -not (& $hidden)) 'W must show the window again and keep the rest'
+        Run $g @('-Toggle') -Answer 'w', 'n'
+        Assert ($text -match 'antivirus' -and $result.status -eq 'up-to-date' -and -not (& $hidden)) 'the window must stay without an H after the warning'
+        Run $g @('-Toggle') -Answer 'y'
+        Assert ($result.reason -eq 'auto-update-off' -and -not (& $there)) 'Y must turn the automatic update off'
+        Run $g @('-Toggle') -Answer 'h', '6'
+        Assert ($text -match 'antivirus' -and $result.reason -eq 'auto-update-on' -and (& $hidden) -and (& $taskXml) -match '<Interval>PT(6H|360M)</Interval>') 'turning it on must ask about the window and how often'
         Run $other @('-UninstallCdal', '-Yes')
         Assert ($result.status -eq 'done' -and (& $there)) 'uninstalling must leave another game folder''s task'
         # The folder given with a backslash at its end still names the same task.
         $cwd = [Environment]::CurrentDirectory
         Push-Location
         try { $script:text = (& $file -GameDir "$g\" -NoPause -UninstallCdal -Yes 6>&1 | Out-String) } finally { Pop-Location; [Environment]::CurrentDirectory = $cwd }
-        Assert ($LASTEXITCODE -eq 0 -and -not (& $there)) 'uninstalling must remove its own task'
+        Assert ($LASTEXITCODE -eq 0 -and -not (& $there)) 'uninstalling must remove its own task without a window'
+        Copy-Item "$g\update-data.ps1" (New-Item -ItemType Directory -Force (Split-Path -Parent $file)).FullName
+        Run $g @('-Install')
+        Assert (& $there) 'the task with a window must be back'
+        Run $g @('-UninstallCdal', '-Yes')
+        Assert (-not (& $there)) 'uninstalling must remove its own task with a window'
     } finally {
+        $env:CDAL_NO_NOTIFICATIONS = $null
         $root = $long
         if ($task) { & { $ErrorActionPreference = 'Continue'; & schtasks.exe /Delete /TN $task /F 2>$null | Out-Null } }
         Remove-Item -LiteralPath $short -Recurse -Force -ErrorAction SilentlyContinue
     }
-    Write-Host 'PASS: automatic updates turn on in a folder with a space, and uninstalling removes only its own task'
+    Write-Host 'PASS: automatic updates turn on in a folder with a space, with or without a window, and uninstalling removes only its own task'
 
     # --- Data for older game versions
     $g = New-Game 'older'

@@ -1,4 +1,4 @@
-<!-- translated from QUICKSTART.md#players @ 08a2ed3b -->
+<!-- translated from QUICKSTART.md#players @ fba2b383 -->
 # 빠른 시작: 플레이어
 
 > 이 페이지는 자동 번역이에요. [영어 원문](../QUICKSTART.md#players)이 기준이에요. 오류는 CDAL Discord의 #help에 알려 주세요. 번역된 것은 플레이어용 부분뿐이며, 플러그인 작성자용 부분은 [영어](../QUICKSTART.md#plugin-authors)예요.
@@ -70,10 +70,10 @@ CDAL을 쓰는 모드는 계속 동작하며, 새 주소가 나올 때까지 꺼
 
 `Update CDAL.cmd`를 직접 실행하지 않아도 되도록 자동 업데이트를 한 번 켜세요:
 
-1. `bin64\CDAL`의 `Keep CDAL updated.cmd`를 더블클릭하세요. 관리자 권한은 필요 없어요.
-2. 그 뒤로 Windows에 로그인되어 있는 동안 2시간마다 CDAL이 게임 버전의 새 데이터를 확인하고 설치해요. 게임이 실행 중일 때는 업데이트하지 않으며, `cdal.dll`을 바꾸지도 않아요.
+1. `bin64\CDAL`의 `Keep CDAL updated.cmd`를 더블클릭하세요. 관리자 권한은 필요 없어요. 얼마나 자주 확인할지, 확인할 때마다 열리는 PowerShell 창을 숨길지 물어봐요. 숨겨진 스크립트를 의심하는 백신 프로그램도 있어서 기본으로 창이 보여요.
+2. 그 뒤로 Windows에 로그인되어 있는 동안 기본으로 2시간마다 CDAL이 게임 버전의 새 데이터를 확인하고 설치해요. 게임이 실행 중일 때는 업데이트하지 않으며, `cdal.dll`을 바꾸지도 않아요.
 3. 새 데이터를 설치했을 때, 그리고 게임 버전마다 아직 데이터가 없을 때 한 번씩 Windows 알림을 받아요. 데이터가 언제 나올지는 약속하지 않아요. 로그는 `bin64\CDAL\auto-update.log`예요.
-4. 끄려면 `Keep CDAL updated.cmd`를 다시 더블클릭하고 `Y`를 입력하세요. 또는 Windows 작업 스케줄러에서 **CDAL data update** 작업을 삭제하세요.
+4. 설정을 바꾸거나 끄려면 `Keep CDAL updated.cmd`를 다시 더블클릭하세요. 또는 Windows 작업 스케줄러에서 **CDAL data update** 작업을 삭제하세요.
 
 ## BSX (Public Alpha)
 

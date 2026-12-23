@@ -31,7 +31,7 @@
       let loaderOk = true;
       if (needsLoader) loaderOk = await store.addLoader(true);
       let autoOk = true;
-      if (keepCurrent && !local?.auto_update) autoOk = !!(await store.runPlayerAction({ kind: "auto-update", on: true }, null));
+      if (keepCurrent && !local?.auto_update) autoOk = !!(await store.runPlayerAction({ kind: "auto-update", on: true, no_window: false, hours: 2 }, null));
       if (loaderOk && autoOk) {
         store.toast(o.data_pending ? t("Done. CDAL's data for your game version isn't out yet.") : t("CDAL is installed."));
       }

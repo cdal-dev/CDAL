@@ -62,7 +62,7 @@ STUDIO_PAGES = {
     "Check": 370,
     "Ship": 680,
     "Setup": 275,       # Raised from 200 for BSX settings tooltips, Gamepad/Delay options, and plugin/build hints.
-    "Settings": 605,    # Raised from 560 (+45) for the choice of game version to download data for.
+    "Settings": 665,    # Raised from 605 (+60) for how automatic updates run: how often, and hiding their window. From 560 (+45) for the choice of game version to download data for.
     "Ids": 125,
     "LastRun": 435,     # Raised from 330 for Companion Help quick fixes (Repair CDAL clarification, Report a bug) and Diagnostics.
     "Player": 460,      # Companion hero Home: states, progress bar, opt-in install toggles, and 4 component tiles.

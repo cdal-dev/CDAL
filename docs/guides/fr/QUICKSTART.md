@@ -1,4 +1,4 @@
-<!-- translated from QUICKSTART.md#players @ 08a2ed3b -->
+<!-- translated from QUICKSTART.md#players @ fba2b383 -->
 # Démarrage rapide : joueurs
 
 > Cette page a été traduite automatiquement. La [version anglaise](../QUICKSTART.md#players) fait foi ; signalez une erreur dans #help sur le Discord de CDAL. Elle ne traduit que la partie des joueurs ; la partie des auteurs de plugins est [en anglais](../QUICKSTART.md#plugin-authors).
@@ -70,10 +70,10 @@ Vos mods peuvent continuer à fonctionner avec certaines fonctions désactivées
 
 Pour ne plus lancer `Update CDAL.cmd` vous-même, activez une fois les mises à jour automatiques :
 
-1. Double-cliquez sur `Keep CDAL updated.cmd` dans `bin64\CDAL`. Il n’a pas besoin des droits d’administrateur.
-2. Ensuite, toutes les deux heures pendant que vous êtes connecté à Windows, CDAL cherche de nouvelles données pour votre version du jeu et les installe. Il ne met jamais à jour pendant que le jeu tourne, et ne change jamais `cdal.dll`.
+1. Double-cliquez sur `Keep CDAL updated.cmd` dans `bin64\CDAL`. Il n’a pas besoin des droits d’administrateur. Il demande à quelle fréquence vérifier et s’il faut masquer la fenêtre PowerShell que chaque vérification ouvre. Certains antivirus se méfient des scripts cachés, donc la fenêtre s’affiche par défaut.
+2. Ensuite, toutes les deux heures par défaut pendant que vous êtes connecté à Windows, CDAL cherche de nouvelles données pour votre version du jeu et les installe. Il ne met jamais à jour pendant que le jeu tourne, et ne change jamais `cdal.dll`.
 3. Vous recevez une notification Windows quand il a installé de nouvelles données, et une fois par version du jeu quand il n’y en a pas encore. Il ne promet pas quand les données sortiront. Son journal est `bin64\CDAL\auto-update.log`.
-4. Pour le désactiver, double-cliquez à nouveau sur `Keep CDAL updated.cmd` et tapez `Y`. Ou supprimez la tâche **CDAL data update** dans le Planificateur de tâches de Windows.
+4. Pour changer cela ou le désactiver, double-cliquez à nouveau sur `Keep CDAL updated.cmd`. Ou supprimez la tâche **CDAL data update** dans le Planificateur de tâches de Windows.
 
 ## BSX (Public Alpha)
 

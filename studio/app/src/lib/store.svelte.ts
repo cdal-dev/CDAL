@@ -236,7 +236,8 @@ class Store {
     this.toast(
       o.reason === "game-running" ? t("Close the game first, then try again.")
         : o.reason === "bad-download" ? t("A downloaded file was damaged, so Companion didn't use it. Try again.")
-          : data ? t("CDAL's data for your game version isn't out yet. Nothing was changed.")
+          : o.reason === "no-window-failed" ? t("Windows couldn't run the check without a window. Your Windows may be too old for it, or your antivirus blocked it. Nothing was changed.")
+            : data ? t("CDAL's data for your game version isn't out yet. Nothing was changed.")
             : o.message || o.reason || o.status,
       "error",
     );

@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ ee5b6225 -->
+<!-- translated from STUDIO.md @ ceefcc11 -->
 # CDAL Companion (ehemals CDAL Studio)
 
 > Diese Seite wurde automatisch übersetzt. Maßgeblich ist die [englische Fassung](../STUDIO.md); melde Fehler in #porting-help auf dem CDAL-Discord. Die verlinkten Seiten sind auf Englisch, außer die als deutsch markierten.
@@ -51,7 +51,7 @@ CDAL Companion öffnet standardmäßig hier. Mit **Werkzeuge für Mod-Autoren** 
 - **Status** zeigt den Live-ID-Fortschritt (`status.json`), installierte Versionen mit CDAL-/UAL-Links, **Deine Mods auf CDAL** (**BSX-Skript installieren…**, **Prüfen** / **Alle erlauben** für Lua-Skripte der Stufe Changes; Native bleibt in `Approve BSX scripts.cmd`), [**Mod-Einstellungen**](../../../bsx/README.md#settings-for-c-and-c-plugins) und **Alle eingetragenen Mods**. **Funktioniert** heißt, dass CDAL die Adressen hat, nicht dass im Spiel getestet wurde.
 - **Dateien** durchsucht `bin64` (standardmäßig nur Mod-Dateien), listet `.asi`-Mods und BSX-Lua-Skripte auf, installiert oder entfernt BSX-Lua-Skripte, zeigt hervorgehobene `.lua`/`.json`/`.ini`/`.log`-Dateien an, öffnet Einträge im Explorer und öffnet Skripte im **Lua Scripter**.
 - **Hilfe** zeigt schnelle Lösungen (**CDAL reparieren**, **Status ansehen**, **Prüfen**, **Fehler melden**), Ordner-Verknüpfungen und die Diagnose des letzten Spielstarts.
-- **Einstellungen** bietet Schalter für automatische Updates und das standardmäßig ausgeschaltete BSX Overlay, **Daten für eine andere Spielversion** (eine der [älteren Versionen](GAME_UPDATES.md) wählen, dann **Herunterladen**), **CDAL reparieren**, **Deinstallieren** (nur BSX oder CDAL und BSX; andere Mods und der Loader bleiben), Sprache, Aussehen, **App-Protokoll** (**Kopieren** und **Leeren**) und **Fehler melden**.
+- **Einstellungen** bietet Schalter für automatische Updates ([wie oft, und ob ihr Fenster erscheint](../QUICKSTART.md#automatic-updates)) und das standardmäßig ausgeschaltete BSX Overlay, **Daten für eine andere Spielversion** (eine der [älteren Versionen](GAME_UPDATES.md) wählen, dann **Herunterladen**), **CDAL reparieren**, **Deinstallieren** (nur BSX oder CDAL und BSX; andere Mods und der Loader bleiben), Sprache, Aussehen, **App-Protokoll** (**Kopieren** und **Leeren**) und **Fehler melden**.
 
 Ziehe eine BSX-Lua-`.zip` oder einen Skriptordner irgendwo in die Spieleransicht, um Berechtigungen zu prüfen, zu installieren (`settings.ini` und `data/` bleiben bei Updates erhalten) und Changes-Skripte optional direkt zu erlauben; `.pak`/`.asi`/`.dll`-Dateien werden abgelehnt. Schließ das Spiel, bevor du installierst, aktualisierst oder deinstallierst.
 

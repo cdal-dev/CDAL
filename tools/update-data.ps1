@@ -32,9 +32,13 @@
     leaves the data alone until the next check. CDAL and BSX themselves can still be installed.
 
     "Keep CDAL updated.cmd" (-Install) turns on automatic updates: a task for this Windows user (no
-    administrator rights) runs this script with -Quiet every two hours while you're signed in. It shows
+    administrator rights) runs this script with -Quiet while you're signed in: every two hours, or
+    every six hours or once a day with -EveryHours 6 or 24. It shows
     a Windows notification only when it installed new data, or once per game version when CDAL has no
     data for it yet. It never runs an update while the game is running. -Uninstall turns it off.
+    Each check opens a PowerShell window for a moment. -Install -NoWindow runs the check without one.
+    That is a choice, not the default: some antivirus programs get suspicious when a script runs hidden,
+    and may warn about it or block it.
 
     Only bin64\CDAL is changed, unless you answer Y to a new CDAL release. It sends nothing but the
     requests for releases, the public delivery status and the zips.
@@ -52,6 +56,7 @@
     .\update-data.ps1 -DataFor 1.0.0.3663  # also add the data for another game version, before switching to it
 .EXAMPLE
     .\update-data.ps1 -Install           # turn on automatic updates (-Uninstall turns them off)
+    .\update-data.ps1 -Install -NoWindow -EveryHours 24   # once a day, without a window at each check
 .EXAMPLE
     .\update-data.ps1 -UninstallCdal     # remove CDAL and BSX, after a question (-Yes skips it)
     .\update-data.ps1 -UninstallBsx      # remove only BSX and keep CDAL
@@ -67,6 +72,8 @@ param(
     [switch]$NoPause,                # don't wait for Enter at the end (scripts, CI)
     [switch]$Quiet,                  # the automatic update: no window text, a log and Windows notifications instead
     [switch]$Install,                # turn on automatic updates (a task for this Windows user)
+    [switch]$NoWindow,               # with -Install: no window at each check; an antivirus program may object to that
+    [int]$EveryHours = 2,            # with -Install: how often it checks: 2, 6 or 24
     [switch]$Uninstall,              # turn automatic updates off
     [switch]$Toggle,                 # "Keep CDAL updated.cmd": turn them on, or offer to turn them off when on
     [switch]$Yes,                    # install a newer CDAL release (or CDAL itself when it isn't installed) without asking
@@ -147,7 +154,7 @@ function Show-Notice([string]$title, [string]$text) {
     } catch { Say "  (Windows didn't show the notification: $($_.Exception.Message))" }
 }
 
-# A notification the automatic update shows only once for each key, not every two hours.
+# A notification the automatic update shows only once for each key, not at every check.
 function Show-Once([string]$key, [string]$title, [string]$text) {
     if (-not $Quiet) { return }
     $seen = @()
@@ -162,6 +169,30 @@ function Test-AutoUpdate {
     $ErrorActionPreference = "Continue"
     & schtasks.exe /Query /TN $taskName 2>$null | Out-Null
     return $LASTEXITCODE -eq 0
+}
+
+# How the automatic update runs now: without a window or not, and every how many hours. A daily task has no interval.
+function Get-AutoUpdate {
+    $ErrorActionPreference = "Continue"
+    $xml = & schtasks.exe /Query /TN $taskName /XML 2>$null | Out-String
+    $hours = if ($xml -match '<Interval>(PT\w+)</Interval>') { [int][Xml.XmlConvert]::ToTimeSpan($Matches[1]).TotalHours } else { 24 }
+    [pscustomobject]@{ Hidden = $xml -match '--headless'; Hours = $hours }
+}
+function Get-HowOften([int]$hours) { if ($hours -eq 24) { "once a day" } else { "every $hours hours" } }
+
+# Whether PowerShell runs here without a window: conhost.exe --headless, tried on a harmless command. An old Windows
+# doesn't know the option and an antivirus program can block it; a task made anyway would never check for data.
+function Test-Headless {
+    $made = Join-Path ([IO.Path]::GetTempPath()) ("cdal-headless-" + [guid]::NewGuid().ToString("N"))
+    try {
+        $p = Start-Process conhost.exe -ArgumentList "--headless powershell -NoProfile -ExecutionPolicy Bypass -Command New-Item -ItemType Directory -Path '$($made.Replace("'", "''"))'" -WindowStyle Hidden -PassThru
+        foreach ($i in 1..150) {
+            if (Test-Path -LiteralPath $made) { return $true }
+            Start-Sleep -Milliseconds 100
+        }
+        if (-not $p.HasExited) { $p.Kill() }
+    } catch { } finally { Remove-Item -LiteralPath $made -Force -ErrorAction SilentlyContinue }
+    return $false
 }
 
 # Read one public file without a token or a game version in the URL. No private PR data.
@@ -519,19 +550,50 @@ function Uninstall-Release {
 # ---------------------------------------------------------------------------------------------
 
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-# The automatic update has no window: an error (no internet, for example) goes to its log, and the next check tries again.
+# Nobody reads the automatic update's window: an error (no internet, for example) goes to its log, and the next check tries again.
 trap { Send-Result 1 "failed" "error" "$_"; if ($Quiet) { Say "Stopped: $_"; exit 1 }; break }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
+function Confirm-NoWindow {
+    Say "  CDAL can hide that window. Some antivirus programs get suspicious when a script runs hidden, even if it's" Yellow
+    Say "  harmless. If yours blocks it, the automatic updates stop until you show the window again." Yellow
+    return (Read-Host "Hide the window? Type H and press Enter (anything else shows it)") -match '^\s*h'
+}
+
+function Read-HowOften {
+    $answer = Read-Host "How often should it check? Type 2, 6 or 24 for the hours between checks and press Enter (anything else is 2)"
+    if ($answer -match '^\s*(6|24)\s*$') { return [int]$Matches[1] }
+    return 2
+}
+
 if ($Toggle) {
     if (Test-AutoUpdate) {
+        $now = Get-AutoUpdate
         Say ""
         Say "  Automatic CDAL updates are on." White
-        Say "  Every two hours while you're signed in, CDAL checks for new data for your game version and installs it."
+        Say "  While you're signed in, CDAL checks for new data for your game version $(Get-HowOften $now.Hours) and installs it."
+        if ($now.Hidden) { Say "  Each check runs without a window." }
+        else { Say "  Each check opens a PowerShell window for a moment, which can interrupt another game." }
         Say ""
-        if ((Read-Host "Turn them off? Type Y and press Enter (anything else keeps them on)") -match '^\s*y') { $Uninstall = $true }
-        else { Say "They stay on."; Send-Result 0 "up-to-date"; Wait-Close; exit 0 }
-    } else { $Install = $true }
+        Say "  Y  turn them off"
+        Say "  W  $(if ($now.Hidden) { 'show' } else { 'hide' }) the window"
+        Say "  T  change how often it checks"
+        Say ""
+        $answer = Read-Host "Type a letter and press Enter (anything else changes nothing)"
+        $NoWindow = $now.Hidden
+        $EveryHours = $now.Hours
+        if ($answer -match '^\s*y') { $Uninstall = $true }
+        elseif ($answer -match '^\s*t') { $EveryHours = Read-HowOften; $Install = $true }
+        elseif ($answer -match '^\s*w' -and $NoWindow) { $NoWindow = $false; $Install = $true }
+        elseif ($answer -match '^\s*w') { $Install = $NoWindow = Confirm-NoWindow }
+        if (-not $Install -and -not $Uninstall) { Say "Nothing was changed."; Send-Result 0 "up-to-date"; Wait-Close; exit 0 }
+    } else {
+        $Install = $true
+        Say ""
+        Say "  Each check opens a PowerShell window for a moment, which can interrupt another game."
+        $NoWindow = Confirm-NoWindow
+        $EveryHours = Read-HowOften
+    }
 }
 if ($Uninstall) {
     $ErrorActionPreference = "Continue"
@@ -545,25 +607,39 @@ if ($Uninstall) {
     exit 0
 }
 if ($Install) {
+    if ($EveryHours -notin 2, 6, 24) { Stop-Tool "-EveryHours can be 2, 6 or 24. Nothing was changed." "bad-options" }
     $game = (Get-Item -LiteralPath (Find-Game)).FullName.TrimEnd('\')   # a backslash before the closing quote would escape it
     $self = Join-Path (Join-Path $game "bin64\CDAL") "update-data.ps1"
     if (-not (Test-Path -LiteralPath $self)) { $self = $PSCommandPath }
-    $run = "powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$self`" -Quiet"
+    if ($NoWindow -and -not (Test-Headless)) {
+        Stop-Tool "Windows couldn't run the check without a window. Your Windows may be too old for it, or your antivirus blocked it. Nothing was changed." "no-window-failed"
+    }
+    # -WindowStyle Hidden hides the window only after Windows opened it (PF-833).
+    $run = if ($NoWindow) { "conhost.exe --headless powershell" } else { "powershell.exe -WindowStyle Hidden" }
+    $run += " -NoProfile -ExecutionPolicy Bypass -File `"$self`" -Quiet"
     if ($GameDir) { $run += " -GameDir `"$game`"" }
     if ($run.Length -gt 261) { Stop-Tool "The game's folder path is too long for a Windows task ($($run.Length) characters, 261 at most). Run 'Update CDAL.cmd' yourself after a game patch." }
     $start = (Get-Date).AddMinutes(2).ToString("HH:mm")
+    $when = if ($EveryHours -eq 24) { @("/SC", "DAILY") } else { @("/SC", "HOURLY", "/MO", $EveryHours) }
     $ErrorActionPreference = "Continue"
     # Windows PowerShell 5.1 drops quotes inside an argument unless they are escaped, and the game's folder has a space.
-    $out = & schtasks.exe /Create /TN $taskName /TR $run.Replace('"', '\"') /SC HOURLY /MO 2 /ST $start /F 2>&1
+    $out = & schtasks.exe /Create /TN $taskName /TR $run.Replace('"', '\"') @when /ST $start /F 2>&1
     $rc = $LASTEXITCODE
     $ErrorActionPreference = "Stop"
     if ($rc) { Stop-Tool "Windows didn't create the task: $out" }
+    # A check missed while the PC was off runs later. schtasks has no option for that; without it, a daily check could never run.
+    try {
+        $made = Get-ScheduledTask -TaskName $taskName -TaskPath "\"
+        $made.Settings.StartWhenAvailable = $true
+        $null = Set-ScheduledTask -InputObject $made
+    } catch { Say "(Windows won't catch up on a check that was missed while the PC was off: $($_.Exception.Message))" }
     Say ""
     Say "Automatic CDAL updates are on." Green
-    Say "Every two hours while you're signed in, CDAL checks for new data for your game version and installs it,"
+    Say "While you're signed in, CDAL checks for new data for your game version $(Get-HowOften $EveryHours) and installs it,"
     Say "but never while the game is running. You get a Windows notification when it installed something, or when"
     Say "the game updated and CDAL has no data for it yet. The log is bin64\CDAL\auto-update.log."
-    Say "To turn them off, double-click 'Keep CDAL updated.cmd' in bin64\CDAL again."
+    Say $(if ($NoWindow) { "Each check runs without a window." } else { "Each check opens a PowerShell window for a moment." })
+    Say "To change that or turn them off, double-click 'Keep CDAL updated.cmd' in bin64\CDAL again."
     Send-Result 0 "done" "auto-update-on"
     Wait-Close
     exit 0

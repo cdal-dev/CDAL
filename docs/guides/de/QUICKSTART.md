@@ -1,4 +1,4 @@
-<!-- translated from QUICKSTART.md#players @ 08a2ed3b -->
+<!-- translated from QUICKSTART.md#players @ fba2b383 -->
 # Schnellstart: Spieler
 
 > Diese Seite wurde automatisch übersetzt. Maßgeblich ist die [englische Fassung](../QUICKSTART.md#players); melde Fehler in #help auf dem CDAL-Discord. Sie übersetzt nur den Teil für Spieler; der Teil für Plugin-Autoren ist [auf Englisch](../QUICKSTART.md#plugin-authors).
@@ -70,10 +70,10 @@ Deine Mods können mit einzelnen abgeschalteten Funktionen weiterlaufen. Im Disc
 
 Um `Update CDAL.cmd` nicht selbst starten zu müssen, schalte einmal automatische Updates ein:
 
-1. Doppelklick auf `Keep CDAL updated.cmd` in `bin64\CDAL`. Es braucht keine Administratorrechte.
-2. Ab dann prüft CDAL alle zwei Stunden, während du bei Windows angemeldet bist, ob es neue Daten für deine Spielversion gibt, und installiert sie. Es aktualisiert nie, während das Spiel läuft, und ändert nie `cdal.dll`.
+1. Doppelklick auf `Keep CDAL updated.cmd` in `bin64\CDAL`. Es braucht keine Administratorrechte. Es fragt, wie oft geprüft werden soll und ob das PowerShell-Fenster ausgeblendet werden soll, das jede Prüfung öffnet. Manche Antivirenprogramme werden bei versteckten Skripten misstrauisch, deshalb ist das Fenster standardmäßig sichtbar.
+2. Ab dann prüft CDAL standardmäßig alle zwei Stunden, während du bei Windows angemeldet bist, ob es neue Daten für deine Spielversion gibt, und installiert sie. Es aktualisiert nie, während das Spiel läuft, und ändert nie `cdal.dll`.
 3. Du bekommst eine Windows-Benachrichtigung, wenn es neue Daten installiert hat, und einmal pro Spielversion, wenn es noch keine gibt. Es verspricht nicht, wann die Daten kommen. Sein Log ist `bin64\CDAL\auto-update.log`.
-4. Zum Abschalten doppelklick erneut auf `Keep CDAL updated.cmd` und tipp `Y`. Oder lösch die Aufgabe **CDAL data update** in der Windows-Aufgabenplanung.
+4. Um das zu ändern oder es abzuschalten, doppelklick erneut auf `Keep CDAL updated.cmd`. Oder lösch die Aufgabe **CDAL data update** in der Windows-Aufgabenplanung.
 
 ## BSX (Public Alpha)
 

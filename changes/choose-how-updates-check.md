@@ -1,0 +1,4 @@
+- **You choose how automatic updates run**, in CDAL Companion's **Settings** or by running `Keep CDAL updated.cmd` again ([automatic updates](../docs/guides/QUICKSTART.md#automatic-updates)).
+  - **Hide the window.** Each check opens a PowerShell window for a moment, which can interrupt another game ([PF-833](../docs/pitfalls/entries/PF-833-update-check-opened-a-window.md)). You can now hide it. It still shows by default, because some antivirus programs get suspicious when a script runs hidden, even if it's harmless.
+  - **How often.** Every two hours as before, every six hours, or once a day. A check that was missed while the PC was off runs later.
+  - Automatic updates that are already on stay as they are until you change them.
