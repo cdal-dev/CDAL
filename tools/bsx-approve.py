@@ -36,6 +36,7 @@ _SERVER_COMMAND_MARKERS = (
     "game.world.teleport", "game.world.snap_to_ground", "game.gameplay.set_",
     "game.movement.set_", "game.camera.set_", "game.camera.reset",
     "game.appearance.set_", "game.appearance.clear_", "game.appearance.apply_preset",
+    "game.appearance.apply(", "game.appearance.rebuild",
     "game.hooks.add", "game.tweaks.", "game.input.set_capture",
     "game.ui.open_panel", "game.ui.close_panel", "game.ui.set_",
     "game.audio.play", "game.audio.stop", "game.render.set_", "game.render.reset_",
@@ -47,6 +48,9 @@ _SERVER_COMMAND_MARKERS = (
 _SNAPSHOT_MARKERS = (
     "game.companions", "game.actors", "game.position", "game.stats.read", "game.in_cutscene",
     "game.player_state", "game.focused_player", "game.player_position", "character_changed",
+    "appearance_ready", "game.appearance.state", "game.appearance.part_materials", "game.appearance.apply(",
+    "game.appearance.set_mesh_part", "game.appearance.set_decoration", "game.appearance.set_material_color",
+    "game.appearance.rebuild",
     "game.world.raycast_", "game.world.map_marker", "game.world.tracked_destination",
     "game.world.target",
 )

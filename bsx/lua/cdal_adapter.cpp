@@ -19,6 +19,7 @@
 #include "havok_powers_runtime.hpp"
 #include "combat_anim_runtime.hpp"
 #include "action_reader.hpp"
+#include "appearance_live.hpp"
 #include "tracked_destination.hpp"
 #include "cutscene_handle.hpp"
 #include "photo_pose_runtime.hpp"
@@ -17700,14 +17701,6 @@ bool pet_dismiss(void*, uint64_t, std::string& error) {
     error = "pet dismiss requires native PetUi selection context and sender routing (unsafe on FRAME; see PETS_MOUNTS.md)";
     return false;
 }
-bool appearance_set_decoration(void*, uint32_t, uint8_t, uint8_t, std::string& error) {
-    error = "appearance set_decoration requires an active barber CharacterCustomizationController instance on its native UI path";
-    return false;
-}
-bool appearance_rebuild(void*, std::string& error) {
-    error = "appearance rebuild requires an active barber controller and character appearance context on its native UI path";
-    return false;
-}
 bool skill_learn(void*, uint32_t, int32_t, uint8_t, std::string& error) {
     error = "skill learn requires the native client builder and server authority (TrocTrLearnSkillReq::Execute is a server receiver, unsafe on FRAME)";
     return false;
@@ -17721,6 +17714,8 @@ bool interaction_auto_pickup(void*, std::string& error) {
     return false;
 }
 } // namespace wave21_api
+
+#include "appearance_live.inc"
 
 namespace audio_api {
 using LoadBankFn = uint32_t (__cdecl*)(uint32_t, uint32_t);
@@ -19768,8 +19763,12 @@ Requirements cdal_requirements(const bsx_interface* api) {
     out.get_observed_pets = wave21_api::get_observed_pets;
     out.pet_summon = wave21_api::pet_summon;
     out.pet_dismiss = wave21_api::pet_dismiss;
-    out.appearance_set_decoration = wave21_api::appearance_set_decoration;
-    out.appearance_rebuild = wave21_api::appearance_rebuild;
+    out.appearance_look = appearance_api::look;
+    out.appearance_apply = appearance_api::apply;
+    out.appearance_signature = appearance_api::signature;
+    out.appearance_materials = appearance_api::materials;
+    out.appearance_write_colors = appearance_api::write_colors;
+    out.appearance_name = appearance_api::name_of;
     out.skill_learn = wave21_api::skill_learn;
     out.skill_reset = wave21_api::skill_reset;
     out.interaction_auto_pickup = wave21_api::interaction_auto_pickup;

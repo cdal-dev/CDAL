@@ -1,0 +1,8 @@
+{
+  "name": "Live Look",
+  "version": "1.0.0",
+  "author": "BSX Example",
+  "lua_api": 10,
+  "changes": true,
+  "uses": ["ui", "player", "server_commands"]
+}

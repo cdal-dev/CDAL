@@ -386,6 +386,13 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "statusNote": "Polled from the host snapshot provider ([Lua] SnapshotProvider=1)."
     },
     {
+      "name": "appearance_ready",
+      "payload": "BsxAppearanceReadyEvent",
+      "doc": "Payload BsxAppearanceReadyEvent (The controlled character's look is in place, on FRAME after world_ready (Lua API 10+; Safe tier; SnapshotProvider=1).): { reason, parts, actor_key, generation }",
+      "status": "preview",
+      "statusNote": "Polled from the host snapshot provider ([Lua] SnapshotProvider=1)."
+    },
+    {
       "name": "fishing_result",
       "payload": "BsxFishingResultEvent",
       "doc": "Payload BsxFishingResultEvent: { matched, actor_key, category_key }",
@@ -14608,12 +14615,12 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "name": "game.appearance.set_decoration",
       "category": "game.appearance",
       "detail": "(index, value, flag?) -> boolean?, string?",
-      "doc": "Set a customization decoration slot (`0..255`) on the player customization state (`[Lua] ServerCommands=1`; requires live actor context). Changes approval, Lua API 7+.",
+      "doc": "Choose one slider value of the controlled character's look for the next `rebuild()` (`[Lua] ServerCommands=1`). Works without a barber visit. Nothing changes before `rebuild()`. Changes approval, Lua API 7+.",
       "insert": "game.appearance.set_decoration(",
       "tier": "changes",
       "luaApi": "Lua API 7+",
-      "status": "known_issue",
-      "statusNote": "Intentionally refused live on FRAME (requires native UI selection/controller context or server authority; mock-world only).",
+      "status": "preview",
+      "statusNote": "Experimental. Works on the controlled character without a barber visit. Check the returned values: they are what the character wears.",
       "requires": {
         "uses": [
           "server_commands"
@@ -14629,17 +14636,17 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         {
           "name": "index",
           "type": "integer",
-          "doc": "Slot/decoration index `0..255`."
+          "doc": "Parameter number, `0..param_count-1` (`game.appearance.state()`)."
         },
         {
           "name": "value",
           "type": "integer",
-          "doc": "Value byte `0..255`."
+          "doc": "`0..255`; the game limits it to the parameter's range."
         },
         {
           "name": "flag?",
-          "type": "boolean|integer",
-          "doc": "Enabled flag or byte `0..255` (default `true`)."
+          "type": "any",
+          "doc": "Not used; accepted so that older scripts keep working."
         }
       ],
       "returns": [
@@ -14658,13 +14665,13 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
     {
       "name": "game.appearance.rebuild",
       "category": "game.appearance",
-      "detail": "() -> boolean?, string?",
-      "doc": "Trigger player appearance mesh/material rebuild (`[Lua] ServerCommands=1`; requires live actor context). Changes approval, Lua API 7+.",
+      "detail": "() -> boolean?, BsxLookResult|string",
+      "doc": "Apply everything chosen with `set_decoration` and `set_mesh_part` in one step (`[Lua] ServerCommands=1`). When it fails, the choices are kept, so call it again later. Changes approval, Lua API 7+.",
       "insert": "game.appearance.rebuild()",
       "tier": "changes",
       "luaApi": "Lua API 7+",
-      "status": "known_issue",
-      "statusNote": "Intentionally refused live on FRAME (requires native UI selection/controller context or server authority; mock-world only).",
+      "status": "preview",
+      "statusNote": "Experimental. Works on the controlled character without a barber visit. Check the returned values: they are what the character wears.",
       "requires": {
         "uses": [
           "server_commands"
@@ -14681,6 +14688,211 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         {
           "type": "boolean?",
           "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "BsxLookResult|string",
+          "name": "result",
+          "doc": "What the character wears now, or the reason."
+        }
+      ]
+    },
+    {
+      "name": "game.appearance.state",
+      "category": "game.appearance",
+      "detail": "() -> BsxLook?, string?",
+      "doc": "Read the controlled character's live look: mesh parts and slider values. Works before any barber visit. Safe, Lua API 10+.",
+      "insert": "game.appearance.state()",
+      "tier": "safe",
+      "luaApi": "Lua API 10+",
+      "status": "preview",
+      "statusNote": "Experimental. Works on the controlled character without a barber visit. Check the returned values: they are what the character wears.",
+      "requires": {
+        "uses": [],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "BsxLook?",
+          "name": "look",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.appearance.apply",
+      "category": "game.appearance",
+      "detail": "(change) -> BsxLookResult?, string?",
+      "doc": "Change several parts of the controlled character's look in one step (`[Lua] ServerCommands=1`). Put back when the script stops. Changes approval, Lua API 10+.",
+      "insert": "game.appearance.apply(",
+      "tier": "changes",
+      "luaApi": "Lua API 10+",
+      "status": "preview",
+      "statusNote": "Experimental. Works on the controlled character without a barber visit. Check the returned values: they are what the character wears.",
+      "requires": {
+        "uses": [
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [
+        {
+          "name": "change",
+          "type": "BsxLookChange",
+          "doc": "Such as `{ mesh = { head = 12 }, params = { [63] = 53 } }`."
+        }
+      ],
+      "returns": [
+        {
+          "type": "BsxLookResult?",
+          "name": "result",
+          "doc": "What was asked and what the character wears now."
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.appearance.set_mesh_part",
+      "category": "game.appearance",
+      "detail": "(part, value) -> boolean?, string?",
+      "doc": "Choose a mesh part (face, hair, beard) for the next `rebuild()` (`[Lua] ServerCommands=1`). Nothing changes before `rebuild()`. Changes approval, Lua API 10+.",
+      "insert": "game.appearance.set_mesh_part(",
+      "tier": "changes",
+      "luaApi": "Lua API 10+",
+      "status": "preview",
+      "statusNote": "Experimental. Works on the controlled character without a barber visit. Check the returned values: they are what the character wears.",
+      "requires": {
+        "uses": [
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [
+        {
+          "name": "part",
+          "type": "integer|string",
+          "doc": "`0..6` or `\"body\"`, `\"head\"`, `\"hair\"`, `\"beard\"`, `\"part_4\"`, `\"face_details\"`, `\"eyebrows\"`."
+        },
+        {
+          "name": "value",
+          "type": "integer",
+          "doc": "`0..options-1` (`game.appearance.state()`), or 255 for the normal look."
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.appearance.part_materials",
+      "category": "game.appearance",
+      "detail": "() -> BsxPartMaterials[]?, string?",
+      "doc": "List the parts the controlled character wears, their materials and the colours of each. Safe, Lua API 10+.",
+      "insert": "game.appearance.part_materials()",
+      "tier": "safe",
+      "luaApi": "Lua API 10+",
+      "status": "preview",
+      "statusNote": "Experimental. Works on the controlled character without a barber visit. Check the returned values: they are what the character wears.",
+      "requires": {
+        "uses": [],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "BsxPartMaterials[]?",
+          "name": "parts",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.appearance.set_material_color",
+      "category": "game.appearance",
+      "detail": "(part, material, name, color) -> BsxHandle?, string?",
+      "doc": "Set one material colour on the controlled character only (`[Lua] ServerCommands=1`). It is written again when the game replaces the part. `handle:stop()` or stopping the script puts the game's colour back. Changes approval, Lua API 10+.",
+      "insert": "game.appearance.set_material_color(",
+      "tier": "changes",
+      "luaApi": "Lua API 10+",
+      "status": "preview",
+      "statusNote": "Experimental. Works on the controlled character without a barber visit. Check the returned values: they are what the character wears.",
+      "requires": {
+        "uses": [
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [
+        {
+          "name": "part",
+          "type": "string",
+          "doc": "Part name from `part_materials()`."
+        },
+        {
+          "name": "material",
+          "type": "integer",
+          "doc": "Material number in that part, from 1."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "doc": "Colour name, such as `\"_tintColorR\"`."
+        },
+        {
+          "name": "color",
+          "type": "string",
+          "doc": "`\"#rrggbb\"` or `\"#rrggbbaa\"`."
+        }
+      ],
+      "returns": [
+        {
+          "type": "BsxHandle?",
+          "name": "handle",
           "doc": ""
         },
         {
@@ -27776,6 +27988,132 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         }
       ]
     },
+    "BsxAppearanceReadyEvent": {
+      "base": "",
+      "doc": "The controlled character's look is in place, on FRAME after world_ready (Lua API 10+; Safe tier; SnapshotProvider=1).",
+      "fields": [
+        {
+          "name": "reason",
+          "type": "'load'|'character'|'customization'|'equipment'",
+          "doc": "Why the look is new: first look after a load or start, another character, a changed look, or changed equipment."
+        },
+        {
+          "name": "parts",
+          "type": "string[]",
+          "doc": "Names of the parts that are new since the last event, in no fixed order."
+        },
+        {
+          "name": "actor_key",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "generation",
+          "type": "string",
+          "doc": "Active world generation (decimal string, matching world_ready.generation)."
+        }
+      ]
+    },
+    "BsxLookPart": {
+      "base": "",
+      "doc": "",
+      "fields": [
+        {
+          "name": "part",
+          "type": "integer",
+          "doc": "0..6."
+        },
+        {
+          "name": "name",
+          "type": "'body'|'head'|'hair'|'beard'|'part_4'|'face_details'|'eyebrows'",
+          "doc": ""
+        },
+        {
+          "name": "value",
+          "type": "integer",
+          "doc": "The choice the character wears; 255 = nothing chosen, the normal look."
+        },
+        {
+          "name": "options",
+          "type": "integer",
+          "doc": "Number of choices; valid values are 0..options-1 and 255."
+        }
+      ]
+    },
+    "BsxLook": {
+      "base": "",
+      "doc": "",
+      "fields": [
+        {
+          "name": "actor_key",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "ready",
+          "type": "boolean",
+          "doc": "False while parts load; a change is refused then."
+        },
+        {
+          "name": "reason?",
+          "type": "string",
+          "doc": "Why it isn't ready."
+        },
+        {
+          "name": "param_count",
+          "type": "integer",
+          "doc": ""
+        }
+      ]
+    },
+    "BsxLookValue": {
+      "base": "",
+      "doc": "",
+      "fields": [
+        {
+          "name": "asked",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "worn",
+          "type": "integer",
+          "doc": "What the character has now."
+        }
+      ]
+    },
+    "BsxPartMaterial": {
+      "base": "",
+      "doc": "",
+      "fields": [
+        {
+          "name": "name",
+          "type": "string",
+          "doc": "The material's own name, or \"\" when it has none."
+        }
+      ]
+    },
+    "BsxPartMaterials": {
+      "base": "",
+      "doc": "",
+      "fields": [
+        {
+          "name": "key",
+          "type": "integer",
+          "doc": "Part name key."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "doc": ""
+        },
+        {
+          "name": "materials",
+          "type": "BsxPartMaterial[]",
+          "doc": ""
+        }
+      ]
+    },
     "BsxGamepadEvent": {
       "base": "",
       "doc": "",
@@ -35681,7 +36019,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
     "BsxRuleCondition": "[string, BsxRuleCompare, BsxRuleValue]|[string, 'absent'|'present'] # absent/present: whether a keyed table row exists",
     "BsxRuleSet": "[string, BsxRuleOperation, BsxRuleValue]|[string, 'cas', BsxRuleValue, BsxRuleValue]|[string, 'absent'|'present'|'remove'] # cas: {memory, \"cas\", new, expected}; remove: {\"#0[rcx].0\", \"remove\"} deletes a table row; copy16: {\"[rax+0x10]\", \"copy16\", \"buf[0x20]\"}",
     "BsxRuleReturn": "[string, BsxRuleValue]",
-    "BsxEventName": "'plugins_loaded'|'frame'|'save_load'|'equip'|'unequip'|'save_loaded'|'equip_applied'|'unequip_applied'|'world_ready'|'title_screen'|'load_request'|'weapon_swap'|'quick_slot_use'|'quick_slot_use_after'|'stat_change'|'save_load_after'|'equip_after'|'unequip_after'|'load_request_after'|'weapon_swap_after'|'movie_after'|'battle_state_after'|'movie'|'battle_state'|'key'|'gamepad'|'hit'|'death'|'revive'|'zone_changed'|'weather_changed'|'language_changed'|'character_changed'|'fishing_result'|'loot_pickup'|'skill_learned'|'skill_reset'|'pet_summoned'|'quest_dialogue'|'journal_unlocked'|'minigame_record'|'boss_rush_event'|'combat_damage'|'weapon_draw'|'attack_hit'|'kill'|'just_action'|'groggy_changed'|'buff_applied'|'buff_removed'|'interaction_request'|'interaction_received'|'interaction_result'",
+    "BsxEventName": "'plugins_loaded'|'frame'|'save_load'|'equip'|'unequip'|'save_loaded'|'equip_applied'|'unequip_applied'|'world_ready'|'title_screen'|'load_request'|'weapon_swap'|'quick_slot_use'|'quick_slot_use_after'|'stat_change'|'save_load_after'|'equip_after'|'unequip_after'|'load_request_after'|'weapon_swap_after'|'movie_after'|'battle_state_after'|'movie'|'battle_state'|'key'|'gamepad'|'hit'|'death'|'revive'|'zone_changed'|'weather_changed'|'language_changed'|'character_changed'|'fishing_result'|'loot_pickup'|'skill_learned'|'skill_reset'|'pet_summoned'|'quest_dialogue'|'journal_unlocked'|'minigame_record'|'boss_rush_event'|'combat_damage'|'weapon_draw'|'attack_hit'|'kill'|'just_action'|'groggy_changed'|'buff_applied'|'buff_removed'|'interaction_request'|'interaction_received'|'interaction_result'|'appearance_ready'",
     "BsxTweenEase": "'linear'|'in_quad'|'out_quad'|'in_out_quad'|'in_cubic'|'out_cubic'|'in_out_cubic'|'smoothstep'",
     "BsxUiColorTarget": "'text'|'button'|'child_bg'|'frame_bg'|'header'|'text_disabled'|'button_hovered'|'button_active'|'header_hovered'|'header_active'|'border'|'window_bg'|'title_bg'|'checkmark'|'slider_grab'|'slider_grab_active'|'tab'|'tab_hovered'|'tab_active'",
     "BsxColor": "string|integer|{ [1]?: number, [2]?: number, [3]?: number, [4]?: number, r?: number, g?: number, b?: number, a?: number }",

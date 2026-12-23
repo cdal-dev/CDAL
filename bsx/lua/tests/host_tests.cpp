@@ -11,6 +11,8 @@
 #include "terrain_ray.hpp"
 #include "hud_views.hpp"
 #include "action_reader.hpp"
+#include "appearance_live.hpp"
+#include "tools/mock_look.hpp"
 #include "tracked_destination.hpp"
 #include "audio_banks.hpp"
 #include "combat_anim_runtime.hpp"
@@ -1790,6 +1792,7 @@ void request_events(const fs::path& root) {
 #include "companion_walk_tests.inc"
 #include "companion_tests.inc"
 #include "api10_tests.inc"
+#include "appearance_live_tests.inc"
 #include "console_tests.inc"
 #include "custom_ui_tests.inc"
 #include "cosave_tests.inc"
@@ -2138,6 +2141,7 @@ int main(int argc, char** argv) {
         else if (which == "api9") { adapter_decode_tests(); terrain_ray_tests(); hud_views_tests(); api9_tests(root); }
         else if (which == "companions") companion_tests(root);
         else if (which == "api10") api10_tests(root);
+        else if (which == "appearance_live") appearance_live_test(root);
         else if (which == "bus_service") bus_service_tests(root);
         else if (which == "config") configs(root);
         else if (which == "reload") reload(root);

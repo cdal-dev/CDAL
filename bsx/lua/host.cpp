@@ -579,6 +579,7 @@ void Script::stop(bool unload) {
     cleanup_part_vis_tweaks(*this);
     cleanup_input_capture(*this);
     cleanup_appearance_preset(*this);
+    cleanup_appearance(*this);
     cleanup_script_hud_overrides(*this);
     cleanup_script_pacified_actors(*this);
     cleanup_script_spawns(*this, true);
@@ -636,7 +637,7 @@ bsx_result Script::subscribe(uint32_t type) {
     if (stopping) return BSX_E_ARGS;
     if (type == BSX_EVENT_ZONE_CHANGED || type == BSX_EVENT_WEATHER_CHANGED ||
         type == BSX_EVENT_WEAPON_DRAW || type == BSX_EVENT_LANGUAGE_CHANGED ||
-        type == BSX_EVENT_CHARACTER_CHANGED)
+        type == BSX_EVENT_CHARACTER_CHANGED || type == BSX_EVENT_APPEARANCE_READY)
         return BSX_OK;
     if (type >= BSX_EVENT_WAVE21_FIRST && type <= BSX_EVENT_WAVE21_LAST) {
         if (owner.requirements.enable_wave21_event) {
@@ -701,6 +702,8 @@ bool Script::is_handle_active(HandleRef::Kind kind, uint64_t id) const noexcept 
         return is_audio_handle_active(*this, id);
     case HandleRef::cb_custom_ui:
         return is_custom_ui_handle_active(*this, id);
+    case HandleRef::cb_material_color:
+        return is_material_color_active(*this, id);
     }
     return false;
 }
@@ -777,6 +780,8 @@ bool Script::cancel_handle(HandleRef::Kind kind, uint64_t id) {
         return cancel_audio_handle(*this, id);
     case HandleRef::cb_custom_ui:
         return cancel_custom_ui_handle(*this, id);
+    case HandleRef::cb_material_color:
+        return cancel_material_color(*this, id);
     }
     return false;
 }
@@ -846,6 +851,7 @@ const char* lua_event_phase(uint32_t type) noexcept {
     case BSX_EVENT_INTERACTION_RESULT: return "interaction_result";
     case BSX_EVENT_LANGUAGE_CHANGED: return "language_changed";
     case BSX_EVENT_CHARACTER_CHANGED: return "character_changed";
+    case BSX_EVENT_APPEARANCE_READY: return "appearance_ready";
     default: return "event";
     }
 }
@@ -1067,6 +1073,7 @@ const char* spy_event_name(uint32_t type) noexcept {
     case BSX_EVENT_INTERACTION_RESULT: return "interaction_result";
     case BSX_EVENT_LANGUAGE_CHANGED: return "language_changed";
     case BSX_EVENT_CHARACTER_CHANGED: return "character_changed";
+    case BSX_EVENT_APPEARANCE_READY: return "appearance_ready";
     default: return nullptr;
     }
 }
@@ -1138,6 +1145,9 @@ std::string format_event_spy_summary(const Event& ev) {
         std::snprintf(buf, sizeof buf, "row=%u(key=%u) -> row=%u(key=%u) load=%s",
                       unsigned(ev.row), ev.other_key, unsigned(ev.tag), ev.actor_key,
                       ev.cur_bool1 ? "true" : "false");
+        return buf;
+    case BSX_EVENT_APPEARANCE_READY:
+        std::snprintf(buf, sizeof buf, "reason=%s key=%u", ev.tag_text.data(), ev.actor_key);
         return buf;
     case BSX_EVENT_WEATHER_CHANGED:
         std::snprintf(buf, sizeof buf, "mask=0x%X precip=%.2f", ev.argument, ev.precipitation);
@@ -1404,6 +1414,7 @@ void Runtime::state_receive(uint32_t type, const void* data, void* user) noexcep
         }
         r.tweaks_need_reapply.store(true, std::memory_order_release);
         r.vfx_world_left.store(true, std::memory_order_release);
+        r.appearance_world_left.store(true, std::memory_order_release);
         {
             std::lock_guard<std::mutex> lock(g_weapon_draw_mutex);
             auto& ws = g_weapon_draw_states[&r];
@@ -1969,7 +1980,7 @@ void Runtime::load(Script& s) {
                     has_pat("game.equipment.unequip") ||
                     has_pat("game.hooks.add") || has_pat("game.tweaks.set_") ||
                     has_pat("game.appearance.set_") || has_pat("game.appearance.clear_") ||
-                    has_pat("game.appearance.apply_preset") || has_pat("game.ui.open_panel") ||
+                    has_pat("game.appearance.apply_preset") || has_pat("game.appearance.apply(") || has_pat("game.ui.open_panel") ||
                     has_pat("game.ui.close_panel") || has_pat("game.input.set_capture") ||
                     has_pat("game.fishing.set_") || has_pat("game.pets.set_") ||
                     has_pat("game.pets.summon") || has_pat("game.pets.dismiss") ||
@@ -2027,7 +2038,11 @@ void Runtime::load(Script& s) {
                 has_read("game.world.ground_height") || has_read("game.world.raycast") ||
                 has_read("game.world.map_zoom") || has_read("game.camera.pose") ||
                 has_read("game.camera.dof") || has_read("game.appearance.parts") ||
-                has_read("game.appearance.customization") || has_read("game.ui.observed_panels") ||
+                has_read("game.appearance.customization") ||
+                has_read("game.appearance.state") || has_read("game.appearance.part_materials") ||
+                has_read("game.appearance.apply(") || has_read("game.appearance.set_mesh_part") ||
+                has_read("game.appearance.set_decoration") || has_read("game.appearance.set_material_color") ||
+                has_read("game.appearance.rebuild") || has_read("appearance_ready") || has_read("game.ui.observed_panels") ||
                 has_read("game.combat.action(") || has_read("game.combat.watch_actions") ||
                 has_read("game.combat.damage_actor") || has_read("game.combat.damage_result") ||
                 has_read("game.targeting.acquire") || has_read("game.projectiles.launch_vfx") ||
@@ -2667,6 +2682,7 @@ void Runtime::frame(const Event& event) {
     if (world_ready.load(std::memory_order_acquire) &&
         (limits.snapshot_provider || limits.server_commands || limits.dev_mode)) {
         poll_env_events(*this, event.frame);
+        poll_appearance(*this);
     }
     poll_locale_events(*this);
     for (const auto& failure : file_writer.take_failures()) {
@@ -7814,6 +7830,7 @@ void Runtime::set_script_paused(Script& s, bool pause) {
         }
         for (const uint32_t pk : part_keys) (void)reconcile_part_vis(*this, pk, ignored);
     }
+    appearance_scripts_changed(s);
     if (!s.hud_element_overrides.empty()) {
         for (const auto& [elem, vis] : s.hud_element_overrides) {
             (void)vis;

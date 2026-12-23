@@ -17,6 +17,7 @@
 #include "../filesystem.hpp"
 #include "../i18n.hpp"
 #include "../photo_pose_core.hpp"
+#include "mock_look.hpp"
 #include <bsx/hotkeys.h>
 #include <bsx/locale.h>
 
@@ -250,6 +251,8 @@ bsx::lua::Address no_address(void*, std::string_view) { return {0, "offline run:
 bsx::lua::Value no_value(void*, std::string_view) { return {false, 0, "offline run: no game"}; }
 
 struct MockWorld {
+    MockLook look{1001u, 0x1001};
+    static MockLook& mock_look(void* p) { return static_cast<MockWorld*>(p)->look; }
     bsx::lua::WorldSnapshot world;
     // Replay the observed Oongka order changes in the mock only.
     bool companion_joined = false;
@@ -1766,8 +1769,7 @@ struct MockWorld {
             static_cast<MockWorld*>(p)->observed_pets.push_back({merc, 0u, "dismiss"});
             return true;
         };
-        r.appearance_set_decoration = [](void*, uint32_t, uint8_t, uint8_t, std::string&) -> bool { return true; };
-        r.appearance_rebuild = [](void*, std::string&) -> bool { return true; };
+        use_mock_look<MockWorld::mock_look>(r);
         r.skill_learn = [](void*, uint32_t, int32_t, uint8_t, std::string&) -> bool { return true; };
         r.skill_reset = [](void*, uint8_t, std::string&) -> bool { return true; };
         r.interaction_auto_pickup = [](void*, std::string&) -> bool { return true; };

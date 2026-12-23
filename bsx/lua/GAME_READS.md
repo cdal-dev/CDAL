@@ -132,6 +132,64 @@ bsx.on("character_changed", function(e)
 end)
 ```
 
+## The live look (`game.appearance` and `appearance_ready`)
+
+Lua API 10 reads and changes the look of the character you control, without a visit to the barber. Declare `"uses": ["player"]`, and `"server_commands"` with `"changes": true` for the changing functions. They need `[Lua] SnapshotProvider=1` (the default), and changing also needs `[Lua] ServerCommands=1`. [Live Look](examples/live_look/README.md) is a complete example.
+
+**Experimental.** The offsets behind these functions were proved from the game's code on 1.0.0.4014 and 1.0.0.4090 ([research](../../docs/research/CHARACTER_APPEARANCE.md#the-look-without-the-barber)), and BSX Lua compares that code again before it uses them. On a build where it differs, every function returns `nil` and the reason. Hair, beard, sliders and colors were checked in the game and change visibly, usually within half a second.
+
+### Reading and changing
+
+| Function | Tier | What it does |
+|---|---|---|
+| `game.appearance.state()` | safe | The look right now: `ready` (and `reason` when it is false), `actor_key`, `mesh`, `params`, `param_min`, `param_max`, `param_default`, `param_count` |
+| `game.appearance.apply{ mesh = {...}, params = {...} }` | changes | Changes everything in the table in one step |
+| `game.appearance.set_mesh_part(part, value)` | changes | Chooses one mesh part for the next `rebuild()` |
+| `game.appearance.set_decoration(index, value)` | changes, API 7+ | Chooses one parameter for the next `rebuild()` |
+| `game.appearance.rebuild()` | changes, API 7+ | Applies what was chosen, in one step. Returns `true` and the same table as `apply` |
+
+- **Mesh parts** are `body`, `head`, `hair`, `beard`, `part_4`, `face_details` and `eyebrows`, or their numbers 0 to 6. `state().mesh.head` holds `value`, `options` (how many choices there are) and `part`. A valid choice is 0 to `options - 1`, or 255 when nothing is chosen. The character then keeps its own normal look, so 255 doesn't mean bald or no beard, and choice 0 can look the same. The number is the one the game stores, which can differ from the position in the barber's list.
+- **Params** are the barber's sliders and colors. They are numbered from 0, so use `for i = 0, look.param_count - 1`. The game limits a value to the range in `param_min` and `param_max`. Some parameters are a choice from a list instead, such as a colour or a make-up picture: a value above their `param_max` becomes the default, not the highest choice.
+- **The result tells you what the character wears**: `result.mesh.head.asked` and `.worn`, `result.params[63].asked` and `.worn`. Compare them when it matters.
+- **One change at a time.** While parts load, `apply` and `rebuild` return `nil` and a reason. A second change right after the first can still be accepted, before the game has started to load, so don't count on the refusal: wait for `appearance_ready`. After a refused `rebuild()` your choices are kept, so call it again.
+- **Values you don't name stay as they are**, also when you change the head.
+- **Your changes are put back** when the script stops, reloads or is paused, for the values the player hasn't changed since. When two scripts set the same value, the later one wins, and the other one's value returns when it stops.
+- A load brings the character from the save. Apply your look again on `appearance_ready`.
+
+### `appearance_ready`
+
+`bsx.on("appearance_ready", fn)` (API 10, safe) fires on `FRAME` after `world_ready`, once the parts are in place and nothing has changed for about 0.2 seconds. Wait for it before you read parts, colors or bones of a new head.
+
+| Field | Meaning |
+|---|---|
+| `reason` | `"load"`: the first look after a load, or after the first script asked for this event. `"character"`: another character is controlled. `"customization"`: the look changed, by a script or the barber. `"equipment"`: other parts changed |
+| `parts` | Names of the parts that are new since the last event |
+| `actor_key`, `generation` | The character, and the world generation as in `world_ready` |
+
+It fires after every successful `apply` and `rebuild`, also when nothing looks different. For five seconds after such a change, a new part is reported as `"customization"`.
+
+```lua
+-- lua_api 10, "changes": true, "uses": ["player", "server_commands"]
+bsx.on("appearance_ready", function(e)
+    if e.reason ~= "load" then return end
+    local result, why = game.appearance.apply{ mesh = { hair = 12 }, params = { [63] = 53 } }
+    if not result then return bsx.log("not changed: " .. why) end
+    bsx.log("hair is now " .. result.mesh.hair.worn)
+end)
+```
+
+### Materials and colors
+
+`game.appearance.part_materials()` (safe) lists what the character wears: `{ key, name, materials = { { name, colors = { ["_tintColorR"] = "#rrggbbaa" } } } }`. Materials are numbered from 1.
+
+`game.appearance.set_material_color(part, material, name, color)` (changes) sets one of these colors on your character only: other characters with the same part keep theirs. It returns a handle.
+
+- The value can read back as set and still not show: some colors are only for scratches, frost or dye. On clothes, try `_tintColorR`, `_tintColorG` and `_tintColorB`; on hair, `_hairDyeingColor`, `_hairInnerColor` and `_hairTailColor`.
+- The color is written again when the game loads the part anew. A new part can have more materials than the old one: after another haircut, set the colors again on `appearance_ready`. If the game itself keeps writing that color, BSX Lua gives up after about 20 times and logs it.
+- `handle:stop()`, or stopping the script, puts the game's color back.
+- At most 256 colors can be set at a time.
+- Textures can't be changed this way.
+
 ## Definition browsing
 
 Use API 3 and declare the same IDs as `game.item_name` for `game.items.find`, or `game.stat_name` for `game.stats.list`. They need no Changes or Native approval. Each returns `page, next_cursor`; `next_cursor` is nil at the current table capacity. On failure the first result is nil and the second is a reason. Each page is an array of copied `{row, key, name}` records. The ordinal and serialized key are different values; pass the ordinal to `game.item_info(row)` to obtain the existing raw category, type, maximum stack and durability fields.

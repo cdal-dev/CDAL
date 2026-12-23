@@ -335,8 +335,6 @@ MODULE_FIELDS = {
     "character_scale": ["function game.appearance.character_scale("],
     "set_character_scale": ["function game.appearance.set_character_scale("],
     "dye_palettes": ["function game.appearance.dye_palettes("],
-    "set_decoration": ["function game.appearance.set_decoration("],
-    "rebuild": ["function game.appearance.rebuild("],
     "close_panel": ["function game.ui.close_panel("],
     "catch_multiplier": ["function game.fishing.catch_multiplier("],
     "set_catch_multiplier": ["function game.fishing.set_catch_multiplier("],
@@ -697,6 +695,8 @@ SYSTEM_FIELDS = {
     "paste_text": ["function system.paste_text("],
     "system": ["---@field system BsxSystem", "bsx.system = {}"],
 }
+APPEARANCE_FIELDS = {name: [f"function game.appearance.{name}("] for name in (
+    "state", "apply", "set_mesh_part", "set_decoration", "rebuild", "part_materials", "set_material_color")}
 POLICY_FIELDS = {
     "scale_precipitation": ["function game.weather.scale_precipitation("],
     "reset_precipitation": ["function game.weather.reset_precipitation("],
@@ -713,6 +713,7 @@ def test_registered_tables_and_functions_are_typed():
     bus = section(source("bus.cpp"), "void setup_bus_module(", "\n}")
     ui = section(source("ui.cpp"), "void setup_ui_module(", "\n}")
     audio = section(source("audio_module.cpp"), "void setup_audio_module(", "\n}")
+    look = section(source("appearance_module.cpp"), "void add_appearance_functions(", "\n}")
     tween = section(source("modules.cpp"), "void setup_tween_module(", "\n}")
     memory_mod = section(source("modules.cpp"), "void setup_memory_module(", "\n}")
     system_mod = section(source("modules.cpp"), "void setup_system_module(", "\n}")
@@ -724,13 +725,14 @@ def test_registered_tables_and_functions_are_typed():
     ))
     # Do not silently ignore dynamically named registrations. The pack's
     # intentional conditional is checked separately below.
-    for text in (modules, sandbox, save, bus, ui, audio, tween, memory_mod, system_mod, json_mod, policy):
+    for text in (modules, sandbox, save, bus, ui, audio, look, tween, memory_mod, system_mod, json_mod, policy):
         for argument in re.findall(r'lua_setfield\(\s*L\s*,\s*[^,]+,\s*([^)]*)\)', text):
             assert re.fullmatch(r'\s*"[^"]+"\s*', argument), argument
         for argument in re.findall(r'\b(?:closure|function|guard)\(\s*L\s*,\s*([^,]+)', text):
             assert re.fullmatch(r'\s*"[^"]+"\s*', argument), argument
     for text, expected in [(modules, MODULE_FIELDS), (save, SAVE_FIELDS),
                            (bus, BUS_FIELDS), (ui, UI_FIELDS), (audio, AUDIO_FIELDS),
+                           (look, APPEARANCE_FIELDS),
                            (tween, TWEEN_FIELDS), (memory_mod, MEMORY_FIELDS),
                            (system_mod, SYSTEM_FIELDS), (json_mod, JSON_FIELDS), (policy, POLICY_FIELDS)]:
         assert_registration_coverage(registrations(text), expected, meta)
@@ -739,7 +741,7 @@ def test_registered_tables_and_functions_are_typed():
         (modules, MODULE_FIELDS, {"mem": 2, "config": 2, "list": 5, "add": 3, "equip": 2, "unequip": 2, "find": 9, "info": 9, "status": 5, "set": 2, "clear": 2, "active": 3, "remove": 2, "available": 2, "catalog": 2, "reset": 4, "__call": 3, "__metatable": 3}),
         (sandbox, SANDBOX_FIELDS, {"require": 2}), (save, SAVE_FIELDS, {}),  # native or folder require
         (bus, BUS_FIELDS, {}),
-        (ui, UI_FIELDS, {}),
+        (ui, UI_FIELDS, {}), (look, APPEARANCE_FIELDS, {}),
         (audio, AUDIO_FIELDS, {}),
         (tween, TWEEN_FIELDS, {}),
         (memory_mod, MEMORY_FIELDS, {}),
@@ -844,6 +846,7 @@ EVENT_CLASSES = {
     "hit": "BsxHitEvent", "death": "BsxDeathEvent", "revive": "BsxReviveEvent",
     "zone_changed": "BsxZoneChangedEvent", "weather_changed": "BsxWeatherChangedEvent",
     "character_changed": "BsxCharacterChangedEvent",
+    "appearance_ready": "BsxAppearanceReadyEvent",
     "fishing_result": "BsxFishingResultEvent", "loot_pickup": "BsxLootPickupEvent",
     "skill_learned": "BsxSkillLearnedEvent", "skill_reset": "BsxSkillResetEvent",
     "pet_summoned": "BsxPetSummonedEvent", "quest_dialogue": "BsxQuestDialogueEvent",

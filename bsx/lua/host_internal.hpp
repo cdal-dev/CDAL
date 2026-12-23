@@ -114,15 +114,17 @@ constexpr uint32_t BSX_EVENT_API8_FIRST = BSX_EVENT_ATTACK_HIT;
 constexpr uint32_t BSX_EVENT_API8_LAST = BSX_EVENT_INTERACTION_RESULT;
 constexpr uint32_t BSX_EVENT_LANGUAGE_CHANGED = BSX_EVENT_INTERACTION_RESULT + 1u;
 constexpr uint32_t BSX_EVENT_CHARACTER_CHANGED = BSX_EVENT_LANGUAGE_CHANGED + 1u;
+constexpr uint32_t BSX_EVENT_APPEARANCE_READY = BSX_EVENT_CHARACTER_CHANGED + 1u;
 class DevBridge;
 struct AudioRuntime;
+struct AppearanceRuntime;
 struct Runtime;
 struct Script;
 struct HandleRef {
     Script* script = nullptr;
     uint64_t generation = 0;
     uint64_t id = 0;
-    enum Kind { cb_event, cb_hotkey, cb_timer, cb_bus_sub, cb_bus_provider, cb_mod_export, cb_game_hook, cb_tween, cb_audio, cb_custom_ui } kind = cb_event;
+    enum Kind { cb_event, cb_hotkey, cb_timer, cb_bus_sub, cb_bus_provider, cb_mod_export, cb_game_hook, cb_tween, cb_audio, cb_custom_ui, cb_material_color } kind = cb_event;
 };
 struct BusValue {
     enum Kind { Nil, Bool, Number, String, Table } kind = Nil;
@@ -460,6 +462,8 @@ struct Runtime {
     std::string conflicts_snapshot_cache = "{\"channels\":[],\"overrides\":[]}";
     std::atomic<bool> conflicts_dirty{false};
     std::atomic<bool> vfx_world_left{false};
+    std::atomic<bool> appearance_world_left{false};
+    std::shared_ptr<AppearanceRuntime> appearance; // appearance_module.cpp; made on first use
     bsx_lua_conflicts_service_v1 conflicts_api{};
     std::unique_ptr<Script> preview_script;
     struct ItemTweakOriginal {
@@ -1032,6 +1036,14 @@ void cleanup_dof_tweaks(Script&);
 bool apply_part_vis_tweak(Script&, uint32_t part_key, int8_t mode, std::string& error);
 bool clear_part_vis_tweaks(Script&, std::string& error);
 void cleanup_part_vis_tweaks(Script&);
+const char* appearance_change_gate(Script&, const char* unavailable_msg); // null when a script may change the look now
+void add_appearance_functions(lua_State*, Script&);
+void push_appearance_ready(lua_State*, Script&);
+void poll_appearance(Runtime&);
+void appearance_scripts_changed(Script&); // paused or resumed
+void cleanup_appearance(Script&);
+bool is_material_color_active(const Script&, uint64_t id);
+bool cancel_material_color(Script&, uint64_t id);
 bool apply_tweaks_json(Script&, std::string_view json_text, std::size_t& applied_out, std::string& error);
 void apply_autoload_tweaks(Script&);
 void apply_autoload_text_tweaks(Script&);

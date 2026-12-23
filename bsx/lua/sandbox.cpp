@@ -340,8 +340,9 @@ constexpr const char* events[] = {"", "plugins_loaded", "frame", "save_load", "e
     "pet_summoned", "quest_dialogue", "journal_unlocked", "minigame_record",
     "boss_rush_event", "combat_damage", "weapon_draw",
     "attack_hit", "kill", "just_action", "groggy_changed", "buff_applied", "buff_removed",
-    "interaction_request", "interaction_received", "interaction_result", "language_changed", "character_changed"};
-static_assert(std::size(events) == BSX_EVENT_CHARACTER_CHANGED + 1);
+    "interaction_request", "interaction_received", "interaction_result", "language_changed", "character_changed",
+    "appearance_ready"};
+static_assert(std::size(events) == BSX_EVENT_APPEARANCE_READY + 1);
 int on_event_by_id(lua_State* L, uint32_t event, int fn_idx) {
     if (self(L).console) return luaL_error(L, "console subscriptions are disabled");
     luaL_checktype(L, fn_idx, LUA_TFUNCTION);
@@ -354,6 +355,8 @@ int on_event_by_id(lua_State* L, uint32_t event, int fn_idx) {
     if (((event >= BSX_EVENT_WAVE21_FIRST && event <= BSX_EVENT_WAVE21_LAST) ||
          event == BSX_EVENT_WEAPON_DRAW) && s.manifest.lua_api < 7)
         return luaL_error(L, "%s requires Lua API 7", events[event]);
+    if (event == BSX_EVENT_APPEARANCE_READY && s.manifest.lua_api < 10)
+        return luaL_error(L, "%s requires Lua API 10", events[event]);
     if (event >= BSX_EVENT_API8_FIRST && event <= BSX_EVENT_API8_LAST && s.manifest.lua_api < 8)
         return luaL_error(L, "%s requires Lua API 8", events[event]);
     if (event == BSX_EVENT_WORLD_READY && s.owner.api.api_version < 3)
@@ -1219,6 +1222,12 @@ void push_event(lua_State* L, const Event& e) {
         lua_pushstring(L, e.path.data()); lua_setfield(L, -2, "native_name");
         break;
     }
+    case BSX_EVENT_APPEARANCE_READY:
+        lua_pushstring(L, e.tag_text.data()); lua_setfield(L, -2, "reason");
+        number(L, "actor_key", double(e.actor_key));
+        push_appearance_ready(L, self(L)); lua_setfield(L, -2, "parts");
+        uint64(L, "generation", e.generation);
+        break;
     case BSX_EVENT_CHARACTER_CHANGED: {
         push_character_identity(L, e.other_key, e.row, e.sub_text.data(), e.prev_display_text.data(),
                                 e.previous_stage, e.prev_bool0);

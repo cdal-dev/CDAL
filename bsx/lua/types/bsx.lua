@@ -169,6 +169,50 @@
 ---@field sequence integer # Snapshot sequence that confirmed the new character.
 ---@field generation string # Active world generation (decimal string, matching world_ready.generation).
 
+---@class BsxAppearanceReadyEvent # The controlled character's look is in place, on FRAME after world_ready (Lua API 10+; Safe tier; SnapshotProvider=1).
+---@field reason 'load'|'character'|'customization'|'equipment' # Why the look is new: first look after a load or start, another character, a changed look, or changed equipment.
+---@field parts string[] # Names of the parts that are new since the last event, in no fixed order.
+---@field actor_key integer
+---@field generation string # Active world generation (decimal string, matching world_ready.generation).
+
+---@class BsxLookPart
+---@field part integer # 0..6.
+---@field name 'body'|'head'|'hair'|'beard'|'part_4'|'face_details'|'eyebrows'
+---@field value integer # The choice the character wears; 255 = nothing chosen, the normal look.
+---@field options integer # Number of choices; valid values are 0..options-1 and 255.
+
+---@class BsxLook
+---@field actor_key integer
+---@field ready boolean # False while parts load; a change is refused then.
+---@field reason? string # Why it isn't ready.
+---@field mesh table<integer|string, BsxLookPart> # By part number 0..6 and by name.
+---@field params table<integer, integer> # Zero-based slider values, 0..param_count-1.
+---@field param_min table<integer, integer>
+---@field param_max table<integer, integer>
+---@field param_default table<integer, integer>
+---@field param_count integer
+
+---@class BsxLookValue
+---@field asked integer
+---@field worn integer # What the character has now.
+
+---@class BsxLookResult
+---@field mesh table<string, BsxLookValue> # By part name; only the parts that were asked for.
+---@field params table<integer, BsxLookValue> # By parameter number; only the ones that were asked for.
+
+---@class BsxLookChange
+---@field mesh? table<integer|string, integer> # Part name or number to choice.
+---@field params? table<integer, integer> # Parameter number to value.
+
+---@class BsxPartMaterial
+---@field name string # The material's own name, or "" when it has none.
+---@field colors table<string, string> # Colour name (such as "_tintColorR") to "#rrggbbaa".
+
+---@class BsxPartMaterials
+---@field key integer # Part name key.
+---@field name string
+---@field materials BsxPartMaterial[]
+
 ---@class BsxGamepadEvent
 ---@field button string
 ---@field name string
@@ -491,7 +535,7 @@
 ---@field entry? boolean # With after = true: walk when the function is entered, after before; set runs at return.
 ---@field set BsxRuleSet[] # Operations per element; @ is the element's address ([@+0x10].u32). A false check step skips to the next element; a failed change with stop_on_failure stops the walk, the rest of set and jump/ret. Shares the 32 operations with before and set.
 
----@alias BsxEventName 'plugins_loaded'|'frame'|'save_load'|'equip'|'unequip'|'save_loaded'|'equip_applied'|'unequip_applied'|'world_ready'|'title_screen'|'load_request'|'weapon_swap'|'quick_slot_use'|'quick_slot_use_after'|'stat_change'|'save_load_after'|'equip_after'|'unequip_after'|'load_request_after'|'weapon_swap_after'|'movie_after'|'battle_state_after'|'movie'|'battle_state'|'key'|'gamepad'|'hit'|'death'|'revive'|'zone_changed'|'weather_changed'|'language_changed'|'character_changed'|'fishing_result'|'loot_pickup'|'skill_learned'|'skill_reset'|'pet_summoned'|'quest_dialogue'|'journal_unlocked'|'minigame_record'|'boss_rush_event'|'combat_damage'|'weapon_draw'|'attack_hit'|'kill'|'just_action'|'groggy_changed'|'buff_applied'|'buff_removed'|'interaction_request'|'interaction_received'|'interaction_result'
+---@alias BsxEventName 'plugins_loaded'|'frame'|'save_load'|'equip'|'unequip'|'save_loaded'|'equip_applied'|'unequip_applied'|'world_ready'|'title_screen'|'load_request'|'weapon_swap'|'quick_slot_use'|'quick_slot_use_after'|'stat_change'|'save_load_after'|'equip_after'|'unequip_after'|'load_request_after'|'weapon_swap_after'|'movie_after'|'battle_state_after'|'movie'|'battle_state'|'key'|'gamepad'|'hit'|'death'|'revive'|'zone_changed'|'weather_changed'|'language_changed'|'character_changed'|'fishing_result'|'loot_pickup'|'skill_learned'|'skill_reset'|'pet_summoned'|'quest_dialogue'|'journal_unlocked'|'minigame_record'|'boss_rush_event'|'combat_damage'|'weapon_draw'|'attack_hit'|'kill'|'just_action'|'groggy_changed'|'buff_applied'|'buff_removed'|'interaction_request'|'interaction_received'|'interaction_result'|'appearance_ready'
 
 ---@class CdalRule # Native Lua API 3; removed on stop, error or reload. Methods return true or nil and a reason.
 local rule = {}
@@ -1704,6 +1748,7 @@ bsx.draw = {}
 ---@overload fun(event: 'weather_changed', callback: fun(e: BsxWeatherChangedEvent)): BsxHandle?
 ---@overload fun(event: 'language_changed', callback: fun(e: BsxLanguageChangedEvent)): BsxHandle?
 ---@overload fun(event: 'character_changed', callback: fun(e: BsxCharacterChangedEvent)): BsxHandle?
+---@overload fun(event: 'appearance_ready', callback: fun(e: BsxAppearanceReadyEvent)): BsxHandle?
 ---@overload fun(event: 'fishing_result', callback: fun(e: BsxFishingResultEvent)): BsxHandle?
 ---@overload fun(event: 'loot_pickup', callback: fun(e: BsxLootPickupEvent)): BsxHandle?
 ---@overload fun(event: 'skill_learned', callback: fun(e: BsxSkillLearnedEvent)): BsxHandle?
@@ -4151,18 +4196,50 @@ function game.appearance.set_character_scale(row, scale) end
 ---@return string? reason
 function game.appearance.dye_palettes(limit) end
 
----Set a customization decoration slot (`0..255`) on the player customization state (`[Lua] ServerCommands=1`; requires live actor context). Changes approval, Lua API 7+.
----@param index integer # Slot/decoration index `0..255`.
----@param value integer # Value byte `0..255`.
----@param flag? boolean|integer # Enabled flag or byte `0..255` (default `true`).
+---Choose one slider value of the controlled character's look for the next `rebuild()` (`[Lua] ServerCommands=1`). Works without a barber visit. Nothing changes before `rebuild()`. Changes approval, Lua API 7+.
+---@param index integer # Parameter number, `0..param_count-1` (`game.appearance.state()`).
+---@param value integer # `0..255`; the game limits it to the parameter's range.
+---@param flag? any # Not used; accepted so that older scripts keep working.
 ---@return boolean? ok
 ---@return string? reason
 function game.appearance.set_decoration(index, value, flag) end
 
----Trigger player appearance mesh/material rebuild (`[Lua] ServerCommands=1`; requires live actor context). Changes approval, Lua API 7+.
+---Apply everything chosen with `set_decoration` and `set_mesh_part` in one step (`[Lua] ServerCommands=1`). When it fails, the choices are kept, so call it again later. Changes approval, Lua API 7+.
+---@return boolean? ok
+---@return BsxLookResult|string result # What the character wears now, or the reason.
+function game.appearance.rebuild() end
+
+---Read the controlled character's live look: mesh parts and slider values. Works before any barber visit. Safe, Lua API 10+.
+---@return BsxLook? look
+---@return string? reason
+function game.appearance.state() end
+
+---Change several parts of the controlled character's look in one step (`[Lua] ServerCommands=1`). Put back when the script stops. Changes approval, Lua API 10+.
+---@param change BsxLookChange # Such as `{ mesh = { head = 12 }, params = { [63] = 53 } }`.
+---@return BsxLookResult? result # What was asked and what the character wears now.
+---@return string? reason
+function game.appearance.apply(change) end
+
+---Choose a mesh part (face, hair, beard) for the next `rebuild()` (`[Lua] ServerCommands=1`). Nothing changes before `rebuild()`. Changes approval, Lua API 10+.
+---@param part integer|string # `0..6` or `"body"`, `"head"`, `"hair"`, `"beard"`, `"part_4"`, `"face_details"`, `"eyebrows"`.
+---@param value integer # `0..options-1` (`game.appearance.state()`), or 255 for the normal look.
 ---@return boolean? ok
 ---@return string? reason
-function game.appearance.rebuild() end
+function game.appearance.set_mesh_part(part, value) end
+
+---List the parts the controlled character wears, their materials and the colours of each. Safe, Lua API 10+.
+---@return BsxPartMaterials[]? parts
+---@return string? reason
+function game.appearance.part_materials() end
+
+---Set one material colour on the controlled character only (`[Lua] ServerCommands=1`). It is written again when the game replaces the part. `handle:stop()` or stopping the script puts the game's colour back. Changes approval, Lua API 10+.
+---@param part string # Part name from `part_materials()`.
+---@param material integer # Material number in that part, from 1.
+---@param name string # Colour name, such as `"_tintColorR"`.
+---@param color string # `"#rrggbb"` or `"#rrggbbaa"`.
+---@return BsxHandle? handle
+---@return string? reason
+function game.appearance.set_material_color(part, material, name, color) end
 
 ---Queue closing a safe in-game UI panel (or omit / pass `""` to close the active panel) (`[Lua] ServerCommands=1`). Changes approval, Lua API 7+ (API 8+ accepts omitted/empty `panel_name`).
 ---@param panel_name? string # Optional UI panel identifier (`""` or omitted closes the active panel).

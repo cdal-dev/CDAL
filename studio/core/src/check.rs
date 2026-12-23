@@ -853,9 +853,16 @@ const LUA_API_RELEASES: [(u32, &str); 3] = [(8, "0.8"), (9, "0.8.2"), (10, "0.10
 
 /// Lua functions added without raising `lua_api`, and the lowest CDAL version that has them. For a function no
 /// release has yet, write the version after the newest release.
-const LUA_FUNCTION_RELEASES: [(&str, &str); 13] = [
+const LUA_FUNCTION_RELEASES: [(&str, &str); 20] = [
+    ("appearance_ready", "0.10.1"),
     ("bsx.custom_ui.", "0.10.1"),
     ("bsx.mods.caller(", "0.10.1"),
+    ("game.appearance.apply(", "0.10.1"),
+    ("game.appearance.part_materials(", "0.10.1"),
+    ("game.appearance.rebuild(", "0.10.1"),
+    ("game.appearance.set_material_color(", "0.10.1"),
+    ("game.appearance.set_mesh_part(", "0.10.1"),
+    ("game.appearance.state(", "0.10.1"),
     ("game.object(", "0.10.1"),
     ("game.companions.", "0.10.1"),
     ("game.world.tracked_destination", "0.10.1"),
@@ -867,6 +874,13 @@ const LUA_FUNCTION_RELEASES: [(&str, &str); 13] = [
     (":spacing(", "0.10.1"),
     (":text_wrapped(", "0.10.1"),
     (":unindent(", "0.10.1"),
+];
+
+/// What reads or changes the character's live look (Lua API 10, and `set_decoration` and `rebuild` from API 7).
+pub(crate) const LOOK_READS: [&str; 8] = [
+    "appearance_ready", "game.appearance.state(", "game.appearance.part_materials(", "game.appearance.apply(",
+    "game.appearance.set_mesh_part(", "game.appearance.set_material_color(", "game.appearance.set_decoration(",
+    "game.appearance.rebuild(",
 ];
 
 /// The CDAL release whose BSX Lua first reads version ranges, `optional` and `conflicts` in script.json.
@@ -1491,6 +1505,7 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, latest: &str) -> Re
         || lua_text.contains("game.camera.dof")
         || lua_text.contains("game.appearance.parts")
         || lua_text.contains("game.appearance.customization")
+        || LOOK_READS.iter().any(|name| lua_text.contains(name))
         || lua_text.contains("game.appearance.equipped_dyes")
         || lua_text.contains("game.appearance.visual_items")
         || lua_text.contains("game.buffs.active")
@@ -1521,6 +1536,7 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, latest: &str) -> Re
         || lua_text.contains("game.camera.set_")
         || lua_text.contains("game.appearance.set_")
         || lua_text.contains("game.appearance.clear_")
+        || lua_text.contains("game.appearance.apply(")
         || lua_text.contains("game.appearance.rebuild")
         || lua_text.contains("game.ui.open_panel")
         || lua_text.contains("game.ui.close_panel")
@@ -1747,8 +1763,9 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, latest: &str) -> Re
     let mut tier_locs: Vec<String> = vec!["script.json".into()];
     if api < 10 && (uses_action_snapshot || lua_text.contains("game.equipment.has_item")
         || lua_text.contains("game.abilities.new") || lua_text.contains("game.audio.post_banked")
-        || lua_text.contains("game.object(")) {
-        api_errs.push("Companions, combat action samples, targeting, equipment checks, abilities, VFX projectiles, on-demand sound banks and game.object require Lua API 10.".into());
+        || lua_text.contains("game.object(") || LOOK_READS[..6].iter().any(|name| lua_text.contains(name))) {
+        api_errs.push("Companions, combat action samples, targeting, equipment checks, abilities, VFX projectiles, on-demand sound banks, game.object, and the character's live look (game.appearance.state, apply, set_mesh_part, part_materials, set_material_color, appearance_ready) require Lua API 10.".into());
+        api_locs.extend(find_lua_locs(&lua_sources, &LOOK_READS[..6]));
         api_locs.extend(find_lua_locs(&lua_sources, &action_helpers));
         api_locs.extend(find_lua_locs(&lua_sources, &["game.equipment.has_item", "game.abilities.new", "game.audio.post_banked", "game.object("]));
     }
@@ -1857,7 +1874,8 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, latest: &str) -> Re
             "game.world.set_", "game.world.reset_", "game.world.teleport",
             "game.gameplay.set_", "game.movement.set_", "game.camera.set_",
             "game.camera.reset_rig", "game.input.set_gamepad_camera", "game.input.reset_gamepad_camera",
-            "game.appearance.set_", "game.appearance.clear_", "game.ui.open_panel",
+            "game.appearance.set_", "game.appearance.clear_", "game.appearance.apply(",
+            "game.appearance.rebuild", "game.ui.open_panel",
             "game.ui.close_panel", "game.ui.set_", "game.ui.add_class", "game.ui.remove_class",
             "game.ui.clear_hud_overrides",
             "game.blood.set_", "game.blood.configure", "game.blood.reset",
@@ -1881,7 +1899,8 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, latest: &str) -> Re
             "game.world.set_", "game.world.reset_", "game.world.teleport",
             "game.gameplay.set_", "game.movement.set_", "game.camera.set_",
             "game.camera.reset_rig", "game.input.set_gamepad_camera", "game.input.reset_gamepad_camera",
-            "game.appearance.set_", "game.appearance.clear_", "game.ui.open_panel",
+            "game.appearance.set_", "game.appearance.clear_", "game.appearance.apply(",
+            "game.appearance.rebuild", "game.ui.open_panel",
             "game.ui.close_panel", "game.ui.set_", "game.ui.add_class", "game.ui.remove_class",
             "game.ui.clear_hud_overrides",
             "game.blood.set_", "game.blood.configure", "game.blood.reset",

@@ -1762,6 +1762,7 @@ void m2_weapon_draw(const fs::path& root) {
     }
 }
 
+MockLook& w21_look(void*) { static MockLook m; return m; }
 void api4_test(const fs::path& root) {
     api4_wave4_test(root);
     // 1. manifest "uses" capability validation and ID expansion.
@@ -3164,10 +3165,9 @@ void api4_test(const fs::path& root) {
             bool fail_second = false;
             int summon_calls = 0;
             uint64_t last_summon = 0, last_dismiss = 0;
-            uint32_t deco_idx = 0, learn_key = 0;
-            uint8_t deco_val = 0, deco_flag = 0, learn_rsn = 0, reset_cat = 0;
+            uint32_t learn_key = 0;
+            uint8_t learn_rsn = 0, reset_cat = 0;
             int32_t learn_lvl = 0;
-            bool rebuild_called = false;
             int pickup_calls = 0;
         };
         static W21Mock s_w21;
@@ -3225,10 +3225,8 @@ void api4_test(const fs::path& root) {
             s_w21.last_summon = m; return true;
         };
         reqs.pet_dismiss = [](void*, uint64_t m, std::string&) -> bool { s_w21.last_dismiss = m; return true; };
-        reqs.appearance_set_decoration = [](void*, uint32_t i, uint8_t v, uint8_t f, std::string&) -> bool {
-            s_w21.deco_idx = i; s_w21.deco_val = v; s_w21.deco_flag = f; return true;
-        };
-        reqs.appearance_rebuild = [](void*, std::string&) -> bool { s_w21.rebuild_called = true; return true; };
+        w21_look(nullptr) = {};
+        use_mock_look<w21_look>(reqs);
         reqs.skill_learn = [](void*, uint32_t k, int32_t l, uint8_t r, std::string&) -> bool {
             s_w21.learn_key = k; s_w21.learn_lvl = l; s_w21.learn_rsn = r; return true;
         };
@@ -3258,8 +3256,7 @@ void api4_test(const fs::path& root) {
         for (std::size_t k = 1; k <= 10; ++k) CHECK(s_w21.enabled_kinds[k]);
         CHECK(s_w21.last_summon == 1234567890123456789ULL);
         CHECK(s_w21.last_dismiss == 555ULL);
-        CHECK(s_w21.deco_idx == 2 && s_w21.deco_val == 7 && s_w21.deco_flag == 0);
-        CHECK(s_w21.rebuild_called);
+        CHECK(w21_look(nullptr).applies == 1 && w21_look(nullptr).look.params[2] == 7);
         CHECK(s_w21.learn_key == 501 && s_w21.learn_lvl == 3 && s_w21.learn_rsn == 2);
         CHECK(s_w21.reset_cat == 4);
     }

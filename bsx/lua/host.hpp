@@ -556,6 +556,42 @@ struct CustomizationRecord {
     std::vector<std::pair<uint32_t, uint8_t>> decorations;
 };
 
+// The live look of the controlled character (game.appearance.state). `actor` is a comparison token only.
+inline constexpr uint32_t appearance_mesh_parts = 7;
+inline constexpr const char* appearance_mesh_names[appearance_mesh_parts] =
+    {"body", "head", "hair", "beard", "part_4", "face_details", "eyebrows"};
+struct AppearanceLook {
+    uint32_t actor_key = 0;
+    std::uintptr_t actor = 0;
+    std::string busy; // why a change is refused right now; empty when the character is ready for one
+    uint32_t version = 0;
+    uint32_t param_count = 0;
+    std::array<uint8_t, 16> mesh{};
+    std::array<uint32_t, appearance_mesh_parts> mesh_options{};
+    std::array<uint8_t, 250> params{}, param_min{}, param_max{}, param_default{};
+};
+struct AppearanceLookChange { // -1 leaves a value alone
+    std::array<int16_t, appearance_mesh_parts> mesh;
+    std::array<int16_t, 250> params;
+    AppearanceLookChange() noexcept { mesh.fill(-1); params.fill(-1); }
+};
+struct AppearanceColor { uint32_t key = 0; std::string name; uint32_t argb = 0; };
+struct AppearanceMaterial { std::string name; std::vector<AppearanceColor> colors; };
+struct AppearancePartMaterials { uint32_t key = 0; std::string name; std::vector<AppearanceMaterial> materials; };
+struct AppearanceColorWrite {
+    uint32_t part = 0, material = 0, param = 0, argb = 0;
+    enum class Result : uint8_t { Missing, Busy, Same, Written } result = Result::Missing;
+    uint32_t before = 0; // the colour that was there, for Same and Written
+};
+struct AppearancePartToken { uint32_t key = 0; std::uintptr_t mesh = 0, slots = 0; };
+struct AppearanceSignature { // what appearance_ready compares; tokens only
+    uint32_t actor_key = 0;
+    std::uintptr_t actor = 0;
+    bool busy = false;
+    uint64_t look = 0;
+    std::vector<AppearancePartToken> parts;
+};
+
 struct PlayerStateSnapshot {
     bool has_in_safe_zone = false;
     bool in_safe_zone = false;
@@ -1330,8 +1366,13 @@ struct Requirements {
     bool (*get_observed_pets)(void*, std::vector<ObservedPetEntry>& out, std::string& error) = nullptr;
     bool (*pet_summon)(void*, uint64_t mercenary_no, std::string& error) = nullptr;
     bool (*pet_dismiss)(void*, uint64_t mercenary_no, std::string& error) = nullptr;
-    bool (*appearance_set_decoration)(void*, uint32_t index, uint8_t value, uint8_t flag, std::string& error) = nullptr;
-    bool (*appearance_rebuild)(void*, std::string& error) = nullptr;
+    bool (*appearance_look)(void*, AppearanceLook& out, std::string& error) = nullptr;
+    // One native call for the whole change; `worn` is what the character has afterwards.
+    bool (*appearance_apply)(void*, const AppearanceLookChange& change, AppearanceLook& worn, std::string& error) = nullptr;
+    bool (*appearance_signature)(void*, AppearanceSignature& out, std::string& error) = nullptr;
+    bool (*appearance_materials)(void*, std::vector<AppearancePartMaterials>& out, std::string& error) = nullptr;
+    bool (*appearance_write_colors)(void*, std::vector<AppearanceColorWrite>& writes, std::string& error) = nullptr;
+    bool (*appearance_name)(void*, uint32_t key, std::string& out) = nullptr;
     bool (*skill_learn)(void*, uint32_t skill_key, int32_t level, uint8_t reason, std::string& error) = nullptr;
     bool (*skill_reset)(void*, uint8_t category, std::string& error) = nullptr;
     bool (*interaction_auto_pickup)(void*, std::string& error) = nullptr;

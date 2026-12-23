@@ -108,6 +108,16 @@ def test_focused_character_api_levels(tmp_path, monkeypatch):
     assert check_repo(write_script(tmp_path, read + change, lua_api=4, uses=["snapshots"]))["ok"]
 
 
+def test_live_look_needs_api_10(tmp_path, monkeypatch):
+    monkeypatch.setattr(tools.shutil, "which", lambda name: None)
+    code = ('bsx.on("appearance_ready", function(e) bsx.log(e.reason) end)\n'
+            'bsx.hotkey("F6", function() game.appearance.apply({ mesh = { hair = 3 } }) end)\n')
+    look = {"changes": True, "uses": ["player", "server_commands"]}
+    old = check_repo(write_script(tmp_path, code, lua_api=9, **look))
+    assert sum(i["code"] == "lua_api" for i in old["issues"]) == 2
+    assert check_repo(write_script(tmp_path, code, lua_api=10, **look))["ok"]
+
+
 def test_api4_uses_satisfies_game_helpers_and_bus(tmp_path, monkeypatch):
     monkeypatch.setattr(tools.shutil, "which", lambda name: None)
     folder = write_script(

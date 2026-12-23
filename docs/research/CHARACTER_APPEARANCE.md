@@ -41,12 +41,47 @@ Every value comes from the ID's signature matching exactly once on that image. "
 
 The barber UI gets a per-character controller object and changes it through these functions. The controller is the class of ID 84, `pa::CharacterCustomizationController::vftable`. That vtable's slots 0, 1 and 83 sit in the same code block as these functions, and two of its slots use the decoration table at +0x130 too.
 
-1. **NormalizeDecoration (801)** turns a requested decoration value into the value to store. RCX = controller, EDX = decoration index, R8B = requested value (0xFF = use the default). It returns the value in AL, or 0xFF when the controller has no decoration table (+0x130) or the table is flagged unavailable (byte +0x15 is 1). Decoration records are 0x98 bytes at [[controller+0x130]+0x48]. A request of 0xFF takes the record's default (+0x82), or an override from the table at +0x110. The value is clamped to the record's +0x80..+0x81 range and may be lowered further through the table at +0x128.
+1. **NormalizeDecoration (801)** turns a requested decoration value into the value to store. RCX = controller, EDX = decoration index, R8B = requested value (0xFF = use the default). It returns the value in AL, or 0xFF when the controller has no decoration table (+0x130) or the table is flagged unavailable (byte +0x15 is 1). Decoration records are 0x98 bytes at [[controller+0x130]+0x48] on the builds above (0xB0 bytes on 1.0.0.4014 and 1.0.0.4090, with the range at +0x7C and +0x7D and the default at +0x7E). A request of 0xFF takes the record's default (+0x82), or an override from the table at +0x110. The value is clamped to the record's +0x80..+0x81 range and may be lowered further through the table at +0x128.
 2. **SetDecoration (800)** stores it. RCX = controller, EDX = index, R8B = value (the barber UI passes 801's AL), R9B = a flag. It returns early when a readiness check fails, then sets the dirty byte controller+0xC0 to 1. It ignores an index at or above the table's count ([controller+0x130]+0x50) or 0xFA.
 3. **QueueMeshChange (802)** appends one pending mesh change. RCX = the growable array at controller+0xF8: {data +0x00, u32 count +0x08, u32 capacity +0x0C} of 3-byte records. RDX = pointer to one record {u8 part, u8 previous value, u8 new value}. It grows the array by half when full (at least to 1) and appends the record. The member that calls it then writes the new value into the per-part byte array at [controller+0xA0] and skips part 7.
-4. **Rebuild (803)** applies the pending changes. RCX = controller. RDX = a second pointer that the barber UI reads from the character (through +0xB8 and +0x10 on 3462); its type is not established. It returns at once when all three pending lists (counts at +0x98, +0xA8, +0xB8) are empty. Slot 20 of `pa::uiCommonScript::UIGamePlayControlRootBarberShop` (ID 85) and five other barber functions call it.
+4. **Rebuild (803)** applies the pending changes. RCX = controller. RDX = a second pointer that the barber UI reads from the character (through +0xB8 and +0x10 on 3462); on 1.0.0.4014 and 1.0.0.4090 that is the character's appearance table data. It returns at once when all three pending lists (counts at +0x98, +0xA8, +0xB8) are empty. Slot 20 of `pa::uiCommonScript::UIGamePlayControlRootBarberShop` (ID 85) and five other barber functions call it.
 
-So a mod changes a decoration with 801 then 800, queues mesh-part changes through the caller of 802 (or 802 itself), and then calls 803. Which thread may make these calls, and whether calling them outside the barber screen is safe, is **not established**. Nothing here is a Lua API.
+So a mod changes a decoration with 801 then 800, queues mesh-part changes through the caller of 802 (or 802 itself), and then calls 803. BSX Lua doesn't do this: it uses the call for [a whole look](#the-look-without-the-barber), which the game itself makes outside the barber.
+
+### The look without the barber
+
+Read in the code of 1.0.0.4014 and 1.0.0.4090, offline, with the Capstone disassembler; the functions named here have the same instructions on both. The REA tool was not available. Checked in game on 1.0.0.4090 through BSX Lua on 23 December 2026: hair, head, beard, sliders and material colors change and go back. `bsx/lua/appearance_live.hpp` holds the offsets as constants, and `verify_look` and `verify_materials` compare the code they came from in the running game before anything is used.
+
+**The controller.** `pa::ClientChildOnlyInGameActor::Slot85` (5176) reaches it from the actor:
+
+| Step | Offset |
+|---|---|
+| actor to its components, then the character control | `Actor::Components`, `ActorComponents::CharacterControl` |
+| character control to a wrapper | +0xB8 |
+| wrapper to `pa::CharacterCustomizationController` | +0x20 (the appearance table data, 803's second argument, is at +0x10) |
+
+| Controller field | Meaning | Read in |
+|---|---|---|
+| +0x60 | reference to the scene object; its payload is at +8 and the payload's byte +0x15 is set while it is deleted | `SetMeshPart` (1098) |
+| +0xA0, +0xB0 | mesh part bytes and parameter bytes, each with a count 8 bytes further | 1098, `SetDecoration` (800) |
+| +0x128 | mesh part definitions: rows at +0x48 (0xC0 bytes each), count at +0x50, number of choices at row+0xB8 | 1098 |
+| +0x130 | parameter definitions: rows at +0x48 (0xB0 bytes each), count at +0x50; row+0x7C, +0x7D, +0x7E are minimum, maximum and default, +0x7F and +0xA4 the list a value picks from, row+0x80 the version | 800, and the setter that 5176 calls at +0x61 |
+
+**A whole look.** The game applies one through `pa::CommonStatusActorComponent::ApplyCharacterCustomization` (4076), which for the player's actors ends in 5176. It builds the argument with `CharacterCustomizationData::Construct` (3370) and `AssignFromRecord` (3371), and frees it with 3364. The record is 0x10F bytes: u32 version, u8 flag, 16 mesh bytes at +5 and 250 parameter bytes at +0x15. The function sets the parts and parameters, rebuilds, clears the pending lists and stores the look at status component +0x3B0. It takes and drops the actor's lock itself, so the caller must not hold it. For an owned mercenary it also updates the client's mercenary record.
+
+**Values that got lost.** The parameter setter compares the look's version with the row's version (+0x80). When the row is newer, it takes the row's default instead of the value in the record. A record built with an old version therefore loses every parameter that was added later. BSX Lua sends the highest version of any row, or the stored look's own version when that is higher.
+
+**Sliders that pick from a list.** The function that limits a value (called by 800 at +0xEB) reads row+0xA4. For 1 and 2 the value is a choice from list number row+0x7F, and the highest one is the list's length minus 1, whatever row+0x7D says. A higher value becomes the row's default. The lists hang off the global that 800 loads at +0x51: +8, then rows of 16 bytes {data, u32 count} at +0x50 (count +0x58) for kind 1 and at +0x40 (count +0x48) for kind 2. In game, 19 sliders whose row says 254 showed this. BSX Lua reports the real maximum in `param_max`.
+
+**Parts and materials.** `CharacterCustomizationController::ApplyPendingPartChanges` (1144) calls the walker at +0x45E:
+
+- character control +0x130, twice dereferenced, then a reference: its payload +0xB0 is the part set, with 16-byte rows {u32 name, entry pointer} at +0x58 and a count at +0x60.
+- An entry counts when its +0x78 is null. Its +0x28 is a reference to the skinned mesh, which starts 0x28 before the payload (vtable 807).
+- mesh +0xB8 is its material slots: base materials +0x40, replacements +0x50 (count +0x58), the character's own values +0x60, number of materials +0xA0.
+- `Unclassified::MaterialSlotSet_SetParamRaw` (3376) writes a value into this character's own values only. `MaterialSlotSet_RefreshSlot` (3378) then rebuilds one slot, and reads the values in this order: the material's list (+0x78, count +0x80), its parent (+0x98), the shared base (+0x140, then +0x38).
+- A color parameter (vtable 6521) has its name key at +0x28 and four bytes at +0x30, packed as 0xAARRGGBB. The game's text form is `#RRGGBBAA`.
+
+**Not established:** what mesh part 4 is, whether a save keeps a look that was set this way, and how the game's network code treats it.
 
 ### Thunks: 801 and 802
 

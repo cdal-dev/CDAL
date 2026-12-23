@@ -52,7 +52,7 @@ set_target_properties(bsx_luajit_static PROPERTIES IMPORTED_LOCATION "${lj_lib}"
     INTERFACE_INCLUDE_DIRECTORIES "${lj_build}/src")
 add_dependencies(bsx_luajit_static bsx_luajit_build)
 
-add_library(bsx_lua_host STATIC host.cpp sandbox.cpp modules.cpp bus.cpp ui.cpp custom_ui.cpp world_service.cpp json_module.cpp filesystem.cpp i18n.cpp manifest.cpp watcher.cpp console.cpp dev_bridge.cpp cosave.cpp request_observer.cpp policies.cpp rules.cpp clock_rate.cpp audio_module.cpp)
+add_library(bsx_lua_host STATIC host.cpp sandbox.cpp modules.cpp bus.cpp ui.cpp custom_ui.cpp world_service.cpp json_module.cpp filesystem.cpp i18n.cpp manifest.cpp watcher.cpp console.cpp dev_bridge.cpp cosave.cpp request_observer.cpp policies.cpp rules.cpp clock_rate.cpp audio_module.cpp appearance_module.cpp)
 # Embed trusted helpers so they share the sandbox and cannot be replaced by a script file.
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/abilities.lua")
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/abilities.lua" BSX_ABILITIES)
@@ -167,6 +167,9 @@ if(CDAL_BUILD_TESTS)
     add_test(NAME bsx_lua_run_mock_world_explorer_api6 COMMAND bsx_lua_run "${CMAKE_CURRENT_SOURCE_DIR}/examples/world_explorer_api6" --mock-world --fast --seconds 1)
     set_tests_properties(bsx_lua_run_mock_world_explorer_api6 PROPERTIES TIMEOUT 20
         PASS_REGULAR_EXPRESSION "world_explorer_api6 \\(World Explorer \\(API 6\\)\\): on")
+    add_test(NAME bsx_lua_run_mock_live_look COMMAND bsx_lua_run "${CMAKE_CURRENT_SOURCE_DIR}/examples/live_look" --mock-world --seconds 2)
+    set_tests_properties(bsx_lua_run_mock_live_look PROPERTIES TIMEOUT 20 PASS_REGULAR_EXPRESSION "look ready: load"
+        FAIL_REGULAR_EXPRESSION "last error|needs Changes approval|Not available")
     add_test(NAME bsx_lua_run_mock_api7_showcase COMMAND bsx_lua_run "${CMAKE_CURRENT_SOURCE_DIR}/examples/api7_showcase" --mock-world --fast --seconds 1)
     set_tests_properties(bsx_lua_run_mock_api7_showcase PROPERTIES TIMEOUT 20
         PASS_REGULAR_EXPRESSION "api7_showcase \\(API 7 Showcase\\): on")
@@ -225,7 +228,7 @@ if(CDAL_BUILD_TESTS)
                  use_item use_item_after quick_potion
                  stat_requests heal_hotkey policies policy_chain weather_dial
                  inventory_snapshots inventory_snapshot_races outfits inventory_dump
-                 native_permissions native_memory native_patches native_faults native_limits native_finalizers rules_engine native_rules rule_examples rule_examples_more rule_examples_gap api8 api9 api10 companions recipe_text_overrides bus_service console dev_bridge custom_ui keys cosave i18n diagnostics
+                 native_permissions native_memory native_patches native_faults native_limits native_finalizers rules_engine native_rules rule_examples rule_examples_more rule_examples_gap api8 api9 api10 appearance_live companions recipe_text_overrides bus_service console dev_bridge custom_ui keys cosave i18n diagnostics
                  host_call_limit bus_limits data_files approval_revoke load_recovery save_reload)
         add_test(NAME bsx_lua_${case} COMMAND bsx_lua_tests ${case}
             "${CMAKE_CURRENT_BINARY_DIR}/test-data/${case}")

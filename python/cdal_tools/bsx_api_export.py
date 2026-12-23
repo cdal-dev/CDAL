@@ -117,7 +117,7 @@ def _infer_tier(summary: str, name: str) -> str:
         "game.world.reset_weather", "game.world.spawn_actor", "game.world.despawn_actor",
         "game.world.clear_spawned_actors", "game.ui.open_panel", "game.ui.close_panel",
         "game.appearance.set_part_visibility", "game.appearance.clear_part_overrides",
-        "game.appearance.set_decoration", "game.appearance.rebuild",
+        "game.appearance.set_decoration", "game.appearance.rebuild", "game.appearance.apply",
         "game.pets.summon", "game.pets.dismiss", "game.skills.learn", "game.skills.reset",
         "game.interaction.auto_pickup", "game.vfx.spawn", "game.vfx.stop_all",
         "game.buffs.apply", "game.buffs.remove", "game.buffs.clear",
@@ -301,7 +301,7 @@ def _infer_event_status(name: str) -> tuple[str, str]:
             "preview",
             "Fires after the HUD battle-state setter returns; carries no native success result.",
         )
-    if name in {"zone_changed", "weather_changed", "character_changed"}:
+    if name in {"zone_changed", "weather_changed", "character_changed", "appearance_ready"}:
         return (
             "preview",
             "Polled from the host snapshot provider ([Lua] SnapshotProvider=1).",
@@ -342,13 +342,20 @@ def _infer_fn_status(name: str, category: str, tier: str) -> tuple[str, str]:
         "game.pets.dismiss",
         "game.skills.learn",
         "game.skills.reset",
-        "game.appearance.set_decoration",
-        "game.appearance.rebuild",
         "game.interaction.auto_pickup",
     }:
         return (
             "known_issue",
             "Intentionally refused live on FRAME (requires native UI selection/controller context or server authority; mock-world only).",
+        )
+    if name in {
+        "game.appearance.state", "game.appearance.apply", "game.appearance.set_mesh_part",
+        "game.appearance.set_decoration", "game.appearance.rebuild",
+        "game.appearance.part_materials", "game.appearance.set_material_color",
+    }:
+        return (
+            "preview",
+            "Experimental. Works on the controlled character without a barber visit. Check the returned values: they are what the character wears.",
         )
     if name == "game.physics.trigger_ragdoll":
         return (

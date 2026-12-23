@@ -3157,62 +3157,6 @@ int pets_summon(lua_State* L) {
 int pets_dismiss(lua_State* L) {
     return pets_action(L, script(L).owner.requirements.pet_dismiss, "pet dismiss action unavailable");
 }
-int appearance_set_decoration(lua_State* L) {
-    auto& s = script(L);
-    if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
-        return failure(L, why);
-    if (lua_type(L, 1) != LUA_TNUMBER || lua_type(L, 2) != LUA_TNUMBER)
-        return failure(L, "index and value must be integers from 0 through 255");
-    const double idx = lua_tonumber(L, 1);
-    const double val = lua_tonumber(L, 2);
-    if (!std::isfinite(idx) || idx < 0.0 || idx > 255.0 || idx != std::floor(idx) ||
-        !std::isfinite(val) || val < 0.0 || val > 255.0 || val != std::floor(val))
-        return failure(L, "index and value must be integers from 0 through 255");
-    uint8_t flag = 1;
-    if (!lua_isnoneornil(L, 3)) {
-        if (lua_type(L, 3) == LUA_TBOOLEAN) {
-            flag = lua_toboolean(L, 3) ? 1 : 0;
-        } else if (lua_type(L, 3) == LUA_TNUMBER) {
-            const double fv = lua_tonumber(L, 3);
-            if (!std::isfinite(fv) || fv < 0.0 || fv > 255.0 || fv != std::floor(fv))
-                return failure(L, "flag must be a boolean or integer 0..255");
-            flag = static_cast<uint8_t>(fv);
-        } else {
-            return failure(L, "flag must be a boolean or integer 0..255");
-        }
-    }
-    if (!s.owner.requirements.appearance_set_decoration)
-        return failure(L, "appearance set_decoration unavailable");
-    std::string reason;
-    bool ok = false;
-    {
-        Watchdog::HostPause pause(s.owner.watchdog);
-        ok = s.owner.requirements.appearance_set_decoration(
-            s.owner.requirements.user, static_cast<uint32_t>(idx), static_cast<uint8_t>(val), flag, reason);
-    }
-    if (!ok)
-        return failure(L, reason.empty() ? "failed setting decoration" : reason.c_str());
-    lua_pushboolean(L, 1);
-    return 1;
-}
-int appearance_rebuild(lua_State* L) {
-    if (lua_gettop(L) != 0) return failure(L, "rebuild takes no arguments");
-    auto& s = script(L);
-    if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
-        return failure(L, why);
-    if (!s.owner.requirements.appearance_rebuild)
-        return failure(L, "appearance rebuild unavailable");
-    std::string reason;
-    bool ok = false;
-    {
-        Watchdog::HostPause pause(s.owner.watchdog);
-        ok = s.owner.requirements.appearance_rebuild(s.owner.requirements.user, reason);
-    }
-    if (!ok)
-        return failure(L, reason.empty() ? "appearance rebuild failed" : reason.c_str());
-    lua_pushboolean(L, 1);
-    return 1;
-}
 int skills_learn(lua_State* L) {
     auto& s = script(L);
     if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
@@ -11639,10 +11583,9 @@ void setup_modules(lua_State* L, int globals) {
                     }
                     if (script(L).manifest.lua_api >= 7) {
                         lua_pushcfunction(L, appearance_set_character_scale); lua_setfield(L, -2, "set_character_scale");
-                        lua_pushcfunction(L, appearance_set_decoration); lua_setfield(L, -2, "set_decoration");
-                        lua_pushcfunction(L, appearance_rebuild); lua_setfield(L, -2, "rebuild");
                     }
                 }
+                add_appearance_functions(L, script(L));
                 lua_setfield(L, -2, "appearance");
                 if (script(L).manifest.lua_api >= 5) {
                     lua_newtable(L);
@@ -12350,6 +12293,10 @@ int lua_tween_cancel_all(lua_State* L) {
     return 1;
 }
 } // namespace
+
+const char* appearance_change_gate(Script& s, const char* unavailable_msg) {
+    return server_command_gate(s, unavailable_msg);
+}
 
 void setup_tween_module(lua_State* L, int bsx_table) {
     lua_newtable(L);

@@ -240,6 +240,11 @@ HELPERS = {
     "game.appearance.dye_palettes": (7, None, ()),
     "game.appearance.set_decoration": (7, "changes", ()),
     "game.appearance.rebuild": (7, "changes", ()),
+    "game.appearance.state": (10, None, ()),
+    "game.appearance.part_materials": (10, None, ()),
+    "game.appearance.apply": (10, "changes", ()),
+    "game.appearance.set_mesh_part": (10, "changes", ()),
+    "game.appearance.set_material_color": (10, "changes", ()),
     "game.ui.close_panel": (7, "changes", ()),
     "game.fishing.catch_multiplier": (7, None, ()),
     "game.fishing.set_catch_multiplier": (7, "changes", ()),
@@ -934,6 +939,7 @@ _API8_EVENTS = frozenset({
     "attack_hit", "kill", "just_action", "groggy_changed", "buff_applied", "buff_removed",
     "interaction_request", "interaction_received", "interaction_result",
 })
+_API10_EVENTS = frozenset({"appearance_ready"})
 
 
 def require_path(name: str) -> str | None:
@@ -1103,7 +1109,9 @@ def check(folder: Path, db_path: Path, *, db: sourcedb.SourceDB | None = None) -
                     elif not any(p.relative_to(folder).as_posix().lower() == module for p in paths):
                         _add(issues, "error", "module_missing", f"require('{name}') needs {module} in the script folder.", f"Add {module} next to main.lua, or fix the name.", at)
             if chain == "bsx.on" and arg and arg.kind == "string":
-                if arg.value in _API8_EVENTS and api < 8:
+                if arg.value in _API10_EVENTS and api < 10:
+                    _add(issues, "error", "lua_api", f"{arg.value} needs Lua API 10.", 'Set "lua_api" to 10 in script.json.', at)
+                elif arg.value in _API8_EVENTS and api < 8:
                     _add(issues, "error", "lua_api", f"{arg.value} needs Lua API 8.", 'Set "lua_api" to 8 in script.json.', at)
                 elif arg.value in _API7_EVENTS and api < 7:
                     _add(issues, "error", "lua_api", f"{arg.value} needs Lua API 7.", 'Set "lua_api" to 7 in script.json.', at)
