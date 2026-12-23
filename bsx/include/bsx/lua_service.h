@@ -702,15 +702,28 @@ typedef struct bsx_lua_draw_service_v4 {
  * - emit_json: json_utf8 == NULL && json_len == 0 emits nil/null; non-NULL must
  *   be valid UTF-8 JSON (<= 65536 bytes). Delivers to Lua subscribers on FRAME
  *   and fans out to matching native subscriptions.
+ * - One message holds at most 64 entries in one array or object, 127 in all of
+ *   them together, 6 levels of nesting and 4096 bytes in one string. Send a long
+ *   list in parts, or pack its rows into strings. emit_json refuses more with
+ *   BSX_LUA_BUS_INVALID. BSX newer than 0.9.0 writes the topic and the reason to
+ *   BSX/bsx.log, at most every ten seconds.
+ * - BSX_LUA_BUS_FULL: 256 messages already wait for the next FRAME. Try again
+ *   on a later one.
  * - poll: copies the oldest queued message if both buffers fit (including NUL).
  *   When either buffer is too small or NULL, writes required JSON bytes (incl.
- *   NUL) to *out_json_bytes and returns BSX_LUA_BUS_TOO_SMALL without popping. */
+ *   NUL) to *out_json_bytes and returns BSX_LUA_BUS_TOO_SMALL without popping.
+ *   *out_dropped counts the messages this subscription lost: more than 64 were
+ *   waiting, or one was longer than 65536 bytes as JSON. */
 #define BSX_LUA_BUS_SERVICE_V1 "BSX.Lua.Bus/1"
 #define BSX_LUA_BUS_V1_VERSION 1u
 #define BSX_LUA_BUS_MAX_TOPIC 64u
 #define BSX_LUA_BUS_MAX_JSON_BYTES 65536u
 #define BSX_LUA_BUS_MAX_SUBSCRIPTIONS 64u
 #define BSX_LUA_BUS_MAX_PENDING_PER_SUB 64u
+#define BSX_LUA_BUS_MAX_TABLE_ENTRIES 64u
+#define BSX_LUA_BUS_MAX_TOTAL_ENTRIES 127u
+#define BSX_LUA_BUS_MAX_DEPTH 6u
+#define BSX_LUA_BUS_MAX_STRING_BYTES 4096u
 
 enum bsx_lua_bus_status {
     BSX_LUA_BUS_OK = 0,

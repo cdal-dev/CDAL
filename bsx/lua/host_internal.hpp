@@ -428,6 +428,8 @@ struct Runtime {
     std::vector<BusMessage> native_bus_inbound;
     std::size_t native_bus_inbound_bytes = 0;
     std::vector<NativeBusSub> native_bus_subs;
+    struct NativeBusLoss { std::string topic; const char* why = nullptr; uint64_t count = 0; Clock::time_point logged{}; };
+    std::vector<NativeBusLoss> native_bus_losses;
     uint64_t next_native_bus_sub_id = 1;
     bsx_lua_bus_service_v1 bus_api{};
     unsigned bus_call_depth = 0;

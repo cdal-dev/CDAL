@@ -114,6 +114,83 @@ void bus_limits_test(const fs::path& root) {
             std::string::npos;
     }) == 1);
 }
+// A native plugin's message at each limit and one past it, and the reason in the log.
+void native_bus_limits_test(const fs::path& root) {
+    script(root, "long_text", R"lua(
+        bsx.on('frame', function(e)
+            if e.frame ~= 2 then return end
+            local big = {}
+            for i = 1, 17 do big[i] = string.rep('x', 4096) end
+            assert(bsx.bus.emit('out.big', big) == 2)
+            assert(bsx.bus.emit('out.big', 'small') == 2)
+            local many = {}
+            for i = 1, 65 do many[i] = i end
+            local ok, why = pcall(bsx.bus.emit, 'out.big', many)
+            assert(not ok and why:find('entry limit (64)', 1, true), why)
+            bsx.log('long text sent')
+        end)
+    )lua", R"({"name":"T","version":"1","lua_api":5})");
+    Fake fake; Host host(fake.api, root); CHECK(host.start());
+    auto* bus = host.bus_service();
+    CHECK(bus);
+    auto list = [](std::size_t n, const std::string& item) {
+        std::string json = "[";
+        for (std::size_t i = 0; i < n; ++i) json += (i ? "," : "") + item;
+        return json + "]";
+    };
+    auto emit = [&](const char* topic, const std::string& json) {
+        return bus->emit_json(bus->context, topic, json.data(), json.size());
+    };
+    auto logged_times = [&](const std::string& text) {
+        return std::count_if(fake.logs.begin(), fake.logs.end(),
+            [&](const auto& line) { return line.find(text) != std::string::npos; });
+    };
+    uint64_t exact = 0, prefix = 0;
+    CHECK(bus->subscribe(bus->context, "out.big", &exact) == BSX_LUA_BUS_OK);
+    CHECK(bus->subscribe(bus->context, "out.*", &prefix) == BSX_LUA_BUS_OK);
+    fake.frame(1);
+
+    CHECK(emit("t.list", list(64, "1")) == BSX_LUA_BUS_OK);
+    CHECK(emit("t.list", list(65, "1")) == BSX_LUA_BUS_INVALID);
+    CHECK(emit("t.list", list(256, "1")) == BSX_LUA_BUS_INVALID);
+    // 2 lists of 62 numbers and one more entry are 127 entries in all.
+    const auto part = list(62, "1");
+    CHECK(emit("t.all", "[" + part + "," + part + ",1]") == BSX_LUA_BUS_OK);
+    CHECK(emit("t.all", "[" + part + "," + part + ",1,1]") == BSX_LUA_BUS_INVALID);
+    CHECK(emit("t.deep", "[[[[[[1]]]]]]") == BSX_LUA_BUS_OK);
+    CHECK(emit("t.deep", "[[[[[[[1]]]]]]]") == BSX_LUA_BUS_INVALID);
+    CHECK(emit("t.text", "\"" + std::string(4096, 'x') + "\"") == BSX_LUA_BUS_OK);
+    CHECK(emit("t.text", "\"" + std::string(4097, 'x') + "\"") == BSX_LUA_BUS_INVALID);
+    CHECK(emit("t.size", std::string(BSX_LUA_BUS_MAX_JSON_BYTES + 1, ' ')) == BSX_LUA_BUS_INVALID);
+    CHECK(emit("t.bad", "{bad") == BSX_LUA_BUS_INVALID);
+    // 256 rows fit when they are packed into two texts.
+    CHECK(emit("t.packed", list(2, "\"" + std::string(4096, 'x') + "\"")) == BSX_LUA_BUS_OK);
+    fake.frame(2);
+    CHECK(fake.logged("BSX.Lua.Bus/1: 2 message(s) on 't.list' lost: a list or object has more than 64 entries"));
+    CHECK(fake.logged("BSX.Lua.Bus/1: 1 message(s) on 't.all' lost: the lists and objects together have more than 127 entries"));
+    CHECK(fake.logged("on 't.deep' lost: tables are nested more than 6 deep"));
+    CHECK(fake.logged("on 't.text' lost: a text is longer than 4096 bytes"));
+    CHECK(fake.logged("on 't.size' lost: the JSON is longer than 65536 bytes"));
+    CHECK(fake.logged("on 't.bad' lost: the text isn't valid JSON"));
+    CHECK(!fake.logged("on 't.packed' lost"));
+    CHECK(fake.logged("long text sent"));
+
+    // One line for each topic and reason in ten seconds.
+    CHECK(emit("t.list", list(65, "1")) == BSX_LUA_BUS_INVALID);
+    fake.frame(3);
+    fake.frame(4);
+    CHECK(logged_times("on 't.list' lost") == 1);
+
+    // The script's long message is lost for both subscriptions, and they can tell.
+    CHECK(logged_times("on 'out.big' lost: the JSON is longer than 65536 bytes") == 1);
+    for (const uint64_t id : {exact, prefix}) {
+        char topic[BSX_LUA_BUS_MAX_TOPIC + 1]{}, json[64]{};
+        size_t bytes = 0;
+        uint64_t dropped = 0;
+        CHECK(bus->poll(bus->context, id, topic, sizeof topic, json, sizeof json, &bytes, &dropped) == BSX_LUA_BUS_OK);
+        CHECK(std::string_view(json) == "\"small\"" && dropped == 1);
+    }
+}
 void data_files_test(const fs::path& root) {
     // A player's own copy in data/ only counts towards the quota.
     script(root, "files", R"lua(

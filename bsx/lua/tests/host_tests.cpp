@@ -2161,7 +2161,7 @@ int main(int argc, char** argv) {
         else if (which == "i18n") i18n_tests(root);
         else if (which == "recipe_text_overrides") recipe_text_overrides_tests(root);
         else if (which == "host_call_limit") host_call_limit_test(root);
-        else if (which == "bus_limits") bus_limits_test(root);
+        else if (which == "bus_limits") { bus_limits_test(root / "scripts"); native_bus_limits_test(root / "native"); }
         else if (which == "data_files") data_files_test(root);
         else if (which == "approval_revoke") approval_revoke_test(root);
         else if (which == "load_recovery") load_recovery_test(root);

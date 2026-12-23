@@ -809,7 +809,7 @@ function bus.on(topic, callback) end
 
 ---Queue a plain-data message for FRAME delivery to all active subscribers of topic. One script can queue 256 messages and 1 MB for each frame; the rest are refused and counted in the log. Lua API 4+.
 ---@param topic string
----@param payload? any # nil, boolean, finite number, string (<=4096B), or plain acyclic tables.
+---@param payload? any # nil, boolean, finite number, string (<=4096B), or plain acyclic tables: 64 entries each, 127 in all, 6 deep. More raises an error.
 ---@return integer? subscribers # Current subscriber count when queued; nil and reason if queue full.
 ---@return string? reason
 function bus.emit(topic, payload) end

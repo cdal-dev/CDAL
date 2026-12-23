@@ -2391,7 +2391,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         {
           "name": "payload?",
           "type": "any",
-          "doc": "nil, boolean, finite number, string (<=4096B), or plain acyclic tables."
+          "doc": "nil, boolean, finite number, string (<=4096B), or plain acyclic tables: 64 entries each, 127 in all, 6 deep. More raises an error."
         }
       ],
       "returns": [

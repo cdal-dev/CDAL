@@ -9,10 +9,12 @@
 
 namespace bsx::lua {
 namespace {
-constexpr std::size_t bus_string_limit = 4096;
-constexpr std::size_t bus_max_depth = 6;
-constexpr std::size_t bus_max_entries = 64;
-constexpr std::size_t bus_max_nodes = 256;
+constexpr std::size_t bus_string_limit = BSX_LUA_BUS_MAX_STRING_BYTES;
+constexpr std::size_t bus_max_depth = BSX_LUA_BUS_MAX_DEPTH;
+constexpr std::size_t bus_max_entries = BSX_LUA_BUS_MAX_TABLE_ENTRIES;
+// The payload itself, and each key and each value in its tables.
+constexpr std::size_t bus_max_nodes = 2 * BSX_LUA_BUS_MAX_TOTAL_ENTRIES + 2;
+static_assert(bus_max_nodes == 256);
 constexpr std::size_t bus_script_limit = 64;
 constexpr std::size_t bus_total_limit = 512;
 // Per sender, so one noisy script can't use up the room of the others.
@@ -20,6 +22,7 @@ constexpr std::size_t bus_queue_limit = 256;
 constexpr std::size_t bus_queue_bytes = 1024 * 1024;
 constexpr std::size_t bus_queue_total_limit = 4096;
 constexpr std::size_t bus_queue_total_bytes = 8 * 1024 * 1024;
+constexpr std::size_t bus_loss_limit = 64; // topics with a reason, for the log
 constexpr int bus_plain_values = 4; // arguments and results of an exported function
 constexpr unsigned bus_max_call_depth = 4;
 
@@ -620,11 +623,29 @@ void append_utf8_cp(std::string& out, uint32_t cp) {
     }
 }
 
+constexpr char long_string[] = "a text is longer than 4096 bytes";
+constexpr char deep_tables[] = "tables are nested more than 6 deep";
+constexpr char many_entries[] = "a list or object has more than 64 entries";
+constexpr char many_values[] = "the lists and objects together have more than 127 entries";
+constexpr char long_json[] = "the JSON is longer than 65536 bytes";
+constexpr char bad_json[] = "the text isn't valid JSON";
+
+// Remembers a lost message for the log. Call it with native_bus_mutex held; deliver_bus_events() writes the lines.
+void note_native_loss(Runtime& r, std::string_view topic, const char* why) {
+    for (auto& loss : r.native_bus_losses) {
+        if (loss.topic == topic && loss.why == why) { ++loss.count; return; }
+    }
+    if (r.native_bus_losses.size() < bus_loss_limit) r.native_bus_losses.push_back({std::string(topic), why, 1, {}});
+}
+
 struct NativeJsonReader {
     const char* data = nullptr;
     std::size_t size = 0;
     std::size_t pos = 0;
     std::size_t nodes = 0;
+    const char* why = nullptr; // the limit that stopped it; null for text that isn't valid JSON
+
+    bool over(const char* limit) noexcept { why = limit; return false; }
 
     void skip_ws() noexcept {
         while (pos < size) {
@@ -659,21 +680,21 @@ struct NativeJsonReader {
             if (c == '"') return true;
             if (c < 0x20u) return false;
             if (c != '\\') {
-                if (out.size() + 1 > bus_string_limit) return false;
+                if (out.size() + 1 > bus_string_limit) return over(long_string);
                 out.push_back(static_cast<char>(c));
                 continue;
             }
             if (pos >= size) return false;
             const char esc = data[pos++];
             switch (esc) {
-            case '"':  if (out.size() + 1 > bus_string_limit) return false; out.push_back('"'); break;
-            case '\\': if (out.size() + 1 > bus_string_limit) return false; out.push_back('\\'); break;
-            case '/':  if (out.size() + 1 > bus_string_limit) return false; out.push_back('/'); break;
-            case 'b':  if (out.size() + 1 > bus_string_limit) return false; out.push_back('\b'); break;
-            case 'f':  if (out.size() + 1 > bus_string_limit) return false; out.push_back('\f'); break;
-            case 'n':  if (out.size() + 1 > bus_string_limit) return false; out.push_back('\n'); break;
-            case 'r':  if (out.size() + 1 > bus_string_limit) return false; out.push_back('\r'); break;
-            case 't':  if (out.size() + 1 > bus_string_limit) return false; out.push_back('\t'); break;
+            case '"':  if (out.size() + 1 > bus_string_limit) return over(long_string); out.push_back('"'); break;
+            case '\\': if (out.size() + 1 > bus_string_limit) return over(long_string); out.push_back('\\'); break;
+            case '/':  if (out.size() + 1 > bus_string_limit) return over(long_string); out.push_back('/'); break;
+            case 'b':  if (out.size() + 1 > bus_string_limit) return over(long_string); out.push_back('\b'); break;
+            case 'f':  if (out.size() + 1 > bus_string_limit) return over(long_string); out.push_back('\f'); break;
+            case 'n':  if (out.size() + 1 > bus_string_limit) return over(long_string); out.push_back('\n'); break;
+            case 'r':  if (out.size() + 1 > bus_string_limit) return over(long_string); out.push_back('\r'); break;
+            case 't':  if (out.size() + 1 > bus_string_limit) return over(long_string); out.push_back('\t'); break;
             case 'u': {
                 uint32_t cp = 0;
                 if (!parse_hex4(cp)) return false;
@@ -688,7 +709,7 @@ struct NativeJsonReader {
                 }
                 std::string encoded;
                 append_utf8_cp(encoded, cp);
-                if (out.size() + encoded.size() > bus_string_limit) return false;
+                if (out.size() + encoded.size() > bus_string_limit) return over(long_string);
                 out.append(encoded);
                 break;
             }
@@ -700,7 +721,7 @@ struct NativeJsonReader {
     }
 
     bool parse_value(std::size_t depth, BusValue& out) {
-        if (++nodes > bus_max_nodes) return false;
+        if (++nodes > bus_max_nodes) return over(many_values);
         skip_ws();
         if (pos >= size) return false;
         const char c = data[pos];
@@ -739,7 +760,7 @@ struct NativeJsonReader {
             return parse_string(out.s);
         }
         if (c == '[') {
-            if (depth >= bus_max_depth) return false;
+            if (depth >= bus_max_depth) return over(deep_tables);
             ++pos;
             out = BusValue{};
             out.kind = BusValue::Table;
@@ -747,7 +768,8 @@ struct NativeJsonReader {
             if (pos < size && data[pos] == ']') { ++pos; return true; }
             std::size_t count = 0;
             while (pos < size) {
-                if (++count > bus_max_entries || ++nodes > bus_max_nodes) return false;
+                if (++count > bus_max_entries) return over(many_entries);
+                if (++nodes > bus_max_nodes) return over(many_values);
                 BusValue k;
                 k.kind = BusValue::Number;
                 k.n = static_cast<double>(count);
@@ -762,7 +784,7 @@ struct NativeJsonReader {
             return false;
         }
         if (c == '{') {
-            if (depth >= bus_max_depth) return false;
+            if (depth >= bus_max_depth) return over(deep_tables);
             ++pos;
             out = BusValue{};
             out.kind = BusValue::Table;
@@ -770,7 +792,8 @@ struct NativeJsonReader {
             if (pos < size && data[pos] == '}') { ++pos; return true; }
             std::size_t count = 0;
             while (pos < size) {
-                if (++count > bus_max_entries || ++nodes > bus_max_nodes) return false;
+                if (++count > bus_max_entries) return over(many_entries);
+                if (++nodes > bus_max_nodes) return over(many_values);
                 skip_ws();
                 BusValue k;
                 k.kind = BusValue::String;
@@ -824,11 +847,12 @@ struct NativeJsonReader {
     }
 };
 
-bool parse_json_to_bus_value(std::string_view src, BusValue& out) {
-    NativeJsonReader reader{src.data(), src.size(), 0, 0};
-    if (!reader.parse_value(0, out)) return false;
+// Null when it worked, else the reason.
+const char* parse_json_to_bus_value(std::string_view src, BusValue& out) {
+    NativeJsonReader reader{src.data(), src.size()};
+    if (!reader.parse_value(0, out)) return reader.why ? reader.why : bad_json;
     reader.skip_ws();
-    return reader.pos == reader.size;
+    return reader.pos == reader.size ? nullptr : bad_json;
 }
 
 bool append_json_bytes(std::string& out, std::string_view sv) {
@@ -967,14 +991,22 @@ void setup_bus_module(lua_State* L, int bsx_table) {
 
 void deliver_bus_events(Runtime& runtime) {
     std::vector<Runtime::BusMessage> inbound;
+    std::vector<std::string> lines;
+    const auto now = Clock::now();
     {
         std::lock_guard<std::mutex> lock(runtime.native_bus_mutex);
         if (!runtime.native_bus_inbound.empty()) {
             inbound.swap(runtime.native_bus_inbound);
             runtime.native_bus_inbound_bytes = 0;
         }
+        for (auto& loss : runtime.native_bus_losses) {
+            if (!loss.count || now - loss.logged < std::chrono::seconds(10)) continue;
+            lines.push_back("BSX.Lua.Bus/1: " + std::to_string(loss.count) + " message(s) on '" + loss.topic +
+                "' lost: " + loss.why);
+            loss.count = 0;
+            loss.logged = now;
+        }
     }
-    const auto now = Clock::now();
     for (const auto& s : runtime.scripts) {
         if (!s) continue;
         s->bus_queued = s->bus_queued_bytes = 0;
@@ -985,6 +1017,8 @@ void deliver_bus_events(Runtime& runtime) {
         s->bus_dropped = 0;
         s->bus_drop_logged = now;
     }
+    for (const auto& line : lines)
+        runtime.log(BSX_LOG_WARN, line);
     if (runtime.bus_queue.empty() && inbound.empty()) return;
     std::vector<Runtime::BusMessage> batch;
     batch.swap(runtime.bus_queue);
@@ -1014,8 +1048,12 @@ void deliver_bus_events(Runtime& runtime) {
             if (!encoded_attempted) {
                 encoded_attempted = true;
                 encoded_ok = encode_bus_value_json(msg.payload, json);
+                if (!encoded_ok) note_native_loss(runtime, msg.topic, long_json);
             }
-            if (!encoded_ok) break;
+            if (!encoded_ok) {
+                ++nsub.dropped;
+                continue;
+            }
             if (nsub.pending.size() >= BSX_LUA_BUS_MAX_PENDING_PER_SUB) {
                 nsub.pending.pop_front();
                 ++nsub.dropped;
@@ -1033,17 +1071,18 @@ void Runtime::init_bus_service() {
                 if (!context || !topic_utf8) return BSX_LUA_BUS_INVALID;
                 const std::string_view topic(topic_utf8);
                 if (!valid_bus_name(topic)) return BSX_LUA_BUS_INVALID;
-                if (json_len > BSX_LUA_BUS_MAX_JSON_BYTES) return BSX_LUA_BUS_INVALID;
                 BusValue payload;
-                if (!json_utf8) {
-                    if (json_len != 0) return BSX_LUA_BUS_INVALID;
-                    payload.kind = BusValue::Nil;
-                } else {
-                    if (json_len == 0 || !parse_json_to_bus_value(std::string_view(json_utf8, json_len), payload))
-                        return BSX_LUA_BUS_INVALID;
-                }
+                const char* why = nullptr;
+                if (json_len > BSX_LUA_BUS_MAX_JSON_BYTES) why = long_json;
+                else if (json_utf8) why = parse_json_to_bus_value(std::string_view(json_utf8, json_len), payload);
+                else if (json_len) why = bad_json;
+                else payload.kind = BusValue::Nil;
                 auto& r = *static_cast<Runtime*>(context);
                 std::lock_guard<std::mutex> lock(r.native_bus_mutex);
+                if (why) {
+                    note_native_loss(r, topic, why);
+                    return BSX_LUA_BUS_INVALID;
+                }
                 const auto bytes = bus_value_bytes(payload);
                 if (r.native_bus_inbound.size() >= bus_queue_limit ||
                     r.native_bus_inbound_bytes + bytes > bus_queue_total_bytes) return BSX_LUA_BUS_FULL;
