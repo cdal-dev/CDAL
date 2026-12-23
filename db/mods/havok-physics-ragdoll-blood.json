@@ -51,6 +51,8 @@
         "EffectLimitManager::Register",
         "EffectParameterMap::ApplyOverrides",
         "GameSkinnedDecalElement::UpdateMaterialFade",
+        "PhysicsLayer::QueryLandscapeCategory",
+        "PhysicsLayer::QueryTerrainIgnoreSmallObject",
         "PhysicsQuery::CollectHitsByMode",
         "ReferencedLockScope::AcquireMode0",
         "SkinnedDecal::MultiHitBloodCount",

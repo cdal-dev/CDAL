@@ -145,6 +145,7 @@
         "FieldTime::sClientTime",
         "FieldTime::sServerTime",
         "FrameTimer::PrimaryScaleStore",
+        "PhysicsLayer::QueryTerrain",
         "PhysicsQuery::CollectHitsByMode",
         "PhysicsWorld::Instance",
         "PhysicsWorld::Manager",

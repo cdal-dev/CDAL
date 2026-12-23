@@ -101,9 +101,10 @@ typedef struct bsx_world_stat_v1 {
     int64_t remainder;
 } bsx_world_stat_v1;
 
-/* The game's physics layer for a ray. 0 picks BSX's default, which hits the ground, rocks and houses and skips
- * characters. Others are the game's own layer numbers, below 0x200. A game update can move those numbers: the
- * same number then hits something else, without an error. */
+/* The game's physics layer for a ray. 0 picks BSX's default, the game's Query_Terrain, which hits the ground, rocks,
+ * houses and smaller objects and skips characters. BSX takes its number from CDAL. Others are the game's own layer
+ * numbers, below 0x200. A game update can move those numbers: the same number then hits something else, without an
+ * error. */
 #define BSX_WORLD_RAY_LAYER_DEFAULT 0u
 #define BSX_WORLD_RAY_MAX_LENGTH 1000.0f
 

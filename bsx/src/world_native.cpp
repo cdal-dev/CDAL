@@ -192,7 +192,7 @@ bool raycast(const float start[3], const float end[3], std::uint32_t layer, bsx_
         return false;
     }
     physics_ray::Hit hit;
-    const auto result = physics_ray::cast(g_world.ray, start, end, layer ? layer : physics_ray::kDefaultLayer, hit);
+    const auto result = physics_ray::cast(g_world.ray, start, end, layer, hit);
     if (result != physics_ray::Result::Ok) {
         error = physics_ray::reason(result);
         return false;

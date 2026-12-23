@@ -1,0 +1,3 @@
+- **Raycasts in BSX and BSX Lua** take the number of the game's ground layer from CDAL (`PhysicsLayer::QueryTerrain`), not from the code. The game renumbers its layers when an update adds one, and an old number hits something else without an error. If CDAL has no number for a game build, the ray fails with a reason. Scripts and plugins don't change ([PF-834](../docs/pitfalls/entries/PF-834-physics-layer-numbers-moved.md)).
+- **BSX Lua blood on the ground** leaves out small objects and dead bodies again when it looks for the ground, as it did up to game version 1.0.0.3850.
+- **Database (6960-6992)**: the 33 physics layer numbers have values on game builds 1.0.0.3850 and 1.0.0.4084 too.

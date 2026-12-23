@@ -260,7 +260,7 @@
    "pe_timestamp": "0x6B0D18E9",
    "bsx_checked": true,
    "ids": {
-    "found": 5136,
+    "found": 5169,
     "total": 5683,
     "gone": 183,
     "held": 0,
@@ -325,17 +325,17 @@
    "pe_timestamp": "0x6B22B315",
    "bsx_checked": true,
    "ids": {
-    "found": 5202,
+    "found": 5235,
     "total": 5668,
     "gone": 197,
     "held": 1,
-    "lost": 466,
+    "lost": 433,
     "lost_why": {
      "held": 0,
      "quarantined": 88,
      "changed_meaning": 0,
      "removed": 0,
-     "not_found": 378
+     "not_found": 345
     },
     "adapted": 10
    }
@@ -4055,6 +4055,7 @@
       "FieldTime::sClientTime",
       "FieldTime::sServerTime",
       "FrameTimer::PrimaryScaleStore",
+      "PhysicsLayer::QueryTerrain",
       "PhysicsQuery::CollectHitsByMode",
       "PhysicsWorld::Instance",
       "PhysicsWorld::Manager",
@@ -4159,6 +4160,7 @@
        "feature": "Time, weather, wind, raycast and teleport",
        "missing": [
         "ActorScope::Release",
+        "PhysicsLayer::QueryTerrain",
         "PhysicsQuery::CollectHitsByMode",
         "PhysicsWorld::Instance",
         "PhysicsWorld::Manager",
@@ -4249,6 +4251,7 @@
        "feature": "Time, weather, wind, raycast and teleport",
        "missing": [
         "ActorScope::Release",
+        "PhysicsLayer::QueryTerrain",
         "PhysicsQuery::CollectHitsByMode",
         "PhysicsWorld::Instance",
         "PhysicsWorld::Manager",
@@ -4341,6 +4344,7 @@
        "feature": "Time, weather, wind, raycast and teleport",
        "missing": [
         "ActorScope::Release",
+        "PhysicsLayer::QueryTerrain",
         "PhysicsQuery::CollectHitsByMode",
         "PhysicsWorld::Instance",
         "PhysicsWorld::Manager",
@@ -4433,6 +4437,7 @@
        "feature": "Time, weather, wind, raycast and teleport",
        "missing": [
         "ActorScope::Release",
+        "PhysicsLayer::QueryTerrain",
         "PhysicsQuery::CollectHitsByMode",
         "PhysicsWorld::Instance",
         "PhysicsWorld::Manager",
@@ -4525,6 +4530,7 @@
        "feature": "Time, weather, wind, raycast and teleport",
        "missing": [
         "ActorScope::Release",
+        "PhysicsLayer::QueryTerrain",
         "PhysicsQuery::CollectHitsByMode",
         "PhysicsWorld::Instance",
         "PhysicsWorld::Manager",
@@ -4617,6 +4623,7 @@
        "feature": "Time, weather, wind, raycast and teleport",
        "missing": [
         "ActorScope::Release",
+        "PhysicsLayer::QueryTerrain",
         "PhysicsQuery::CollectHitsByMode",
         "PhysicsWorld::Instance",
         "PhysicsWorld::Manager",
@@ -4705,6 +4712,7 @@
        "feature": "Time, weather, wind, raycast and teleport",
        "missing": [
         "ActorScope::Release",
+        "PhysicsLayer::QueryTerrain",
         "PhysicsQuery::CollectHitsByMode",
         "PhysicsWorld::Instance",
         "PhysicsWorld::Manager",
@@ -4791,6 +4799,7 @@
        "feature": "Time, weather, wind, raycast and teleport",
        "missing": [
         "ActorScope::Release",
+        "PhysicsLayer::QueryTerrain",
         "PhysicsQuery::CollectHitsByMode",
         "PhysicsWorld::Instance",
         "PhysicsWorld::Manager",
@@ -4873,6 +4882,7 @@
        "feature": "Time, weather, wind, raycast and teleport",
        "missing": [
         "ActorScope::Release",
+        "PhysicsLayer::QueryTerrain",
         "PhysicsQuery::CollectHitsByMode",
         "PhysicsWorld::Instance",
         "PhysicsWorld::Manager",
@@ -4939,6 +4949,7 @@
        "feature": "Time, weather, wind, raycast and teleport",
        "missing": [
         "ActorScope::Release",
+        "PhysicsLayer::QueryTerrain",
         "PhysicsWorld::Instance",
         "PhysicsWorld::Manager",
         "PhysicsWorld::ReaderInstance",
@@ -5004,6 +5015,7 @@
        "feature": "Time, weather, wind, raycast and teleport",
        "missing": [
         "ActorScope::Release",
+        "PhysicsLayer::QueryTerrain",
         "PhysicsWorld::Instance",
         "PhysicsWorld::Manager",
         "PhysicsWorld::ReaderInstance",
@@ -5021,6 +5033,7 @@
        "feature": "Time, weather, wind, raycast and teleport",
        "missing": [
         "ActorScope::Release",
+        "PhysicsLayer::QueryTerrain",
         "PhysicsWorld::Instance",
         "PhysicsWorld::Manager",
         "PhysicsWorld::ReaderInstance",
@@ -6405,6 +6418,8 @@
       "EffectLimitManager::Register",
       "EffectParameterMap::ApplyOverrides",
       "GameSkinnedDecalElement::UpdateMaterialFade",
+      "PhysicsLayer::QueryLandscapeCategory",
+      "PhysicsLayer::QueryTerrainIgnoreSmallObject",
       "PhysicsQuery::CollectHitsByMode",
       "ReferencedLockScope::AcquireMode0",
       "SkinnedDecal::MultiHitBloodCount",
@@ -6648,6 +6663,8 @@
         "EffectEmitterInstance::Init",
         "EffectEmitterInstance::InitRenderBucket",
         "EffectLimitManager::Register",
+        "PhysicsLayer::QueryLandscapeCategory",
+        "PhysicsLayer::QueryTerrainIgnoreSmallObject",
         "PhysicsQuery::CollectHitsByMode",
         "SkinnedDecal::MultiHitBloodCount",
         "SkinnedDecalManager::BuildInstanceData",
@@ -6828,6 +6845,8 @@
         "EffectEmitterInstance::Init",
         "EffectEmitterInstance::InitRenderBucket",
         "EffectLimitManager::Register",
+        "PhysicsLayer::QueryLandscapeCategory",
+        "PhysicsLayer::QueryTerrainIgnoreSmallObject",
         "PhysicsQuery::CollectHitsByMode",
         "SkinnedDecal::MultiHitBloodCount",
         "SkinnedDecalManager::BuildInstanceData",
@@ -7009,6 +7028,8 @@
         "EffectEmitterInstance::Init",
         "EffectEmitterInstance::InitRenderBucket",
         "EffectLimitManager::Register",
+        "PhysicsLayer::QueryLandscapeCategory",
+        "PhysicsLayer::QueryTerrainIgnoreSmallObject",
         "PhysicsQuery::CollectHitsByMode",
         "SkinnedDecal::MultiHitBloodCount",
         "SkinnedDecalManager::BuildInstanceData",
@@ -7190,6 +7211,8 @@
         "EffectEmitterInstance::Init",
         "EffectEmitterInstance::InitRenderBucket",
         "EffectLimitManager::Register",
+        "PhysicsLayer::QueryLandscapeCategory",
+        "PhysicsLayer::QueryTerrainIgnoreSmallObject",
         "PhysicsQuery::CollectHitsByMode",
         "SkinnedDecal::MultiHitBloodCount",
         "SkinnedDecalManager::BuildInstanceData",
@@ -7371,6 +7394,8 @@
         "EffectEmitterInstance::Init",
         "EffectEmitterInstance::InitRenderBucket",
         "EffectLimitManager::Register",
+        "PhysicsLayer::QueryLandscapeCategory",
+        "PhysicsLayer::QueryTerrainIgnoreSmallObject",
         "PhysicsQuery::CollectHitsByMode",
         "SkinnedDecal::MultiHitBloodCount",
         "SkinnedDecalManager::BuildInstanceData",
@@ -7552,6 +7577,8 @@
         "EffectEmitterInstance::Init",
         "EffectEmitterInstance::InitRenderBucket",
         "EffectLimitManager::Register",
+        "PhysicsLayer::QueryLandscapeCategory",
+        "PhysicsLayer::QueryTerrainIgnoreSmallObject",
         "PhysicsQuery::CollectHitsByMode",
         "SkinnedDecal::MultiHitBloodCount",
         "SkinnedDecalManager::BuildInstanceData",
@@ -7733,6 +7760,8 @@
         "EffectEmitterInstance::Init",
         "EffectEmitterInstance::InitRenderBucket",
         "EffectLimitManager::Register",
+        "PhysicsLayer::QueryLandscapeCategory",
+        "PhysicsLayer::QueryTerrainIgnoreSmallObject",
         "PhysicsQuery::CollectHitsByMode",
         "SkinnedDecal::MultiHitBloodCount",
         "SkinnedDecalManager::BuildInstanceData",
@@ -7911,6 +7940,8 @@
         "EffectEmitterInstance::Init",
         "EffectEmitterInstance::InitRenderBucket",
         "EffectLimitManager::Register",
+        "PhysicsLayer::QueryLandscapeCategory",
+        "PhysicsLayer::QueryTerrainIgnoreSmallObject",
         "PhysicsQuery::CollectHitsByMode",
         "SkinnedDecal::MultiHitBloodCount",
         "SkinnedDecalManager::BuildInstanceData",
@@ -8089,6 +8120,8 @@
         "EffectEmitterInstance::Init",
         "EffectEmitterInstance::InitRenderBucket",
         "EffectLimitManager::Register",
+        "PhysicsLayer::QueryLandscapeCategory",
+        "PhysicsLayer::QueryTerrainIgnoreSmallObject",
         "PhysicsQuery::CollectHitsByMode",
         "SkinnedDecal::MultiHitBloodCount",
         "SkinnedDecalManager::BuildInstanceData",
@@ -8258,6 +8291,8 @@
         "EffectEmitterInstance::Init",
         "EffectEmitterInstance::InitRenderBucket",
         "EffectLimitManager::Register",
+        "PhysicsLayer::QueryLandscapeCategory",
+        "PhysicsLayer::QueryTerrainIgnoreSmallObject",
         "SkinnedDecal::MultiHitBloodCount",
         "SkinnedDecalManager::BuildInstanceData"
        ]
@@ -8399,6 +8434,8 @@
         "EffectEmitterInstance::Init",
         "EffectEmitterInstance::InitRenderBucket",
         "EffectLimitManager::Register",
+        "PhysicsLayer::QueryLandscapeCategory",
+        "PhysicsLayer::QueryTerrainIgnoreSmallObject",
         "SkinnedDecal::MultiHitBloodCount",
         "SkinnedDecalManager::BuildInstanceData"
        ]
@@ -8540,6 +8577,8 @@
         "EffectEmitterInstance::Init",
         "EffectEmitterInstance::InitRenderBucket",
         "EffectLimitManager::Register",
+        "PhysicsLayer::QueryLandscapeCategory",
+        "PhysicsLayer::QueryTerrainIgnoreSmallObject",
         "SkinnedDecal::MultiHitBloodCount",
         "SkinnedDecalManager::BuildInstanceData"
        ]

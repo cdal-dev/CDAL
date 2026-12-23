@@ -602,7 +602,7 @@ bool camp_frame_step(camp::Session& s, uint64_t now, std::string& line, const ch
         w::Point target{};
         if (s.trail.landing(f.here,target,w::Trail::stop)) {
             camp::Surface surface{};
-            camp::GroundProbe ground{};
+            camp::GroundProbe ground{resident_layers};
             const auto ray = [&](w::Point p, float& height, float& normal) {
                 return ground.read(p,height,normal,resident_ray);
             };

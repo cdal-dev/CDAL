@@ -77,7 +77,7 @@
    "build": "1.0.0.3850",
    "pe_timestamp": "0x6B0D18E9",
    "size_of_image": "0x142F3000",
-   "values": 5136
+   "values": 5169
   },
   {
    "build": "1.0.0.3999",
@@ -95,7 +95,7 @@
    "build": "1.0.0.4084",
    "pe_timestamp": "0x6B22B315",
    "size_of_image": "0x13A49000",
-   "values": 5192
+   "values": 5225
   },
   {
    "build": "1.0.0.4090",
@@ -557285,7 +557285,7 @@
    "kind": "offset",
    "area": "physics_layers",
    "retired": false,
-   "description": "The number of the game's physics query layer `Query_All`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. Everything a query can hit. It is also the first query layer: the game sets bit 30 of the filter and subtracts this number for every layer from here on. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 62 on 1.0.0.3576 and is 63 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+   "description": "The number of the game's physics query layer `Query_All`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. Everything a query can hit. It is also the first query layer: the game sets bit 30 of the filter and subtracts this number for every layer from here on. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 62 on 1.0.0.3576 and is 63 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014, 1.0.0.4084 and 1.0.0.4090; no in-game check.",
    "credit": {
     "found_by": "cdal"
    },
@@ -557293,8 +557293,10 @@
     "signature": 0,
     "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_All\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
     "checked_builds": [
+     "1.0.0.3850",
      "1.0.0.3999",
      "1.0.0.4014",
+     "1.0.0.4084",
      "1.0.0.4090"
     ],
     "agreed_runs": 2,
@@ -557337,7 +557339,10 @@
     "1.0.0.3663": null,
     "1.0.0.3732": null,
     "1.0.0.3840": null,
-    "1.0.0.3850": null,
+    "1.0.0.3850": {
+     "value": "0x3E",
+     "status": "resolved"
+    },
     "1.0.0.3999": {
      "value": "0x3F",
      "status": "resolved"
@@ -557346,7 +557351,10 @@
      "value": "0x3F",
      "status": "resolved"
     },
-    "1.0.0.4084": null,
+    "1.0.0.4084": {
+     "value": "0x3F",
+     "status": "resolved"
+    },
     "1.0.0.4090": {
      "value": "0x3F",
      "status": "resolved"
@@ -557361,7 +557369,7 @@
    "kind": "offset",
    "area": "physics_layers",
    "retired": false,
-   "description": "The number of the game's physics query layer `Query_All_excludeCharacter`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. Everything except characters. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 65 on 1.0.0.3576 and is 66 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+   "description": "The number of the game's physics query layer `Query_All_excludeCharacter`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. Everything except characters. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 65 on 1.0.0.3576 and is 66 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014, 1.0.0.4084 and 1.0.0.4090; no in-game check.",
    "credit": {
     "found_by": "cdal"
    },
@@ -557369,8 +557377,10 @@
     "signature": 0,
     "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_All_excludeCharacter\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
     "checked_builds": [
+     "1.0.0.3850",
      "1.0.0.3999",
      "1.0.0.4014",
+     "1.0.0.4084",
      "1.0.0.4090"
     ],
     "agreed_runs": 2,
@@ -557413,7 +557423,10 @@
     "1.0.0.3663": null,
     "1.0.0.3732": null,
     "1.0.0.3840": null,
-    "1.0.0.3850": null,
+    "1.0.0.3850": {
+     "value": "0x41",
+     "status": "resolved"
+    },
     "1.0.0.3999": {
      "value": "0x42",
      "status": "resolved"
@@ -557422,7 +557435,10 @@
      "value": "0x42",
      "status": "resolved"
     },
-    "1.0.0.4084": null,
+    "1.0.0.4084": {
+     "value": "0x42",
+     "status": "resolved"
+    },
     "1.0.0.4090": {
      "value": "0x42",
      "status": "resolved"
@@ -557437,7 +557453,7 @@
    "kind": "offset",
    "area": "physics_layers",
    "retired": false,
-   "description": "The number of the game's physics query layer `Query_LoadingBarrier`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. The barriers around parts of the world that are not loaded. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 66 on 1.0.0.3576 and is 67 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+   "description": "The number of the game's physics query layer `Query_LoadingBarrier`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. The barriers around parts of the world that are not loaded. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 66 on 1.0.0.3576 and is 67 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014, 1.0.0.4084 and 1.0.0.4090; no in-game check.",
    "credit": {
     "found_by": "cdal"
    },
@@ -557445,8 +557461,10 @@
     "signature": 0,
     "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_LoadingBarrier\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
     "checked_builds": [
+     "1.0.0.3850",
      "1.0.0.3999",
      "1.0.0.4014",
+     "1.0.0.4084",
      "1.0.0.4090"
     ],
     "agreed_runs": 2,
@@ -557489,7 +557507,10 @@
     "1.0.0.3663": null,
     "1.0.0.3732": null,
     "1.0.0.3840": null,
-    "1.0.0.3850": null,
+    "1.0.0.3850": {
+     "value": "0x42",
+     "status": "resolved"
+    },
     "1.0.0.3999": {
      "value": "0x43",
      "status": "resolved"
@@ -557498,7 +557519,10 @@
      "value": "0x43",
      "status": "resolved"
     },
-    "1.0.0.4084": null,
+    "1.0.0.4084": {
+     "value": "0x43",
+     "status": "resolved"
+    },
     "1.0.0.4090": {
      "value": "0x43",
      "status": "resolved"
@@ -557513,7 +557537,7 @@
    "kind": "offset",
    "area": "physics_layers",
    "retired": false,
-   "description": "The number of the game's physics query layer `Query_LandscapeCategory`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. Landscape. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 67 on 1.0.0.3576 and is 68 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+   "description": "The number of the game's physics query layer `Query_LandscapeCategory`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. Landscape. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 67 on 1.0.0.3576 and is 68 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014, 1.0.0.4084 and 1.0.0.4090. In game on 1.0.0.4090 on 2026-12-23, rays on it hit the ground and passed nearly every object in a camp.",
    "credit": {
     "found_by": "cdal"
    },
@@ -557521,8 +557545,10 @@
     "signature": 0,
     "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_LandscapeCategory\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
     "checked_builds": [
+     "1.0.0.3850",
      "1.0.0.3999",
      "1.0.0.4014",
+     "1.0.0.4084",
      "1.0.0.4090"
     ],
     "agreed_runs": 2,
@@ -557565,7 +557591,10 @@
     "1.0.0.3663": null,
     "1.0.0.3732": null,
     "1.0.0.3840": null,
-    "1.0.0.3850": null,
+    "1.0.0.3850": {
+     "value": "0x43",
+     "status": "resolved"
+    },
     "1.0.0.3999": {
      "value": "0x44",
      "status": "resolved"
@@ -557574,7 +557603,10 @@
      "value": "0x44",
      "status": "resolved"
     },
-    "1.0.0.4084": null,
+    "1.0.0.4084": {
+     "value": "0x44",
+     "status": "resolved"
+    },
     "1.0.0.4090": {
      "value": "0x44",
      "status": "resolved"
@@ -557589,7 +557621,7 @@
    "kind": "offset",
    "area": "physics_layers",
    "retired": false,
-   "description": "The number of the game's physics query layer `Query_DynamicObject`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. Objects that move. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 68 on 1.0.0.3576 and is 69 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+   "description": "The number of the game's physics query layer `Query_DynamicObject`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. Objects that move. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 68 on 1.0.0.3576 and is 69 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014, 1.0.0.4084 and 1.0.0.4090; no in-game check.",
    "credit": {
     "found_by": "cdal"
    },
@@ -557597,8 +557629,10 @@
     "signature": 0,
     "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_DynamicObject\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
     "checked_builds": [
+     "1.0.0.3850",
      "1.0.0.3999",
      "1.0.0.4014",
+     "1.0.0.4084",
      "1.0.0.4090"
     ],
     "agreed_runs": 2,
@@ -557641,7 +557675,10 @@
     "1.0.0.3663": null,
     "1.0.0.3732": null,
     "1.0.0.3840": null,
-    "1.0.0.3850": null,
+    "1.0.0.3850": {
+     "value": "0x44",
+     "status": "resolved"
+    },
     "1.0.0.3999": {
      "value": "0x45",
      "status": "resolved"
@@ -557650,7 +557687,10 @@
      "value": "0x45",
      "status": "resolved"
     },
-    "1.0.0.4084": null,
+    "1.0.0.4084": {
+     "value": "0x45",
+     "status": "resolved"
+    },
     "1.0.0.4090": {
      "value": "0x45",
      "status": "resolved"
@@ -557665,7 +557705,7 @@
    "kind": "offset",
    "area": "physics_layers",
    "retired": false,
-   "description": "The number of the game's physics query layer `Query_Character`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. Characters. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 69 on 1.0.0.3576 and is 70 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+   "description": "The number of the game's physics query layer `Query_Character`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. Characters. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 69 on 1.0.0.3576 and is 70 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014, 1.0.0.4084 and 1.0.0.4090; no in-game check.",
    "credit": {
     "found_by": "cdal"
    },
@@ -557673,8 +557713,10 @@
     "signature": 0,
     "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_Character\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
     "checked_builds": [
+     "1.0.0.3850",
      "1.0.0.3999",
      "1.0.0.4014",
+     "1.0.0.4084",
      "1.0.0.4090"
     ],
     "agreed_runs": 2,
@@ -557717,7 +557759,10 @@
     "1.0.0.3663": null,
     "1.0.0.3732": null,
     "1.0.0.3840": null,
-    "1.0.0.3850": null,
+    "1.0.0.3850": {
+     "value": "0x45",
+     "status": "resolved"
+    },
     "1.0.0.3999": {
      "value": "0x46",
      "status": "resolved"
@@ -557726,7 +557771,10 @@
      "value": "0x46",
      "status": "resolved"
     },
-    "1.0.0.4084": null,
+    "1.0.0.4084": {
+     "value": "0x46",
+     "status": "resolved"
+    },
     "1.0.0.4090": {
      "value": "0x46",
      "status": "resolved"
@@ -557741,7 +557789,7 @@
    "kind": "offset",
    "area": "physics_layers",
    "retired": false,
-   "description": "The number of the game's physics query layer `Query_BlockProxyCharacter`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. What blocks a character's proxy shape. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 70 on 1.0.0.3576 and is 71 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+   "description": "The number of the game's physics query layer `Query_BlockProxyCharacter`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. What blocks a character's proxy shape. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 70 on 1.0.0.3576 and is 71 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014, 1.0.0.4084 and 1.0.0.4090; no in-game check.",
    "credit": {
     "found_by": "cdal"
    },
@@ -557749,8 +557797,10 @@
     "signature": 0,
     "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_BlockProxyCharacter\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
     "checked_builds": [
+     "1.0.0.3850",
      "1.0.0.3999",
      "1.0.0.4014",
+     "1.0.0.4084",
      "1.0.0.4090"
     ],
     "agreed_runs": 2,
@@ -557793,7 +557843,10 @@
     "1.0.0.3663": null,
     "1.0.0.3732": null,
     "1.0.0.3840": null,
-    "1.0.0.3850": null,
+    "1.0.0.3850": {
+     "value": "0x46",
+     "status": "resolved"
+    },
     "1.0.0.3999": {
      "value": "0x47",
      "status": "resolved"
@@ -557802,7 +557855,10 @@
      "value": "0x47",
      "status": "resolved"
     },
-    "1.0.0.4084": null,
+    "1.0.0.4084": {
+     "value": "0x47",
+     "status": "resolved"
+    },
     "1.0.0.4090": {
      "value": "0x47",
      "status": "resolved"
@@ -557817,7 +557873,7 @@
    "kind": "offset",
    "area": "physics_layers",
    "retired": false,
-   "description": "The number of the game's physics query layer `Query_ProjectileCollideObject`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. What a projectile collides with. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 74 on 1.0.0.3576 and is 75 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+   "description": "The number of the game's physics query layer `Query_ProjectileCollideObject`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. What a projectile collides with. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 74 on 1.0.0.3576 and is 75 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014, 1.0.0.4084 and 1.0.0.4090; no in-game check.",
    "credit": {
     "found_by": "cdal"
    },
@@ -557825,8 +557881,10 @@
     "signature": 0,
     "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_ProjectileCollideObject\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
     "checked_builds": [
+     "1.0.0.3850",
      "1.0.0.3999",
      "1.0.0.4014",
+     "1.0.0.4084",
      "1.0.0.4090"
     ],
     "agreed_runs": 2,
@@ -557869,7 +557927,10 @@
     "1.0.0.3663": null,
     "1.0.0.3732": null,
     "1.0.0.3840": null,
-    "1.0.0.3850": null,
+    "1.0.0.3850": {
+     "value": "0x4A",
+     "status": "resolved"
+    },
     "1.0.0.3999": {
      "value": "0x4B",
      "status": "resolved"
@@ -557878,7 +557939,10 @@
      "value": "0x4B",
      "status": "resolved"
     },
-    "1.0.0.4084": null,
+    "1.0.0.4084": {
+     "value": "0x4B",
+     "status": "resolved"
+    },
     "1.0.0.4090": {
      "value": "0x4B",
      "status": "resolved"
@@ -557893,7 +557957,7 @@
    "kind": "offset",
    "area": "physics_layers",
    "retired": false,
-   "description": "The number of the game's physics query layer `Query_CrossHairTarget`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. What the crosshair can point at. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 77 on 1.0.0.3576 and is 78 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+   "description": "The number of the game's physics query layer `Query_CrossHairTarget`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. What the crosshair can point at. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 77 on 1.0.0.3576 and is 78 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014, 1.0.0.4084 and 1.0.0.4090; no in-game check.",
    "credit": {
     "found_by": "cdal"
    },
@@ -557901,8 +557965,10 @@
     "signature": 0,
     "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_CrossHairTarget\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
     "checked_builds": [
+     "1.0.0.3850",
      "1.0.0.3999",
      "1.0.0.4014",
+     "1.0.0.4084",
      "1.0.0.4090"
     ],
     "agreed_runs": 2,
@@ -557945,7 +558011,10 @@
     "1.0.0.3663": null,
     "1.0.0.3732": null,
     "1.0.0.3840": null,
-    "1.0.0.3850": null,
+    "1.0.0.3850": {
+     "value": "0x4D",
+     "status": "resolved"
+    },
     "1.0.0.3999": {
      "value": "0x4E",
      "status": "resolved"
@@ -557954,7 +558023,10 @@
      "value": "0x4E",
      "status": "resolved"
     },
-    "1.0.0.4084": null,
+    "1.0.0.4084": {
+     "value": "0x4E",
+     "status": "resolved"
+    },
     "1.0.0.4090": {
      "value": "0x4E",
      "status": "resolved"
@@ -557969,7 +558041,7 @@
    "kind": "offset",
    "area": "physics_layers",
    "retired": false,
-   "description": "The number of the game's physics query layer `Query_LoadingFenceBarrier`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. The invisible walls between parts of the world that load separately. In game on 1.0.0.4090 a ray on it went through the ground and hit those walls (PF-821); it has the number Query_Terrain had on 1.0.0.3576. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 84 on 1.0.0.3576 and is 85 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+   "description": "The number of the game's physics query layer `Query_LoadingFenceBarrier`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. The invisible walls between parts of the world that load separately. In game on 1.0.0.4090 a ray on it went through the ground and hit those walls (PF-821); it has the number Query_Terrain had on 1.0.0.3576. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 84 on 1.0.0.3576 and is 85 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014, 1.0.0.4084 and 1.0.0.4090; no in-game check.",
    "credit": {
     "found_by": "cdal"
    },
@@ -557977,8 +558049,10 @@
     "signature": 0,
     "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_LoadingFenceBarrier\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
     "checked_builds": [
+     "1.0.0.3850",
      "1.0.0.3999",
      "1.0.0.4014",
+     "1.0.0.4084",
      "1.0.0.4090"
     ],
     "agreed_runs": 2,
@@ -558021,7 +558095,10 @@
     "1.0.0.3663": null,
     "1.0.0.3732": null,
     "1.0.0.3840": null,
-    "1.0.0.3850": null,
+    "1.0.0.3850": {
+     "value": "0x54",
+     "status": "resolved"
+    },
     "1.0.0.3999": {
      "value": "0x55",
      "status": "resolved"
@@ -558030,7 +558107,10 @@
      "value": "0x55",
      "status": "resolved"
     },
-    "1.0.0.4084": null,
+    "1.0.0.4084": {
+     "value": "0x55",
+     "status": "resolved"
+    },
     "1.0.0.4090": {
      "value": "0x55",
      "status": "resolved"
@@ -558045,7 +558125,7 @@
    "kind": "offset",
    "area": "physics_layers",
    "retired": false,
-   "description": "The number of the game's physics query layer `Query_Terrain`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. Ground, rock and buildings: the layer for a ray that should stop at the world. BSX's raycast uses its number. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 85 on 1.0.0.3576 and is 86 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+   "description": "The number of the game's physics query layer `Query_Terrain`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. Ground, rock and buildings: the layer for a ray that should stop at the world. BSX's raycast uses it when no layer is named. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 85 on 1.0.0.3576 and is 86 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014, 1.0.0.4084 and 1.0.0.4090. In game on 1.0.0.4090 on 2026-12-23, rays on it hit the ground, camp objects and small objects.",
    "credit": {
     "found_by": "cdal"
    },
@@ -558053,8 +558133,10 @@
     "signature": 0,
     "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_Terrain\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
     "checked_builds": [
+     "1.0.0.3850",
      "1.0.0.3999",
      "1.0.0.4014",
+     "1.0.0.4084",
      "1.0.0.4090"
     ],
     "agreed_runs": 2,
@@ -558097,7 +558179,10 @@
     "1.0.0.3663": null,
     "1.0.0.3732": null,
     "1.0.0.3840": null,
-    "1.0.0.3850": null,
+    "1.0.0.3850": {
+     "value": "0x55",
+     "status": "resolved"
+    },
     "1.0.0.3999": {
      "value": "0x56",
      "status": "resolved"
@@ -558106,7 +558191,10 @@
      "value": "0x56",
      "status": "resolved"
     },
-    "1.0.0.4084": null,
+    "1.0.0.4084": {
+     "value": "0x56",
+     "status": "resolved"
+    },
     "1.0.0.4090": {
      "value": "0x56",
      "status": "resolved"
@@ -558121,7 +558209,7 @@
    "kind": "offset",
    "area": "physics_layers",
    "retired": false,
-   "description": "The number of the game's physics query layer `Query_TerrainIgnoreSmallObject`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. Like Query_Terrain without small objects. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 86 on 1.0.0.3576 and is 87 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+   "description": "The number of the game's physics query layer `Query_TerrainIgnoreSmallObject`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. Like Query_Terrain without small objects. BSX Lua looks for the ground under blood with it. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 86 on 1.0.0.3576 and is 87 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014, 1.0.0.4084 and 1.0.0.4090. In game on 1.0.0.4090 on 2026-12-23, 1,170 rays hit the same places as on Query_Terrain, except 25 that passed a small object.",
    "credit": {
     "found_by": "cdal"
    },
@@ -558129,8 +558217,10 @@
     "signature": 0,
     "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_TerrainIgnoreSmallObject\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
     "checked_builds": [
+     "1.0.0.3850",
      "1.0.0.3999",
      "1.0.0.4014",
+     "1.0.0.4084",
      "1.0.0.4090"
     ],
     "agreed_runs": 2,
@@ -558173,7 +558263,10 @@
     "1.0.0.3663": null,
     "1.0.0.3732": null,
     "1.0.0.3840": null,
-    "1.0.0.3850": null,
+    "1.0.0.3850": {
+     "value": "0x56",
+     "status": "resolved"
+    },
     "1.0.0.3999": {
      "value": "0x57",
      "status": "resolved"
@@ -558182,7 +558275,10 @@
      "value": "0x57",
      "status": "resolved"
     },
-    "1.0.0.4084": null,
+    "1.0.0.4084": {
+     "value": "0x57",
+     "status": "resolved"
+    },
     "1.0.0.4090": {
      "value": "0x57",
      "status": "resolved"
@@ -558197,7 +558293,7 @@
    "kind": "offset",
    "area": "physics_layers",
    "retired": false,
-   "description": "The number of the game's physics query layer `Query_TerrainForVehicle`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. The world as a mount or vehicle meets it. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 87 on 1.0.0.3576 and is 88 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+   "description": "The number of the game's physics query layer `Query_TerrainForVehicle`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. The world as a mount or vehicle meets it. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 87 on 1.0.0.3576 and is 88 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014, 1.0.0.4084 and 1.0.0.4090; no in-game check.",
    "credit": {
     "found_by": "cdal"
    },
@@ -558205,8 +558301,10 @@
     "signature": 0,
     "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_TerrainForVehicle\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
     "checked_builds": [
+     "1.0.0.3850",
      "1.0.0.3999",
      "1.0.0.4014",
+     "1.0.0.4084",
      "1.0.0.4090"
     ],
     "agreed_runs": 2,
@@ -558249,7 +558347,10 @@
     "1.0.0.3663": null,
     "1.0.0.3732": null,
     "1.0.0.3840": null,
-    "1.0.0.3850": null,
+    "1.0.0.3850": {
+     "value": "0x57",
+     "status": "resolved"
+    },
     "1.0.0.3999": {
      "value": "0x58",
      "status": "resolved"
@@ -558258,7 +558359,10 @@
      "value": "0x58",
      "status": "resolved"
     },
-    "1.0.0.4084": null,
+    "1.0.0.4084": {
+     "value": "0x58",
+     "status": "resolved"
+    },
     "1.0.0.4090": {
      "value": "0x58",
      "status": "resolved"
@@ -558273,7 +558377,7 @@
    "kind": "offset",
    "area": "physics_layers",
    "retired": false,
-   "description": "The number of the game's physics query layer `Query_TerrainAndOtherCharacter`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. The world and other characters. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 88 on 1.0.0.3576 and is 89 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+   "description": "The number of the game's physics query layer `Query_TerrainAndOtherCharacter`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. The world and other characters. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 88 on 1.0.0.3576 and is 89 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014, 1.0.0.4084 and 1.0.0.4090; no in-game check.",
    "credit": {
     "found_by": "cdal"
    },
@@ -558281,8 +558385,10 @@
     "signature": 0,
     "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_TerrainAndOtherCharacter\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
     "checked_builds": [
+     "1.0.0.3850",
      "1.0.0.3999",
      "1.0.0.4014",
+     "1.0.0.4084",
      "1.0.0.4090"
     ],
     "agreed_runs": 2,
@@ -558325,7 +558431,10 @@
     "1.0.0.3663": null,
     "1.0.0.3732": null,
     "1.0.0.3840": null,
-    "1.0.0.3850": null,
+    "1.0.0.3850": {
+     "value": "0x58",
+     "status": "resolved"
+    },
     "1.0.0.3999": {
      "value": "0x59",
      "status": "resolved"
@@ -558334,7 +558443,10 @@
      "value": "0x59",
      "status": "resolved"
     },
-    "1.0.0.4084": null,
+    "1.0.0.4084": {
+     "value": "0x59",
+     "status": "resolved"
+    },
     "1.0.0.4090": {
      "value": "0x59",
      "status": "resolved"
@@ -558349,7 +558461,7 @@
    "kind": "offset",
    "area": "physics_layers",
    "retired": false,
-   "description": "The number of the game's physics query layer `Query_TerrainAndAllBarrier`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. The world and every barrier. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 90 on 1.0.0.3576 and is 91 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+   "description": "The number of the game's physics query layer `Query_TerrainAndAllBarrier`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. The world and every barrier. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 90 on 1.0.0.3576 and is 91 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014, 1.0.0.4084 and 1.0.0.4090; no in-game check.",
    "credit": {
     "found_by": "cdal"
    },
@@ -558357,8 +558469,10 @@
     "signature": 0,
     "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_TerrainAndAllBarrier\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
     "checked_builds": [
+     "1.0.0.3850",
      "1.0.0.3999",
      "1.0.0.4014",
+     "1.0.0.4084",
      "1.0.0.4090"
     ],
     "agreed_runs": 2,
@@ -558401,7 +558515,10 @@
     "1.0.0.3663": null,
     "1.0.0.3732": null,
     "1.0.0.3840": null,
-    "1.0.0.3850": null,
+    "1.0.0.3850": {
+     "value": "0x5A",
+     "status": "resolved"
+    },
     "1.0.0.3999": {
      "value": "0x5B",
      "status": "resolved"
@@ -558410,7 +558527,10 @@
      "value": "0x5B",
      "status": "resolved"
     },
-    "1.0.0.4084": null,
+    "1.0.0.4084": {
+     "value": "0x5B",
+     "status": "resolved"
+    },
     "1.0.0.4090": {
      "value": "0x5B",
      "status": "resolved"
@@ -558425,7 +558545,7 @@
    "kind": "offset",
    "area": "physics_layers",
    "retired": false,
-   "description": "The number of the game's physics query layer `Query_TerrainWithWater`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. The world and water. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 94 on 1.0.0.3576 and is 95 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+   "description": "The number of the game's physics query layer `Query_TerrainWithWater`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. The world and water. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 94 on 1.0.0.3576 and is 95 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014, 1.0.0.4084 and 1.0.0.4090; no in-game check.",
    "credit": {
     "found_by": "cdal"
    },
@@ -558433,8 +558553,10 @@
     "signature": 0,
     "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_TerrainWithWater\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
     "checked_builds": [
+     "1.0.0.3850",
      "1.0.0.3999",
      "1.0.0.4014",
+     "1.0.0.4084",
      "1.0.0.4090"
     ],
     "agreed_runs": 2,
@@ -558477,7 +558599,10 @@
     "1.0.0.3663": null,
     "1.0.0.3732": null,
     "1.0.0.3840": null,
-    "1.0.0.3850": null,
+    "1.0.0.3850": {
+     "value": "0x5E",
+     "status": "resolved"
+    },
     "1.0.0.3999": {
      "value": "0x5F",
      "status": "resolved"
@@ -558486,7 +558611,10 @@
      "value": "0x5F",
      "status": "resolved"
     },
-    "1.0.0.4084": null,
+    "1.0.0.4084": {
+     "value": "0x5F",
+     "status": "resolved"
+    },
     "1.0.0.4090": {
      "value": "0x5F",
      "status": "resolved"
@@ -558501,7 +558629,7 @@
    "kind": "offset",
    "area": "physics_layers",
    "retired": false,
-   "description": "The number of the game's physics query layer `Query_TerrainForGroundCheck`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. The world as the game's ground check meets it. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 93 on 1.0.0.3576 and is 94 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+   "description": "The number of the game's physics query layer `Query_TerrainForGroundCheck`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. The world as the game's ground check meets it. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 93 on 1.0.0.3576 and is 94 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014, 1.0.0.4084 and 1.0.0.4090; no in-game check.",
    "credit": {
     "found_by": "cdal"
    },
@@ -558509,8 +558637,10 @@
     "signature": 0,
     "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_TerrainForGroundCheck\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
     "checked_builds": [
+     "1.0.0.3850",
      "1.0.0.3999",
      "1.0.0.4014",
+     "1.0.0.4084",
      "1.0.0.4090"
     ],
     "agreed_runs": 2,
@@ -558553,7 +558683,10 @@
     "1.0.0.3663": null,
     "1.0.0.3732": null,
     "1.0.0.3840": null,
-    "1.0.0.3850": null,
+    "1.0.0.3850": {
+     "value": "0x5D",
+     "status": "resolved"
+    },
     "1.0.0.3999": {
      "value": "0x5E",
      "status": "resolved"
@@ -558562,7 +558695,10 @@
      "value": "0x5E",
      "status": "resolved"
     },
-    "1.0.0.4084": null,
+    "1.0.0.4084": {
+     "value": "0x5E",
+     "status": "resolved"
+    },
     "1.0.0.4090": {
      "value": "0x5E",
      "status": "resolved"
@@ -558577,7 +558713,7 @@
    "kind": "offset",
    "area": "physics_layers",
    "retired": false,
-   "description": "The number of the game's physics query layer `Query_TerrainForHousing`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. The world as placing housing objects meets it. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 98 on 1.0.0.3576 and is 99 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+   "description": "The number of the game's physics query layer `Query_TerrainForHousing`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. The world as placing housing objects meets it. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 98 on 1.0.0.3576 and is 99 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014, 1.0.0.4084 and 1.0.0.4090; no in-game check.",
    "credit": {
     "found_by": "cdal"
    },
@@ -558585,8 +558721,10 @@
     "signature": 0,
     "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_TerrainForHousing\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
     "checked_builds": [
+     "1.0.0.3850",
      "1.0.0.3999",
      "1.0.0.4014",
+     "1.0.0.4084",
      "1.0.0.4090"
     ],
     "agreed_runs": 2,
@@ -558629,7 +558767,10 @@
     "1.0.0.3663": null,
     "1.0.0.3732": null,
     "1.0.0.3840": null,
-    "1.0.0.3850": null,
+    "1.0.0.3850": {
+     "value": "0x62",
+     "status": "resolved"
+    },
     "1.0.0.3999": {
      "value": "0x63",
      "status": "resolved"
@@ -558638,7 +558779,10 @@
      "value": "0x63",
      "status": "resolved"
     },
-    "1.0.0.4084": null,
+    "1.0.0.4084": {
+     "value": "0x63",
+     "status": "resolved"
+    },
     "1.0.0.4090": {
      "value": "0x63",
      "status": "resolved"
@@ -558653,7 +558797,7 @@
    "kind": "offset",
    "area": "physics_layers",
    "retired": false,
-   "description": "The number of the game's physics query layer `Query_TerrainWithPushableDynamicObject`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. The world and objects that can be pushed. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 96 on 1.0.0.3576 and is 97 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+   "description": "The number of the game's physics query layer `Query_TerrainWithPushableDynamicObject`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. The world and objects that can be pushed. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 96 on 1.0.0.3576 and is 97 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014, 1.0.0.4084 and 1.0.0.4090; no in-game check.",
    "credit": {
     "found_by": "cdal"
    },
@@ -558661,8 +558805,10 @@
     "signature": 0,
     "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_TerrainWithPushableDynamicObject\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
     "checked_builds": [
+     "1.0.0.3850",
      "1.0.0.3999",
      "1.0.0.4014",
+     "1.0.0.4084",
      "1.0.0.4090"
     ],
     "agreed_runs": 2,
@@ -558705,7 +558851,10 @@
     "1.0.0.3663": null,
     "1.0.0.3732": null,
     "1.0.0.3840": null,
-    "1.0.0.3850": null,
+    "1.0.0.3850": {
+     "value": "0x60",
+     "status": "resolved"
+    },
     "1.0.0.3999": {
      "value": "0x61",
      "status": "resolved"
@@ -558714,7 +558863,10 @@
      "value": "0x61",
      "status": "resolved"
     },
-    "1.0.0.4084": null,
+    "1.0.0.4084": {
+     "value": "0x61",
+     "status": "resolved"
+    },
     "1.0.0.4090": {
      "value": "0x61",
      "status": "resolved"
@@ -558729,7 +558881,7 @@
    "kind": "offset",
    "area": "physics_layers",
    "retired": false,
-   "description": "The number of the game's physics query layer `Query_DoorObject`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. Doors. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 101 on 1.0.0.3576 and is 102 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+   "description": "The number of the game's physics query layer `Query_DoorObject`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. Doors. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 101 on 1.0.0.3576 and is 102 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014, 1.0.0.4084 and 1.0.0.4090; no in-game check.",
    "credit": {
     "found_by": "cdal"
    },
@@ -558737,8 +558889,10 @@
     "signature": 0,
     "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_DoorObject\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
     "checked_builds": [
+     "1.0.0.3850",
      "1.0.0.3999",
      "1.0.0.4014",
+     "1.0.0.4084",
      "1.0.0.4090"
     ],
     "agreed_runs": 2,
@@ -558781,7 +558935,10 @@
     "1.0.0.3663": null,
     "1.0.0.3732": null,
     "1.0.0.3840": null,
-    "1.0.0.3850": null,
+    "1.0.0.3850": {
+     "value": "0x65",
+     "status": "resolved"
+    },
     "1.0.0.3999": {
      "value": "0x66",
      "status": "resolved"
@@ -558790,7 +558947,10 @@
      "value": "0x66",
      "status": "resolved"
     },
-    "1.0.0.4084": null,
+    "1.0.0.4084": {
+     "value": "0x66",
+     "status": "resolved"
+    },
     "1.0.0.4090": {
      "value": "0x66",
      "status": "resolved"
@@ -558805,7 +558965,7 @@
    "kind": "offset",
    "area": "physics_layers",
    "retired": false,
-   "description": "The number of the game's physics query layer `Query_Water`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. Water. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 102 on 1.0.0.3576 and is 103 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+   "description": "The number of the game's physics query layer `Query_Water`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. Water. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 102 on 1.0.0.3576 and is 103 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014, 1.0.0.4084 and 1.0.0.4090; no in-game check.",
    "credit": {
     "found_by": "cdal"
    },
@@ -558813,8 +558973,10 @@
     "signature": 0,
     "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_Water\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
     "checked_builds": [
+     "1.0.0.3850",
      "1.0.0.3999",
      "1.0.0.4014",
+     "1.0.0.4084",
      "1.0.0.4090"
     ],
     "agreed_runs": 2,
@@ -558857,7 +559019,10 @@
     "1.0.0.3663": null,
     "1.0.0.3732": null,
     "1.0.0.3840": null,
-    "1.0.0.3850": null,
+    "1.0.0.3850": {
+     "value": "0x66",
+     "status": "resolved"
+    },
     "1.0.0.3999": {
      "value": "0x67",
      "status": "resolved"
@@ -558866,7 +559031,10 @@
      "value": "0x67",
      "status": "resolved"
     },
-    "1.0.0.4084": null,
+    "1.0.0.4084": {
+     "value": "0x67",
+     "status": "resolved"
+    },
     "1.0.0.4090": {
      "value": "0x67",
      "status": "resolved"
@@ -558881,7 +559049,7 @@
    "kind": "offset",
    "area": "physics_layers",
    "retired": false,
-   "description": "The number of the game's physics query layer `Query_WaterWithWave`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. Water with its waves. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 103 on 1.0.0.3576 and is 104 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+   "description": "The number of the game's physics query layer `Query_WaterWithWave`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. Water with its waves. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 103 on 1.0.0.3576 and is 104 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014, 1.0.0.4084 and 1.0.0.4090; no in-game check.",
    "credit": {
     "found_by": "cdal"
    },
@@ -558889,8 +559057,10 @@
     "signature": 0,
     "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_WaterWithWave\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
     "checked_builds": [
+     "1.0.0.3850",
      "1.0.0.3999",
      "1.0.0.4014",
+     "1.0.0.4084",
      "1.0.0.4090"
     ],
     "agreed_runs": 2,
@@ -558933,7 +559103,10 @@
     "1.0.0.3663": null,
     "1.0.0.3732": null,
     "1.0.0.3840": null,
-    "1.0.0.3850": null,
+    "1.0.0.3850": {
+     "value": "0x67",
+     "status": "resolved"
+    },
     "1.0.0.3999": {
      "value": "0x68",
      "status": "resolved"
@@ -558942,7 +559115,10 @@
      "value": "0x68",
      "status": "resolved"
     },
-    "1.0.0.4084": null,
+    "1.0.0.4084": {
+     "value": "0x68",
+     "status": "resolved"
+    },
     "1.0.0.4090": {
      "value": "0x68",
      "status": "resolved"
@@ -558957,7 +559133,7 @@
    "kind": "offset",
    "area": "physics_layers",
    "retired": false,
-   "description": "The number of the game's physics query layer `Query_NavigationGround`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. Ground for navigation. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 104 on 1.0.0.3576 and is 105 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+   "description": "The number of the game's physics query layer `Query_NavigationGround`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. Ground for navigation. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 104 on 1.0.0.3576 and is 105 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014, 1.0.0.4084 and 1.0.0.4090; no in-game check.",
    "credit": {
     "found_by": "cdal"
    },
@@ -558965,8 +559141,10 @@
     "signature": 0,
     "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_NavigationGround\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
     "checked_builds": [
+     "1.0.0.3850",
      "1.0.0.3999",
      "1.0.0.4014",
+     "1.0.0.4084",
      "1.0.0.4090"
     ],
     "agreed_runs": 2,
@@ -559009,7 +559187,10 @@
     "1.0.0.3663": null,
     "1.0.0.3732": null,
     "1.0.0.3840": null,
-    "1.0.0.3850": null,
+    "1.0.0.3850": {
+     "value": "0x68",
+     "status": "resolved"
+    },
     "1.0.0.3999": {
      "value": "0x69",
      "status": "resolved"
@@ -559018,7 +559199,10 @@
      "value": "0x69",
      "status": "resolved"
     },
-    "1.0.0.4084": null,
+    "1.0.0.4084": {
+     "value": "0x69",
+     "status": "resolved"
+    },
     "1.0.0.4090": {
      "value": "0x69",
      "status": "resolved"
@@ -559033,7 +559217,7 @@
    "kind": "offset",
    "area": "physics_layers",
    "retired": false,
-   "description": "The number of the game's physics query layer `Query_NavigationWater`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. Water for navigation. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 105 on 1.0.0.3576 and is 106 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+   "description": "The number of the game's physics query layer `Query_NavigationWater`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. Water for navigation. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 105 on 1.0.0.3576 and is 106 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014, 1.0.0.4084 and 1.0.0.4090; no in-game check.",
    "credit": {
     "found_by": "cdal"
    },
@@ -559041,8 +559225,10 @@
     "signature": 0,
     "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_NavigationWater\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
     "checked_builds": [
+     "1.0.0.3850",
      "1.0.0.3999",
      "1.0.0.4014",
+     "1.0.0.4084",
      "1.0.0.4090"
     ],
     "agreed_runs": 2,
@@ -559085,7 +559271,10 @@
     "1.0.0.3663": null,
     "1.0.0.3732": null,
     "1.0.0.3840": null,
-    "1.0.0.3850": null,
+    "1.0.0.3850": {
+     "value": "0x69",
+     "status": "resolved"
+    },
     "1.0.0.3999": {
      "value": "0x6A",
      "status": "resolved"
@@ -559094,7 +559283,10 @@
      "value": "0x6A",
      "status": "resolved"
     },
-    "1.0.0.4084": null,
+    "1.0.0.4084": {
+     "value": "0x6A",
+     "status": "resolved"
+    },
     "1.0.0.4090": {
      "value": "0x6A",
      "status": "resolved"
@@ -559109,7 +559301,7 @@
    "kind": "offset",
    "area": "physics_layers",
    "retired": false,
-   "description": "The number of the game's physics query layer `Query_CameraBlock`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. What blocks the camera. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 107 on 1.0.0.3576 and is 108 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+   "description": "The number of the game's physics query layer `Query_CameraBlock`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. What blocks the camera. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 107 on 1.0.0.3576 and is 108 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014, 1.0.0.4084 and 1.0.0.4090; no in-game check.",
    "credit": {
     "found_by": "cdal"
    },
@@ -559117,8 +559309,10 @@
     "signature": 0,
     "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_CameraBlock\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
     "checked_builds": [
+     "1.0.0.3850",
      "1.0.0.3999",
      "1.0.0.4014",
+     "1.0.0.4084",
      "1.0.0.4090"
     ],
     "agreed_runs": 2,
@@ -559161,7 +559355,10 @@
     "1.0.0.3663": null,
     "1.0.0.3732": null,
     "1.0.0.3840": null,
-    "1.0.0.3850": null,
+    "1.0.0.3850": {
+     "value": "0x6B",
+     "status": "resolved"
+    },
     "1.0.0.3999": {
      "value": "0x6C",
      "status": "resolved"
@@ -559170,7 +559367,10 @@
      "value": "0x6C",
      "status": "resolved"
     },
-    "1.0.0.4084": null,
+    "1.0.0.4084": {
+     "value": "0x6C",
+     "status": "resolved"
+    },
     "1.0.0.4090": {
      "value": "0x6C",
      "status": "resolved"
@@ -559185,7 +559385,7 @@
    "kind": "offset",
    "area": "physics_layers",
    "retired": false,
-   "description": "The number of the game's physics query layer `Query_CameraBlockInPhotoMode`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. What blocks the camera in photo mode. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 108 on 1.0.0.3576 and is 109 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+   "description": "The number of the game's physics query layer `Query_CameraBlockInPhotoMode`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. What blocks the camera in photo mode. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 108 on 1.0.0.3576 and is 109 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014, 1.0.0.4084 and 1.0.0.4090; no in-game check.",
    "credit": {
     "found_by": "cdal"
    },
@@ -559193,8 +559393,10 @@
     "signature": 0,
     "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_CameraBlockInPhotoMode\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
     "checked_builds": [
+     "1.0.0.3850",
      "1.0.0.3999",
      "1.0.0.4014",
+     "1.0.0.4084",
      "1.0.0.4090"
     ],
     "agreed_runs": 2,
@@ -559237,7 +559439,10 @@
     "1.0.0.3663": null,
     "1.0.0.3732": null,
     "1.0.0.3840": null,
-    "1.0.0.3850": null,
+    "1.0.0.3850": {
+     "value": "0x6C",
+     "status": "resolved"
+    },
     "1.0.0.3999": {
      "value": "0x6D",
      "status": "resolved"
@@ -559246,7 +559451,10 @@
      "value": "0x6D",
      "status": "resolved"
     },
-    "1.0.0.4084": null,
+    "1.0.0.4084": {
+     "value": "0x6D",
+     "status": "resolved"
+    },
     "1.0.0.4090": {
      "value": "0x6D",
      "status": "resolved"
@@ -559261,7 +559469,7 @@
    "kind": "offset",
    "area": "physics_layers",
    "retired": false,
-   "description": "The number of the game's physics query layer `Query_AttackableFindActor`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. Actors that can be attacked. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 109 on 1.0.0.3576 and is 110 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+   "description": "The number of the game's physics query layer `Query_AttackableFindActor`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. Actors that can be attacked. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 109 on 1.0.0.3576 and is 110 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014, 1.0.0.4084 and 1.0.0.4090; no in-game check.",
    "credit": {
     "found_by": "cdal"
    },
@@ -559269,8 +559477,10 @@
     "signature": 0,
     "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_AttackableFindActor\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
     "checked_builds": [
+     "1.0.0.3850",
      "1.0.0.3999",
      "1.0.0.4014",
+     "1.0.0.4084",
      "1.0.0.4090"
     ],
     "agreed_runs": 2,
@@ -559313,7 +559523,10 @@
     "1.0.0.3663": null,
     "1.0.0.3732": null,
     "1.0.0.3840": null,
-    "1.0.0.3850": null,
+    "1.0.0.3850": {
+     "value": "0x6D",
+     "status": "resolved"
+    },
     "1.0.0.3999": {
      "value": "0x6E",
      "status": "resolved"
@@ -559322,7 +559535,10 @@
      "value": "0x6E",
      "status": "resolved"
     },
-    "1.0.0.4084": null,
+    "1.0.0.4084": {
+     "value": "0x6E",
+     "status": "resolved"
+    },
     "1.0.0.4090": {
      "value": "0x6E",
      "status": "resolved"
@@ -559337,7 +559553,7 @@
    "kind": "offset",
    "area": "physics_layers",
    "retired": false,
-   "description": "The number of the game's physics query layer `Query_AttackableFindGimmick`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. Gimmicks that can be attacked. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 110 on 1.0.0.3576 and is 111 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+   "description": "The number of the game's physics query layer `Query_AttackableFindGimmick`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. Gimmicks that can be attacked. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 110 on 1.0.0.3576 and is 111 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014, 1.0.0.4084 and 1.0.0.4090; no in-game check.",
    "credit": {
     "found_by": "cdal"
    },
@@ -559345,8 +559561,10 @@
     "signature": 0,
     "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_AttackableFindGimmick\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
     "checked_builds": [
+     "1.0.0.3850",
      "1.0.0.3999",
      "1.0.0.4014",
+     "1.0.0.4084",
      "1.0.0.4090"
     ],
     "agreed_runs": 2,
@@ -559389,7 +559607,10 @@
     "1.0.0.3663": null,
     "1.0.0.3732": null,
     "1.0.0.3840": null,
-    "1.0.0.3850": null,
+    "1.0.0.3850": {
+     "value": "0x6E",
+     "status": "resolved"
+    },
     "1.0.0.3999": {
      "value": "0x6F",
      "status": "resolved"
@@ -559398,7 +559619,10 @@
      "value": "0x6F",
      "status": "resolved"
     },
-    "1.0.0.4084": null,
+    "1.0.0.4084": {
+     "value": "0x6F",
+     "status": "resolved"
+    },
     "1.0.0.4090": {
      "value": "0x6F",
      "status": "resolved"
@@ -559413,7 +559637,7 @@
    "kind": "offset",
    "area": "physics_layers",
    "retired": false,
-   "description": "The number of the game's physics query layer `Query_Ragdoll`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. Ragdolls. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 111 on 1.0.0.3576 and is 112 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+   "description": "The number of the game's physics query layer `Query_Ragdoll`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. Ragdolls. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 111 on 1.0.0.3576 and is 112 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014, 1.0.0.4084 and 1.0.0.4090; no in-game check.",
    "credit": {
     "found_by": "cdal"
    },
@@ -559421,8 +559645,10 @@
     "signature": 0,
     "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_Ragdoll\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
     "checked_builds": [
+     "1.0.0.3850",
      "1.0.0.3999",
      "1.0.0.4014",
+     "1.0.0.4084",
      "1.0.0.4090"
     ],
     "agreed_runs": 2,
@@ -559465,7 +559691,10 @@
     "1.0.0.3663": null,
     "1.0.0.3732": null,
     "1.0.0.3840": null,
-    "1.0.0.3850": null,
+    "1.0.0.3850": {
+     "value": "0x6F",
+     "status": "resolved"
+    },
     "1.0.0.3999": {
      "value": "0x70",
      "status": "resolved"
@@ -559474,7 +559703,10 @@
      "value": "0x70",
      "status": "resolved"
     },
-    "1.0.0.4084": null,
+    "1.0.0.4084": {
+     "value": "0x70",
+     "status": "resolved"
+    },
     "1.0.0.4090": {
      "value": "0x70",
      "status": "resolved"
@@ -559489,7 +559721,7 @@
    "kind": "offset",
    "area": "physics_layers",
    "retired": false,
-   "description": "The number of the game's physics query layer `Query_RemoteCatchTarget`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. What can be caught from a distance. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 112 on 1.0.0.3576 and is 113 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+   "description": "The number of the game's physics query layer `Query_RemoteCatchTarget`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. What can be caught from a distance. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 112 on 1.0.0.3576 and is 113 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014, 1.0.0.4084 and 1.0.0.4090; no in-game check.",
    "credit": {
     "found_by": "cdal"
    },
@@ -559497,8 +559729,10 @@
     "signature": 0,
     "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_RemoteCatchTarget\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
     "checked_builds": [
+     "1.0.0.3850",
      "1.0.0.3999",
      "1.0.0.4014",
+     "1.0.0.4084",
      "1.0.0.4090"
     ],
     "agreed_runs": 2,
@@ -559541,7 +559775,10 @@
     "1.0.0.3663": null,
     "1.0.0.3732": null,
     "1.0.0.3840": null,
-    "1.0.0.3850": null,
+    "1.0.0.3850": {
+     "value": "0x70",
+     "status": "resolved"
+    },
     "1.0.0.3999": {
      "value": "0x71",
      "status": "resolved"
@@ -559550,7 +559787,10 @@
      "value": "0x71",
      "status": "resolved"
     },
-    "1.0.0.4084": null,
+    "1.0.0.4084": {
+     "value": "0x71",
+     "status": "resolved"
+    },
     "1.0.0.4090": {
      "value": "0x71",
      "status": "resolved"
@@ -559565,7 +559805,7 @@
    "kind": "offset",
    "area": "physics_layers",
    "retired": false,
-   "description": "The number of the game's physics query layer `Query_FindClimbTarget`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. What can be climbed. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 114 on 1.0.0.3576 and is 115 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+   "description": "The number of the game's physics query layer `Query_FindClimbTarget`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. What can be climbed. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 114 on 1.0.0.3576 and is 115 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014, 1.0.0.4084 and 1.0.0.4090; no in-game check.",
    "credit": {
     "found_by": "cdal"
    },
@@ -559573,8 +559813,10 @@
     "signature": 0,
     "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_FindClimbTarget\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
     "checked_builds": [
+     "1.0.0.3850",
      "1.0.0.3999",
      "1.0.0.4014",
+     "1.0.0.4084",
      "1.0.0.4090"
     ],
     "agreed_runs": 2,
@@ -559617,7 +559859,10 @@
     "1.0.0.3663": null,
     "1.0.0.3732": null,
     "1.0.0.3840": null,
-    "1.0.0.3850": null,
+    "1.0.0.3850": {
+     "value": "0x72",
+     "status": "resolved"
+    },
     "1.0.0.3999": {
      "value": "0x73",
      "status": "resolved"
@@ -559626,7 +559871,10 @@
      "value": "0x73",
      "status": "resolved"
     },
-    "1.0.0.4084": null,
+    "1.0.0.4084": {
+     "value": "0x73",
+     "status": "resolved"
+    },
     "1.0.0.4090": {
      "value": "0x73",
      "status": "resolved"
@@ -559641,7 +559889,7 @@
    "kind": "offset",
    "area": "physics_layers",
    "retired": false,
-   "description": "The number of the game's physics query layer `Query_FindSafeActorPosition`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. What counts when the game looks for a safe place for an actor. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 128 on 1.0.0.3576 and is 129 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+   "description": "The number of the game's physics query layer `Query_FindSafeActorPosition`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. What counts when the game looks for a safe place for an actor. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 128 on 1.0.0.3576 and is 129 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014, 1.0.0.4084 and 1.0.0.4090; no in-game check.",
    "credit": {
     "found_by": "cdal"
    },
@@ -559649,8 +559897,10 @@
     "signature": 0,
     "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_FindSafeActorPosition\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
     "checked_builds": [
+     "1.0.0.3850",
      "1.0.0.3999",
      "1.0.0.4014",
+     "1.0.0.4084",
      "1.0.0.4090"
     ],
     "agreed_runs": 2,
@@ -559693,7 +559943,10 @@
     "1.0.0.3663": null,
     "1.0.0.3732": null,
     "1.0.0.3840": null,
-    "1.0.0.3850": null,
+    "1.0.0.3850": {
+     "value": "0x80",
+     "status": "resolved"
+    },
     "1.0.0.3999": {
      "value": "0x81",
      "status": "resolved"
@@ -559702,7 +559955,10 @@
      "value": "0x81",
      "status": "resolved"
     },
-    "1.0.0.4084": null,
+    "1.0.0.4084": {
+     "value": "0x81",
+     "status": "resolved"
+    },
     "1.0.0.4090": {
      "value": "0x81",
      "status": "resolved"
@@ -559717,7 +559973,7 @@
    "kind": "offset",
    "area": "physics_layers",
    "retired": false,
-   "description": "The number of the game's physics query layer `Query_OnPhysicsPlatform`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. What counts as a physics platform an actor can stand on. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one does not exist on 1.0.0.3576. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+   "description": "The number of the game's physics query layer `Query_OnPhysicsPlatform`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. What counts as a physics platform an actor can stand on. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one does not exist on 1.0.0.3576. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014, 1.0.0.4084 and 1.0.0.4090; no in-game check.",
    "credit": {
     "found_by": "cdal"
    },
@@ -559725,8 +559981,10 @@
     "signature": 0,
     "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_OnPhysicsPlatform\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
     "checked_builds": [
+     "1.0.0.3850",
      "1.0.0.3999",
      "1.0.0.4014",
+     "1.0.0.4084",
      "1.0.0.4090"
     ],
     "agreed_runs": 2,
@@ -559769,7 +560027,10 @@
     "1.0.0.3663": null,
     "1.0.0.3732": null,
     "1.0.0.3840": null,
-    "1.0.0.3850": null,
+    "1.0.0.3850": {
+     "value": "0x88",
+     "status": "resolved"
+    },
     "1.0.0.3999": {
      "value": "0x89",
      "status": "resolved"
@@ -559778,7 +560039,10 @@
      "value": "0x89",
      "status": "resolved"
     },
-    "1.0.0.4084": null,
+    "1.0.0.4084": {
+     "value": "0x89",
+     "status": "resolved"
+    },
     "1.0.0.4090": {
      "value": "0x89",
      "status": "resolved"
@@ -559793,7 +560057,7 @@
    "kind": "code",
    "area": "menu_pause",
    "retired": false,
-   "description": "Inside FrameTimer::Update, right after the call that returns the menu's wanted time scale. At this instruction XMM0 is the wanted scale (1 when no menu slows the game), RBX the UI list owner and RDI the frame timer's owner. The game loads UiControlManager::SmoothedMenuTimeScale (710) right after this and moves it towards the wanted scale, so writing XMM0 to that field here makes a menu's slowdown instant. Unlike FrameTimer::MenuTimeScaleSample (711), which it replaces from 1.0.0.3999 on, it promises nothing about the register the game copies the value to: that one changed between builds. Preserve every register and flag. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/research/MENU_PAUSE.md.",
+   "description": "Inside FrameTimer::Update, right after the call that returns the menu's wanted time scale. At this instruction XMM0 is the wanted scale (1 when no menu slows the game), RBX the UI list owner and RDI the frame timer's owner. The game loads UiControlManager::SmoothedMenuTimeScale (710) right after this and moves it towards the wanted scale, so writing XMM0 to that field here makes a menu's slowdown instant. Unlike FrameTimer::MenuTimeScaleSample (711), which it replaces from 1.0.0.3999 on, it promises nothing about the register the game copies the value to: that one changed between builds. Preserve every register and flag. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; the Menu Instant Smoothing example patched it in game on 1.0.0.4090 on 2026-12-23. See docs/research/MENU_PAUSE.md.",
    "credit": {
     "found_by": "cdal"
    },
@@ -559929,7 +560193,7 @@
    "kind": "offset",
    "area": "companions",
    "retired": false,
-   "description": "Byte offset in the clan component (ActorComponents::MercenaryClan, 738) of the list of hired companions: pointer to an array of 8-byte pointers to OwnedMercenaryRecord, u32 count at +8, u32 capacity at +0xC. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
+   "description": "Byte offset in the clan component (ActorComponents::MercenaryClan, 738) of the list of hired companions: pointer to an array of 8-byte pointers to OwnedMercenaryRecord, u32 count at +8, u32 capacity at +0xC. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; BSX Lua's companion roster read it in game on 1.0.0.4090 on 2026-12-23. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
    "credit": {
     "found_by": "cdal"
    },
@@ -559992,7 +560256,7 @@
    "kind": "offset",
    "area": "companions",
    "retired": false,
-   "description": "Byte offset in the clan component (738) of the list of companions registered for combat support: pointer to an array of u64 hire numbers, u32 count at +8, u32 capacity at +0xC. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
+   "description": "Byte offset in the clan component (738) of the list of companions registered for combat support: pointer to an array of u64 hire numbers, u32 count at +8, u32 capacity at +0xC. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; BSX Lua's companion roster read it in game on 1.0.0.4090 on 2026-12-23. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
    "credit": {
     "found_by": "cdal"
    },
@@ -560055,7 +560319,7 @@
    "kind": "offset",
    "area": "companions",
    "retired": false,
-   "description": "Byte offset in the clan component (738) of the companions that are with the player: pointer to an array of MercenaryAccompanyData records (MercenaryAccompanyData::Stride bytes each), u32 count at +8, u32 capacity at +0xC. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
+   "description": "Byte offset in the clan component (738) of the companions that are with the player: pointer to an array of MercenaryAccompanyData records (MercenaryAccompanyData::Stride bytes each), u32 count at +8, u32 capacity at +0xC. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; BSX Lua's companion roster read it in game on 1.0.0.4090 on 2026-12-23. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
    "credit": {
     "found_by": "cdal"
    },
@@ -560124,7 +560388,7 @@
    "kind": "offset",
    "area": "companions",
    "retired": false,
-   "description": "Byte offset in the clan component (738) of the companions that were called and aren't there yet: pointer to an array of u32 character keys, u32 count at +8. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
+   "description": "Byte offset in the clan component (738) of the companions that were called and aren't there yet: pointer to an array of u32 character keys, u32 count at +8. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; BSX Lua's companion roster read it in game on 1.0.0.4090 on 2026-12-23. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
    "credit": {
     "found_by": "cdal"
    },
@@ -560193,7 +560457,7 @@
    "kind": "offset",
    "area": "companions",
    "retired": false,
-   "description": "Byte offset in the record of a hired companion of its u16 CharacterInfo row number (CharacterStaticStatus::Lookup, 6206); 0xFFFF means none. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
+   "description": "Byte offset in the record of a hired companion of its u16 CharacterInfo row number (CharacterStaticStatus::Lookup, 6206); 0xFFFF means none. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; BSX Lua's companion roster read it in game on 1.0.0.4090 on 2026-12-23. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
    "credit": {
     "found_by": "cdal"
    },
@@ -560262,7 +560526,7 @@
    "kind": "offset",
    "area": "companions",
    "retired": false,
-   "description": "Byte offset in the record of a hired companion of its u64 hire number, which stays the same when the companion leaves the world and comes back; all bits set means none. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
+   "description": "Byte offset in the record of a hired companion of its u64 hire number, which stays the same when the companion leaves the world and comes back; all bits set means none. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; BSX Lua's companion roster read it in game on 1.0.0.4090 on 2026-12-23. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
    "credit": {
     "found_by": "cdal"
    },
@@ -560337,7 +560601,7 @@
    "kind": "offset",
    "area": "companions",
    "retired": false,
-   "description": "Byte offset in the record of a hired companion of the u32 key of its actor while it is in the world; 0 when it isn't. A companion that comes back gets a new key. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
+   "description": "Byte offset in the record of a hired companion of the u32 key of its actor while it is in the world; 0 when it isn't. A companion that comes back gets a new key. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; BSX Lua's companion roster read it in game on 1.0.0.4090 on 2026-12-23. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
    "credit": {
     "found_by": "cdal"
    },
@@ -560412,7 +560676,7 @@
    "kind": "offset",
    "area": "companions",
    "retired": false,
-   "description": "Byte offset in the record of a hired companion of the u16 FactionNodeInfo row number of the place it works at; 0xFFFF means none. What it says about a companion's camp job is not established. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
+   "description": "Byte offset in the record of a hired companion of the u16 FactionNodeInfo row number of the place it works at; 0xFFFF means none. What it says about a companion's camp job is not established. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; BSX Lua's companion roster read it in game on 1.0.0.4090 on 2026-12-23. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
    "credit": {
     "found_by": "cdal"
    },
@@ -560487,7 +560751,7 @@
    "kind": "offset",
    "area": "companions",
    "retired": false,
-   "description": "Byte offset in the record of a hired companion of six bytes in a row that say what keeps it busy, each zero or nonzero. The u16 after them is OwnedMercenaryRecord::SummonTag (739). The second byte is set while the companion is registered for combat support, the fourth while it is on a faction operation; the others are not established. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
+   "description": "Byte offset in the record of a hired companion of six bytes in a row that say what keeps it busy, each zero or nonzero. The u16 after them is OwnedMercenaryRecord::SummonTag (739). The second byte is set while the companion is registered for combat support, the fourth while it is on a faction operation; the others are not established. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; BSX Lua's companion roster read it in game on 1.0.0.4090 on 2026-12-23. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
    "credit": {
     "found_by": "cdal"
    },
@@ -560562,7 +560826,7 @@
    "kind": "offset",
    "area": "companions",
    "retired": false,
-   "description": "Byte offset in an actor's component table (Actor::Components) of the pointer to its mercenary component, which a companion's actor has; null for others. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
+   "description": "Byte offset in an actor's component table (Actor::Components) of the pointer to its mercenary component, which a companion's actor has; null for others. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; BSX Lua's companion roster read it in game on 1.0.0.4090 on 2026-12-23. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
    "credit": {
     "found_by": "cdal"
    },
@@ -560631,7 +560895,7 @@
    "kind": "offset",
    "area": "companions",
    "retired": false,
-   "description": "Byte offset in the mercenary component (ActorComponents::Mercenary) of the u32 key of the actor that owns the companion. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
+   "description": "Byte offset in the mercenary component (ActorComponents::Mercenary) of the u32 key of the actor that owns the companion. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; BSX Lua's companion roster read it in game on 1.0.0.4090 on 2026-12-23. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
    "credit": {
     "found_by": "cdal"
    },
@@ -560694,7 +560958,7 @@
    "kind": "offset",
    "area": "companions",
    "retired": false,
-   "description": "Byte offset in the mercenary component (ActorComponents::Mercenary) of the companion's u64 hire number, the same as OwnedMercenaryRecord::MercenaryNo; all bits set means none. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
+   "description": "Byte offset in the mercenary component (ActorComponents::Mercenary) of the companion's u64 hire number, the same as OwnedMercenaryRecord::MercenaryNo; all bits set means none. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; BSX Lua's companion roster read it in game on 1.0.0.4090 on 2026-12-23. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
    "credit": {
     "found_by": "cdal"
    },
@@ -560763,7 +561027,7 @@
    "kind": "offset",
    "area": "companions",
    "retired": false,
-   "description": "Byte offset in a MercenaryAccompanyData record of the u32 key of the companion's actor; 0 when it isn't there. The game's name is `_actorKey`. Starts at the u16 CharacterInfo row number of a companion that is with the player (an entry of MercenaryClan::AccompanyRecords). Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
+   "description": "Byte offset in a MercenaryAccompanyData record of the u32 key of the companion's actor; 0 when it isn't there. The game's name is `_actorKey`. Starts at the u16 CharacterInfo row number of a companion that is with the player (an entry of MercenaryClan::AccompanyRecords). Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; BSX Lua's companion roster read it in game on 1.0.0.4090 on 2026-12-23. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
    "credit": {
     "found_by": "cdal"
    },
@@ -560829,7 +561093,7 @@
    "kind": "offset",
    "area": "companions",
    "retired": false,
-   "description": "Byte offset in a MercenaryAccompanyData record of the byte that says in what way the companion comes along. The game's name is `_accompanyType`. Starts at the u16 CharacterInfo row number of a companion that is with the player (an entry of MercenaryClan::AccompanyRecords). Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
+   "description": "Byte offset in a MercenaryAccompanyData record of the byte that says in what way the companion comes along. The game's name is `_accompanyType`. Starts at the u16 CharacterInfo row number of a companion that is with the player (an entry of MercenaryClan::AccompanyRecords). Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; BSX Lua's companion roster read it in game on 1.0.0.4090 on 2026-12-23. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
    "credit": {
     "found_by": "cdal"
    },
@@ -560895,7 +561159,7 @@
    "kind": "offset",
    "area": "companions",
    "retired": false,
-   "description": "Byte offset in a MercenaryAccompanyData record of the u64 hire number, the same as OwnedMercenaryRecord::MercenaryNo. The game's name is `_mercenaryNo`. Starts at the u16 CharacterInfo row number of a companion that is with the player (an entry of MercenaryClan::AccompanyRecords). Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
+   "description": "Byte offset in a MercenaryAccompanyData record of the u64 hire number, the same as OwnedMercenaryRecord::MercenaryNo. The game's name is `_mercenaryNo`. Starts at the u16 CharacterInfo row number of a companion that is with the player (an entry of MercenaryClan::AccompanyRecords). Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; BSX Lua's companion roster read it in game on 1.0.0.4090 on 2026-12-23. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
    "credit": {
     "found_by": "cdal"
    },
@@ -560961,7 +561225,7 @@
    "kind": "offset",
    "area": "companions",
    "retired": false,
-   "description": "Byte offset in a MercenaryAccompanyData record of the byte that says whether the way it comes along is fixed (0 or 1). The game's name is `_isAccompanyTypeFixed`. Starts at the u16 CharacterInfo row number of a companion that is with the player (an entry of MercenaryClan::AccompanyRecords). Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
+   "description": "Byte offset in a MercenaryAccompanyData record of the byte that says whether the way it comes along is fixed (0 or 1). The game's name is `_isAccompanyTypeFixed`. Starts at the u16 CharacterInfo row number of a companion that is with the player (an entry of MercenaryClan::AccompanyRecords). Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; BSX Lua's companion roster read it in game on 1.0.0.4090 on 2026-12-23. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
    "credit": {
     "found_by": "cdal"
    },
@@ -561027,7 +561291,7 @@
    "kind": "offset",
    "area": "companions",
    "retired": false,
-   "description": "Size in bytes of one MercenaryAccompanyData record in the array of MercenaryClan::AccompanyRecords. A constant, not a member offset. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
+   "description": "Size in bytes of one MercenaryAccompanyData record in the array of MercenaryClan::AccompanyRecords. A constant, not a member offset. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; BSX Lua's companion roster read it in game on 1.0.0.4090 on 2026-12-23. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
    "credit": {
     "found_by": "cdal"
    },

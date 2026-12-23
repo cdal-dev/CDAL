@@ -2,6 +2,9 @@
 // BSX.World/1 with a fake game: who may read and when, what the structures hold, and where commands go.
 #include "../src/loader.hpp"
 #include "../src/world.hpp"
+#ifdef _WIN32
+#include "../src/physics_ray.hpp"
+#endif
 
 #include <cmath>
 #include <cstddef>
@@ -344,6 +347,43 @@ int test_raycast() {
     return 0;
 }
 
+#ifdef _WIN32
+// The layer a cast asks the game for. The numbers are made up: the real ones come from CDAL.
+int test_ray_layer() {
+    namespace ray = bsx::physics_ray;
+    static int casts;
+    static std::uint32_t asked;
+    casts = 0;
+    asked = 0;
+    const auto collect = [](void*, const void* query, std::uint8_t, void**) -> std::uint8_t {
+        ++casts;
+        std::memcpy(&asked, static_cast<const char*>(query) + 0x08, sizeof asked);
+        return 0;
+    };
+    using CollectHits = std::uint8_t (*)(void*, const void*, std::uint8_t, void**);
+    std::uintptr_t context[1]{}, manager[4]{}, world[32]{};
+    const auto address = [](const void* p) { return reinterpret_cast<std::uintptr_t>(p); };
+    manager[ray::kOffPhysicsManagerContext / sizeof manager[0]] = address(context);
+    world[ray::kOffWorldPhysicsManager / sizeof world[0]] = address(manager);
+    const std::uintptr_t global = address(world);
+
+    ray::Addresses addrs;
+    addrs.world_global = address(&global);
+    addrs.collect_hits = reinterpret_cast<std::uintptr_t>(static_cast<CollectHits>(collect));
+    const float eye[3]{10, 9, 20}, down[3]{10, 5, 20};
+    ray::Hit hit;
+    CHECK(addrs.ready() && ray::cast(addrs, eye, down, 0, hit) == ray::Result::NoLayer && casts == 0);
+    CHECK(std::strstr(ray::reason(ray::Result::NoLayer), "layer"));
+    CHECK(ray::cast(addrs, eye, down, 0x37, hit) == ray::Result::Ok && casts == 1 && asked == 0x37 && !hit.hit);
+    addrs.ground_layer = 0x123;
+    CHECK(ray::cast(addrs, eye, down, 0, hit) == ray::Result::Ok && casts == 2 && asked == 0x123);
+    CHECK(ray::cast(addrs, eye, down, 0x37, hit) == ray::Result::Ok && casts == 3 && asked == 0x37);
+    return 0;
+}
+#else
+int test_ray_layer() { return 0; }
+#endif
+
 int test_ui_state() {
     FakeGame game;
     bsx::UiWatch* watch = nullptr;
@@ -555,7 +595,8 @@ int main(int argc, char** argv) {
     if (argc != 2) return 2;
     const fs::path scratch = argv[1];
     fs::remove_all(scratch);
-    if (test_gates_and_install() || test_refusals() || test_reads() || test_raycast() || test_ui_state() || test_commands(scratch)) return 1;
+    if (test_gates_and_install() || test_refusals() || test_reads() || test_raycast() || test_ray_layer() ||
+        test_ui_state() || test_commands(scratch)) return 1;
     std::puts("BSX world service tests passed");
     return 0;
 }

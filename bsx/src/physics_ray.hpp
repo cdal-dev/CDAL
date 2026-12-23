@@ -21,10 +21,6 @@ namespace bsx::physics_ray {
 
 constexpr std::uintptr_t kOffWorldPhysicsManager = 0xD8u;
 constexpr std::uintptr_t kOffPhysicsManagerContext = 0x10u;
-// The game's layer numbers move with an update. 0x56 is Query_Terrain on 1.0.0.4090 and
-// Query_TerrainIgnoreSmallObject on 1.0.0.3850: both hit the ground and rocks. 0x55 is Query_Terrain on 3850, but on
-// 4090 it is Query_LoadingFenceBarrier, the invisible walls between the game's 160 m physics cells.
-constexpr std::uint32_t kDefaultLayer = 0x56u;
 constexpr std::uint32_t kLayerCount = 0x200u;
 constexpr float kMaxLength = 1000.0f;
 constexpr float kMinLength = 1e-4f;
@@ -32,6 +28,7 @@ constexpr float kMinLength = 1e-4f;
 struct Addresses {
     std::uintptr_t world_global = 0;
     std::uintptr_t collect_hits = 0;
+    std::uint32_t ground_layer = 0;  // for a cast that names no layer
     bool ready() const noexcept { return world_global != 0 && collect_hits != 0; }
 };
 
@@ -45,11 +42,12 @@ struct Hit {
     std::uint8_t record[0x58]{};     // the game's own hit record, valid only until the game changes the world
 };
 
-enum class Result { Ok, NoWorld, Fault, NotFinite };
+enum class Result { Ok, NoLayer, NoWorld, Fault, NotFinite };
 
 inline const char* reason(Result result) noexcept {
     switch (result) {
     case Result::Ok: return "";
+    case Result::NoLayer: return "the number of the ground's physics layer was not found on this game build";
     case Result::NoWorld: return "physics world context unavailable";
     case Result::NotFinite: return "raycast returned non-finite hit data";
     case Result::Fault: break;
@@ -57,18 +55,26 @@ inline const char* reason(Result result) noexcept {
     return "native physics raycast fault";
 }
 
+// The game numbers its layers in order, so an update moves them, and an old number hits something else without an
+// error (PF-834). Pass an ID of PhysicsLayer. 0: CDAL has no number for it on this build, so don't cast.
+inline std::uint32_t layer_number(std::uint32_t id) noexcept {
+    std::uint64_t value = 0;
+    return cdal_value(id, &value) == CDAL_OK && value < kLayerCount ? static_cast<std::uint32_t>(value) : 0;
+}
+
 inline Addresses resolve() noexcept {
     const auto address = [](std::uint32_t id) -> std::uintptr_t {
         return cdal_build_supports(id, 0) ? cdal_address(id) : 0;
     };
-    return {address(cdal::ids::WorldSystem::sInstance), address(cdal::ids::PhysicsQuery::CollectHitsByMode)};
+    return {address(cdal::ids::WorldSystem::sInstance), address(cdal::ids::PhysicsQuery::CollectHitsByMode),
+            layer_number(cdal::ids::PhysicsLayer::QueryTerrain)};
 }
 
 constexpr bool is_object(std::uintptr_t p) noexcept {
     return p >= 0x10000ull && p < 0x00007FFFFFFFFFFFull && (p & 7u) == 0;
 }
 
-// The first hit between two points at most kMaxLength apart.
+// The first hit between two points at most kMaxLength apart. Layer 0 is the ground, rocks and buildings.
 inline Result cast(const Addresses& addrs, const float start[3], const float end[3], std::uint32_t layer,
                    Hit& out) noexcept {
     struct HitArray {
@@ -79,6 +85,8 @@ inline Result cast(const Addresses& addrs, const float start[3], const float end
     static_assert(sizeof(HitArray) == 24);
     out = Hit{};
     if (!addrs.ready()) return Result::NoWorld;
+    if (!layer) layer = addrs.ground_layer;
+    if (!layer) return Result::NoLayer;
     __try {
         const auto world = *reinterpret_cast<const std::uintptr_t*>(addrs.world_global);
         if (!is_object(world)) return Result::NoWorld;

@@ -295,7 +295,8 @@ inline bool approach(const bsx_companion_ai_v3& a) noexcept {
 // A point on the owner's path is not a collision test. Use the existing
 // FRAME query at the intended centre and around the feet. Do not ground
 // a passenger against a terrain heightmap through a bridge or a platform.
-// Use the same terrain filters as the BSX static surface query. Only
+// Use the terrain filters of the BSX static surface query, and the
+// ground with small objects before them. Only
 // a clean miss can try another filter. A hit always has veto power.
 struct GroundHit {
     bool found = false;
@@ -304,13 +305,21 @@ struct GroundHit {
     float normal = 0, fraction = 1;
 };
 
+// Numbers of the game's physics layers, from CDAL. 0 is not known.
+struct GroundLayers {
+    uint32_t terrain = 0, terrain_ignore_small = 0, landscape = 0;
+    bool ready() const noexcept { return terrain && terrain_ignore_small && landscape; }
+};
+
 struct GroundProbe {
+    GroundLayers layers{};
     uint32_t casts = 0, layer = 0;
     float delta = 0;
     template<class Ray>
     const char* read(w::Point site, float& height, float& normal, Ray cast) {
-        constexpr uint32_t filters[]{0x55,0x56,0x43};
         delta = 0;
+        if (!layers.ready()) return "unavailable";
+        const uint32_t filters[]{layers.terrain,layers.terrain_ignore_small,layers.landscape};
         for (auto filter : filters) {
             GroundHit hit{};
             layer = filter;

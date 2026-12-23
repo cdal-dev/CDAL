@@ -29,6 +29,8 @@
 #define WIN32_LEAN_AND_MEAN
 #endif
 #include <windows.h>
+
+#include "../src/physics_ray.hpp"
 #endif
 
 namespace bsx::lua::blood_physics_runtime {
@@ -528,6 +530,8 @@ struct RuntimeState {
     std::uintptr_t addr_vfx_construct_desc = 0;
     std::uintptr_t addr_vfx_set_local_xf = 0;
     std::uintptr_t addr_collect_hits_5916 = 0;
+    uint32_t layer_static_surface = 0;  // ground, rocks and buildings, without small objects and dead bodies
+    uint32_t layer_landscape = 0;
     vfx_runtime::detail::EffectSpawnDescLayoutPod vfx_desc_layout{};
     std::atomic<DWORD> frame_tid{0};
 
@@ -8334,7 +8338,7 @@ void seh_restore_ragdoll_rec(const void* r9_rec, const SavedRagdollRec& saved) n
 }
 
 // ClientPhysicsActorComponent::EnqueueImpulse (ID 6146, 0x08F08C00) queues a 0x110-byte
-// AttackBreakDesc for Havok breakable-layer (0x48) shape queries and TriggerRadialBreak.
+// AttackBreakDesc for Havok breakable-layer shape queries and TriggerRadialBreak.
 // Offsets +0x04..+0x0C hold the physics-world hitbox origin (pos - worldOrigin) for all
 // shape kinds 0..5, and +0xA8 holds the radial radius / >0 dispatch gate (0x0949767C).
 // Never mutate +0x04..+0x0C or +0xA8 from ragdoll impulse tuning.
@@ -10561,6 +10565,8 @@ void resolve_blood_vfx_addrs_locked() noexcept {
     check_addr(cdal::ids::Unclassified::EffectDisplayParamsConstruct, g_bp.addr_vfx_construct_desc);
     check_addr(cdal::ids::Unclassified::SceneObject_SetLocalTransform_NativeBody, g_bp.addr_vfx_set_local_xf);
     check_addr(cdal::ids::PhysicsQuery::CollectHitsByMode, g_bp.addr_collect_hits_5916);
+    g_bp.layer_static_surface = physics_ray::layer_number(cdal::ids::PhysicsLayer::QueryTerrainIgnoreSmallObject);
+    g_bp.layer_landscape = physics_ray::layer_number(cdal::ids::PhysicsLayer::QueryLandscapeCategory);
     (void)vfx_runtime::resolve_effect_spawn_desc_layout(
         g_bp.addr_vfx_destroy_desc, g_bp.addr_vfx_construct_desc, g_bp.vfx_desc_layout);
 }
@@ -10818,7 +10824,7 @@ bool blood_raycast_layer_static(float x1, float y1, float z1,
                                 uint32_t query_layer,
                                 BloodRaycastHit& out) noexcept {
     out = BloodRaycastHit{};
-    if (!g_bp.addr_collect_hits_5916 || !g_bp.actor_offs.world_g) return false;
+    if (!query_layer || !g_bp.addr_collect_hits_5916 || !g_bp.actor_offs.world_g) return false;
     const float dx = x2 - x1;
     const float dy = y2 - y1;
     const float dz = z2 - z1;
@@ -10852,18 +10858,11 @@ bool blood_raycast_layer_static(float x1, float y1, float z1,
 bool blood_raycast_static_surface(float x1, float y1, float z1,
                                   float x2, float y2, float z2,
                                   BloodRaycastHit& out,
-                                  uint32_t primary_layer = 0x56u,
-                                  uint32_t fallback_layer = 0u) noexcept {
-    // 0x56 = Query_TerrainIgnoreSmallObject on 1.0.0.3850 (excludes RagdollDynamicDead, characters, and small clutter
-    // while hitting HeightFieldLandscape, Landscape, static props, and platforms). On 1.0.0.4090 every query number is
-    // one higher: 0x56 is Query_Terrain there and 0x43, the callers' fallback, is Query_LoadingBarrier.
-    if (blood_raycast_layer_static(x1, y1, z1, x2, y2, z2, primary_layer, out)) {
-        return true;
-    }
-    if (fallback_layer != 0u && fallback_layer != primary_layer) {
-        return blood_raycast_layer_static(x1, y1, z1, x2, y2, z2, fallback_layer, out);
-    }
-    return false;
+                                  bool or_landscape) noexcept {
+    // Query_TerrainIgnoreSmallObject hits HeightFieldLandscape, Landscape, static props and platforms, and leaves out
+    // RagdollDynamicDead, characters and small clutter.
+    if (blood_raycast_layer_static(x1, y1, z1, x2, y2, z2, g_bp.layer_static_surface, out)) return true;
+    return or_landscape && blood_raycast_layer_static(x1, y1, z1, x2, y2, z2, g_bp.layer_landscape, out);
 }
 
 // Orient decal box local +Y (0, 1, 0) to surface normal (nx, ny, nz), aligning local +Z
@@ -11871,7 +11870,7 @@ void tick_blood_spawner_on_frame(bool has_player_pos, float px, float py, float 
         case BloodVfxKind::HitFloorPool: {
             BloodRaycastHit hit{};
             if (!blood_raycast_static_surface(
-                    j.ox, j.oy + 0.35f, j.oz, j.ox, j.oy - 4.0f, j.oz, hit, 0x56u, 0x43u)) {
+                    j.ox, j.oy + 0.35f, j.oz, j.ox, j.oy - 4.0f, j.oz, hit, true)) {
                 if (!j.has_ground_fallback) break;
                 hit.hit = true;
                 hit.hx = j.ox;
@@ -11911,7 +11910,7 @@ void tick_blood_spawner_on_frame(bool has_player_pos, float px, float py, float 
             if (!blood_raycast_static_surface(
                     j.ox, j.oy, j.oz,
                     j.ox + j.dx * reach, j.oy + j.dy * reach, j.oz + j.dz * reach,
-                    hit, 0x56u, 0u)) {
+                    hit, false)) {
                 break;
             }
             float qx = 0.0f, qy = 0.0f, qz = 0.0f, qw = 1.0f;
@@ -11965,7 +11964,7 @@ void tick_blood_spawner_on_frame(bool has_player_pos, float px, float py, float 
         case BloodVfxKind::CorpseBleedPool: {
             BloodRaycastHit hit{};
             if (!blood_raycast_static_surface(
-                    j.ox, j.oy, j.oz, j.ox, j.oy - 4.5f, j.oz, hit, 0x56u, 0x43u)) {
+                    j.ox, j.oy, j.oz, j.ox, j.oy - 4.5f, j.oz, hit, true)) {
                 if (!j.has_ground_fallback) break;
                 hit.hit = true;
                 hit.hx = j.ox;
@@ -12000,7 +11999,7 @@ void tick_blood_spawner_on_frame(bool has_player_pos, float px, float py, float 
         case BloodVfxKind::FootprintR: {
             BloodRaycastHit hit{};
             if (!blood_raycast_static_surface(
-                    j.ox, j.oy, j.oz, j.ox, j.oy - 2.5f, j.oz, hit, 0x56u, 0x43u)) {
+                    j.ox, j.oy, j.oz, j.ox, j.oy - 2.5f, j.oz, hit, true)) {
                 if (!j.has_ground_fallback) break;
                 hit.hit = true;
                 hit.hx = j.ox;

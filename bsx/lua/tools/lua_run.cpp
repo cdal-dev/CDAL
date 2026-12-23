@@ -951,7 +951,7 @@ struct MockWorld {
                 dz *= scale;
                 seg_len = 1000.0;
             }
-            // Layer numbers, not bits: the default layer (0x56) and 0x55 hit the mock ground, walls and actors.
+            // Layer numbers, not bits: the default (0) and what Query_Terrain was on known builds (0x55, 0x56) hit the mock ground, walls and actors.
             const bool all = layer_mask == 0u || layer_mask == 0x55u || layer_mask == 0x56u;
             const uint32_t eff_mask = all ? 0x05u : layer_mask;
             double best_t = 2.0;

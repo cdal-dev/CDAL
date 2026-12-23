@@ -19,8 +19,8 @@ Every game build in CDAL's database and how many CDAL IDs have an address on it.
 | `1.0.0.3663` | 2.05.00 | 4907 of 5811 | 4907 | 0 | 0 | 0 | 55 | 69 (50 changed meaning, 3 removed by the game, 16 not found) |
 | `1.0.0.3732` | 2.05.01 | 4907 of 5810 | 4907 | 0 | 0 | 0 | 56 | 1 (1 changed meaning) |
 | `1.0.0.3840` | 2.06.00 | 5025 of 5683 | 5025 | 0 | 0 | 0 | 183 | 130 (101 changed meaning, 27 removed by the game, 2 not found) |
-| `1.0.0.3850` | 2.06.01 | 5136 of 5683 | 5136 | 0 | 31 | 0 | 183 | 0 |
+| `1.0.0.3850` | 2.06.01 | 5169 of 5683 | 5169 | 0 | 31 | 0 | 183 | 0 |
 | `1.0.0.3999` | 2.07.00 | 5603 of 5668 | 5593 | 10 | 0 | 1 | 197 | 19 (1 held, 18 changed meaning) |
 | `1.0.0.4014` | 2.07.01 | 5668 of 5668 | 5658 | 10 | 0 | 1 | 197 | 0 |
-| `1.0.0.4084` | 2.07.02 | 5202 of 5668 | 5192 | 10 | 0 | 1 | 197 | 466 (88 quarantined (under review), 378 not found) |
+| `1.0.0.4084` | 2.07.02 | 5235 of 5668 | 5225 | 10 | 0 | 1 | 197 | 433 (88 quarantined (under review), 345 not found) |
 | `1.0.0.4090` | 2.07.03 | 5668 of 5668 | 5658 | 10 | 0 | 1 | 197 | 0 |

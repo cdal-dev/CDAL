@@ -91,16 +91,26 @@ bool field(uintptr_t object, uintptr_t offset, T& out) noexcept {
 // Do not make on-foot follow, release or the timer-backed support route
 // depend on landing queries. Resolve the optional service independently.
 bool resident_surface_ready = false;
+companions::camp::GroundLayers resident_layers{};
 bool install_resident_surface(std::string& why) {
     using namespace cdal::ids;
     companion_trial::Feature gate{"BSX.Lua.Companions","CompanionResidentLanding"};
     const std::initializer_list<uint32_t> ids{
         WorldSystem::sInstance, PhysicsQuery::CollectHitsByMode, WorldSystem::ActorManager,
         ClientActorManager::FindActorScope, ClientActorScope::Release, Actor::Key,
-        pa::ClientNormalInGameActor::vftable, pa::ClientChildOnlyInGameActor::vftable};
+        pa::ClientNormalInGameActor::vftable, pa::ClientChildOnlyInGameActor::vftable,
+        PhysicsLayer::QueryTerrain, PhysicsLayer::QueryTerrainIgnoreSmallObject, PhysicsLayer::QueryLandscapeCategory};
     if (!gate.require(ids,&why)) return false;
     for (const auto id : ids) if (!cdal_build_supports(id,0)) {
         why = "unverified surface IDs on " + companion_trial::build();
+        gate.off(why);
+        return false;
+    }
+    using bsx::physics_ray::layer_number;
+    resident_layers = {layer_number(PhysicsLayer::QueryTerrain),
+        layer_number(PhysicsLayer::QueryTerrainIgnoreSmallObject), layer_number(PhysicsLayer::QueryLandscapeCategory)};
+    if (!resident_layers.ready()) {
+        why = "unusable physics layer numbers on " + companion_trial::build();
         gate.off(why);
         return false;
     }
@@ -288,7 +298,7 @@ bool ai_link(uintptr_t actor, uint32_t key, uintptr_t& ai) noexcept {
 
 template<class Id>
 bool same_ai(uintptr_t actor, const Id& id, uintptr_t& ai) noexcept {
-    using namespace companions::layout;
+    constexpr auto& at = companions::layout;
     uintptr_t parts = 0, status = 0, member = 0, back = 0;
     uint16_t character = UINT16_MAX;
     uint64_t hire = 0;
@@ -296,9 +306,9 @@ bool same_ai(uintptr_t actor, const Id& id, uintptr_t& ai) noexcept {
     return actor_parts(actor, id.actor, parts) &&
         field(parts, state.off_comp_status, status) && field(status, state.off_status_char_row, character) &&
         character == id.row &&
-        field(parts, member_component, member) && field(member, 8, back) && back == actor &&
-        field(member, member_owner, owner) && owner == id.owner &&
-        field(member, member_number, hire) && hire == id.hire && ai_link(actor, id.actor, ai);
+        field(parts, at.member_component, member) && field(member, 8, back) && back == actor &&
+        field(member, at.member_owner, owner) && owner == id.owner &&
+        field(member, at.member_number, hire) && hire == id.hire && ai_link(actor, id.actor, ai);
 }
 
 // Mirror the checked Actor::IsGrounded leaf with guarded reads only.

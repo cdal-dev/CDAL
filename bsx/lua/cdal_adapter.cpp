@@ -19194,7 +19194,6 @@ bool query_raycast_segment(void*, float x1, float y1, float z1,
         error = "raycast layer_mask must be < 0x200";
         return false;
     }
-    const uint32_t layer = (layer_mask == 0u) ? ray::kDefaultLayer : layer_mask;
 
     RaycastAddrsPod addrs{};
     {
@@ -19208,7 +19207,7 @@ bool query_raycast_segment(void*, float x1, float y1, float z1,
     }
     const float start[3]{x1, y1, z1}, end[3]{ex, ey, ez};
     ray::Hit hit;
-    if (const auto result = ray::cast(addrs.query, start, end, layer, hit); result != ray::Result::Ok) {
+    if (const auto result = ray::cast(addrs.query, start, end, layer_mask, hit); result != ray::Result::Ok) {
         error = ray::reason(result);
         return false;
     }

@@ -97,8 +97,8 @@ if (world->raycast(world->context, from, to, BSX_WORLD_RAY_LAYER_DEFAULT, &groun
 ```
 
 For a shadow that falls on the model, cast a ray from its head, chest and feet towards the light. A hit means that part
-is in the shade. The default layer hits the ground, rocks and houses. It leaves out characters, foliage and small
-objects, so leaves cast no shadow in this test. Tree trunks do. A ray doesn't tell you which object it hit. Keep it to a few rays
+is in the shade. The default layer hits the ground, rocks, houses and smaller objects. It leaves out characters and
+foliage, so leaves cast no shadow in this test. Tree trunks do. A ray doesn't tell you which object it hit. Keep it to a few rays
 per frame.
 
 ## 5. Hide it when the game hides its own things
