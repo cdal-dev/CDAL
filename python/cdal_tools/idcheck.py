@@ -186,9 +186,9 @@ PER_RUN = 450
 # cdal.dll refuses a hook that overlaps another one.
 
 
-def plan(db, img: pe.Image, ids: set[int] | None = None, limit: int = 2000, per_run: int = PER_RUN,
+def plan(db, img: pe.Image, ids: set[int] | None = None, limit: int = 0, per_run: int = PER_RUN,
          log=print) -> Plan:
-    """What to check for the build `img` is, from its values in the database."""
+    """What to check for the build `img` is, from its values in the database. A `limit` of 0 means every ID."""
     ts, size = img.timestamp, img.size_of_image
     build = next((b for b in db.builds if b.pe_timestamp == ts and b.size_of_image == size), None)
     if build is None:
@@ -220,7 +220,7 @@ def plan(db, img: pe.Image, ids: set[int] | None = None, limit: int = 2000, per_
             it.check, it.deref, it.expect = "watch", deref_count(sym), expected_class(sym)
         out.items.append(it)
     live = [i for i in out.items if i.check != "skipped"]
-    for it in live[limit:]:
+    for it in live[limit:] if limit > 0 else []:
         it.check, it.note = "skipped", "over the --limit of IDs to check"
         out.left_out += 1
     # One hook or reading per address: two IDs at the same place share it.
@@ -342,10 +342,10 @@ def _judge(it: Item, s: Seen | None, finished: bool | None) -> Result:
     if it.check == "skipped":
         bad = it.kind == "function" and "not at a function start" in it.note
         return Result(it, "problem" if bad else "not checked", it.note)
+    if s is None and finished is None:
+        return Result(it, "not checked", f"game run {it.run} wasn't made, or left no probe log")
     if it.check == "hook":
         if s is None or s.hooked is None:
-            if finished is None:
-                return Result(it, "unknown", f"game run {it.run} left no probe log")
             why = "the probe never got to it" + ("" if finished else " (the game closed while the hooks were placed)")
             return Result(it, "problem" if not finished else "unknown", why)
         if not s.hooked:

@@ -10,7 +10,7 @@
     1. Finds the game through Steam, puts back anything an interrupted earlier run left in bin64, and
        takes the game slot (.work\GAME-SLOT.txt) by default.
     2. Writes the probe's site lists with `cdal_tools idcheck plan`, one per game run: cdal.dll has 512 mid
-       hook sites per process, so every ID takes several runs (4 on 1.0.0.3663). Before anything is listed,
+       hook sites per process, so every ID takes several runs (4 on 1.0.0.3663, 10 on 1.0.0.4090). Before anything is listed,
        each site is checked against the exe on disk: a function ID must start a function, a code ID must
        start an instruction, and no jump may land in the 5 bytes a hook replaces. What fails is reported,
        never hooked. Two hooks whose bytes overlap go into different runs.
@@ -42,7 +42,7 @@ param(
     [string]$Probe,              # CDAL.Probe.asi (default: next to this script, or build\Release)
     [string]$Ids,                # only these IDs (comma-separated)
     [string]$Run,                # only these game runs of the plan (comma-separated, e.g. 2,3)
-    [int]$Limit = 2000,          # at most this many hooks and readings; IDs repaired on this build go first
+    [int]$Limit = 0,             # at most this many hooks and readings, IDs repaired on this build first; 0 = every ID
     [int]$WorldSeconds = 120,    # how long to stay in the world
     [int]$Minutes = 10,          # end each game run after this long, whatever happens
     [string]$SlotFile,           # the game slot file to hold during the run (one in-game job at a time)

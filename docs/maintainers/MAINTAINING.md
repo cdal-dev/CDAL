@@ -437,7 +437,7 @@ Promote the site that fired into `db/symbols` and the build file, with the log l
 
 ## Checking every ID in game
 
-Signatures, `suggest` and the audit say where an ID is from the exe alone. `tools\id-check.ps1` asks the running game, with no one at the PC: it hooks every function and code ID of the installed build, reads every data ID, and writes a report. `cdal.dll` has 512 mid hook sites per game process and keeps each one until the game closes, so every ID takes several game runs of about 4 minutes each: 4 runs, about 16 minutes, on 1.0.0.3663. Run it after patch day, or any time a value is in doubt.
+Signatures, `suggest` and the audit say where an ID is from the exe alone. `tools\id-check.ps1` asks the running game, with no one at the PC: it hooks every function and code ID of the installed build, reads every data ID, and writes a report. `cdal.dll` has 512 mid hook sites per game process and keeps each one until the game closes, so every ID takes several game runs of about 4 minutes each: 4 runs, about 16 minutes, on 1.0.0.3663, and 10 runs, about 40 minutes, on 1.0.0.4090, which has more IDs. Run it after patch day, or any time a value is in doubt.
 
 You need: the game installed with `cdal.dll` (0.3 or later) and the Ultimate ASI Loader, Crimson FastLoad (to load the newest save; without it the run clicks Play and can't confirm the world), `CDAL.Probe.asi` (built in `build\Release`, or next to the script in the SDK), and Python 3.10+ with `capstone`.
 
@@ -446,7 +446,7 @@ You need: the game installed with `cdal.dll` (0.3 or later) and the Ultimate ASI
    - a function ID must start a function of the exe's function table (a value inside another function is reported as a problem);
    - a code ID must start an instruction (byte-patch targets inside an instruction are listed as not checked);
    - no jump in the function may land inside the 5 bytes a hook replaces (listed as not checked).
-   Two IDs at one address share one hook. Two hooks whose replaced bytes overlap go into different runs, since `cdal.dll` refuses a hook that overlaps another. `-Limit` caps the number of IDs (default 2000, enough for every ID; IDs repaired on this build go first).
+   Two IDs at one address share one hook. Two hooks whose replaced bytes overlap go into different runs, since `cdal.dll` refuses a hook that overlaps another. `-Limit` caps the number of IDs (default 0, every ID; IDs repaired on this build go first). At a site outside the function table the plan can't look for jumps, so there `cdal.dll` refuses the hook itself.
 3. For each run it starts the game through Steam with only `cdal.dll`, the probe and FastLoad. Every other `.asi` is set aside for all the runs and put back afterwards, even if the script is interrupted: the next start puts them back first (journal `bin64\CDAL-idcheck-run.json`). The probe places its hooks 50 at a time, each logging only its first hit, and reads the data IDs every 5 seconds (in the first run). `lab-world.ps1` takes the game into the world and waits there `-WorldSeconds` (default 120), then the game is closed.
 4. It puts bin64 back and writes `report.md` and `report.json` in the output folder (default `.work\id-check\<date>`), with each run's `probe-<n>.log`, `hooks-<n>.log` (the part of `cdal.dll`'s hook log that run added), `world-<n>.json` and any crash note `cdal.dll` wrote. The report ends with a table of the runs: how far each got and how the game closed.
 
@@ -468,7 +468,7 @@ What the report says for each ID:
 
 A data ID's expected class comes from its name (`Foo::sInstance` holds a Foo, or a FooManager, which is how the game names most tables), and the number of dereferences from its description ("dereference once", "twice", "read directly").
 
-The exit code is 0 when no ID has a problem, 1 when some have, and 2 when a game run failed (the game closed by itself: look for a crash note in the output folder; the last `batch done` line in that run's `probe-<n>.log` says which hooks were being placed). Run it for some IDs only with `-Ids 52,162,3020`, or repeat one run of a plan with `-Out <the same folder> -Run 3`: the report then reads every run's log in the folder. Run the two halves by hand with `python -m cdal_tools idcheck plan <exe> -o <folder>` and `idcheck report <folder>`.
+The exit code is 0 when no ID has a problem, 1 when some have, and 2 when a game run failed (the game closed by itself: look for a crash note in the output folder; the last `batch done` line in that run's `probe-<n>.log` says which hooks were being placed). Run it for some IDs only with `-Ids 52,162,3020`, or repeat one run of a plan with `-Out <the same folder> -Run 3`: the report then reads every run's log in the folder, and lists the IDs of runs that weren't made as not checked. Run the two halves by hand with `python -m cdal_tools idcheck plan <exe> -o <folder>` and `idcheck report <folder>`.
 
 Offsets and vtables are not checked in game: the audit checks them against the previous build.
 

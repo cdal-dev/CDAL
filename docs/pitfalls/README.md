@@ -3100,8 +3100,8 @@ Recompose active hooks after restoring persistent tweaks, propagate refused sett
 - **IDs:** none
 - **What broke:** A hook a few bytes before a loop's start worked until the loop ran a second time, then the game crashed.
 - **Root cause:** A hook replaces at least five bytes. When code further on jumps back to an instruction inside them, it lands in the middle of the hook's own jump. CDAL checked only for jumps out of the replaced bytes.
-- **Fix or workaround:** `cdal.dll` 0.11 follows the function's code and refuses such a hook, naming the jump. Hook an earlier or later instruction. Jumps through a jump table are not seen.
-- **Check that catches it now:** `test_branches_into_the_hooked_bytes`.
+- **Fix or workaround:** `cdal.dll` 0.11 follows the function's code and refuses such a hook, naming the jump. Hook an earlier or later instruction. Jumps through a jump table are not seen. On 1.0.0.4090 `idcheck plan` found this at 12 code IDs, which no enrolled mod hooks: 1345, 2182, 2458, 2546, 2547, 2676, 2964, 3120, 4871, 4952, 5887 and 6597.
+- **Check that catches it now:** `test_branches_into_the_hooked_bytes`, and `idcheck plan` lists the IDs.
 - **Lessons:** Look for the start of a loop near a mid hook before you pick the address.
 
 ### PF-213: The game froze when something wrote to a hooked code page

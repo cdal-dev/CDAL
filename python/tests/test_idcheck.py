@@ -63,6 +63,8 @@ def test_plan_hooks_only_safe_places(tmp_path, image):
 def test_plan_limit_and_unknown_build(tmp_path, image):
     p = idcheck.plan(_db(tmp_path), image, limit=1, log=lambda s: None)
     assert [i.id for i in p.items if i.check != "skipped"] == [1] and p.left_out == 6
+    p = idcheck.plan(_db(tmp_path), image, log=lambda s: None)
+    assert p.left_out == 0  # without a limit no ID is left out
     p = idcheck.plan(_db(tmp_path), image, per_run=1, log=lambda s: None)
     assert p.runs == 4 and sorted({i.run for i in p.items if i.check == "hook"}) == [1, 2, 3, 4]
     assert all(f"0x{i.value:X}" in idcheck.probe_txt(p, i.run) for i in p.items if i.check == "hook")
@@ -124,7 +126,7 @@ def test_report_says_what_the_game_showed(tmp_path, image):
     log = LOG.replace("Other@pa", "Thing@pa").replace("10:00:09.000  id1+id7 #1\n", "")
     by = {r.item.id: r for r in idcheck.report(p, [log, ""])[0]}
     assert by[3].status == "ok" and by[1].status == "unknown"
-    assert by[10].status == "unknown" and by[10].says == "game run 2 left no probe log"
+    assert by[10].status == "not checked" and by[10].says == "game run 2 wasn't made, or left no probe log"
     thing.known_class = False  # no class of that name: the ID's name may just be another word for it
     by = {r.item.id: r for r in idcheck.report(p, [LOG, LOG2])[0]}
     assert by[3].status == "unknown" and "no class named Thing" in by[3].says

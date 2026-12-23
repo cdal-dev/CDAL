@@ -2126,8 +2126,8 @@ def main(argv: list[str] | None = None) -> int:
     q.add_argument("image", help="the build's exe or cdal-dump (the database must have its values)")
     q.add_argument("-o", "--out", required=True, help="the folder to write them to")
     q.add_argument("--ids", help="only these IDs (comma-separated)")
-    q.add_argument("--limit", type=int, default=2000, help="at most this many IDs (those repaired on this build go "
-                                                          "first; default 2000)")
+    q.add_argument("--limit", type=int, default=0, help="at most this many IDs (those repaired on this build go "
+                                                       "first; default 0, every ID)")
     q.add_argument("--per-run", type=int, default=450, help="hooks per game run (cdal.dll has 512 mid hook sites "
                                                            "per process; default 450)")
     q.add_argument("--delay", type=int, default=20, help="seconds the probe waits before hooking (default 20)")
