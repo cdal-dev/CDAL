@@ -7242,7 +7242,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "name": "game.actors",
       "category": "game",
       "detail": "(max?) -> BsxActorList?, string?",
-      "doc": "Refuses by default; with [Lua] SnapshotProvider=1 and WORLD_READY, returns copied actor snapshots. Safe, Lua API 3+.",
+      "doc": "Returns copied actor snapshots after WORLD_READY: the controlled actor first, then closest first. Needs [Lua] SnapshotProvider=1, the default. Safe, Lua API 3+.",
       "insert": "game.actors(",
       "tier": "safe",
       "luaApi": "Lua API 3+",
@@ -7263,7 +7263,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         {
           "name": "max?",
           "type": "integer",
-          "doc": "Defaults to 64; 1..256 (host captures up to 128)."
+          "doc": "Defaults to 64; 1..256 (host captures the 256 closest)."
         }
       ],
       "returns": [

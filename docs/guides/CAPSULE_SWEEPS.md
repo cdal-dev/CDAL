@@ -104,7 +104,7 @@ own body alone can give 28 of them, and a wall adds dozens.
 
 For people who walk across the road, `snapshot_actors` from
 [`BSX.World/1`](../../bsx/README.md#world-reads-and-bsxworld1) says who is near
-and which way they face. Take their speed from two frames.
+and which way they face, closest first. Take their speed from two frames.
 
 ## Interpret the result
 

@@ -2976,8 +2976,8 @@ function game.equipment.equip(bucket, index, slot_tag) end
 ---@return string? reason
 function game.equipment.unequip(slot_tag) end
 
----Refuses by default; with [Lua] SnapshotProvider=1 and WORLD_READY, returns copied actor snapshots. Safe, Lua API 3+.
----@param max? integer # Defaults to 64; 1..256 (host captures up to 128).
+---Returns copied actor snapshots after WORLD_READY: the controlled actor first, then closest first. Needs [Lua] SnapshotProvider=1, the default. Safe, Lua API 3+.
+---@param max? integer # Defaults to 64; 1..256 (host captures the 256 closest).
 ---@return BsxActorList? actors
 ---@return string? reason
 function game.actors(max) end

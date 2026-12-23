@@ -143,6 +143,9 @@ typedef struct bsx_world_ui_state_v1 {
  * All functions but read_ui_state require the game thread (FRAME) and WORLD_READY.
  * - Snapshot getters need no other plugin. [BSX] WorldReads=0 or WorldReady=0 in bsx.ini keeps them off.
  *   Ask for the service when your plugin loads: BSX hooks the game's actor list on the next FRAME.
+ * - snapshot_actors writes the controlled actor first, then the others closest first, in a straight line from it.
+ *   It holds 256 actors at most and leaves out the ones farthest away; out_total says how many BSX found.
+ *   Actors without a position come last. Without a position for the controlled actor the order means nothing.
  * - queue_* mutators require BSX.Lua with [Lua] ServerCommands=1 and an exact game build match.
  * err_out / err_cap are optional; when provided, any failure writes a NUL-terminated reason.
  * Append-only ABI: never remove or reorder fields; raise api_version on additions. */

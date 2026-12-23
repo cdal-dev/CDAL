@@ -1,0 +1,1 @@
+- **The order of the actor list is written down**: `snapshot_actors` in `BSX.World/1` and `game.actors()` in BSX Lua give your own character first, then everyone else from near to far. With more than 256 actors around, only the ones farthest away are missing. It already worked this way ([guide](../bsx/README.md#world-reads-and-bsxworld1)).
