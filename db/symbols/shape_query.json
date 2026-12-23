@@ -1,0 +1,878 @@
+{
+  "symbols": [
+    {
+      "id": 7012,
+      "name": "PhysicsQuery::RunShapeQueryFromDescriptor",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Runs a moving shape (a capsule, sphere, cylinder or box) through the physics world. RCX is the query context ([[WorldSystem::sInstance]+WorldSystem::PhysicsManager]+PhysicsManager::QueryContext), RDX the ShapeQuery descriptor, R8 a shape buffer the function builds the shape in, R9 the hit collector; the 5th and 6th arguments are a query record and a shape handle it fills. It stores the descriptor and its hit filter in the collector (+0x78 and +0x70) before the query runs. PhysicsQuery::ShapeBufferQuery (2299) is the easier entry: it sets up the buffer, the collector and the record itself. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Which threads may call it is not established. See docs/guides/CAPSULE_SWEEPS.md.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "4C 8B DC 49 89 5B 08 49 89 6B 18 56 57 41 54 41 56 41 57 48 81 EC",
+          "ops": [],
+          "source": "CDAL, from the game's code alone. The function's own first bytes."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The function PhysicsQuery::ShapeBufferQuery (2299) calls after it has set up its shape buffer; its first bytes are unique. Second run: it is the shape twin of PhysicsQuery::RunQueryFromDescriptor (5914), with the same filter arithmetic and the same two stores to the collector.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 7013,
+      "name": "PhysicsQuery::BuildQueryShape",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Builds the physics engine's shape from the shape block of a ShapeQuery descriptor (descriptor + ShapeQuery::Shape). The block's first byte is the kind: 0 a sphere, 1 a capsule, 2 a cylinder, 3 a box, 4 the shape of a body. PhysicsQuery::RunShapeQueryFromDescriptor and other query functions call it. Address-only apart from the block's layout (QueryShape); its other arguments are not described. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/guides/CAPSULE_SWEEPS.md.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B C4 48 89 58 10 48 89 70 18 48 89 48 08 55 57 41 56 48 8D 68 A1 48 81 EC ?? ?? ?? ?? C5 F8 29 70 D8 C5 F8 29 78 C8 49 8B F9",
+          "ops": [],
+          "source": "CDAL, from the game's code alone. The function's own first bytes."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "PhysicsQuery::RunShapeQueryFromDescriptor passes descriptor + 0x28 to it before the query; it switches on the block's first byte and makes another shape for each value. Second run: ten more query functions call it with a block of the same layout.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 7014,
+      "name": "FilteredRecordCollector::RejectsHit",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Decides whether a query leaves a hit out. RCX is the hit collector, RDX the hit. AL is nonzero when the hit is dropped: the hit belongs to the actor in ShapeQuery::IgnoreSource or ShapeQuery::IgnoreOwner, its body is in the collector's list of ignored bodies (pointer at +0x20, count at +0x28), or the query's own filter (ShapeQuery::HitFilter) says so. FilteredRecordCollector::StoreLowest (1131) and FilteredRecordCollector::AddRecord (5913) both ask it first. It runs inside the query, so a hook on it runs for every query in the game. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/guides/CAPSULE_SWEEPS.md.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 55 56 57 41 56 41 57 48 8D 6C 24 ?? 48 81 EC ?? ?? ?? ?? 48 8B DA 48 8B F1 8B 42 68",
+          "ops": [],
+          "source": "CDAL, from the game's code alone. The function's own first bytes."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The function FilteredRecordCollector::AddRecord (5913) calls before it stores a hit; its first bytes are unique. Second run: FilteredRecordCollector::StoreLowest (1131) calls the same one, and both leave when AL is nonzero.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 7015,
+      "name": "pa::CollisionQueryHitCollectorCustomFilter::vftable",
+      "kind": "vtable",
+      "found_by": "cdal",
+      "description": "The base class of a query's own hit filter. A mod's filter is an object whose vtable has the same slots: the game calls slot 1 (+8) with the filter in RCX and the hit in RDX, and a nonzero AL drops the hit. Put the object's address in ShapeQuery::HitFilter (or +0x18 of the descriptor of PhysicsQuery::RunQueryFromDescriptor, 5914). There is no limit on how many bodies such a filter can leave out, unlike the collector's own list. Slot 1 runs inside the query for every hit: take no lock there and call no other query. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/guides/CAPSULE_SWEEPS.md.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "rtti .?AUCollisionQueryHitCollectorCustomFilter@pa@@",
+          "ops": [],
+          "source": "CDAL, from the game's code alone. The class's RTTI name."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "RTTI: the vtable whose type name is .?AUCollisionQueryHitCollectorCustomFilter@pa@@. Second run: FilteredRecordCollector::RejectsHit calls slot 1 of the object the query stored at collector+0x70.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 7016,
+      "name": "ShapeQuery::Layer",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset in the descriptor of a shape query (the RDX of PhysicsQuery::ShapeBufferQuery, 2299, and PhysicsQuery::RunShapeQueryFromDescriptor) of the u32 physics layer, one of the PhysicsLayer numbers. The descriptor of a ray query has it at the same place. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/guides/CAPSULE_SWEEPS.md.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B BC 24 ?? ?? ?? ?? 48 8B 05 ?? ?? ?? ?? 48 89 47 08 8B 4B ?? 8D 41 C1 8B D1",
+          "ops": [
+            "read u8 21"
+          ],
+          "source": "CDAL, from the game's code alone. The query's entry reads the layer for the filter."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "PhysicsQuery::RunShapeQueryFromDescriptor reads this u32, compares it with the first query layer and puts it in the filter word. Second run: PhysicsQuery::RunQueryFromDescriptor (5914) does the same with the same offset of its descriptor.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 7017,
+      "name": "ShapeQuery::IgnoreOwner",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset in the descriptor of a shape query (the RDX of PhysicsQuery::ShapeBufferQuery, 2299, and PhysicsQuery::RunShapeQueryFromDescriptor) of a second pointer the query leaves out: a hit is dropped when its source's owner is this pointer. Null when unused. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/guides/CAPSULE_SWEEPS.md.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 3B 51 ?? 0F 84 ?? ?? ?? ?? 48 8B D3 48 8B 4E 78",
+          "ops": [
+            "read u8 3"
+          ],
+          "source": "CDAL, from the game's code alone. The collector's reject function compares it with the hit's owner."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "FilteredRecordCollector::RejectsHit compares it with the pointer it gets from the hit's source. Second run: it does so right after the same comparison for ShapeQuery::IgnoreSource, and both drop the hit when equal.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 7018,
+      "name": "ShapeQuery::HitFilter",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset in the descriptor of a shape query (the RDX of PhysicsQuery::ShapeBufferQuery, 2299, and PhysicsQuery::RunShapeQueryFromDescriptor) of the pointer to a filter object that gets every hit and can drop it (pa::CollisionQueryHitCollectorCustomFilter::vftable). Null when unused. Ray queries have it at the same offset. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/guides/CAPSULE_SWEEPS.md.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 42 ?? 49 89 41 70 4C 8D 4A 28 4C 8B C1",
+          "ops": [
+            "read u8 3"
+          ],
+          "source": "CDAL, from the game's code alone. The query's entry copies it into the collector."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "PhysicsQuery::RunShapeQueryFromDescriptor copies this pointer to collector+0x70 before the query. Second run: FilteredRecordCollector::RejectsHit calls slot 1 of the object at collector+0x70.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 7019,
+      "name": "ShapeQuery::IgnoreSource",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset in the descriptor of a shape query (the RDX of PhysicsQuery::ShapeBufferQuery, 2299, and PhysicsQuery::RunShapeQueryFromDescriptor) of the pointer to the hit source the query leaves out, such as the player's own body. Null when unused. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/guides/CAPSULE_SWEEPS.md.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 3B 41 ?? 0F 84 ?? ?? ?? ?? 48 8B 90 A0 01 00 00",
+          "ops": [
+            "read u8 3"
+          ],
+          "source": "CDAL, from the game's code alone. The collector's reject function compares it with the hit's source."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "FilteredRecordCollector::RejectsHit compares it with the hit's source and drops the hit when equal. Second run: the capsule sweep example, whose layout was worked out separately, has the field at the same place.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 7020,
+      "name": "ShapeQuery::Shape",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset in the descriptor of a shape query (the RDX of PhysicsQuery::ShapeBufferQuery, 2299, and PhysicsQuery::RunShapeQueryFromDescriptor) of the shape block (QueryShape). Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/guides/CAPSULE_SWEEPS.md.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "4C 8D 4A ?? 4C 8B C1 49 8B D2 49 8D 4B 10",
+          "ops": [
+            "read u8 3"
+          ],
+          "source": "CDAL, from the game's code alone. The query's entry passes the block to the shape builder."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "PhysicsQuery::RunShapeQueryFromDescriptor passes descriptor + this offset to PhysicsQuery::BuildQueryShape. Second run: the capsule sweep example, whose layout was worked out separately, has the field at the same place.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 7021,
+      "name": "ShapeQuery::Start",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset in the descriptor of a shape query (the RDX of PhysicsQuery::ShapeBufferQuery, 2299, and PhysicsQuery::RunShapeQueryFromDescriptor) of where the shape starts: three floats (x, y, z) in world space. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/guides/CAPSULE_SWEEPS.md.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "C5 FB 10 43 ?? C4 E3 79 21 43 50 20 C5 78 5C 25",
+          "ops": [
+            "read u8 4"
+          ],
+          "source": "CDAL, from the game's code alone. The query's entry loads the start position."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "PhysicsQuery::RunShapeQueryFromDescriptor loads three floats from here and takes the physics world's origin from them. Second run: the capsule sweep example, whose layout was worked out separately, has the field at the same place.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 7022,
+      "name": "ShapeQuery::End",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset in the descriptor of a shape query (the RDX of PhysicsQuery::ShapeBufferQuery, 2299, and PhysicsQuery::RunShapeQueryFromDescriptor) of where the shape ends: three floats (x, y, z) in world space. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/guides/CAPSULE_SWEEPS.md.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "C5 FB 10 4B ?? C4 E3 71 21 4B 5C 20 C5 F0 5C 05",
+          "ops": [
+            "read u8 4"
+          ],
+          "source": "CDAL, from the game's code alone. The query's entry loads the end position."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "PhysicsQuery::RunShapeQueryFromDescriptor loads three floats from here right after the start. Second run: the capsule sweep example, whose layout was worked out separately, has the field at the same place.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 7023,
+      "name": "ShapeQuery::Rotation",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset in the descriptor of a shape query (the RDX of PhysicsQuery::ShapeBufferQuery, 2299, and PhysicsQuery::RunShapeQueryFromDescriptor) of the shape's rotation: a quaternion of four floats (x, y, z, w). Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/guides/CAPSULE_SWEEPS.md.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B CF E8 ?? ?? ?? ?? C5 FB 10 83 ?? ?? ?? ?? C4 E3 79 21 83 88 00 00 00 20",
+          "ops": [
+            "read u32 12"
+          ],
+          "source": "CDAL, from the game's code alone. The query's entry loads the rotation."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "PhysicsQuery::RunShapeQueryFromDescriptor loads four floats from here into the transform it gives the physics engine. Second run: the capsule sweep example, whose layout was worked out separately, has the field at the same place.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 7024,
+      "name": "ShapeQuery::CollectStartOverlaps",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset in the descriptor of a shape query (the RDX of PhysicsQuery::ShapeBufferQuery, 2299, and PhysicsQuery::RunShapeQueryFromDescriptor) of the byte that makes the query also report what the shape already touches at its start. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/guides/CAPSULE_SWEEPS.md.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "40 38 AB ?? ?? ?? ?? 48 0F 45 EE 80 7B 28 04 0F 85",
+          "ops": [
+            "read u32 3"
+          ],
+          "source": "CDAL, from the game's code alone. The query's entry passes a second collector only when the byte is set."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "PhysicsQuery::RunShapeQueryFromDescriptor tests this byte and otherwise passes null as the collector for hits at the start. Second run: the capsule sweep example, whose layout was worked out separately, has the field at the same place.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 7025,
+      "name": "ShapeQuery::UseCellPositions",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset in the descriptor of a shape query (the RDX of PhysicsQuery::ShapeBufferQuery, 2299, and PhysicsQuery::RunShapeQueryFromDescriptor) of the byte that says that Start and End are given in the game's cell-based positions instead of world space. Leave it 0 for world positions. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/guides/CAPSULE_SWEEPS.md.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "C4 41 20 57 DB 4C 8D 5F 30 44 38 A3",
+          "ops": [
+            "read u32 12"
+          ],
+          "source": "CDAL, from the game's code alone. The query's entry chooses between the two kinds of position."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "PhysicsQuery::RunShapeQueryFromDescriptor tests this byte and reads the positions from other fields when it is set. Second run: the capsule sweep example, whose layout was worked out separately, has the field at the same place.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 7026,
+      "name": "QueryShape::PointA",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset in the shape block of a query (descriptor + ShapeQuery::Shape) of a capsule's first end point, relative to the query's position: three floats. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/guides/CAPSULE_SWEEPS.md.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "C5 FB 10 47 ?? C4 E3 79 21 47 0C 20 C5 F8 11 45 ?? C5 F0 57 C9 C4 E3 71 21 CF 00",
+          "ops": [
+            "read u8 4"
+          ],
+          "source": "CDAL, from the game's code alone. The shape builder loads the first point."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "PhysicsQuery::BuildQueryShape loads three floats from here for a capsule. Second run: the capsule sweep example, whose layout was worked out separately, has the field at the same place.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 7027,
+      "name": "QueryShape::PointB",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset in the shape block of a query (descriptor + ShapeQuery::Shape) of a capsule's second end point, relative to the query's position: three floats. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/guides/CAPSULE_SWEEPS.md.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "C4 C1 7A 10 71 1C C4 C1 7A 10 79 ?? C5 F8 28 C7",
+          "ops": [
+            "read u8 11"
+          ],
+          "source": "CDAL, from the game's code alone. The shape builder loads the second point."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "PhysicsQuery::BuildQueryShape loads three floats from here for a capsule. Second run: the capsule sweep example, whose layout was worked out separately, has the field at the same place.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 7028,
+      "name": "QueryShape::Radius",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset in the shape block of a query (descriptor + ShapeQuery::Shape) of the radius of a capsule, as a float. A sphere uses the same block. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/guides/CAPSULE_SWEEPS.md.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "C4 C1 7A 10 71 ?? C4 C1 7A 10 79 10 C5 F8 28 C7",
+          "ops": [
+            "read u8 5"
+          ],
+          "source": "CDAL, from the game's code alone. The shape builder loads the radius."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "PhysicsQuery::BuildQueryShape loads one float from here right before the points. Second run: the capsule sweep example, whose layout was worked out separately, has the field at the same place.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 7029,
+      "name": "QueryHit::Distance",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset in a hit record (PhysicsQuery::HitToRecord, 5915, writes one per hit) of the distance from the start to the hit, as a float. The float in front of it, at +0, is the same as a fraction of the way. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/guides/CAPSULE_SWEEPS.md.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "C5 FB 5A C0 C4 C1 7A 11 40 ?? C5 D8 57 E4",
+          "ops": [
+            "read u8 9"
+          ],
+          "source": "CDAL, from the game's code alone. PhysicsQuery::HitToRecord (5915), which fills a hit record."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "PhysicsQuery::HitToRecord (5915) multiplies the engine's fraction by the query's length and stores the result here. Second run: the capsule sweep example, whose layout was worked out separately, has the field at the same place.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 7030,
+      "name": "QueryHit::Position",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset in a hit record (PhysicsQuery::HitToRecord, 5915, writes one per hit) of where the hit is: three floats (x, y, z) in world space. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/guides/CAPSULE_SWEEPS.md.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "C5 F2 58 D2 C5 FA 11 55 ?? C5 FA 11 65",
+          "ops": [
+            "read u8 8"
+          ],
+          "source": "CDAL, from the game's code alone. PhysicsQuery::HitToRecord (5915), which fills a hit record."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "PhysicsQuery::HitToRecord (5915) adds the physics world's origin to the contact point and stores three floats here. Second run: BSX's raycast reads the same place, checked in game on 1.0.0.4090.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 7031,
+      "name": "QueryHit::Normal",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset in a hit record (PhysicsQuery::HitToRecord, 5915, writes one per hit) of the surface's normal: three floats. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/guides/CAPSULE_SWEEPS.md.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "C5 FA 11 55 ?? C5 F8 10 07 C5 F8 13 45",
+          "ops": [
+            "read u8 13"
+          ],
+          "source": "CDAL, from the game's code alone. PhysicsQuery::HitToRecord (5915), which fills a hit record."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "PhysicsQuery::HitToRecord (5915) copies the engine's contact normal here. Second run: BSX's raycast reads the normal at the same place, checked in game on 1.0.0.4090.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 7032,
+      "name": "QueryHit::BodyToken",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset in a hit record (PhysicsQuery::HitToRecord, 5915, writes one per hit) of the u64 that names the physics body that was hit. It is not a pointer. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/guides/CAPSULE_SWEEPS.md.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 47 60 48 89 45 ?? 8B 47 70 89 45",
+          "ops": [
+            "read u8 7"
+          ],
+          "source": "CDAL, from the game's code alone. PhysicsQuery::HitToRecord (5915), which fills a hit record."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "PhysicsQuery::HitToRecord (5915) copies the engine's body id here. Second run: the capsule sweep example, whose layout was worked out separately, has the field at the same place.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 7033,
+      "name": "QueryHit::ShapeKey",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset in a hit record (PhysicsQuery::HitToRecord, 5915, writes one per hit) of the u32 that names the part of the body's shape that was hit. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/guides/CAPSULE_SWEEPS.md.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "8B 47 70 89 45 ?? 0F B7 47 78 66 89 45",
+          "ops": [
+            "read u8 5"
+          ],
+          "source": "CDAL, from the game's code alone. PhysicsQuery::HitToRecord (5915), which fills a hit record."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "PhysicsQuery::HitToRecord (5915) copies the engine's shape key here, right after the body. Second run: the physics material is looked up with the same pair.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 7034,
+      "name": "QueryHit::Source",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset in a hit record (PhysicsQuery::HitToRecord, 5915, writes one per hit) of the pointer to the hit's source object, null when the body has none. It is not an actor key. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/guides/CAPSULE_SWEEPS.md.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 74 01 38 48 89 75 ?? 48 8B 8C 24",
+          "ops": [
+            "read u8 8"
+          ],
+          "source": "CDAL, from the game's code alone. PhysicsQuery::HitToRecord (5915), which fills a hit record."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "PhysicsQuery::HitToRecord (5915) stores the object it found for the body here. Second run: FilteredRecordCollector::RejectsHit compares the same kind of pointer with ShapeQuery::IgnoreSource.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 7035,
+      "name": "QueryHit::Stride",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Size in bytes of one hit record in the array PhysicsQuery::ShapeBufferQuery (2299) fills. A constant, not a member offset. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/guides/CAPSULE_SWEEPS.md.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "90 42 8D 14 3B 4C 6B C2 ?? 4C 03 06 41 B1 01",
+          "ops": [
+            "read u8 8"
+          ],
+          "source": "CDAL, from the game's code alone. PhysicsQuery::ShapeBufferQuery multiplies the record number by it."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "PhysicsQuery::ShapeBufferQuery (2299) multiplies a record's number by this to find its place in the array. Second run: the capsule sweep example, whose layout was worked out separately, has records of the same size.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 7036,
+      "name": "RayQuery::Start",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset in the descriptor of a ray query (the RDX of PhysicsQuery::RunQueryFromDescriptor, 5914) of where the ray starts: three floats (x, y, z) in world space. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/guides/CAPSULE_SWEEPS.md.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "C5 FB 10 47 ?? C4 E3 79 21 47 30 20 C5 F8 5C 0D",
+          "ops": [
+            "read u8 4"
+          ],
+          "source": "CDAL, from the game's code alone. The ray query's entry loads the start position."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "PhysicsQuery::RunQueryFromDescriptor (5914) loads three floats from here and takes the physics world's origin from them. Second run: BSX's raycast writes the start there, checked in game on 1.0.0.4090.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 7037,
+      "name": "RayQuery::End",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset in the descriptor of a ray query (the RDX of PhysicsQuery::RunQueryFromDescriptor, 5914) of where the ray ends: three floats (x, y, z) in world space. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/guides/CAPSULE_SWEEPS.md.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "C5 FB 10 47 ?? C4 E3 79 21 47 3C 20 C5 F8 5C 15",
+          "ops": [
+            "read u8 4"
+          ],
+          "source": "CDAL, from the game's code alone. The ray query's entry loads the end position."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "PhysicsQuery::RunQueryFromDescriptor (5914) loads three floats from here. Second run: BSX's raycast writes the end there, checked in game on 1.0.0.4090.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 7038,
+      "name": "WorldSystem::PhysicsManager",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset in the world object ([WorldSystem::sInstance], 1) of the pointer to the physics manager. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/guides/CAPSULE_SWEEPS.md.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "4C 89 65 ?? 48 8B 05 ?? ?? ?? ?? 48 8B 88 ?? ?? ?? ?? C5 FA 10 05",
+          "ops": [
+            "read u32 14"
+          ],
+          "source": "CDAL, from the game's code alone. A caller of PhysicsQuery::ShapeBufferQuery (2299)."
+        },
+        {
+          "pattern": "48 89 74 24 ?? 48 8B 05 ?? ?? ?? ?? 48 8B 88 ?? ?? ?? ?? C5 FA 10 05 ?? ?? ?? ?? C5 FA 11 44 24 ?? 4C 8D 4C 24 ?? 41 B0 04",
+          "ops": [
+            "read u32 15"
+          ],
+          "source": "CDAL, from the game's code alone. A caller of PhysicsQuery::CollectHitsByMode (5916)."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Callers of the query functions load this pointer from the world object and then the query context from it. Second run: BSX's raycast takes the same pointer, checked in game on 1.0.0.4090.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 7039,
+      "name": "PhysicsManager::QueryContext",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset in the physics manager (WorldSystem::PhysicsManager) of the pointer to the query context, which is the RCX of PhysicsQuery::ShapeBufferQuery (2299), PhysicsQuery::CollectHitsByMode (5916) and PhysicsQuery::RunShapeQueryFromDescriptor. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/guides/CAPSULE_SWEEPS.md.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 49 ?? E8 ?? ?? ?? ?? 84 C0 75 ?? 48 8D 85 ?? ?? ?? ?? 48 8B 9D",
+          "ops": [
+            "read u8 3"
+          ],
+          "source": "CDAL, from the game's code alone. A caller loads it into RCX right before it calls PhysicsQuery::ShapeBufferQuery (2299)."
+        },
+        {
+          "pattern": "48 8D 55 ?? 48 8B 49 ?? E8 ?? ?? ?? ?? 84 C0 75 ?? 41 89 37",
+          "ops": [
+            "read u8 7"
+          ],
+          "source": "CDAL, from the game's code alone. A caller loads it into RCX right before it calls PhysicsQuery::CollectHitsByMode (5916)."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The instruction in front of the call to PhysicsQuery::ShapeBufferQuery (2299) loads RCX from the physics manager at this offset. Second run: the callers of PhysicsQuery::CollectHitsByMode (5916) do the same.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    }
+  ]
+}

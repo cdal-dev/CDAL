@@ -97,7 +97,7 @@
   </div>
 
   {#if !store.game}
-    <div class="card empty">{t("Studio doesn't know where the game is.")} <button class="link" onclick={async () => { const f = await pickFolder(t("Choose the game's bin64 folder")); if (f) { store.settings.game = f; await store.saveSettings(); await store.runDoctor(); } }}>{t("Choose its bin64 folder")}</button>.</div>
+    <div class="card empty">{t("Studio doesn't know where the game is.")} <button class="link" onclick={async () => { const f = await pickFolder(t("Choose the game's bin64 folder")); if (f) await store.useGame(f); }}>{t("Choose its bin64 folder")}</button>.</div>
   {:else}
     <div class="stats">
       <div class="card stat"><div class="v">{summary.hooks}</div><div class="k">{t("hooks")}</div></div>

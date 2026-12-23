@@ -66,6 +66,9 @@ export const PLAYER_PAGES: Page[] = ["player", "player-status", "player-files", 
 export const BASIC_PAGES: Page[] = ["home", "map", "check", "ship", "scripter", "uidesigner", "lastrun"];
 
 class Store {
+  /** False until the saved settings are read. App shows no page before that: a page would use the game Steam finds
+   *  instead of the folder the player chose, and saving a change would write over the saved settings. */
+  ready = $state(false);
   page = $state<Page>("home");
   /** The player's page: the last status, whether one is being read, and the step of a running change. */
   player = $state<PlayerStatus | null>(null);
@@ -320,8 +323,12 @@ class Store {
         this.playerRefreshQueuedFresh = false;
         this.playerChecking = true;
         this.playerAt = Date.now();
+        const game = this.settings.game ?? null;
         try {
-          this.player = await api.playerStatus(this.settings.game ?? null, nextFresh);
+          const status = await api.playerStatus(game, nextFresh);
+          // Another folder was chosen meanwhile: this answer is about the old one, so ask again.
+          if ((this.settings.game ?? null) === game) this.player = status;
+          else this.playerRefreshQueued = true;
         } catch (e) {
           this.toast(String(e), "error");
         } finally {
@@ -335,11 +342,15 @@ class Store {
     await this.playerRefreshTask;
   }
 
-  async useGame(folder: string) {
+  /** Switches to another game folder; null goes back to the one Steam finds. Every page changes the folder here. */
+  async useGame(folder: string | null) {
     this.settings.game = folder;
+    // What is known about the old folder goes now, so nothing can still act on it.
+    this.player = null;
+    this.doctor = null;
     await this.saveSettings();
+    if (!this.playerView) await this.runDoctor();
     await this.refreshPlayer();
-    if (!this.playerView) void this.runDoctor();
   }
 
   /** Installs, updates, repairs or removes. Null when it gave no result, after saying why. */
@@ -436,6 +447,7 @@ class Store {
     setLanguage(this.settings.language);
     this.applyTheme();
     this.applyDisplay();
+    this.ready = true;
     try {
       this.catalog = await api.catalogInfo();
     } catch (e) {
@@ -516,7 +528,12 @@ class Store {
     this.doctorBusy = true;
     this.doctorAt = Date.now();
     try {
-      this.doctor = await api.doctor(this.settings.game ?? null, this.settings.sdk ?? null);
+      let game: string | null;
+      do {
+        game = this.settings.game ?? null;
+        const doctor = await api.doctor(game, this.settings.sdk ?? null);
+        if ((this.settings.game ?? null) === game) this.doctor = doctor;
+      } while ((this.settings.game ?? null) !== game);
       // The check may have switched to the SDK's newer ID list.
       this.catalog = await api.catalogInfo();
     } catch (e) {

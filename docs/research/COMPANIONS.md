@@ -6,12 +6,22 @@
 
 The client and server mercenary clan components use these separate arrays on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090 ([how 4090 was compared](BUILD_EVIDENCE.md#builds-4014-to-4090-companion-reads)). Offsets below are hexadecimal. Always verify the owner and copy the data under its read scope.
 
-| Clan field | Element | Evidence |
-|---|---|---|
-| +18 | Owned record pointer | 3478 walks the pointers. 732 looks up an owned record by full hire number. |
-| +A8 | 64-bit hire number | 3634 searches the combat support registrations. Count is at +B0 and capacity at +B4. |
-| +B8 | 32-byte accompanying record | 4098, 3470 and 3474 describe row, actor, order, hire and fixed flag. The player can occupy one entry. |
-| +E8 | 32-bit character definition key | The quick slot prepares pending keys. 5451 can consume them. A key need not identify a unique hire. |
+| Clan field | ID | Element | Evidence |
+|---|---|---|---|
+| +18 | `MercenaryClan::OwnedRecords` (6995) | Owned record pointer | 3478 walks the pointers. 732 looks up an owned record by full hire number. |
+| +A8 | `MercenaryClan::CombatSupport` (6996) | 64-bit hire number | 3634 searches the combat support registrations. Count is at +B0 and capacity at +B4. |
+| +B8 | `MercenaryClan::AccompanyRecords` (6997) | 32-byte accompanying record | 4098, 3470 and 3474 describe row, actor, order, hire and fixed flag. The player can occupy one entry. |
+| +E8 | `MercenaryClan::PendingCalls` (6998) | 32-bit character definition key | The quick slot prepares pending keys. 5451 can consume them. A key need not identify a unique hire. |
+
+The fields behind these lists have IDs too, so code can take every offset from CDAL. All of them were checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090, where the offsets are the same:
+
+| Structure | Fields |
+|---|---|
+| Owned record | `OwnedMercenaryRecord::CharacterRow` (6999, +24), `MercenaryNo` (7000, +28), `ActorKey` (7001, +50), `OperationNode` (7002, +56), `OccupationFlags` (7003, +EC, six bytes), `SummonTag` (739, +F2) |
+| Accompanying record | `MercenaryAccompanyData::ActorKey` (7007, +4), `AccompanyType` (7008, +8), `MercenaryNo` (7009, +10), `IsAccompanyTypeFixed` (7010, +18), `Stride` (7011, 20). The character row is at +0 |
+| The companion's own actor | `ActorComponents::Mercenary` (7004, +118 in the component table), then `MercenaryActorComponent::OwnerKey` (7005, +18) and `MercenaryNo` (7006, +20) |
+
+`game.companions` and `BSX.Companions` read their offsets from these IDs. They refuse with `unrecognized clan layout` when an offset can't be right, for example when the summon tag no longer follows the six occupation bytes.
 
 ### Follow into Combat
 

@@ -74,7 +74,7 @@ A version rule for a plugin in `requires_plugins` must be met, or the plugin sta
 
 If the other mod's version doesn't start with a number, BSX can't compare it: a required script or plugin is still accepted, with a warning.
 
-**Older BSX releases.** BSX before plugin API 4 ignores the two plugin fields, so keep `min_api_version` at what the plugin really needs. BSX Lua in CDAL 0.10.0 and older refuses `optional`, `conflicts` and ranges in `script.json` and leaves the script off. Say on your mod page that the script needs CDAL 0.10.1; `cdal-studio check` tells you when that applies.
+**Older BSX releases.** BSX before plugin API 4 ignores the two plugin fields, so keep `min_api_version` at what the plugin really needs. BSX Lua in CDAL 0.10.0 and older refuses `optional`, `conflicts` and ranges in `script.json` and leaves the script off. Say on your mod page that the script needs CDAL 0.11; `cdal-studio check` tells you when that applies.
 
 ## 2. Shared Lua gameplay hooks and `BSX/lua_overrides.ini`
 

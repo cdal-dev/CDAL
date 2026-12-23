@@ -170,7 +170,7 @@ int main(int argc, char** argv) {
         {"LoadThrows", BSX_PLUGIN_FAILED, "bsx_plugin_load threw a C++ exception"},
         {"CycleA", BSX_PLUGIN_DISABLED, "load order cycle: it must load after CycleB"},
         {"CycleB", BSX_PLUGIN_DISABLED, "load order cycle: it must load after CycleA"},
-        {"Future", BSX_PLUGIN_DISABLED, "built for BSX API 5, this BSX has API 4"},
+        {"Future", BSX_PLUGIN_DISABLED, "built for BSX API 5, this BSX has API 4: update BSX"},
         {"Core", BSX_PLUGIN_DISABLED, "another plugin is already named \"Core\""},
         {nullptr, BSX_PLUGIN_DISABLED, "not a BSX plugin"},
         {nullptr, BSX_PLUGIN_DISABLED, "the plugin chose not to load"},

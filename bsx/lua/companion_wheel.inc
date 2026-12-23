@@ -120,7 +120,7 @@ void sample(cdal_context& c, Site site) noexcept {
         uint64_t hire=0;
         return field(clan,0,vt) && vt == table && field(clan,8,actor) && field(actor,0x60,key) &&
             key == r.owner && field(actor,0x68,parts) && field(parts,0x110,back) && back == clan &&
-            field(clan,companions::layout::support,support) && support.valid(1,sizeof hire) && support.count == 1 &&
+            field(clan,companions::layout.support,support) && support.valid(1,sizeof hire) && support.count == 1 &&
             field(support.base,0,hire) && hire == r.hire && field(clan,0xd8,end);
     };
     uint64_t end=0;

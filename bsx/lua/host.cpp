@@ -631,7 +631,8 @@ void Script::record_error(const std::string& why, const char* outcome) {
     last_error.resize((std::min)(last_error.size(), std::size_t(1700)));
     const bool disabled = std::strcmp(outcome, "disabled until reload") == 0;
     owner.log(BSX_LOG_ERROR,
-        "[" + folder + "] " + manifest.name + ": " + outcome + "; " + (disabled ? "off: " : "") + last_error);
+        // No name yet when script.json itself was refused.
+        "[" + folder + "] " + (manifest.name.empty() ? "" : manifest.name + ": ") + outcome + "; " + (disabled ? "off: " : "") + last_error);
 }
 bsx_result Script::subscribe(uint32_t type) {
     if (stopping) return BSX_E_ARGS;
@@ -1887,24 +1888,30 @@ void Runtime::load(Script& s) {
             // (cutscene_handle.hpp): from game build 1.0.0.3999 on it is the stage-reference path,
             // ending in ClientSequencerStageManager::GetCutsceneHandle (6324) under ReadLockScope::Acquire.
             const auto cut = std::find(needed.begin(), needed.end(), "ClientActor::GetCutsceneHandle");
+            const auto has_address = [&](std::string_view name) {
+                try {
+                    const auto a = requirements.address(requirements.user, name);
+                    return a.value != 0 && (a.status == "resolved" || a.status == "verified");
+                } catch (...) { return false; }
+            };
             if (cut != needed.end() && requirements.address) {
-                const auto has = [&](std::string_view name) {
-                    try {
-                        const auto a = requirements.address(requirements.user, name);
-                        return a.value != 0 && (a.status == "resolved" || a.status == "verified");
-                    } catch (...) { return false; }
-                };
                 // Swap only when the owner path is there, so a build with neither reports 334 as before.
                 static constexpr const char* kOwnerPath[] = {
                     "ClientSequencerStageManager::GetCutsceneHandle", "ReadLockScope::Acquire",
                     "Actor::CallTransformSyncSlot40", "ClientTransformSyncActorComponent::StageRef_Release"};
-                if (!has("ClientActor::GetCutsceneHandle") &&
-                    std::all_of(std::begin(kOwnerPath), std::end(kOwnerPath), has)) {
+                if (!has_address("ClientActor::GetCutsceneHandle") &&
+                    std::all_of(std::begin(kOwnerPath), std::end(kOwnerPath), has_address)) {
                     *cut = kOwnerPath[0];
                     for (const char* name : kOwnerPath)
                         if (std::find(needed.begin(), needed.end(), name) == needed.end()) needed.push_back(name);
                 }
             }
+            // FrameTimer::MenuTimeScaleReturn took over from MenuTimeScaleSample in game build 1.0.0.3999.
+            // A script that lists both needs only the one this build has.
+            const auto sample = std::find(needed.begin(), needed.end(), "FrameTimer::MenuTimeScaleSample");
+            const auto taken_over = std::find(needed.begin(), needed.end(), "FrameTimer::MenuTimeScaleReturn");
+            if (sample != needed.end() && taken_over != needed.end() && requirements.address)
+                needed.erase(has_address(*sample) ? taken_over : sample);
             s.last_required_ids = needed;
             auto missing = requirements.require_ids ? requirements.require_ids(requirements.user, needed) : needed.front();
             if (!missing.empty()) throw std::runtime_error("needs " + missing);

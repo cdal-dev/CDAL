@@ -79,6 +79,7 @@ Some areas of the game are mapped as a whole: which IDs belong together, how the
 | Actors: the actor list, lookups, positions, factions | [research/ACTORS.md](research/ACTORS.md) |
 | Items and equipment: equip requests, slots, item rows | [research/ITEMS_EQUIPMENT.md](research/ITEMS_EQUIPMENT.md) |
 | Inventory definitions, bucket writes, dye and visual equipment | [research/INVENTORY_DYE.md](research/INVENTORY_DYE.md) |
+| Game data tables: looking up a row and reading a field | [research/DATA_TABLES.md](research/DATA_TABLES.md) |
 | Item stack limits | [research/STACK_LIMITS.md](research/STACK_LIMITS.md) |
 | Saves: writing, deleting and slot identity | [research/SAVES.md](research/SAVES.md) |
 | World state: time, weather, pause and cutscenes | [research/WORLD_STATE.md](research/WORLD_STATE.md) |
@@ -93,6 +94,7 @@ Some areas of the game are mapped as a whole: which IDs belong together, how the
 | Interaction hold times | [research/INTERACTION.md](research/INTERACTION.md) |
 | Looting and gathering | [research/LOOTING.md](research/LOOTING.md) |
 | On-foot movement | [research/MOVEMENT_SCALE.md](research/MOVEMENT_SCALE.md) |
+| How characters step around each other in a crowd | [research/CROWD_AVOIDANCE.md](research/CROWD_AVOIDANCE.md) |
 | Fast travel and teleport destinations | [research/TRAVEL.md](research/TRAVEL.md) |
 | Camera zoom and free camera | [research/CAMERA.md](research/CAMERA.md) |
 | Menu pause | [research/MENU_PAUSE.md](research/MENU_PAUSE.md) |

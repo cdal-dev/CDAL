@@ -405,6 +405,17 @@ def test_missing_ids_accepts_cutscene_owner_path():
         assert tools.missing_ids(names, catalog, ({1, 2, 3, 4, 5} - {drop_id})) == ["ClientActor::GetCutsceneHandle"]
 
 
+def test_missing_ids_needs_one_of_the_two_menu_scale_ids():
+    names = ["FrameTimer::MenuTimeScaleSample", "FrameTimer::MenuTimeScaleReturn"]
+    catalog = {n: SimpleNamespace(id=i) for i, n in enumerate([*names, "Other"])}
+    assert tools.missing_ids(names, catalog, {0}) == []
+    assert tools.missing_ids(names, catalog, {1}) == []
+    assert tools.missing_ids(names, catalog, {2}) == ["FrameTimer::MenuTimeScaleReturn"]
+    assert tools.missing_ids(names[:1], catalog, {1}) == ["FrameTimer::MenuTimeScaleSample"]
+    host = (tools.EXAMPLES.parent / "host.cpp").read_text(encoding="utf-8")
+    assert all(f'"{n}"' in host for n in names)  # the host makes the same choice
+
+
 def test_fix_ids_adds_every_id_the_helpers_need(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(tools.shutil, "which", lambda name: None)
     source = 'bsx.on("save_loaded", function() local p = game.player() bsx.log(game.stats(p)) end)\n' \

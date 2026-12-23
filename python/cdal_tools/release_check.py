@@ -1,10 +1,11 @@
 """Checks the assembled release packages the way players and mod authors meet them.
 
 The updater already in a player's game folder installs a new release. It can't be changed after it shipped, and
-the ones before 0.10.1 refuse a whole release when a zip holds a file they don't know (PF-198). So the file
+the ones before 0.11.0 refuse a whole release when a zip holds a file they don't know (PF-198). So the file
 lists of released updaters are kept here, and release.yml checks the new zips against each of them.
 
-Also checks the links between the Markdown files of the SDK folder, which holds only part of the repository.
+Also checks the links between the Markdown files of the SDK folder, which holds only part of the repository, and
+that no built file holds a path from someone's own user folder: a compiler writes such paths into what it builds.
 """
 from __future__ import annotations
 
@@ -73,7 +74,30 @@ def dead_links(root: Path) -> list[str]:
     return sorted(set(out))
 
 
-def problems(game: Path | None = None, bsx: Path | None = None, sdk: Path | None = None) -> list[str]:
+# The user of GitHub's build machine, and the made-up names our guides and tests use.
+_NO_PERSON = {"runneradmin", "public", "default", "you", "your", "yourname", "name", "user", "username", "me",
+              "alice", "bob", "jdoe", "someone", "player"}
+_USER_FOLDER = re.compile(r"[A-Za-z]:[\\/]+Users[\\/]+([A-Za-z0-9][^\\/\x00-\x1f\"'`<>|:*?%$]{0,63})[\\/]", re.IGNORECASE)
+
+
+def user_folders(path: Path) -> list[str]:
+    """The files in a folder (or the one file) that hold a path below a person's Windows user folder.
+
+    The lines name the file and never the person, because they end up in a build log.
+    """
+    path = Path(path)
+    out = []
+    for f in sorted(p for p in path.rglob("*") if p.is_file()) if path.is_dir() else [path]:
+        data = f.read_bytes()
+        # UTF-16 text, which Windows programs also use, can start at an odd or an even place.
+        texts = [data.decode("latin-1")] + [data[i:].decode("utf-16-le", errors="replace") for i in (0, 1)]
+        if any(m.group(1).lower() not in _NO_PERSON for t in texts for m in _USER_FOLDER.finditer(t)):
+            out.append(f.relative_to(path).as_posix() if path.is_dir() else f.name)
+    return out
+
+
+def problems(game: Path | None = None, bsx: Path | None = None, sdk: Path | None = None,
+             built: list[Path] | None = None) -> list[str]:
     out = []
     if game:
         out += [f"{Path(game).name}: {p}" for p in refused(zip_names(game), bsx=False)]
@@ -81,4 +105,6 @@ def problems(game: Path | None = None, bsx: Path | None = None, sdk: Path | None
         out += [f"{Path(bsx).name}: {p}" for p in refused(zip_names(bsx), bsx=True)]
     if sdk:
         out += [f"dead link in the SDK: {p}" for p in dead_links(sdk)]
+    for path in built or []:
+        out += [f"holds a path from someone's user folder: {p}" for p in user_folders(path)]
     return out

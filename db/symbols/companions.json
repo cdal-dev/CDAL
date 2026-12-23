@@ -1,0 +1,641 @@
+{
+  "symbols": [
+    {
+      "id": 6995,
+      "name": "MercenaryClan::OwnedRecords",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset in the clan component (ActorComponents::MercenaryClan, 738) of the list of hired companions: pointer to an array of 8-byte pointers to OwnedMercenaryRecord, u32 count at +8, u32 capacity at +0xC. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "41 57 48 83 EC ?? 4C 8B 71 ?? 41 0F B7 D9",
+          "ops": [
+            "read u8 9"
+          ],
+          "source": "CDAL, from the game's code alone. MercenaryClan::FindMainByGroup (3478) loads the array before it walks the records."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "MercenaryClan::FindMainByGroup (3478) takes the clan in RCX and loads the array of record pointers from this offset. Second run: the pet menu passes clan + this offset to OwnedMercenaryMap::FindByMercenaryNo (738 describes the call).",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6996,
+      "name": "MercenaryClan::CombatSupport",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset in the clan component (738) of the list of companions registered for combat support: pointer to an array of u64 hire numbers, u32 count at +8, u32 capacity at +0xC. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 92 ?? ?? ?? ?? 8B C7 48 3B 1C C2 74 ?? FF C7",
+          "ops": [
+            "read u32 3"
+          ],
+          "source": "CDAL, from the game's code alone. ConditionData_IsHyosiMercenary::Evaluate compares the companion's hire number with each entry."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "ConditionData_IsHyosiMercenary::Evaluate loads the array from the clan at this offset, takes the count from +8 behind it and compares the actor's full hire number with each entry. Second run: ConditionData_CanAddHyosi::Evaluate reaches the same list before a registration.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6997,
+      "name": "MercenaryClan::AccompanyRecords",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset in the clan component (738) of the companions that are with the player: pointer to an array of MercenaryAccompanyData records (MercenaryAccompanyData::Stride bytes each), u32 count at +8, u32 capacity at +0xC. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "4D 8B 80 ?? ?? ?? ?? 66 66 66 0F 1F 84 00 00 00 00 00 8B CF 48 C1 E1 05 66 46 3B 0C 01",
+          "ops": [
+            "read u32 3"
+          ],
+          "source": "CDAL, from the game's code alone. ConditionData_CheckAccompanyType::Evaluate walks the records to find the actor's character row."
+        },
+        {
+          "pattern": "4D 8B 80 ?? ?? ?? ?? 0F 1F 44 00 00 8B CF 48 C1 E1 05",
+          "ops": [
+            "read u32 3"
+          ],
+          "source": "CDAL, from the game's code alone. ConditionData_CheckAccompanyTypeFixed::Evaluate, a second reader of the same list."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "ConditionData_CheckAccompanyType::Evaluate reads the count at +8 behind this offset, loads the array and compares the u16 at the start of each record with the actor's character row. Second run: ConditionData_CheckAccompanyTypeFixed::Evaluate walks the same array.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6998,
+      "name": "MercenaryClan::PendingCalls",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset in the clan component (738) of the companions that were called and aren't there yet: pointer to an array of u32 character keys, u32 count at +8. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "49 8B B4 24 ?? ?? ?? ?? 41 8B 84 24 F0 00 00 00",
+          "ops": [
+            "read u32 4"
+          ],
+          "source": "CDAL, from the game's code alone. The client's add routine takes a key from the array for a companion that joins."
+        },
+        {
+          "pattern": "4D 8B 8C 24 ?? ?? ?? ?? 8B C1 49 8D 14 81 44 3B 12",
+          "ops": [
+            "read u32 4"
+          ],
+          "source": "CDAL, from the game's code alone. The same routine's search through the array."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The routine that adds companions to the clan searches this array of u32 keys, with its count at +8, for the key of the resolved character row. Second run: the same routine's other branch loads the same array with the count right behind it.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6999,
+      "name": "OwnedMercenaryRecord::CharacterRow",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset in the record of a hired companion of its u16 CharacterInfo row number (CharacterStaticStatus::Lookup, 6206); 0xFFFF means none. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "49 8B 06 48 8B 0D ?? ?? ?? ?? 0F B7 50 ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 0F B7 91 A6 00 00 00",
+          "ops": [
+            "read u8 13"
+          ],
+          "source": "CDAL, from the game's code alone. MercenaryClan::FindMainByGroup (3478) looks the character up with it."
+        },
+        {
+          "pattern": "B9 FF FF 00 00 66 39 48 ?? 74 ?? 8B 58 50",
+          "ops": [
+            "read u8 8"
+          ],
+          "source": "CDAL, from the game's code alone. ConditionData_CheckTargetToPushInventory_SummonedVehicle::Evaluate compares it with 0xFFFF."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "MercenaryClan::FindMainByGroup (3478) loads this u16 from a record and passes it to the CharacterInfo lookup. Second run: a condition compares the same u16 with 0xFFFF right after it checked the record's hire number.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 7000,
+      "name": "OwnedMercenaryRecord::MercenaryNo",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset in the record of a hired companion of its u64 hire number, which stays the same when the companion leaves the world and comes back; all bits set means none. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "4C 39 69 ?? 0F 84 ?? ?? ?? ?? B8 FF FF 00 00 66 39 41 24",
+          "ops": [
+            "read u8 3"
+          ],
+          "source": "CDAL, from the game's code alone. The clan's add routine compares it with the empty hire number."
+        },
+        {
+          "pattern": "48 83 7B ?? FF 0F 84 ?? ?? ?? ?? B8 FF FF 00 00 66 39 43 24 0F 84 ?? ?? ?? ?? 8B 5B 50 8B 44 24",
+          "ops": [
+            "read u8 3"
+          ],
+          "source": "CDAL, from the game's code alone. A second function checks it the same way before it uses the record."
+        },
+        {
+          "pattern": "48 83 78 ?? FF 0F 84 ?? ?? ?? ?? B9 FF FF 00 00 66 39 48 24 74",
+          "ops": [
+            "read u8 3"
+          ],
+          "source": "CDAL, from the game's code alone. ConditionData_CheckTargetToPushInventory_SummonedVehicle::Evaluate checks it against the empty number."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Three functions compare this u64 with -1 right before they compare the record's character row with 0xFFFF. Second run: OwnedMercenaryMap::FindByMercenaryNo finds a record by the same number.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 7001,
+      "name": "OwnedMercenaryRecord::ActorKey",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset in the record of a hired companion of the u32 key of its actor while it is in the world; 0 when it isn't. A companion that comes back gets a new key. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "8B 41 ?? 89 47 04 48 8B 41 28 48 89 47 10",
+          "ops": [
+            "read u8 2"
+          ],
+          "source": "CDAL, from the game's code alone. The clan's add routine copies it into the accompany record's actor key."
+        },
+        {
+          "pattern": "66 39 43 24 0F 84 ?? ?? ?? ?? 8B 5B ?? 8B 44 24 ?? 41 3B C4",
+          "ops": [
+            "read u8 12"
+          ],
+          "source": "CDAL, from the game's code alone. A second function takes the key after checking the record."
+        },
+        {
+          "pattern": "66 39 48 24 74 ?? 8B 58 ?? 48 8B 4C 24 ?? 48 8B 01",
+          "ops": [
+            "read u8 8"
+          ],
+          "source": "CDAL, from the game's code alone. ConditionData_CheckTargetToPushInventory_SummonedVehicle::Evaluate finds the actor with it."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The clan's add routine copies this u32 to +4 of the new accompany record, which the game's reader names `_actorKey`. Second run: a condition passes it to the actor manager's lookup by key.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 7002,
+      "name": "OwnedMercenaryRecord::OperationNode",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset in the record of a hired companion of the u16 FactionNodeInfo row number of the place it works at; 0xFFFF means none. What it says about a companion's camp job is not established. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 81 48 01 00 00 48 89 85 ?? ?? ?? ?? 0F B7 51",
+          "ops": [
+            "read u8 17"
+          ],
+          "source": "CDAL, from the game's code alone. The clan component's slot 26 looks the faction place up with it."
+        },
+        {
+          "pattern": "89 69 50 66 89 51 ?? 89 A9 A8 00 00 00",
+          "ops": [
+            "read u8 6"
+          ],
+          "source": "CDAL, from the game's code alone. The function that clears it with the actor key."
+        },
+        {
+          "pattern": "66 39 4B 56 74 ?? 66 89 4B ?? 4C 89 7B 78",
+          "ops": [
+            "read u8 9"
+          ],
+          "source": "CDAL, from the game's code alone. The function that sets it when it changed."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "pa::ClientMercenaryClanActorComponent slot 26 loads this u16 and passes it to the FactionNodeInfo lookup. Second run: the two functions that write it store the row number and 0xFFFF.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 7003,
+      "name": "OwnedMercenaryRecord::OccupationFlags",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset in the record of a hired companion of six bytes in a row that say what keeps it busy, each zero or nonzero. The u16 after them is OwnedMercenaryRecord::SummonTag (739). The second byte is set while the companion is registered for combat support, the fourth while it is on a faction operation; the others are not established. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "33 C0 80 BC 38 ?? ?? ?? ?? 00 75 ?? FF C0 83 F8 06",
+          "ops": [
+            "read u32 5"
+          ],
+          "source": "CDAL, from the game's code alone. A loop over the six bytes that stops at the first one set."
+        },
+        {
+          "pattern": "33 C9 80 BC 19 ?? ?? ?? ?? 00 75 ?? FF C1 83 F9 06",
+          "ops": [
+            "read u32 5"
+          ],
+          "source": "CDAL, from the game's code alone. A second loop over the same six bytes."
+        },
+        {
+          "pattern": "48 8B 13 33 C0 80 BC 10 ?? ?? ?? ?? 00 75 ?? FF C0",
+          "ops": [
+            "read u32 8"
+          ],
+          "source": "CDAL, from the game's code alone. The combat support check's loop over the six bytes."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Several clan functions loop from 0 to 5 over the bytes at this offset and stop at the first nonzero one. Second run: the clan's combat support check, which ConditionData_CanAddHyosi::Evaluate calls, loops over the same six bytes.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 7004,
+      "name": "ActorComponents::Mercenary",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset in an actor's component table (Actor::Components) of the pointer to its mercenary component, which a companion's actor has; null for others. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 98 ?? ?? ?? ?? 8B 5B 18 48 8B 4C 24 ?? 48 8B 01 B2 01 FF 50 20 65 48 8B 04 25 58 00 00 00 48 8B 08 BA FB 01 00 00 48 8B 05 ?? ?? ?? ?? 40 38 3C 0A",
+          "ops": [
+            "read u32 3"
+          ],
+          "source": "CDAL, from the game's code alone. ConditionData_IsHyosiMercenary::Evaluate takes the component from the actor it checks."
+        },
+        {
+          "pattern": "75 ?? 48 8B 43 68 48 8B 90 ?? ?? ?? ?? 48 85 D2 74",
+          "ops": [
+            "read u32 9"
+          ],
+          "source": "CDAL, from the game's code alone. ConditionData_CheckMercenaryOccupationState::Evaluate, which stops when the pointer is null."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "ConditionData_IsHyosiMercenary::Evaluate loads the component from [actor+0x68] at this offset and reads the owner's key and the hire number from it. Second run: ConditionData_CheckMercenaryOccupationState::Evaluate loads the same pointer and treats null as not a companion.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 7005,
+      "name": "MercenaryActorComponent::OwnerKey",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset in the mercenary component (ActorComponents::Mercenary) of the u32 key of the actor that owns the companion. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "8B 5B ?? 48 8B 4C 24 ?? 48 8B 01 B2 01 FF 50 20 65 48 8B 04 25 58 00 00 00 48 8B 08 BA FB 01 00 00 48 8B 05 ?? ?? ?? ?? 40 38 3C 0A",
+          "ops": [
+            "read u8 2"
+          ],
+          "source": "CDAL, from the game's code alone. ConditionData_IsHyosiMercenary::Evaluate finds the owner with it."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "ConditionData_IsHyosiMercenary::Evaluate passes this u32 to the actor manager's lookup by key and then uses the found actor's clan component. Second run: BSX Lua's companion reads, checked in game on 1.0.0.4090 (PF-829), report a companion only when this field equals its owner's key.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 7006,
+      "name": "MercenaryActorComponent::MercenaryNo",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset in the mercenary component (ActorComponents::Mercenary) of the companion's u64 hire number, the same as OwnedMercenaryRecord::MercenaryNo; all bits set means none. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 40 ?? 48 3B C3 48 0F 44 C3 48 8B D8 48 8D 56 08",
+          "ops": [
+            "read u8 3"
+          ],
+          "source": "CDAL, from the game's code alone. ConditionData_IsHyosiMercenary::Evaluate reads it to search the owner's combat support list."
+        },
+        {
+          "pattern": "48 8B 52 ?? 48 83 FA FF 74 ?? 48 8B 44 24",
+          "ops": [
+            "read u8 3"
+          ],
+          "source": "CDAL, from the game's code alone. ConditionData_CheckMercenaryOccupationState::Evaluate reads it to find the hired companion's record."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "ConditionData_IsHyosiMercenary::Evaluate reads this u64, turns a missing component into -1 and looks for the number in the owner's support list. Second run: ConditionData_CheckMercenaryOccupationState::Evaluate checks the same field against -1 and finds the record with it.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 7007,
+      "name": "MercenaryAccompanyData::ActorKey",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset in a MercenaryAccompanyData record of the u32 key of the companion's actor; 0 when it isn't there. The game's name is `_actorKey`. Starts at the u16 CharacterInfo row number of a companion that is with the player (an entry of MercenaryClan::AccompanyRecords). Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "str MercenaryAccompanyData의 _actorKey를 읽어들이는데 실패했다.",
+          "ops": [
+            "add -0x17",
+            "expect 48 8D 57 ?? 48 8B 03 41 B8 04 00 00 00 48 8B CB FF 50 28 84 C0",
+            "read u8 3"
+          ],
+          "source": "CDAL, from the game's code alone. The record reader's own failure message for this field; the instruction in front of it that names the field's place."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Scripted blind run from the name alone: MercenaryAccompanyData::ReadBinary (4098) loads the message for `_actorKey` right after it reads the field to this offset. Second run: the clan's add routine stores OwnedMercenaryRecord::ActorKey here.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 7008,
+      "name": "MercenaryAccompanyData::AccompanyType",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset in a MercenaryAccompanyData record of the byte that says in what way the companion comes along. The game's name is `_accompanyType`. Starts at the u16 CharacterInfo row number of a companion that is with the player (an entry of MercenaryClan::AccompanyRecords). Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "str MercenaryAccompanyData의 _accompanyType를 읽어들이는데 실패했다.",
+          "ops": [
+            "add -0x17",
+            "expect 48 8D 57 ?? 48 8B 03 41 B8 01 00 00 00 48 8B CB FF 50 28 84 C0",
+            "read u8 3"
+          ],
+          "source": "CDAL, from the game's code alone. The record reader's own failure message for this field; the instruction in front of it that names the field's place."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Scripted blind run from the name alone: MercenaryAccompanyData::ReadBinary (4098) loads the message for `_accompanyType` right after it reads the field to this offset. Second run: ConditionData_CheckAccompanyType::Evaluate reads the byte here and compares it with its own argument.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 7009,
+      "name": "MercenaryAccompanyData::MercenaryNo",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset in a MercenaryAccompanyData record of the u64 hire number, the same as OwnedMercenaryRecord::MercenaryNo. The game's name is `_mercenaryNo`. Starts at the u16 CharacterInfo row number of a companion that is with the player (an entry of MercenaryClan::AccompanyRecords). Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "str MercenaryAccompanyData의 _isAccompanyTypeFixed를 읽어들이는데 실패했다.",
+          "ops": [
+            "add -0x1B",
+            "expect 48 89 47 ?? 48 8D 57 ?? 48 8B 03 41 B8 01 00 00 00",
+            "read u8 3"
+          ],
+          "source": "CDAL, from the game's code alone. The record reader stores the hire number right before it reads the next field, whose failure message this starts from."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "MercenaryAccompanyData::ReadBinary (4098) reads `_mercenaryNo` into a local and stores it here before it goes on to `_isAccompanyTypeFixed`. Second run: the clan's add routine stores OwnedMercenaryRecord::MercenaryNo here.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 7010,
+      "name": "MercenaryAccompanyData::IsAccompanyTypeFixed",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset in a MercenaryAccompanyData record of the byte that says whether the way it comes along is fixed (0 or 1). The game's name is `_isAccompanyTypeFixed`. Starts at the u16 CharacterInfo row number of a companion that is with the player (an entry of MercenaryClan::AccompanyRecords). Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "str MercenaryAccompanyData의 _isAccompanyTypeFixed를 읽어들이는데 실패했다.",
+          "ops": [
+            "add -0x17",
+            "expect 48 8D 57 ?? 48 8B 03 41 B8 01 00 00 00 48 8B CB FF 50 28 84 C0",
+            "read u8 3"
+          ],
+          "source": "CDAL, from the game's code alone. The record reader's own failure message for this field; the instruction in front of it that names the field's place."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Scripted blind run from the name alone: MercenaryAccompanyData::ReadBinary (4098) loads the message for `_isAccompanyTypeFixed` right after it reads the field to this offset. Second run: ConditionData_CheckAccompanyTypeFixed::Evaluate reads the byte here.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 7011,
+      "name": "MercenaryAccompanyData::Stride",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Size in bytes of one MercenaryAccompanyData record in the array of MercenaryClan::AccompanyRecords. A constant, not a member offset. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/research/COMPANIONS.md. Read it only while the owner is held and locked the way the game does it, and copy the value out.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "89 45 ?? 48 83 C3 ?? 49 3B DE 75 ?? 4D 85 ED",
+          "ops": [
+            "read u8 6"
+          ],
+          "source": "CDAL, from the game's code alone. The end of a loop over the clan's records."
+        },
+        {
+          "pattern": "41 8B 42 04 89 44 0A 04 49 83 C2 ?? 4C 3B D3",
+          "ops": [
+            "read u8 11"
+          ],
+          "source": "CDAL, from the game's code alone. The end of the add routine's loop over the same array."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Two loops over the array at MercenaryClan::AccompanyRecords go to the next record by adding this number. Second run: ConditionData_CheckAccompanyType::Evaluate shifts the index left by 5, which is the same 32 bytes.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    }
+  ]
+}

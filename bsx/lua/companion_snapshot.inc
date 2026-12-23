@@ -1,9 +1,21 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 // Included inside snapshot_provider. No retained native aliases or locks.
 struct CompanionLayout {
-    uintptr_t clan, tag, vtable;
+    uintptr_t clan = 0, vtable = 0;
+    companions::Layout fields{};
     std::string refusal;
 };
+
+// Reads the offsets an ID stands for. Call it once every ID is known to have a stored value.
+struct CompanionField { uint32_t id; uintptr_t* offset; };
+bool companion_offsets(std::initializer_list<CompanionField> fields) {
+    for (const auto& f : fields) {
+        uint64_t v = 0;
+        if (cdal_value(f.id, &v) != CDAL_OK || !v || v >= 0x1000) return false;
+        *f.offset = static_cast<uintptr_t>(v);
+    }
+    return true;
+}
 
 CompanionLayout verify_companion_layout() {
     using namespace cdal::ids;
@@ -20,61 +32,82 @@ CompanionLayout verify_companion_layout() {
         MercenaryClan::FindMainByGroup, MercenaryAccompanyData::ReadBinary, Unclassified::WhiteCrowCompanionFunctionP,
         ConditionData_CheckAccompanyType::Evaluate, ConditionData_CheckAccompanyTypeFixed::Evaluate,
         ConditionData_CheckIsFocusActorOwnerMercenary::Evaluate,
-        ConditionData_CheckMercenaryOccupationState::Evaluate
+        ConditionData_CheckMercenaryOccupationState::Evaluate,
+        MercenaryClan::OwnedRecords, MercenaryClan::AccompanyRecords, MercenaryClan::PendingCalls,
+        OwnedMercenaryRecord::CharacterRow, OwnedMercenaryRecord::MercenaryNo, OwnedMercenaryRecord::ActorKey,
+        OwnedMercenaryRecord::OccupationFlags, ActorComponents::Mercenary, MercenaryActorComponent::OwnerKey,
+        MercenaryActorComponent::MercenaryNo, MercenaryAccompanyData::ActorKey,
+        MercenaryAccompanyData::AccompanyType, MercenaryAccompanyData::MercenaryNo,
+        MercenaryAccompanyData::IsAccompanyTypeFixed, MercenaryAccompanyData::Stride
     };
     constexpr auto count = static_cast<uint32_t>(std::size(ids));
     const auto refuse = [&](std::string reason) {
         report_cdal_feature_ids("BSX.Lua", "CompanionRoster", false, reason.c_str(), ids, count);
-        return CompanionLayout{0, 0, 0, std::move(reason)};
+        CompanionLayout off;
+        off.refusal = std::move(reason);
+        return off;
     };
     char missing[1024]{};
-    const auto* name = cdal_build_name();
-    if (!companions::roster_checked(name))
-        return refuse("companion layout not checked for this build");
     if (cdal_require(ids, count, missing, sizeof missing) != CDAL_OK)
-        return refuse(std::string(name) + ": " + (missing[0] ? missing : cdal_last_error()));
+        return refuse(std::string(cdal_build_name()) + ": " + (missing[0] ? missing : cdal_last_error()));
     for (auto id : ids) if (!cdal_build_supports(id, 0))
         return refuse("companion reads require stored IDs");
-    uint64_t clan = 0, tag = 0;
-    const auto vt = cdal_address(pa::ClientMercenaryClanActorComponent::vftable);
-    if (!vt || !state.has_char_row_off || cdal_value(ActorComponents::MercenaryClan, &clan) != CDAL_OK || !clan ||
-        clan > 0x1000 || cdal_value(OwnedMercenaryRecord::SummonTag, &tag) != CDAL_OK ||
-        tag != companions::layout::occupation + 6) return refuse("unrecognized clan layout");
+    CompanionLayout out;
+    auto& f = out.fields;
+    out.vtable = cdal_address(pa::ClientMercenaryClanActorComponent::vftable);
+    if (!out.vtable || !state.has_char_row_off || !companion_offsets({
+            {ActorComponents::MercenaryClan, &out.clan}, {MercenaryClan::OwnedRecords, &f.owned},
+            {MercenaryClan::AccompanyRecords, &f.active}, {MercenaryClan::PendingCalls, &f.called},
+            {OwnedMercenaryRecord::CharacterRow, &f.row}, {OwnedMercenaryRecord::MercenaryNo, &f.number},
+            {OwnedMercenaryRecord::ActorKey, &f.actor_key}, {OwnedMercenaryRecord::OccupationFlags, &f.occupation},
+            {OwnedMercenaryRecord::SummonTag, &f.summon_tag}, {ActorComponents::Mercenary, &f.member_component},
+            {MercenaryActorComponent::OwnerKey, &f.member_owner}, {MercenaryActorComponent::MercenaryNo, &f.member_number},
+            {MercenaryAccompanyData::ActorKey, &f.party_actor}, {MercenaryAccompanyData::AccompanyType, &f.party_type},
+            {MercenaryAccompanyData::MercenaryNo, &f.party_number},
+            {MercenaryAccompanyData::IsAccompanyTypeFixed, &f.party_fixed},
+            {MercenaryAccompanyData::Stride, &f.party_stride}}) || !f.valid())
+        return refuse("unrecognized clan layout");
     report_cdal_feature_ids("BSX.Lua", "CompanionRoster", true, "", ids, count);
-    return {clan, tag, vt, {}};
+    return out;
 }
 
-// The exact-build roster gate runs first. An unavailable operation reader
-// must not disable actor, membership or support reads.
-bool verify_operation_layout() {
+// The roster gate runs first. An unavailable operation reader must not disable
+// actor, membership or support reads. Returns the field's offset, 0 when it's off.
+uintptr_t verify_operation_layout() {
     using namespace cdal::ids;
     constexpr uint32_t ids[]{
         pa::ClientMercenaryClanActorComponent::Slot26, FactionNodeInfoManager::sInstance,
-        OwnedMercenaryMap::FindByMercenaryNo, ConditionData_CheckMercenaryOccupationState::Evaluate
+        OwnedMercenaryMap::FindByMercenaryNo, ConditionData_CheckMercenaryOccupationState::Evaluate,
+        OwnedMercenaryRecord::OperationNode
     };
     constexpr auto count = static_cast<uint32_t>(std::size(ids));
     char missing[512]{};
     bool ok = cdal_require(ids, count, missing, sizeof missing) == CDAL_OK;
     for (auto id : ids) ok = ok && cdal_build_supports(id, 0);
+    uintptr_t node = 0;
+    ok = ok && companion_offsets({{OwnedMercenaryRecord::OperationNode, &node}}) && !(node & 1);
     report_cdal_feature_ids("BSX.Lua", "CompanionOperation", ok,
         ok ? "" : (missing[0] ? missing : "operation reads require stored IDs"), ids, count);
-    return ok;
+    return ok ? node : 0;
 }
 
-// The parent reader already checked the exact build and controlled clan.
-// Gate the separate registration array independently of the party reader.
-bool verify_support_layout() {
+// The parent reader already checked the controlled clan. Gate the separate
+// registration array independently of the party reader. Returns its offset, 0 when it's off.
+uintptr_t verify_support_layout() {
     using namespace cdal::ids;
     constexpr uint32_t ids[]{
-        ConditionData_IsHyosiMercenary::Evaluate, ConditionData_CanAddHyosi::Evaluate
+        ConditionData_IsHyosiMercenary::Evaluate, ConditionData_CanAddHyosi::Evaluate,
+        MercenaryClan::CombatSupport
     };
     constexpr auto count = static_cast<uint32_t>(std::size(ids));
     char missing[512]{};
     bool ok = cdal_require(ids, count, missing, sizeof missing) == CDAL_OK;
     for (auto id : ids) ok = ok && cdal_build_supports(id, 0);
+    uintptr_t list = 0;
+    ok = ok && companion_offsets({{MercenaryClan::CombatSupport, &list}}) && !(list & 7);
     report_cdal_feature_ids("BSX.Lua", "CompanionSupport", ok,
         ok ? "" : (missing[0] ? missing : "combat support reads require stored IDs"), ids, count);
-    return ok;
+    return ok ? list : 0;
 }
 
 // Separate optional features. The parent gate already checked actor scope,
@@ -139,8 +172,12 @@ bool copy_companions(uint32_t selected, companions::Snapshot& out, companions::R
     if (!state.initialized || !cdal_build_matched()) { error = "exact snapshot build required"; return false; }
     static const CompanionLayout spec = verify_companion_layout();
     if (!spec.vtable) { error = spec.refusal; return false; }
-    static const bool support_available = verify_support_layout();
-    static const bool operation_available = verify_operation_layout();
+    static const Layout fields = [] {
+        auto f = spec.fields;
+        f.support = verify_support_layout();
+        f.operation_node = verify_operation_layout();
+        return f;
+    }();
     uintptr_t manager = 0, expected = 0, target = 0;
     uint64_t tick = 0;
     {
@@ -186,12 +223,12 @@ bool copy_companions(uint32_t selected, companions::Snapshot& out, companions::R
             uintptr_t c = 0, member = 0, info = 0;
             if (!components(a, selected, c)) return StatErr::ScopeUnavailable;
             stage = "selected actor has no matching mercenary component";
-            if (!read(c + layout::member_component, member) || !member || !read(member + 8, info) || info != a)
+            if (!read(c + fields.member_component, member) || !member || !read(member + 8, info) || info != a)
                 return StatErr::ScopeUnavailable;
             stage = "selected mercenary has no valid hire number";
-            if (!read(member + layout::member_number, t.number) || !valid_number(t.number)) return StatErr::ScopeUnavailable;
+            if (!read(member + fields.member_number, t.number) || !valid_number(t.number)) return StatErr::ScopeUnavailable;
             stage = "selected mercenary belongs to another or unknown owner";
-            if (!read(member + layout::member_owner, t.owner) || t.owner != out.owner_key) return StatErr::ScopeUnavailable;
+            if (!read(member + fields.member_owner, t.owner) || t.owner != out.owner_key) return StatErr::ScopeUnavailable;
             stage = "selected character row unavailable";
             if (!read(c + state.off_comp_status, info) || !info || !read(info + state.off_status_char_row, t.row))
                 return StatErr::ScopeUnavailable;
@@ -215,10 +252,10 @@ bool copy_companions(uint32_t selected, companions::Snapshot& out, companions::R
         why = "controlled clan or owner mismatch";
         if (!read(c + spec.clan, clan) || !clan || !read(clan, vt) || vt != spec.vtable ||
             !read(clan + 8, owner) || owner != a) return StatErr::ScopeUnavailable;
-        if (!copy_clan(clan, spec.tag, out, read, &why, details ? &details->called : nullptr,
-                       details && operation_available ? &details->operations : nullptr))
+        if (!copy_clan(clan, fields, out, read, &why, details ? &details->called : nullptr,
+                       details && fields.operation_node ? &details->operations : nullptr))
             return StatErr::ScopeUnavailable;
-        if (details && support_available) copy_support(clan, out, details->support, read);
+        if (details && fields.support) copy_support(clan, out, details->support, read, fields);
         why = "controlled actor changed";
         return read(manager + state.off_mgr_controlled, ctrl) && ctrl == a ? StatErr::Ok : StatErr::ScopeUnavailable;
     }, true);

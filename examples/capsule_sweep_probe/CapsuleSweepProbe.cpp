@@ -67,6 +67,11 @@ struct Request {
     U32 targetKey{}, targetRow{};
     V target{};
     long long groupTicks{};
+    Sweep sweeps[2]{};
+    U32 mountKey{};
+    unsigned expected{}, found{}, missedCount{}, missedOnAll{};
+    U32 missed[8]{};
+    float mountBelow{};
     char error[192]{};
     DWORD exception{};
     bool stop{};
@@ -75,6 +80,8 @@ Request job;
 std::atomic<State> phase{State::Idle};
 thread_local Record* issuing = nullptr;
 thread_local Ptr outRecord = 0;
+thread_local HitList* outList = nullptr;
+thread_local U32* outTypes = nullptr;
 bool scopedOwner = false;
 FILE* stream = nullptr;
 
@@ -169,8 +176,15 @@ void castEntry(cdal_context&) {
     if (issuing) ++issuing->dispatches;
 }
 void recordEntry(cdal_context& c) {
-    if (!issuing || c.r8 != outRecord) return;
+    if (!issuing) return;
     U32 type{};
+    if (outList) {
+        const Ptr at = c.r8 - reinterpret_cast<Ptr>(outList->records);
+        if (at < sizeof(outList->records) && at % sizeof(Hit) == 0)
+            outTypes[at / sizeof(Hit)] = readAt(c.rdx, off::hitType, type) ? type : 0;
+        return;
+    }
+    if (c.r8 != outRecord) return;
     issuing->hitType = readAt(c.rdx, off::hitType, type) ? type : 0;
 }
 void nativeCast(Ptr context, Record& r) {
@@ -195,6 +209,29 @@ void nativeCast(Ptr context, Record& r) {
     // The following two are cleared by guarded() before the worker sees the result.
     r.hit.bodyToken = out.slot.bodyToken;
     r.hit.source = out.slot.source;
+}
+
+// One world query for everything on the path. types has a place for every record of the list.
+void nativeSweep(Ptr context, const Descriptor& desc, HitList& list, U32* types, Sweep& s) {
+    alignas(16) Descriptor local = desc;
+    Handle handle{reinterpret_cast<Array*>(&list), nullptr};
+    Record counter;
+    LARGE_INTEGER before{}, after{};
+    QueryPerformanceCounter(&before);
+    outList = &list;
+    outTypes = types;
+    issuing = &counter;
+    s.returned = api.query(reinterpret_cast<void*>(context), &local,
+                           static_cast<std::uint8_t>(Collect::EveryBody), &handle, 1.0f);
+    issuing = nullptr;
+    outList = nullptr;
+    outTypes = nullptr;
+    QueryPerformanceCounter(&after);
+    s.ticks = after.QuadPart - before.QuadPart;
+    s.layer = desc.layer;
+    s.dispatches = counter.dispatches;
+    s.count = list.count;
+    s.grown = list.grown() || handle.owned;
 }
 
 // All correlations are confined to the same Game::Update invocation.
@@ -321,6 +358,7 @@ void reason(Request& q, const char* why) {
     strcpy_s(q.error, why);
 }
 #include "study.inl"
+#include "crowd.inl"
 void perform(Request& q) {
     const World* service = q.service;
     if (!BSX_WORLD_HAS(service, snapshot_player_state) || !BSX_WORLD_HAS(service, snapshot_actors))
@@ -336,7 +374,7 @@ void perform(Request& q) {
     q.playerKey = p.controlled_key;
     q.player = {float(p.position[0]), float(p.position[1]), float(p.position[2])};
     if (!sane(q.player)) return reason(q, "bad player coordinates");
-    if (q.kind == Kind::Forward || q.kind == Kind::Vehicle) {
+    if (q.kind == Kind::Forward || q.kind == Kind::Vehicle || q.kind == Kind::Crowd) {
         if (!q.cfg.valid()) return reason(q, "invalid capsule configuration");
         if (!viewDirection(q.player, q.direction))
             return reason(q, "camera unstable or steep, aim level in third person");
@@ -348,6 +386,8 @@ void perform(Request& q) {
     QueryPerformanceCounter(&before);
     if (q.kind == Kind::Study)
         frame.study();
+    else if (q.kind == Kind::Crowd)
+        crowd(frame);
     else
         for (unsigned i = 0; i < 2; ++i) {
             if (!frame.query("manual", make(q.kind, q.player, q.direction, q.cfg, layerFor(q.kind, i))))
@@ -364,6 +404,8 @@ void guarded(Request& q) noexcept {
         if (issuing) issuing->result = Result::Fault;
         issuing = nullptr;
         outRecord = 0;
+        outList = nullptr;
+        outTypes = nullptr;
         q.stop = true;
         reason(q, "exception on frame");
     }
@@ -420,12 +462,17 @@ void sound(bool hit, bool error) {
         Beep(hit ? 1050 : 510, 105);
 }
 const char* keyName(Kind k) {
-    return k == Kind::Study ? "Study" : k == Kind::Down ? "PgDn" : k == Kind::Vehicle ? "Ctrl+PgUp" : "PgUp";
+    return k == Kind::Study     ? "Study"
+           : k == Kind::Crowd   ? "Crowd"
+           : k == Kind::Down    ? "PgDn"
+           : k == Kind::Vehicle ? "Ctrl+PgUp"
+                                : "PgUp";
 }
 void report(const Request& q, long long freq) {
     if (q.playerKey)
         logLine("#%u %s actor=%u xyz=(%.3f %.3f %.3f) dir=(%.3f %.3f %.3f)", q.sequence, keyName(q.kind),
                 q.playerKey, q.player.x, q.player.y, q.player.z, q.direction.x, q.direction.y, q.direction.z);
+    if (q.kind == Kind::Crowd) reportCrowd(q, freq);
     if (q.kind == Kind::Study)
         logLine("STUDY step=%u calls=%u group_us=%.2f pos=%.3f,%.3f,%.3f rows=%u nearby=%u target=%u row=%u "
                 "targetPos=%.3f,%.3f,%.3f",
@@ -457,7 +504,7 @@ void report(const Request& q, long long freq) {
     if (q.error[0])
         logLine("#%u %s reason=%s exception=0x%08lX", q.sequence, q.stop ? "DISABLED" : "SKIP", q.error,
                 q.exception);
-    if (q.kind != Kind::Study) sound(hit, !!q.error[0]);
+    if (q.kind != Kind::Study && q.kind != Kind::Crowd) sound(hit, !!q.error[0]);
 }
 #include "monitor.inl"
 

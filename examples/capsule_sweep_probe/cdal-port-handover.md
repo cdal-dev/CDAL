@@ -8,12 +8,15 @@ Fully ported for the [tested layout](../../docs/pitfalls/README.md#pf-194-a-caps
 
 The [native call guide](../../docs/guides/CAPSULE_SWEEPS.md) explains
 how to make a bounded closest-hit query on the game thread. The following
-names are relative to `cdal::ids`.
+names are relative to `cdal::ids`. The crowd test asks for
+[every body on the path](../../docs/guides/CAPSULE_SWEEPS.md#every-body-on-the-path)
+instead.
 
 | Feature | Required names | Tested database |
 |---|---|---|
 | Manual capsule queries | `Game::Update`, `PhysicsQuery::ShapeBufferQuery`, `PhysicsQuery::WorldCastShape`, `WorldSystem::sInstance`, `WorldSystem::ActorManager`, `ClientActorManager::ControlledActor`, `Actor::Key`, `PhysicsWorld::Manager`, `PhysicsWorld::ReaderInstance` | Resolved |
 | Forward camera | `ViewRenderer::sInstance`, `ViewRenderer::ActiveCameraReference`, `ViewRenderer::CameraPosition`, `ViewRenderer::CameraDirection` | Resolved |
+| Crowd test | The names of the two rows above | Resolved |
 | Native capsule examples | `PhysicsQuery::ShapeBufferQuery` | Resolved |
 | Hit type witness | `PhysicsQuery::HitToRecord` | Resolved |
 | Scoped actor lookup | `ClientActorManager::FindActorScope`, `ClientActorScope::Release`, `pa::ClientNormalInGameActor::vftable`, `pa::ClientChildOnlyInGameActor::vftable`, `WorldSystem::sInstance`, `WorldSystem::ActorManager`, `Actor::Key` | Resolved |
@@ -47,7 +50,7 @@ to build the example.
 |---|---|
 | Context | World system `+0xD8`, physics manager `+0x10`, live world on the global manager `+0x60`, world query interface `+0x20`, cast slot `+0x1F0` |
 | Descriptor | Size `0xA8`, layer `+8`, omit one source `+0x20`, shape `+0x28`, local centers `+0x2C/+0x38`, radius `+0x44`, world travel `+0x48/+0x54`, rotation `+0x80`, options `+0x90…+0x92` |
-| Result | Collector type `+0x88`, record size `0x58`, fraction `+0`, distance `+4`, point `+8`, normal `+0x24`, body token `+0x40`, source `+0x50` |
+| Result | Collector type `+0x88`, record size `0x58`, fraction `+0`, distance `+4`, point `+8`, normal `+0x24`, body token `+0x40`, source `+0x50`. A list's records start at `+0x10`, behind the pointer, count and capacity |
 | Owner | Source link `+0x20`, scene reference `+8`, base adjustment `−0x28`, optional parent `+0x88`, parts `+0x180`, actor binding `+0xB0`, scope `+0x28`, valid byte `+0x10`, actor `+8` |
 
 The horse matched the first node and an actor snapshot. Parent traversal

@@ -9,6 +9,7 @@
 #include "settings_store.hpp"
 #if defined(_WIN32)
 #include "cosave.hpp"
+#include "quiet_load.hpp"
 #endif
 #include "callback_guard.hpp"
 #include "buffered_log.hpp"
@@ -207,9 +208,9 @@ void* open_module(const std::filesystem::path& path, std::string& err) {
         err = "can't resolve the path: " + ec.message();
         return nullptr;
     }
-    HMODULE m = ::LoadLibraryExW(full.c_str(), nullptr,
-                                 LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_APPLICATION_DIR |
-                                     LOAD_LIBRARY_SEARCH_SYSTEM32);
+    HMODULE m = bsx::load_library_quiet(full.c_str(),
+                                        LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_APPLICATION_DIR |
+                                            LOAD_LIBRARY_SEARCH_SYSTEM32);
     if (!m) err = "LoadLibrary failed with error " + std::to_string(::GetLastError());
     return m;
 }
@@ -968,10 +969,11 @@ void Loader::query(bsx_plugin& p) {
     if (has_min && p.min_api_version > BSX_API_VERSION)
         return decide(p, BSX_PLUGIN_DISABLED, "needs BSX API " + std::to_string(p.min_api_version) +
                          " (built for API " + std::to_string(p.api_version) + "), this BSX has API " +
-                         std::to_string(BSX_API_VERSION));
+                         std::to_string(BSX_API_VERSION) + ": update BSX");
     if (p.api_version == 0 || p.min_api_version > BSX_API_VERSION)
         return decide(p, BSX_PLUGIN_DISABLED, "built for BSX API " + std::to_string(p.api_version) +
-                                                  ", this BSX has API " + std::to_string(BSX_API_VERSION));
+                                                  ", this BSX has API " + std::to_string(BSX_API_VERSION) +
+                                                  (p.api_version ? ": update BSX" : ""));
     for (auto& other : plugins_) {
         if (other.get() == &p) break;
         if (!other->decided && other->name == p.name)

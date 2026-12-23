@@ -82,10 +82,10 @@
   async function setPath(key: "game" | "sdk", title: string) {
     const f = await pickFolder(title, store.settings[key]);
     if (!f) return;
-    store.settings[key] = f;
+    if (key === "game") return store.useGame(f);
+    store.settings.sdk = f;
     await store.saveSettings();
     if (!store.playerView) await store.runDoctor();
-    if (key === "game") await store.refreshPlayer();
   }
   async function loadCatalog() {
     const f = await pickFolder(t("Choose a CDAL repository or SDK folder (it has docs/reference/ids.json)"));
@@ -126,7 +126,7 @@
     <h2>{t("Folders")}</h2>
     <div class="kv"><span class="muted">{t("Game (bin64)")}</span><span class="mono grow">{store.settings.game ?? (detectedGame ? t("found through Steam: {folder}", { folder: detectedGame }) : t("found through Steam"))}</span>
       <button class="small" onclick={() => setPath("game", t("Choose the game's bin64 folder"))}>{t("Change…")}</button>
-      {#if store.settings.game}<button class="small ghost" onclick={async () => { store.settings.game = null; await store.saveSettings(); if (!store.playerView) await store.runDoctor(); await store.refreshPlayer(); }}>{t("Use Steam")}</button>{/if}</div>
+      {#if store.settings.game}<button class="small ghost" onclick={() => store.useGame(null)}>{t("Use Steam")}</button>{/if}</div>
     {#if !store.playerView}
     <div class="kv"><span class="muted">{t("CDAL SDK")}</span><span class="mono grow">{store.settings.sdk ?? t("not chosen")}</span>
       <button class="small" onclick={() => setPath("sdk", t("Choose the unzipped CDAL SDK folder"))}>{t("Change…")}</button></div>
@@ -395,7 +395,7 @@
   .tick .muted { display: block; font-size: 12px; }
   .kv { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; min-width: 0; }
   .kv > span:first-child { width: 120px; flex: none; }
-  .kv > .mono.grow { min-width: 0; overflow-wrap: anywhere; }
+  .kv > .mono.grow { min-width: min(200px, 100%); overflow-wrap: anywhere; }
   .log { max-height: 440px; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
   .log.compact { max-height: 220px; }
 </style>

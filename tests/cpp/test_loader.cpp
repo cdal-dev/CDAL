@@ -57,13 +57,20 @@ static void with_dll(const std::string& name, const std::filesystem::path& root)
     } else if (name == "damaged") {
         std::filesystem::create_directories(root / "damaged");
         std::ofstream(root / "damaged" / "cdal.dll", std::ios::binary) << "not a DLL";
+        // Without this, a build machine that hides Windows' error boxes would hide the mistake too.
+        ::SetErrorMode(0);
         const auto r = cdal::loader::load({0, 9}, {}, dir("damaged"));
         refused(r, Status::LoadFailed, "could not load it (error ");
         check(r.win32_error == ERROR_BAD_EXE_FORMAT, "keeps Windows' error", std::to_string(r.win32_error));
     } else if (name == "new") {
+        ::SetErrorMode(0);
+        ::SetThreadErrorMode(SEM_NOGPFAULTERRORBOX, nullptr);
         refused(cdal::loader::load({0, 10}, {}, dir("new")), Status::TooOld, "CDAL 0.9.2 is too old");
         const auto r = cdal::loader::load({0, 9, 2}, {"cdal_init"}, dir("new"));
         check(r && r.message.empty() && r.version == "0.9.2" && r.api == 9, "accepts the exact version", r.message);
+        const auto mode_at_load = r.function<std::uint32_t (*)()>("fake_mode_at_load");
+        check(mode_at_load && (mode_at_load() & SEM_FAILCRITICALERRORS), "no Windows error box while it loads");
+        check(::GetThreadErrorMode() == SEM_NOGPFAULTERRORBOX, "puts the thread's error mode back");
         const auto init = CDAL_FUNCTION(r, cdal_init);
         check(init && init() == CDAL_OK, "gives functions by name");
         check(!CDAL_FUNCTION(r, cdal_hook_function), "null for a function this cdal.dll lacks");

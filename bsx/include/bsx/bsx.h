@@ -96,7 +96,8 @@ typedef struct bsx_save_load_event {
     uint32_t struct_size;
     uint64_t key;         /* the key the game passes (its third argument, read through the pointer); the same
                              0x7FFFFFFFFFFFFFFF for every local load seen on 3460 and 3576: use argument */
-    uint32_t argument;    /* the fourth argument */
+    uint32_t argument;    /* the fourth argument: the slot the game asked for. A mod after BSX can load another
+                             one, so take the loaded slot from bsx_save_loaded_event.argument */
     uint32_t flags;       /* BSX_EVENT_FLAG_*; read it only when the BSX's api_version is 2 or later */
 } bsx_save_load_event;
 
@@ -175,7 +176,7 @@ typedef struct bsx_plugin_status {
 typedef struct bsx_interface {
     uint32_t struct_size; /* sizeof(bsx_interface) of the BSX that is running */
     uint32_t api_version; /* BSX_API_VERSION of the BSX that is running */
-    const char* bsx_version;       /* e.g. "0.8.0" */
+    const char* bsx_version;       /* e.g. "0.9.0" */
     bsx_plugin* self;              /* this plugin; pass it to the functions below */
     const char* plugin_dir_utf8;   /* BSX/plugins, for the plugin's own config files */
 

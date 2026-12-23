@@ -355,6 +355,10 @@ CUTSCENE_OWNER_PATH = (
     "Actor::CallTransformSyncSlot40",
     "ClientTransformSyncActorComponent::StageRef_Release",
 )
+# From 1.0.0.3999 the menu's time scale is read at a new place. BSX Lua's host asks a script that lists both IDs
+# only for the one the build has (host.cpp).
+MENU_SCALE_SAMPLE = "FrameTimer::MenuTimeScaleSample"
+MENU_SCALE_RETURN = "FrameTimer::MenuTimeScaleReturn"
 # From 1.0.0.3999 LoadingManager::AfterCompletionBroadcast (247) moved into LoadingManager::Finish
 # (6431), and world_ready_trace.h skips the 247 hook when absent.
 AFTER_COMPLETION_BROADCAST = "LoadingManager::AfterCompletionBroadcast"

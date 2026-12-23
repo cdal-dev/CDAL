@@ -1546,7 +1546,7 @@
       "id": 109,
       "name": "ReserveSlotInfo::GetByRow",
       "kind": "function",
-      "description": "Reserve slot definition lookup. A jmp stub into virtualized code, found through a unique call site. The signature keeps a jump table's address, which may move on a new build. On 1.0.0.3392 this ID is a small adapter (movzx edx,word ptr [rcx]; jmp to a worker that takes the key by value in edx), which keeps the calling convention above. Calling it works as before; a hook here only sees the callers that go through the adapter, not the game's direct calls to the worker.",
+      "description": "Reserve slot definition lookup. A jmp stub into virtualized code, found through a unique call site. The signature keeps a jump table's address, which may move on a new build. On 1.0.0.3392 this ID is a small adapter (movzx edx,word ptr [rcx]; jmp to a worker that takes the key by value in edx), which keeps the calling convention above. Calling it works as before; a hook here only sees the callers that go through the adapter, not the game's direct calls to the worker. From 1.0.0.3999 on, use ReserveSlotInfo::Lookup (6692): it takes the row number itself in EDX, not a pointer to it.",
       "seen_in": "1.0.0.2976",
       "signatures": [
         {

@@ -1,4 +1,4 @@
-<!-- translated from QUICKSTART.md#players @ fba2b383 -->
+<!-- translated from QUICKSTART.md#players @ ea96db41 -->
 # クイックスタート：プレイヤー
 
 > このページは自動翻訳です。[英語版](../QUICKSTART.md#players)が正となります。誤りは CDAL の Discord の #help でお知らせください。翻訳しているのはプレイヤー向けの部分だけで、プラグイン作者向けの部分は[英語](../QUICKSTART.md#plugin-authors)です。
@@ -77,7 +77,7 @@ MOD のページが新しい CDAL データを求めたら、そのたびにも�
 
 ## BSX（Public Alpha）
 
-BSX（`0.8.0`、Public Alpha）は CDAL の上で動くプラグインローダー兼 Lua スクリプト実行環境です。MOD やスクリプトに求められたときだけインストールしてください。（`BSX.Overlay.dll` は実験的機能で、既定では無効です。）
+BSX（`0.9.0`、Public Alpha）は CDAL の上で動くプラグインローダー兼 Lua スクリプト実行環境です。MOD やスクリプトに求められたときだけインストールしてください。（`BSX.Overlay.dll` は実験的機能で、既定では無効です。）
 
 1. `cdal.dll` を入手したのと**同じリリース**を開き、そこから `CDAL-BSX-<version>.zip` をダウンロードしてください。`<version>` は `CDAL-<version>.zip` と同じでなければなりません。
 2. `bin64` に展開してください。`BSX.asi` と `BSX/` フォルダーができます（`BSX.Overlay.dll` も同梱されており、`BSX/plugins/BSX.Overlay.dll.ini` で既定は無効です）。

@@ -854,26 +854,26 @@ const LUA_API_RELEASES: [(u32, &str); 3] = [(8, "0.8"), (9, "0.8.2"), (10, "0.10
 /// Lua functions added without raising `lua_api`, and the lowest CDAL version that has them. For a function no
 /// release has yet, write the version after the newest release.
 const LUA_FUNCTION_RELEASES: [(&str, &str); 20] = [
-    ("appearance_ready", "0.10.1"),
-    ("bsx.custom_ui.", "0.10.1"),
-    ("bsx.mods.caller(", "0.10.1"),
-    ("game.appearance.apply(", "0.10.1"),
-    ("game.appearance.part_materials(", "0.10.1"),
-    ("game.appearance.rebuild(", "0.10.1"),
-    ("game.appearance.set_material_color(", "0.10.1"),
-    ("game.appearance.set_mesh_part(", "0.10.1"),
-    ("game.appearance.state(", "0.10.1"),
-    ("game.object(", "0.10.1"),
-    ("game.companions.", "0.10.1"),
-    ("game.world.tracked_destination", "0.10.1"),
-    (":begin_disabled(", "0.10.1"),
-    (":begin_form(", "0.10.1"),
-    (":form_row(", "0.10.1"),
-    (":indent(", "0.10.1"),
-    (":separator_text(", "0.10.1"),
-    (":spacing(", "0.10.1"),
-    (":text_wrapped(", "0.10.1"),
-    (":unindent(", "0.10.1"),
+    ("appearance_ready", "0.11"),
+    ("bsx.custom_ui.", "0.11"),
+    ("bsx.mods.caller(", "0.11"),
+    ("game.appearance.apply(", "0.11"),
+    ("game.appearance.part_materials(", "0.11"),
+    ("game.appearance.rebuild(", "0.11"),
+    ("game.appearance.set_material_color(", "0.11"),
+    ("game.appearance.set_mesh_part(", "0.11"),
+    ("game.appearance.state(", "0.11"),
+    ("game.object(", "0.11"),
+    ("game.companions.", "0.11"),
+    ("game.world.tracked_destination", "0.11"),
+    (":begin_disabled(", "0.11"),
+    (":begin_form(", "0.11"),
+    (":form_row(", "0.11"),
+    (":indent(", "0.11"),
+    (":separator_text(", "0.11"),
+    (":spacing(", "0.11"),
+    (":text_wrapped(", "0.11"),
+    (":unindent(", "0.11"),
 ];
 
 /// What reads or changes the character's live look (Lua API 10, and `set_decoration` and `rebuild` from API 7).
@@ -884,7 +884,7 @@ pub(crate) const LOOK_READS: [&str; 8] = [
 ];
 
 /// The CDAL release whose BSX Lua first reads version ranges, `optional` and `conflicts` in script.json.
-const MANIFEST_RULES_RELEASE: &str = "0.10.1";
+const MANIFEST_RULES_RELEASE: &str = "0.11";
 
 /// What in script.json needs [`MANIFEST_RULES_RELEASE`], if anything does.
 fn manifest_rules_field(root: &Path) -> Option<&'static str> {
@@ -2119,8 +2119,8 @@ mod tests {
         for (api, want) in [(1, "0.8"), (4, "0.8"), (8, "0.8"), (9, "0.8.2"), (10, "0.10")] {
             assert_eq!(lua_required_cdal(api, "game.camera.pose()"), (want, None), "lua_api {api}");
         }
-        assert_eq!(lua_required_cdal(4, "bsx.custom_ui.mount_file(id, 'ui.json')"), ("0.10.1", Some("bsx.custom_ui")));
-        assert_eq!(lua_required_cdal(10, "panel:text_wrapped(\"x\")"), ("0.10.1", Some("text_wrapped")));
+        assert_eq!(lua_required_cdal(4, "bsx.custom_ui.mount_file(id, 'ui.json')"), ("0.11", Some("bsx.custom_ui")));
+        assert_eq!(lua_required_cdal(10, "panel:text_wrapped(\"x\")"), ("0.11", Some("text_wrapped")));
     }
 
     #[test]

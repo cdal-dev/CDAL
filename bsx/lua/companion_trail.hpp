@@ -95,11 +95,11 @@ struct DeadlineFrame {
         uint32_t active = 0, called = 0;
         Span support{}, again{};
         uint64_t hire = 0, old = 0;
-        if (!field(clan,layout::support,support) || !support.valid(1,sizeof hire) || support.count != 1 ||
+        if (!field(clan,layout.support,support) || !support.valid(1,sizeof hire) || support.count != 1 ||
             !read(support.base,hire) || hire != arm.hire) return "registration";
-        if (!field(clan,layout::active+8,active) || active) return "active-party";
-        if (!field(clan,layout::called_count,called) || called) return "called-party";
-        if (!field(clan,layout::support,again) || !support.same(again) ||
+        if (!field(clan,layout.active+8,active) || active) return "active-party";
+        if (!field(clan,layout.called_count(),called) || called) return "called-party";
+        if (!field(clan,layout.support,again) || !support.same(again) ||
             !read(support.base,hire) || hire != arm.hire) return "registration-changed";
         // This local trial knows the tested 120 + 10 settings. Never subtract
         // a guessed interval from a different configuration or an old deadline.

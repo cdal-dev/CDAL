@@ -54,7 +54,7 @@ DistanceDecision server_hire_identity(const DistanceTables& tables, uintptr_t ac
     if (type != expected) return Result::Changed;
     if (!tables.matches_logout(vt, read)) return Result::LogoutSlot;
     if (!read(actor + D::key, key) || key != trial.actor) return Result::Key;
-    if (!read(actor + D::parts, parts) || !parts || parts > UINTPTR_MAX - layout::member_component)
+    if (!read(actor + D::parts, parts) || !parts || parts > UINTPTR_MAX - layout.member_component)
         return Result::Parts;
     if (!read(parts + D::status_slot, status) || !status || status > UINTPTR_MAX - D::radius ||
         !tables.status || !read(status, p) || p != tables.status || !read(status + D::back, p) || p != actor)
@@ -62,13 +62,13 @@ DistanceDecision server_hire_identity(const DistanceTables& tables, uintptr_t ac
     if (!read(status + D::row, row) || row != trial.row) return Result::Row;
     if (!read(status + D::dead, dead) || dead) return Result::DeadFlag;
     if (!read(status + D::radius, value) || !(value > 0 && value <= 1000)) return Result::Radius;
-    if (!read(parts + layout::member_component, member) || !member || member > UINTPTR_MAX - layout::member_number ||
+    if (!read(parts + layout.member_component, member) || !member || member > UINTPTR_MAX - layout.member_number ||
         !read(member + D::back, p) || p != actor) return Result::Member;
-    if (!read(member + layout::member_owner, owner) || owner != trial.owner) return Result::Owner;
-    if (!read(member + layout::member_number, number) || number != trial.hire) return Result::Hire;
-    if (!read(member + layout::member_owner, owner) || owner != trial.owner ||
-        !read(member + layout::member_number, number) || number != trial.hire ||
-        !read(parts + layout::member_component, p) || p != member ||
+    if (!read(member + layout.member_owner, owner) || owner != trial.owner) return Result::Owner;
+    if (!read(member + layout.member_number, number) || number != trial.hire) return Result::Hire;
+    if (!read(member + layout.member_owner, owner) || owner != trial.owner ||
+        !read(member + layout.member_number, number) || number != trial.hire ||
+        !read(parts + layout.member_component, p) || p != member ||
         !read(status + D::row, row) || row != trial.row || !read(status + D::dead, dead) || dead ||
         !read(parts + D::status_slot, p) || p != status || !read(actor + D::parts, p) || p != parts ||
         !read(actor + D::key, key) || key != trial.actor || !read(actor, p) || p != vt)

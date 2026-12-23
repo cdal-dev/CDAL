@@ -760,7 +760,8 @@ if ($DataFor -and $DataFor -ne $build) {
         @{ versions = @(@($added) + $DataFor | Select-Object -Unique) } | ConvertTo-Json | Set-Content -LiteralPath $olderFile -Encoding UTF8
     } finally { Remove-Item -Recurse -Force -LiteralPath $tmp -ErrorAction SilentlyContinue }
     Say ""
-    Say "The data for game version $DataFor is in $cdalDir. CDAL uses it when that version of the game runs." Green
+    Say $(if ($script:changed) { "The data for game version $DataFor is in $cdalDir. CDAL uses it when that version of the game runs." }
+          else { "The newest data for game version $DataFor was already in $cdalDir. Nothing was changed." }) Green
     Send-Result 0 $(if ($script:changed) { "done" } else { "up-to-date" })
     Wait-Close
     exit 0
@@ -873,7 +874,8 @@ if ($script:pending) {
         } finally { $z.Dispose() }
         # Databases of game versions the data no longer carries (it holds the newest and the two before it).
         # Kept: the installed game's own file, versions added with -DataFor, and files cdal.dll wrote itself (header flag bit 1).
-        foreach ($old in @(Get-ChildItem -LiteralPath $cdalDir -File -Filter "cdal-*.cdal")) {
+        # A zip for an older version holds only that version, so it says nothing about the others: they all stay.
+        foreach ($old in @(if ($rel.tag_name -ne $olderTag) { Get-ChildItem -LiteralPath $cdalDir -File -Filter "cdal-*.cdal" })) {
             if ($old.Name -notmatch '^cdal-\d+(\.\d+){3}\.cdal$' -or $names -contains $old.Name -or $old.Name -eq "cdal-$build.cdal" -or
                 $added -contains $old.BaseName.Substring(5)) { continue }
             $head = New-Object byte[] 8

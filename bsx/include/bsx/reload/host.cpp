@@ -186,8 +186,13 @@ DWORD prepare() {
 #endif
     if (auto err = check_path(file.name, false)) return err;
     if (GetModuleHandleW(file.name)) return ERROR_BUSY;
+    // For a half-written DLL, Windows would show its own error box and hold this worker until someone clicks it.
+    DWORD mode = 0;
+    const BOOL quiet = SetThreadErrorMode(GetThreadErrorMode() | SEM_FAILCRITICALERRORS, &mode);
     image.handle = LoadLibraryExW(file.name, nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
-    if (!image.handle) return GetLastError();
+    const DWORD load_error = GetLastError();
+    if (quiet) SetThreadErrorMode(mode, nullptr);
+    if (!image.handle) return load_error;
     DWORD error;
     try {
         error = inspect(image);

@@ -690,7 +690,7 @@
       "id": 115,
       "name": "ConditionInfo::GetByRow",
       "kind": "function",
-      "description": "Condition definition lookup. Found through a unique call site. Replaced by ConditionInfo::GetByRowValue (751) from 1.0.0.3392: later builds take the row by value in edx and no pointer wrapper calls the lookup (unlike CharacterInfo::GetByRow, 53).",
+      "description": "Condition definition lookup. Found through a unique call site. Replaced by ConditionInfo::GetByRowValue (751) from 1.0.0.3392: later builds take the row by value in edx and no pointer wrapper calls the lookup (unlike CharacterInfo::GetByRow, 53). From 1.0.0.3999 on, use ConditionInfo::Lookup (6688): it takes the row number itself in EDX, not a pointer to it.",
       "seen_in": "1.0.0.2976",
       "signatures": [
         {
@@ -725,7 +725,7 @@
       "name": "ConditionInfo::GetByRowValue",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Condition definition lookup by row value on 1.0.0.3392 and later: edx = condition row (callers zero-extend a u16 with movzx edx), returns the condition definition in rax. It loads ConditionInfoManager::sInstance (113), checks the row against the count at manager+0x08 and reads the row table at manager+0x58, the same body as ConditionInfo::GetByRow (115) on 2976. Replaces 115 from 3392 on: 2976 took a pointer to the u16 row in rcx, and later builds have no pointer wrapper. Found through a unique caller that passes word [rbx+6]; the entry is guarded by its prologue. Checked offline on 3392/3424/3446/3460/3462: one match each, and the target reads that build's ID 113 global. From 1.0.0.3663 on, use ConditionInfo::GetByRow (115).",
+      "description": "Condition definition lookup by row value on 1.0.0.3392 and later: edx = condition row (callers zero-extend a u16 with movzx edx), returns the condition definition in rax. It loads ConditionInfoManager::sInstance (113), checks the row against the count at manager+0x08 and reads the row table at manager+0x58, the same body as ConditionInfo::GetByRow (115) on 2976. Replaces 115 from 3392 on: 2976 took a pointer to the u16 row in rcx, and later builds have no pointer wrapper. Found through a unique caller that passes word [rbx+6]; the entry is guarded by its prologue. Checked offline on 3392/3424/3446/3460/3462: one match each, and the target reads that build's ID 113 global. From 1.0.0.3663 on, use ConditionInfo::GetByRow (115). From 1.0.0.3999 on, use ConditionInfo::Lookup (6688).",
       "signatures": [
         {
           "pattern": "80 3B ?? 0F 85 ?? ?? ?? ?? 66 89 44 24 20 0F B7 53 06 E8",

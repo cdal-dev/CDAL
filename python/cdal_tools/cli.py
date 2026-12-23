@@ -1132,10 +1132,10 @@ def cmd_inspect(args) -> int:
 def cmd_release_check(args) -> int:
     from . import release_check
 
-    if not (args.game or args.bsx or args.sdk):
-        print("error: give --game, --bsx or --sdk", file=sys.stderr)
+    if not (args.game or args.bsx or args.sdk or args.built):
+        print("error: give --game, --bsx, --sdk or --built", file=sys.stderr)
         return 2
-    found = release_check.problems(args.game, args.bsx, args.sdk)
+    found = release_check.problems(args.game, args.bsx, args.sdk, args.built)
     for line in found:
         print(f"error: {line}", file=sys.stderr)
     if not found:
@@ -2407,6 +2407,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--game", help="CDAL-<version>.zip")
     p.add_argument("--bsx", help="CDAL-BSX-<version>.zip")
     p.add_argument("--sdk", help="the assembled SDK folder")
+    p.add_argument("--built", type=Path, nargs="+", help="folders or files that must not hold a path from "
+                                                         "someone's user folder")
     p.set_defaults(fn=cmd_release_check)
 
     p = sub.add_parser("docs-check", help="fail when a pull request changes code without a changelog entry and the "

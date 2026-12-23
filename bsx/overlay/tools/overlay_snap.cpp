@@ -1052,9 +1052,9 @@ SnapResult run_snapshot(const SnapOptions& opt) {
     snap_app.locale.is_rtl = locale_is_rtl(lang_idx);
 
     snap_app.model.versions = tr_fmt(lang_idx, StrId::VersionsBar, {
-        {"bsx_ver", "0.8.0"},
+        {"bsx_ver", "0.9.0"},
         {"api_ver", "3"},
-        {"cdal_ver", "0.10.0"},
+        {"cdal_ver", "0.11.0"},
         {"db_build", "preview"}
     });
     snap_app.model.console_available = true;
@@ -1068,7 +1068,7 @@ SnapResult run_snapshot(const SnapOptions& opt) {
     } shim_guard;
 
     snap_app.api.api_version = 3;
-    snap_app.api.bsx_version = "0.8.0";
+    snap_app.api.bsx_version = "0.9.0";
     snap_app.api.get_service = [](const char* name) -> void* {
         if (tls_ui_shim && name && std::strcmp(name, BSX_LUA_UI_SERVICE_V6) == 0) {
             return &tls_ui_shim->service;

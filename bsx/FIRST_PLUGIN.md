@@ -33,10 +33,10 @@ The DLL is `build\Release\fight_tally.dll`. Inside the SDK the build finds the h
 4. Open `bin64\BSX\bsx.log`. You should see:
 
    ```text
-   [Fight Tally] Fight Tally 1.1.0 on BSX 0.8.0, game build <build>: combat tally on, hotkey report on, per-save data on
+   [Fight Tally] Fight Tally 1.1.0 on BSX 0.9.0, game build <build>: combat tally on, hotkey report on, per-save data on
    ```
 
-5. Fight something, then press **Ctrl+Alt+T**. Ctrl and Alt also start character actions in the game, so press it where that does no harm, or choose another key: in **CDAL Companion → Status → Mod settings** before you start the game, or on the plugin's page in the [overlay](overlay/README.md) while playing. That needs the BSX version after 0.8.0; on an older one the key is always Ctrl+Alt+T. The log gets a line such as `[Fight Tally] tally: 12 hits, 1 deaths, 0 revives since this save was started (kept with the save)`.
+5. Fight something, then press **Ctrl+Alt+T**. Ctrl and Alt also start character actions in the game, so press it where that does no harm, or choose another key: in **CDAL Companion → Status → Mod settings** before you start the game, or on the plugin's page in the [overlay](overlay/README.md) while playing. That needs BSX 0.9.0 or newer; on an older one the key is always Ctrl+Alt+T. The log gets a line such as `[Fight Tally] tally: 12 hits, 1 deaths, 0 revives since this save was started (kept with the save)`.
 6. Save, quit to the menu and load the same save. When `[BSX] CoSave=1` is enabled and supported on the running build, the `save loaded:` line shows the same counts.
 
 If a feature says `off`, the line before it says why. With the default `bsx.ini` you get:

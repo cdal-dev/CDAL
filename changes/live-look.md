@@ -1,8 +1,0 @@
-- **BSX Lua changes the character's look without the barber** (Lua API 10, experimental; [guide](../bsx/lua/GAME_READS.md#the-live-look-gameappearance-and-appearance_ready)).
-  - `game.appearance.state()` reads the parts and sliders, `apply()` changes several in one step, and `set_mesh_part()` chooses the face, hair or beard. The answer says what the character wears afterwards.
-  - `game.appearance.set_decoration()` and `rebuild()` (API 7) no longer wait for the barber. They always failed before.
-  - The event `appearance_ready` fires when new parts are really in place, and says why and which parts are new.
-  - `game.appearance.part_materials()` lists parts, materials and colors. `set_material_color()` colors one material on your character only.
-  - When a script stops, the look and the colors from before come back.
-  - The new example [Live Look](../bsx/lua/examples/live_look/README.md) shows all of it.
-- **The BSX plugin guide** says how `__try` differs when a plugin is built with Clang or MinGW ([guide](../bsx/README.md)).

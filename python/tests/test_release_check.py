@@ -55,3 +55,22 @@ def test_the_release_workflow_runs_it():
     text = RELEASE.read_text(encoding="utf-8")
     assert "cdal_tools release-check --game" in text
     assert "Copy-Item tools/bsx-approve.py pkg/bsx/BSX/approve-bsx-scripts-linux" in text
+
+
+def test_a_built_file_with_a_user_folder_is_named_without_the_person(tmp_path, capsys):
+    path = "C:\\Users\\" + "Real Person" + "\\src\\cdal.pdb"  # in parts: the SDK holds this test too
+    (tmp_path / "a.dll").write_bytes(b"MZ\0" + path.encode() + b"\0")
+    (tmp_path / "sub").mkdir()
+    (tmp_path / "sub" / "wide.exe").write_bytes(b"MZ\0" + path.encode("utf-16-le"))  # starts at an odd place
+    (tmp_path / "ci.dll").write_bytes(rb"C:\Users\runneradmin\.cargo\registry\x.rs")
+    (tmp_path / "guide.md").write_text(r"C:\Users\<you>\x and C:\Users\you\x and C:/Users/%USERNAME%/x")
+    assert release_check.user_folders(tmp_path) == ["a.dll", "sub/wide.exe"]
+    assert release_check.user_folders(tmp_path / "a.dll") == ["a.dll"]
+    assert cli.main(["release-check", "--built", str(tmp_path / "ci.dll"), str(tmp_path)]) == 1
+    err = capsys.readouterr().err
+    assert "a.dll" in err and "Person" not in err
+
+
+def test_the_release_checks_every_package_folder_and_the_companion():
+    text = RELEASE.read_text(encoding="utf-8")
+    assert "--built pkg target/release/cdal-companion.exe" in text

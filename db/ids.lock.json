@@ -22196,6 +22196,1458 @@
     "6686": {
       "name": "SceneConstants::MoonDirection",
       "kind": "offset"
+    },
+    "6687": {
+      "name": "SkillInfo::Lookup",
+      "kind": "function"
+    },
+    "6688": {
+      "name": "ConditionInfo::Lookup",
+      "kind": "function"
+    },
+    "6689": {
+      "name": "FactionNodeInfo::Lookup",
+      "kind": "function"
+    },
+    "6690": {
+      "name": "FieldInfo::Lookup",
+      "kind": "function"
+    },
+    "6691": {
+      "name": "StatusGroupInfo::Lookup",
+      "kind": "function"
+    },
+    "6692": {
+      "name": "ReserveSlotInfo::Lookup",
+      "kind": "function"
+    },
+    "6693": {
+      "name": "MissionInfo::Lookup",
+      "kind": "function"
+    },
+    "6694": {
+      "name": "QuestInfo::Lookup",
+      "kind": "function"
+    },
+    "6695": {
+      "name": "VehicleInfo::Lookup",
+      "kind": "function"
+    },
+    "6696": {
+      "name": "RegionInfo::Lookup",
+      "kind": "function"
+    },
+    "6697": {
+      "name": "StageInfo::Lookup",
+      "kind": "function"
+    },
+    "6698": {
+      "name": "FactionInfo::Lookup",
+      "kind": "function"
+    },
+    "6699": {
+      "name": "KnowledgeInfo::Lookup",
+      "kind": "function"
+    },
+    "6700": {
+      "name": "InteractionInfo::Lookup",
+      "kind": "function"
+    },
+    "6701": {
+      "name": "NpcInfo::Lookup",
+      "kind": "function"
+    },
+    "6702": {
+      "name": "TribeInfo::Lookup",
+      "kind": "function"
+    },
+    "6703": {
+      "name": "DropSetInfo::Lookup",
+      "kind": "function"
+    },
+    "6704": {
+      "name": "GimmickGroupInfo::Lookup",
+      "kind": "function"
+    },
+    "6705": {
+      "name": "LocalStringInfo::Lookup",
+      "kind": "function"
+    },
+    "6706": {
+      "name": "HousingObjectInfo::Lookup",
+      "kind": "function"
+    },
+    "6707": {
+      "name": "UIMapTextureInfo::Lookup",
+      "kind": "function"
+    },
+    "6708": {
+      "name": "GamePlayTriggerInfo::Lookup",
+      "kind": "function"
+    },
+    "6709": {
+      "name": "FactionManagementInfo::Lookup",
+      "kind": "function"
+    },
+    "6710": {
+      "name": "LevelGimmickSceneObjectInfo::Lookup",
+      "kind": "function"
+    },
+    "6711": {
+      "name": "InventoryInfo::Lookup",
+      "kind": "function"
+    },
+    "6712": {
+      "name": "SpecialModeInfo::Lookup",
+      "kind": "function"
+    },
+    "6713": {
+      "name": "MultiChangeInfo::Lookup",
+      "kind": "function"
+    },
+    "6714": {
+      "name": "ElementalMaterialInfo::Lookup",
+      "kind": "function"
+    },
+    "6715": {
+      "name": "KnowledgeGroupInfo::Lookup",
+      "kind": "function"
+    },
+    "6716": {
+      "name": "ContentsPhaseInfo::Lookup",
+      "kind": "function"
+    },
+    "6717": {
+      "name": "EffectInfo::Lookup",
+      "kind": "function"
+    },
+    "6718": {
+      "name": "BankInfo::Lookup",
+      "kind": "function"
+    },
+    "6719": {
+      "name": "ItemUseInfo::Lookup",
+      "kind": "function"
+    },
+    "6720": {
+      "name": "HouseInfo::Lookup",
+      "kind": "function"
+    },
+    "6721": {
+      "name": "MiniGameDataInfo::Lookup",
+      "kind": "function"
+    },
+    "6722": {
+      "name": "TerrainRegionAutoSpawnInfo::Lookup",
+      "kind": "function"
+    },
+    "6723": {
+      "name": "SkillTreeInfo::Lookup",
+      "kind": "function"
+    },
+    "6724": {
+      "name": "SkillTreeGroupInfo::Lookup",
+      "kind": "function"
+    },
+    "6725": {
+      "name": "SkillGroupInfo::Lookup",
+      "kind": "function"
+    },
+    "6726": {
+      "name": "QuestGroupInfo::Lookup",
+      "kind": "function"
+    },
+    "6727": {
+      "name": "QuestGaugeInfo::Lookup",
+      "kind": "function"
+    },
+    "6728": {
+      "name": "CharacterGroupInfo::Lookup",
+      "kind": "function"
+    },
+    "6729": {
+      "name": "MercenaryGroupInfo::Lookup",
+      "kind": "function"
+    },
+    "6730": {
+      "name": "JobInfo::Lookup",
+      "kind": "function"
+    },
+    "6731": {
+      "name": "WantedInfo::Lookup",
+      "kind": "function"
+    },
+    "6732": {
+      "name": "FieldLevelNameTableInfo::Lookup",
+      "kind": "function"
+    },
+    "6733": {
+      "name": "ItemInfo::IsRewardLootDrop",
+      "kind": "offset"
+    },
+    "6734": {
+      "name": "ItemInfo::Discardable",
+      "kind": "offset"
+    },
+    "6735": {
+      "name": "ItemInfo::IsHousingOnly",
+      "kind": "offset"
+    },
+    "6736": {
+      "name": "ItemInfo::IsDestroyWhenBroken",
+      "kind": "offset"
+    },
+    "6737": {
+      "name": "ItemInfo::IsBlockedStoreSell",
+      "kind": "offset"
+    },
+    "6738": {
+      "name": "ItemInfo::IsWild",
+      "kind": "offset"
+    },
+    "6739": {
+      "name": "ItemInfo::IsExtractAbleItem",
+      "kind": "offset"
+    },
+    "6740": {
+      "name": "ItemInfo::UseImmediately",
+      "kind": "offset"
+    },
+    "6741": {
+      "name": "ItemInfo::ApplyMaxStackCap",
+      "kind": "offset"
+    },
+    "6742": {
+      "name": "ItemInfo::CanDisassemble",
+      "kind": "offset"
+    },
+    "6743": {
+      "name": "ItemInfo::KnowledgeObtainType",
+      "kind": "offset"
+    },
+    "6744": {
+      "name": "ItemInfo::ItemChargeType",
+      "kind": "offset"
+    },
+    "6745": {
+      "name": "ItemInfo::ItemEffectInfo",
+      "kind": "offset"
+    },
+    "6746": {
+      "name": "ItemInfo::EquipTypeInfo",
+      "kind": "offset"
+    },
+    "6747": {
+      "name": "ItemInfo::GimmickInfo",
+      "kind": "offset"
+    },
+    "6748": {
+      "name": "ItemInfo::KnowledgeInfo",
+      "kind": "offset"
+    },
+    "6749": {
+      "name": "ItemInfo::EquipAbleHash",
+      "kind": "offset"
+    },
+    "6750": {
+      "name": "ItemInfo::SharedCoolTimeGroupNameHash",
+      "kind": "offset"
+    },
+    "6751": {
+      "name": "ItemInfo::ItemDesc",
+      "kind": "offset"
+    },
+    "6752": {
+      "name": "ItemInfo::ItemIconList",
+      "kind": "offset"
+    },
+    "6753": {
+      "name": "ItemInfo::EnchantDataList",
+      "kind": "offset"
+    },
+    "6754": {
+      "name": "ItemInfo::DockingChildData",
+      "kind": "offset"
+    },
+    "6755": {
+      "name": "ItemInfo::ItemGroupInfoList",
+      "kind": "offset"
+    },
+    "6756": {
+      "name": "ItemInfo::RespawnTimeSeconds",
+      "kind": "offset"
+    },
+    "6757": {
+      "name": "ItemInfo::PrefabDataList",
+      "kind": "offset"
+    },
+    "6758": {
+      "name": "CharacterInfo::IsHudHpEnabled",
+      "kind": "offset"
+    },
+    "6759": {
+      "name": "CharacterInfo::IsHirable",
+      "kind": "offset"
+    },
+    "6760": {
+      "name": "CharacterInfo::IsGhost",
+      "kind": "offset"
+    },
+    "6761": {
+      "name": "CharacterInfo::MercenaryFireableType",
+      "kind": "offset"
+    },
+    "6762": {
+      "name": "CharacterInfo::IsMarriageable",
+      "kind": "offset"
+    },
+    "6763": {
+      "name": "CharacterInfo::CharacterType",
+      "kind": "offset"
+    },
+    "6764": {
+      "name": "CharacterInfo::IsClimbable",
+      "kind": "offset"
+    },
+    "6765": {
+      "name": "CharacterInfo::IsEnableFriendly",
+      "kind": "offset"
+    },
+    "6766": {
+      "name": "CharacterInfo::CharacterCollisionType",
+      "kind": "offset"
+    },
+    "6767": {
+      "name": "CharacterInfo::SpawnActorType",
+      "kind": "offset"
+    },
+    "6768": {
+      "name": "CharacterInfo::IsPushable",
+      "kind": "offset"
+    },
+    "6769": {
+      "name": "CharacterInfo::IsCatchable",
+      "kind": "offset"
+    },
+    "6770": {
+      "name": "CharacterInfo::IsUnique",
+      "kind": "offset"
+    },
+    "6771": {
+      "name": "CharacterInfo::IsTeleportable",
+      "kind": "offset"
+    },
+    "6772": {
+      "name": "CharacterInfo::CharacterAge",
+      "kind": "offset"
+    },
+    "6773": {
+      "name": "CharacterInfo::CharacterTier",
+      "kind": "offset"
+    },
+    "6774": {
+      "name": "CharacterInfo::Gender",
+      "kind": "offset"
+    },
+    "6775": {
+      "name": "CharacterInfo::KnowledgeInfo",
+      "kind": "offset"
+    },
+    "6776": {
+      "name": "CharacterInfo::JobInfo",
+      "kind": "offset"
+    },
+    "6777": {
+      "name": "CharacterInfo::TribeInfoWrapper",
+      "kind": "offset"
+    },
+    "6778": {
+      "name": "CharacterInfo::FactionInfo",
+      "kind": "offset"
+    },
+    "6779": {
+      "name": "CharacterInfo::CharacterPrefabPath",
+      "kind": "offset"
+    },
+    "6780": {
+      "name": "CharacterInfo::SkeletonName",
+      "kind": "offset"
+    },
+    "6781": {
+      "name": "CharacterInfo::AppearanceName",
+      "kind": "offset"
+    },
+    "6782": {
+      "name": "CharacterInfo::UiIconPath",
+      "kind": "offset"
+    },
+    "6783": {
+      "name": "CharacterInfo::NpcInfo",
+      "kind": "offset"
+    },
+    "6784": {
+      "name": "CharacterInfo::CharacterScale",
+      "kind": "offset"
+    },
+    "6785": {
+      "name": "CharacterInfo::CharacterName",
+      "kind": "offset"
+    },
+    "6786": {
+      "name": "CharacterInfo::CallMercenaryCoolTime",
+      "kind": "offset"
+    },
+    "6787": {
+      "name": "CharacterInfo::CallMercenarySpawnDuration",
+      "kind": "offset"
+    },
+    "6788": {
+      "name": "CharacterInfo::DefaultFriendlyValue",
+      "kind": "offset"
+    },
+    "6789": {
+      "name": "CharacterInfo::CharacterGroupInfoList",
+      "kind": "offset"
+    },
+    "6790": {
+      "name": "CharacterInfo::EquipItemInfoList",
+      "kind": "offset"
+    },
+    "6791": {
+      "name": "CharacterInfo::InventoryInfoList",
+      "kind": "offset"
+    },
+    "6792": {
+      "name": "CharacterInfo::CharacterLevelDataList",
+      "kind": "offset"
+    },
+    "6793": {
+      "name": "MissionInfo::CompleteType",
+      "kind": "offset"
+    },
+    "6794": {
+      "name": "MissionInfo::Optional",
+      "kind": "offset"
+    },
+    "6795": {
+      "name": "MissionInfo::IsAutoTrace",
+      "kind": "offset"
+    },
+    "6796": {
+      "name": "MissionInfo::IsOperationMission",
+      "kind": "offset"
+    },
+    "6797": {
+      "name": "MissionInfo::ShowMiniMap",
+      "kind": "offset"
+    },
+    "6798": {
+      "name": "MissionInfo::ParentMissionInfo",
+      "kind": "offset"
+    },
+    "6799": {
+      "name": "MissionInfo::LimitTime",
+      "kind": "offset"
+    },
+    "6800": {
+      "name": "MissionInfo::CompleteTime",
+      "kind": "offset"
+    },
+    "6801": {
+      "name": "MissionInfo::ParentQuest",
+      "kind": "offset"
+    },
+    "6802": {
+      "name": "MissionInfo::CompleteCount",
+      "kind": "offset"
+    },
+    "6803": {
+      "name": "MissionInfo::SubMissionList",
+      "kind": "offset"
+    },
+    "6804": {
+      "name": "MissionInfo::RewardList",
+      "kind": "offset"
+    },
+    "6805": {
+      "name": "MissionInfo::Desc",
+      "kind": "offset"
+    },
+    "6806": {
+      "name": "QuestInfo::IsSave",
+      "kind": "offset"
+    },
+    "6807": {
+      "name": "QuestInfo::EnableNewGamePlus",
+      "kind": "offset"
+    },
+    "6808": {
+      "name": "QuestInfo::IsRepeatable",
+      "kind": "offset"
+    },
+    "6809": {
+      "name": "QuestInfo::QuestCategory",
+      "kind": "offset"
+    },
+    "6810": {
+      "name": "QuestInfo::FactionInfo",
+      "kind": "offset"
+    },
+    "6811": {
+      "name": "QuestInfo::StartMission",
+      "kind": "offset"
+    },
+    "6812": {
+      "name": "QuestInfo::StartStage",
+      "kind": "offset"
+    },
+    "6813": {
+      "name": "QuestInfo::Name",
+      "kind": "offset"
+    },
+    "6814": {
+      "name": "QuestInfo::Desc",
+      "kind": "offset"
+    },
+    "6815": {
+      "name": "QuestInfo::GaugeList",
+      "kind": "offset"
+    },
+    "6816": {
+      "name": "QuestInfo::MissionList",
+      "kind": "offset"
+    },
+    "6817": {
+      "name": "QuestInfo::StageList",
+      "kind": "offset"
+    },
+    "6818": {
+      "name": "GimmickInfo::GimmickName",
+      "kind": "offset"
+    },
+    "6819": {
+      "name": "GimmickInfo::BatteryInitCapacity",
+      "kind": "offset"
+    },
+    "6820": {
+      "name": "GimmickInfo::BatteryTotalCapacity",
+      "kind": "offset"
+    },
+    "6821": {
+      "name": "GimmickInfo::GimmickNameHash",
+      "kind": "offset"
+    },
+    "6822": {
+      "name": "GimmickInfo::DropRollCount",
+      "kind": "offset"
+    },
+    "6823": {
+      "name": "GimmickInfo::BodyMass",
+      "kind": "offset"
+    },
+    "6824": {
+      "name": "GimmickInfo::MaxFertilizerAmount",
+      "kind": "offset"
+    },
+    "6825": {
+      "name": "GimmickInfo::FertilizerIntakeAmount",
+      "kind": "offset"
+    },
+    "6826": {
+      "name": "GimmickInfo::InitScale",
+      "kind": "offset"
+    },
+    "6827": {
+      "name": "GimmickInfo::GimmickGroupInfo",
+      "kind": "offset"
+    },
+    "6828": {
+      "name": "GimmickInfo::BreakableObjectInfo",
+      "kind": "offset"
+    },
+    "6829": {
+      "name": "GimmickInfo::VehicleInfo",
+      "kind": "offset"
+    },
+    "6830": {
+      "name": "GimmickInfo::HasInventoryInfo",
+      "kind": "offset"
+    },
+    "6831": {
+      "name": "GimmickInfo::HousingObjectInfo",
+      "kind": "offset"
+    },
+    "6832": {
+      "name": "GimmickInfo::GimmickType",
+      "kind": "offset"
+    },
+    "6833": {
+      "name": "GimmickInfo::IsUnique",
+      "kind": "offset"
+    },
+    "6834": {
+      "name": "GimmickInfo::IsPuzzleGimmick",
+      "kind": "offset"
+    },
+    "6835": {
+      "name": "GimmickInfo::KnowledgeInfo",
+      "kind": "offset"
+    },
+    "6836": {
+      "name": "GimmickInfo::IsWild",
+      "kind": "offset"
+    },
+    "6837": {
+      "name": "MercenaryInfo::IsMapIconPet",
+      "kind": "offset"
+    },
+    "6838": {
+      "name": "MercenaryInfo::IsUseInventory",
+      "kind": "offset"
+    },
+    "6839": {
+      "name": "MercenaryInfo::IsFireable",
+      "kind": "offset"
+    },
+    "6840": {
+      "name": "MercenaryInfo::IsMinHPMakeable",
+      "kind": "offset"
+    },
+    "6841": {
+      "name": "MercenaryInfo::SpawnPositionType",
+      "kind": "offset"
+    },
+    "6842": {
+      "name": "MercenaryInfo::InventoryOwnerType",
+      "kind": "offset"
+    },
+    "6843": {
+      "name": "MercenaryInfo::SummonOwnerOption",
+      "kind": "offset"
+    },
+    "6844": {
+      "name": "MercenaryInfo::CheckIndoor",
+      "kind": "offset"
+    },
+    "6845": {
+      "name": "MercenaryInfo::UseCampLevel",
+      "kind": "offset"
+    },
+    "6846": {
+      "name": "MercenaryInfo::ApplyEquipItemStat",
+      "kind": "offset"
+    },
+    "6847": {
+      "name": "MercenaryInfo::AllowExceedLimitHireCount",
+      "kind": "offset"
+    },
+    "6848": {
+      "name": "MercenaryInfo::MercenaryType",
+      "kind": "offset"
+    },
+    "6849": {
+      "name": "MercenaryInfo::FarFromLeaderOption",
+      "kind": "offset"
+    },
+    "6850": {
+      "name": "MercenaryInfo::SummonAfterRegist",
+      "kind": "offset"
+    },
+    "6851": {
+      "name": "MercenaryInfo::IsPlayable",
+      "kind": "offset"
+    },
+    "6852": {
+      "name": "MercenaryInfo::IsMainMercenaryInfo",
+      "kind": "offset"
+    },
+    "6853": {
+      "name": "MercenaryInfo::ParentMercenaryGroupInfo",
+      "kind": "offset"
+    },
+    "6854": {
+      "name": "MercenaryInfo::DefaultLimitHireCount",
+      "kind": "offset"
+    },
+    "6855": {
+      "name": "MercenaryInfo::MaxLimitHireCount",
+      "kind": "offset"
+    },
+    "6856": {
+      "name": "MercenaryInfo::DefaultLimitSummonCount",
+      "kind": "offset"
+    },
+    "6857": {
+      "name": "VehicleInfo::IsPlatformVehicle",
+      "kind": "offset"
+    },
+    "6858": {
+      "name": "VehicleInfo::CharacterSwitchable",
+      "kind": "offset"
+    },
+    "6859": {
+      "name": "VehicleInfo::MaxVehicleSeat",
+      "kind": "offset"
+    },
+    "6860": {
+      "name": "VehicleInfo::RemoveFogRadius",
+      "kind": "offset"
+    },
+    "6861": {
+      "name": "VehicleInfo::CheckDistanceToGround",
+      "kind": "offset"
+    },
+    "6862": {
+      "name": "VehicleInfo::MaxAllowableHeight",
+      "kind": "offset"
+    },
+    "6863": {
+      "name": "VehicleInfo::VehicleTypeNameHash",
+      "kind": "offset"
+    },
+    "6864": {
+      "name": "SkillInfo::IsBlocked",
+      "kind": "offset"
+    },
+    "6865": {
+      "name": "SkillInfo::AllowSkillWithLowResource",
+      "kind": "offset"
+    },
+    "6866": {
+      "name": "SkillInfo::DamageType",
+      "kind": "offset"
+    },
+    "6867": {
+      "name": "SkillInfo::LearnKnowledgeInfo",
+      "kind": "offset"
+    },
+    "6868": {
+      "name": "SkillInfo::MaxLevel",
+      "kind": "offset"
+    },
+    "6869": {
+      "name": "SkillInfo::Cooltime",
+      "kind": "offset"
+    },
+    "6870": {
+      "name": "SkillInfo::BuffLevelList",
+      "kind": "offset"
+    },
+    "6871": {
+      "name": "SkillInfo::UseResourceItemList",
+      "kind": "offset"
+    },
+    "6872": {
+      "name": "SkillInfo::UseBatteryStat",
+      "kind": "offset"
+    },
+    "6873": {
+      "name": "SkillInfo::SkillGroupInfoList",
+      "kind": "offset"
+    },
+    "6874": {
+      "name": "RegionInfo::IsNonePlayZone",
+      "kind": "offset"
+    },
+    "6875": {
+      "name": "RegionInfo::IsWild",
+      "kind": "offset"
+    },
+    "6876": {
+      "name": "RegionInfo::IsTown",
+      "kind": "offset"
+    },
+    "6877": {
+      "name": "RegionInfo::RegionType",
+      "kind": "offset"
+    },
+    "6878": {
+      "name": "RegionInfo::LimitVehicleRun",
+      "kind": "offset"
+    },
+    "6879": {
+      "name": "RegionInfo::AccompanyAllowType",
+      "kind": "offset"
+    },
+    "6880": {
+      "name": "RegionInfo::KnowledgeInfo",
+      "kind": "offset"
+    },
+    "6881": {
+      "name": "RegionInfo::OverriedMaxHeight",
+      "kind": "offset"
+    },
+    "6882": {
+      "name": "RegionInfo::DisplayRegionName",
+      "kind": "offset"
+    },
+    "6883": {
+      "name": "FactionNodeInfo::FactionType",
+      "kind": "offset"
+    },
+    "6884": {
+      "name": "FactionNodeInfo::KnowledgeInfo",
+      "kind": "offset"
+    },
+    "6885": {
+      "name": "FactionNodeInfo::NodeRadius",
+      "kind": "offset"
+    },
+    "6886": {
+      "name": "FactionNodeInfo::WorldPosition",
+      "kind": "offset"
+    },
+    "6887": {
+      "name": "TribeInfo::IsVehicle",
+      "kind": "offset"
+    },
+    "6888": {
+      "name": "TribeInfo::IsHumanoid",
+      "kind": "offset"
+    },
+    "6889": {
+      "name": "TribeInfo::IsBird",
+      "kind": "offset"
+    },
+    "6890": {
+      "name": "TribeInfo::IsDeathByDrowning",
+      "kind": "offset"
+    },
+    "6891": {
+      "name": "TribeInfo::WantedCrimeType",
+      "kind": "offset"
+    },
+    "6892": {
+      "name": "TribeInfo::PathFindObstacleClearance",
+      "kind": "offset"
+    },
+    "6893": {
+      "name": "TribeInfo::TamedSkillList",
+      "kind": "offset"
+    },
+    "6894": {
+      "name": "WantedInfo::UseTargetPrice",
+      "kind": "offset"
+    },
+    "6895": {
+      "name": "WantedInfo::IncreasePrice",
+      "kind": "offset"
+    },
+    "6896": {
+      "name": "FieldInfo::IsLootable",
+      "kind": "offset"
+    },
+    "6897": {
+      "name": "FieldInfo::DisableInstantRevive",
+      "kind": "offset"
+    },
+    "6898": {
+      "name": "FieldInfo::FixedEntryPosition",
+      "kind": "offset"
+    },
+    "6899": {
+      "name": "StatusInfo::IsResetOnRevive",
+      "kind": "offset"
+    },
+    "6900": {
+      "name": "StatusInfo::IsFullRecoverWhenRevived",
+      "kind": "offset"
+    },
+    "6901": {
+      "name": "StatusInfo::IsElementalStat",
+      "kind": "offset"
+    },
+    "6902": {
+      "name": "StatusInfo::IsResistanceStat",
+      "kind": "offset"
+    },
+    "6903": {
+      "name": "StatusInfo::BuffInfo",
+      "kind": "offset"
+    },
+    "6904": {
+      "name": "EquipTypeInfo::EnableEnchant",
+      "kind": "offset"
+    },
+    "6905": {
+      "name": "EquipTypeInfo::DecreaseEndurancePercent",
+      "kind": "offset"
+    },
+    "6906": {
+      "name": "EquipTypeInfo::OnGuardDamageReductionPercent",
+      "kind": "offset"
+    },
+    "6907": {
+      "name": "SubLevelInfo::MinLevel",
+      "kind": "offset"
+    },
+    "6908": {
+      "name": "SubLevelInfo::MaxLevel",
+      "kind": "offset"
+    },
+    "6909": {
+      "name": "LocalStringInfo::GameString",
+      "kind": "offset"
+    },
+    "6910": {
+      "name": "StringInfo::Buffer",
+      "kind": "offset"
+    },
+    "6911": {
+      "name": "HousingObjectInfo::HousingObjectType",
+      "kind": "offset"
+    },
+    "6912": {
+      "name": "HousingObjectInfo::GimmickInfo",
+      "kind": "offset"
+    },
+    "6913": {
+      "name": "HousingObjectInfo::UnlockKnowledgeInfo",
+      "kind": "offset"
+    },
+    "6914": {
+      "name": "FactionNodeInfo::FactionScheduleInfoList",
+      "kind": "offset"
+    },
+    "6915": {
+      "name": "StageInfo::ParentQuest",
+      "kind": "offset"
+    },
+    "6916": {
+      "name": "StageInfo::SequencerStage",
+      "kind": "offset"
+    },
+    "6917": {
+      "name": "CharacterInfo::PlayerIndex",
+      "kind": "offset"
+    },
+    "6918": {
+      "name": "CharacterInfo::InteractionInfoList",
+      "kind": "offset"
+    },
+    "6919": {
+      "name": "KnowledgeInfo::FactionNodeInfo",
+      "kind": "offset"
+    },
+    "6920": {
+      "name": "KnowledgeInfo::SkillInfo",
+      "kind": "offset"
+    },
+    "6921": {
+      "name": "KnowledgeInfo::IsDefault",
+      "kind": "offset"
+    },
+    "6922": {
+      "name": "KnowledgeInfo::LearningPosition",
+      "kind": "offset"
+    },
+    "6923": {
+      "name": "FactionInfo::KnowledgeInfo",
+      "kind": "offset"
+    },
+    "6924": {
+      "name": "FactionInfo::CategoryType",
+      "kind": "offset"
+    },
+    "6925": {
+      "name": "GimmickInfo::ConvertItemInfo",
+      "kind": "offset"
+    },
+    "6926": {
+      "name": "GimmickInfo::PrefabPath",
+      "kind": "offset"
+    },
+    "6927": {
+      "name": "UIMapTextureInfo::MapIconType",
+      "kind": "offset"
+    },
+    "6928": {
+      "name": "UIMapTextureInfo::UiMapLayerType",
+      "kind": "offset"
+    },
+    "6929": {
+      "name": "UIMapTextureInfo::WorldPosition",
+      "kind": "offset"
+    },
+    "6930": {
+      "name": "DropSetInfo::List",
+      "kind": "offset"
+    },
+    "6931": {
+      "name": "DropSetInfo::DropRollType",
+      "kind": "offset"
+    },
+    "6932": {
+      "name": "InteractionInfo::InteractionType",
+      "kind": "offset"
+    },
+    "6933": {
+      "name": "InteractionInfo::InteractionPivotList",
+      "kind": "offset"
+    },
+    "6934": {
+      "name": "StoreInfo::StockDataList",
+      "kind": "offset"
+    },
+    "6935": {
+      "name": "StoreInfo::ExchangeItemInfoListForSell",
+      "kind": "offset"
+    },
+    "6936": {
+      "name": "ItemGroupInfo::ItemInfoList",
+      "kind": "offset"
+    },
+    "6937": {
+      "name": "ItemGroupInfo::OrderIndex",
+      "kind": "offset"
+    },
+    "6938": {
+      "name": "ItemGroupInfo::GroupName",
+      "kind": "offset"
+    },
+    "6939": {
+      "name": "SkillTreeInfo::SkillNodeList",
+      "kind": "offset"
+    },
+    "6940": {
+      "name": "StatusInfo::ElementalStatType",
+      "kind": "offset"
+    },
+    "6941": {
+      "name": "StatusInfo::DecreaseOnItemBroken",
+      "kind": "offset"
+    },
+    "6942": {
+      "name": "ItemInfo::LostItemRecoveryType",
+      "kind": "offset"
+    },
+    "6943": {
+      "name": "ItemInfo::HideFromInventoryOnPopItem",
+      "kind": "offset"
+    },
+    "6944": {
+      "name": "FieldInfo::LevelName",
+      "kind": "offset"
+    },
+    "6945": {
+      "name": "FieldInfo::BoundaryPositionMin",
+      "kind": "offset"
+    },
+    "6946": {
+      "name": "FieldInfo::BoundaryPositionMax",
+      "kind": "offset"
+    },
+    "6947": {
+      "name": "FieldInfo::DisableGamePlayTrigger",
+      "kind": "offset"
+    },
+    "6948": {
+      "name": "FieldInfo::IsRollbackOnExit",
+      "kind": "offset"
+    },
+    "6949": {
+      "name": "QuestGroupInfo::QuestType",
+      "kind": "offset"
+    },
+    "6950": {
+      "name": "QuestGroupInfo::QuestList",
+      "kind": "offset"
+    },
+    "6951": {
+      "name": "QuestGroupInfo::Name",
+      "kind": "offset"
+    },
+    "6952": {
+      "name": "MissionInfo::ResultDataList",
+      "kind": "offset"
+    },
+    "6953": {
+      "name": "SpecialModeInfo::Type",
+      "kind": "offset"
+    },
+    "6954": {
+      "name": "ReserveSlotInfo::UsingType",
+      "kind": "offset"
+    },
+    "6955": {
+      "name": "ReserveSlotInfo::TimeLimit",
+      "kind": "offset"
+    },
+    "6956": {
+      "name": "StatusGroupInfo::StatusIndexList",
+      "kind": "offset"
+    },
+    "6957": {
+      "name": "StatusGroupInfo::StatusInfoList",
+      "kind": "offset"
+    },
+    "6958": {
+      "name": "BreakableObjectInfo::BreakableHp",
+      "kind": "offset"
+    },
+    "6959": {
+      "name": "ConditionInfo::GameCondition",
+      "kind": "offset"
+    },
+    "6960": {
+      "name": "PhysicsLayer::QueryAll",
+      "kind": "offset"
+    },
+    "6961": {
+      "name": "PhysicsLayer::QueryAllExcludeCharacter",
+      "kind": "offset"
+    },
+    "6962": {
+      "name": "PhysicsLayer::QueryLoadingBarrier",
+      "kind": "offset"
+    },
+    "6963": {
+      "name": "PhysicsLayer::QueryLandscapeCategory",
+      "kind": "offset"
+    },
+    "6964": {
+      "name": "PhysicsLayer::QueryDynamicObject",
+      "kind": "offset"
+    },
+    "6965": {
+      "name": "PhysicsLayer::QueryCharacter",
+      "kind": "offset"
+    },
+    "6966": {
+      "name": "PhysicsLayer::QueryBlockProxyCharacter",
+      "kind": "offset"
+    },
+    "6967": {
+      "name": "PhysicsLayer::QueryProjectileCollideObject",
+      "kind": "offset"
+    },
+    "6968": {
+      "name": "PhysicsLayer::QueryCrossHairTarget",
+      "kind": "offset"
+    },
+    "6969": {
+      "name": "PhysicsLayer::QueryLoadingFenceBarrier",
+      "kind": "offset"
+    },
+    "6970": {
+      "name": "PhysicsLayer::QueryTerrain",
+      "kind": "offset"
+    },
+    "6971": {
+      "name": "PhysicsLayer::QueryTerrainIgnoreSmallObject",
+      "kind": "offset"
+    },
+    "6972": {
+      "name": "PhysicsLayer::QueryTerrainForVehicle",
+      "kind": "offset"
+    },
+    "6973": {
+      "name": "PhysicsLayer::QueryTerrainAndOtherCharacter",
+      "kind": "offset"
+    },
+    "6974": {
+      "name": "PhysicsLayer::QueryTerrainAndAllBarrier",
+      "kind": "offset"
+    },
+    "6975": {
+      "name": "PhysicsLayer::QueryTerrainWithWater",
+      "kind": "offset"
+    },
+    "6976": {
+      "name": "PhysicsLayer::QueryTerrainForGroundCheck",
+      "kind": "offset"
+    },
+    "6977": {
+      "name": "PhysicsLayer::QueryTerrainForHousing",
+      "kind": "offset"
+    },
+    "6978": {
+      "name": "PhysicsLayer::QueryTerrainWithPushableDynamicObject",
+      "kind": "offset"
+    },
+    "6979": {
+      "name": "PhysicsLayer::QueryDoorObject",
+      "kind": "offset"
+    },
+    "6980": {
+      "name": "PhysicsLayer::QueryWater",
+      "kind": "offset"
+    },
+    "6981": {
+      "name": "PhysicsLayer::QueryWaterWithWave",
+      "kind": "offset"
+    },
+    "6982": {
+      "name": "PhysicsLayer::QueryNavigationGround",
+      "kind": "offset"
+    },
+    "6983": {
+      "name": "PhysicsLayer::QueryNavigationWater",
+      "kind": "offset"
+    },
+    "6984": {
+      "name": "PhysicsLayer::QueryCameraBlock",
+      "kind": "offset"
+    },
+    "6985": {
+      "name": "PhysicsLayer::QueryCameraBlockInPhotoMode",
+      "kind": "offset"
+    },
+    "6986": {
+      "name": "PhysicsLayer::QueryAttackableFindActor",
+      "kind": "offset"
+    },
+    "6987": {
+      "name": "PhysicsLayer::QueryAttackableFindGimmick",
+      "kind": "offset"
+    },
+    "6988": {
+      "name": "PhysicsLayer::QueryRagdoll",
+      "kind": "offset"
+    },
+    "6989": {
+      "name": "PhysicsLayer::QueryRemoteCatchTarget",
+      "kind": "offset"
+    },
+    "6990": {
+      "name": "PhysicsLayer::QueryFindClimbTarget",
+      "kind": "offset"
+    },
+    "6991": {
+      "name": "PhysicsLayer::QueryFindSafeActorPosition",
+      "kind": "offset"
+    },
+    "6992": {
+      "name": "PhysicsLayer::QueryOnPhysicsPlatform",
+      "kind": "offset"
+    },
+    "6993": {
+      "name": "FrameTimer::MenuTimeScaleReturn",
+      "kind": "code"
+    },
+    "6994": {
+      "name": "FrameTimer::MenuTimeScaleResult",
+      "kind": "code"
+    },
+    "6995": {
+      "name": "MercenaryClan::OwnedRecords",
+      "kind": "offset"
+    },
+    "6996": {
+      "name": "MercenaryClan::CombatSupport",
+      "kind": "offset"
+    },
+    "6997": {
+      "name": "MercenaryClan::AccompanyRecords",
+      "kind": "offset"
+    },
+    "6998": {
+      "name": "MercenaryClan::PendingCalls",
+      "kind": "offset"
+    },
+    "6999": {
+      "name": "OwnedMercenaryRecord::CharacterRow",
+      "kind": "offset"
+    },
+    "7000": {
+      "name": "OwnedMercenaryRecord::MercenaryNo",
+      "kind": "offset"
+    },
+    "7001": {
+      "name": "OwnedMercenaryRecord::ActorKey",
+      "kind": "offset"
+    },
+    "7002": {
+      "name": "OwnedMercenaryRecord::OperationNode",
+      "kind": "offset"
+    },
+    "7003": {
+      "name": "OwnedMercenaryRecord::OccupationFlags",
+      "kind": "offset"
+    },
+    "7004": {
+      "name": "ActorComponents::Mercenary",
+      "kind": "offset"
+    },
+    "7005": {
+      "name": "MercenaryActorComponent::OwnerKey",
+      "kind": "offset"
+    },
+    "7006": {
+      "name": "MercenaryActorComponent::MercenaryNo",
+      "kind": "offset"
+    },
+    "7007": {
+      "name": "MercenaryAccompanyData::ActorKey",
+      "kind": "offset"
+    },
+    "7008": {
+      "name": "MercenaryAccompanyData::AccompanyType",
+      "kind": "offset"
+    },
+    "7009": {
+      "name": "MercenaryAccompanyData::MercenaryNo",
+      "kind": "offset"
+    },
+    "7010": {
+      "name": "MercenaryAccompanyData::IsAccompanyTypeFixed",
+      "kind": "offset"
+    },
+    "7011": {
+      "name": "MercenaryAccompanyData::Stride",
+      "kind": "offset"
+    },
+    "7012": {
+      "name": "PhysicsQuery::RunShapeQueryFromDescriptor",
+      "kind": "function"
+    },
+    "7013": {
+      "name": "PhysicsQuery::BuildQueryShape",
+      "kind": "function"
+    },
+    "7014": {
+      "name": "FilteredRecordCollector::RejectsHit",
+      "kind": "function"
+    },
+    "7015": {
+      "name": "pa::CollisionQueryHitCollectorCustomFilter::vftable",
+      "kind": "vtable"
+    },
+    "7016": {
+      "name": "ShapeQuery::Layer",
+      "kind": "offset"
+    },
+    "7017": {
+      "name": "ShapeQuery::IgnoreOwner",
+      "kind": "offset"
+    },
+    "7018": {
+      "name": "ShapeQuery::HitFilter",
+      "kind": "offset"
+    },
+    "7019": {
+      "name": "ShapeQuery::IgnoreSource",
+      "kind": "offset"
+    },
+    "7020": {
+      "name": "ShapeQuery::Shape",
+      "kind": "offset"
+    },
+    "7021": {
+      "name": "ShapeQuery::Start",
+      "kind": "offset"
+    },
+    "7022": {
+      "name": "ShapeQuery::End",
+      "kind": "offset"
+    },
+    "7023": {
+      "name": "ShapeQuery::Rotation",
+      "kind": "offset"
+    },
+    "7024": {
+      "name": "ShapeQuery::CollectStartOverlaps",
+      "kind": "offset"
+    },
+    "7025": {
+      "name": "ShapeQuery::UseCellPositions",
+      "kind": "offset"
+    },
+    "7026": {
+      "name": "QueryShape::PointA",
+      "kind": "offset"
+    },
+    "7027": {
+      "name": "QueryShape::PointB",
+      "kind": "offset"
+    },
+    "7028": {
+      "name": "QueryShape::Radius",
+      "kind": "offset"
+    },
+    "7029": {
+      "name": "QueryHit::Distance",
+      "kind": "offset"
+    },
+    "7030": {
+      "name": "QueryHit::Position",
+      "kind": "offset"
+    },
+    "7031": {
+      "name": "QueryHit::Normal",
+      "kind": "offset"
+    },
+    "7032": {
+      "name": "QueryHit::BodyToken",
+      "kind": "offset"
+    },
+    "7033": {
+      "name": "QueryHit::ShapeKey",
+      "kind": "offset"
+    },
+    "7034": {
+      "name": "QueryHit::Source",
+      "kind": "offset"
+    },
+    "7035": {
+      "name": "QueryHit::Stride",
+      "kind": "offset"
+    },
+    "7036": {
+      "name": "RayQuery::Start",
+      "kind": "offset"
+    },
+    "7037": {
+      "name": "RayQuery::End",
+      "kind": "offset"
+    },
+    "7038": {
+      "name": "WorldSystem::PhysicsManager",
+      "kind": "offset"
+    },
+    "7039": {
+      "name": "PhysicsManager::QueryContext",
+      "kind": "offset"
+    },
+    "7040": {
+      "name": "pa::gameClientScript::RVOScript::vftable",
+      "kind": "vtable"
+    },
+    "7041": {
+      "name": "RVOScript::sInstance",
+      "kind": "data"
+    },
+    "7042": {
+      "name": "RVOScript::BuildInput",
+      "kind": "function"
+    },
+    "7043": {
+      "name": "RVOScript::Evaluate",
+      "kind": "function"
+    },
+    "7044": {
+      "name": "RVOScript::EvaluateForActor",
+      "kind": "function"
+    },
+    "7045": {
+      "name": "ConditionData_IsFrontVisible::Evaluate",
+      "kind": "function"
+    },
+    "7046": {
+      "name": "ConditionData_CheckTargetToPushInventory_SummonedVehicle::Evaluate",
+      "kind": "function"
+    },
+    "7047": {
+      "name": "ConditionData_IsInCollisionWorldFilterLayer::Evaluate",
+      "kind": "function"
+    },
+    "7048": {
+      "name": "ConditionData_CanPackTradeItem::Evaluate",
+      "kind": "function"
+    },
+    "7049": {
+      "name": "ConditionData_CheckSameFormationGroup::Evaluate",
+      "kind": "function"
     }
   }
 }

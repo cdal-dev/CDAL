@@ -54,9 +54,9 @@
 #endif
 
 #define CDAL_VERSION_MAJOR 0
-#define CDAL_VERSION_MINOR 10
+#define CDAL_VERSION_MINOR 11
 #define CDAL_VERSION_PATCH 0
-#define CDAL_VERSION_STRING "0.10.0"
+#define CDAL_VERSION_STRING "0.11.0"
 
 namespace cdal {
 

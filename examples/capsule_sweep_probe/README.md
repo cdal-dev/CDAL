@@ -49,13 +49,14 @@ actors and hook local test functions. No game is needed.
 | Page Up | Camera-forward sweep against Terrain and TerrainAndOtherCharacter. |
 | Ctrl + Page Up | Same path against TerrainForVehicle and TerrainWithPushableDynamicObject. |
 | Ctrl + Page Down | Start or cancel the study. Leaving the game window also cancels it. |
+| Shift + Page Up | Start or stop the crowd test. It ends by itself after two minutes, or when you leave the game window. |
 
 Keys are shared with other mods. The probe passively logs up to three
 native capsule examples. Only a key press requests new sweeps.
 
 ## Change the forward shape
 
-Both Page Up tests read `[Forward]` on every tap. The study and downward
+The Page Up tests read `[Forward]` on every tap. The study and downward
 control use fixed dimensions. Distances are in metres.
 
 | Setting | Default | Range |
@@ -66,6 +67,34 @@ control use fixed dimensions. Distances are in metres.
 | Reach | 6 | 0.5–20 |
 | Lead | 1.25 | 0.5–6 ahead of the controlled origin |
 | Lift | 0.18 | 0–2 from the origin's height to the capsule bottom |
+
+## Test a busy street
+
+Press **Shift + Page Up** once in a town, then walk or ride. Four times a
+second the probe sweeps from your own position along the camera's level
+direction, with the `[Forward]` radius, height, tilt, reach and lift. Each
+time it logs four sweeps on the same line:
+
+1. `test=closest`: the closest hit on `All`. It usually ends at your own body.
+2. `test=solid`: the closest hit on `Terrain`, such as the ground or a wall.
+3. `CROWD layer=All`: every body on the path, closest first.
+4. `CROWD layer=Character`: every character on the path.
+
+`mine` counts the hits on you and your mount. They are not listed, and
+`first thing` and `first person` leave them out. `mount` is the nearest actor
+on your spot whose origin is 0.8 to 3 m below yours. The path then starts at
+its feet, `below` metres down, instead of above the people's heads.
+
+`expected` counts the actors with a character row that BSX's actor list puts
+inside the path, and `found` those that the `Character` sweep returned. Look
+up the `missed row` numbers: insects and some objects have a character row
+too, but no body on that layer. `hidden=1` means the closest hit was your own
+body with something else behind it. The `CROWD END` lines sum up the run, with
+the times in microseconds. `first object` compares sweep 2 with the first hit
+in sweep 3 that has no actor. `sooner on Terrain` is mostly an object that has
+an actor key. The [guide](../../docs/guides/CAPSULE_SWEEPS.md#every-body-on-the-path)
+says which sweeps to use in a mod. A run stops by itself when a sweep returns more
+than 256 hits.
 
 ## Read the study
 

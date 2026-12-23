@@ -1,7 +1,0 @@
-- **BSX for C++ mods that draw their own model in the world** ([guide](../docs/guides/DRAW_IN_WORLD.md)), checked in the game on 1.0.0.4090:
-  - `BSX.Camera/1` `get_view`: the game's full view and projection matrices from one camera update, with the near plane and the depth direction.
-  - `BSX.World/1` `raycast`: the first point the game's physics finds between two positions, with its normal and distance. No `BSX.Lua.dll` needed.
-  - `BSX.World/1` `read_ui_state`: open menus, the map, the main menu, movies, cutscenes, photo mode and a hidden HUD, on any thread.
-  - Check a function of `BSX.World/1` with the new `BSX_WORLD_HAS(service, function)`. The World HUD example, the capsule sweep probe and Companion's HUD template do so now, because a check of the whole struct's size refuses an older BSX ([PF-831](../docs/pitfalls/entries/PF-831-size-check-refuses-an-older-bsx.md)).
-- **BSX Lua:** `game.ui.state()` also has `photo_mode` and `hud_hidden`. Both are `nil` while BSX doesn't know them. It needs `BSX.asi` from the same release.
-- **Database (6684 to 6686)**: the direction of the sun and of the moon, and the block of per-frame scene values they are in, for 1.0.0.4014 and 1.0.0.4090. Read from the game's code. The sun's direction matched the picture in game on 1.0.0.4090; the moon wasn't seen at night.

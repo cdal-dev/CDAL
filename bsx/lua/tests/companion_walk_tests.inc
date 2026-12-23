@@ -170,7 +170,7 @@ void support_walk_tests() {
             put(scope,lock); put(player+8,lock); put(player,character_table);
             put(clan,uintptr_t{456}); put(clan+8,player); put(player+0x60,owner);
             put(player+0x68,parts); put(parts+0x110,clan);
-            put(clan+layout::support,Span{list,1,4}); put(list,hire);
+            put(clan+layout.support,Span{list,1,4}); put(list,hire);
             CHECK(frame.slot() == sp+(second?0x120:0x78));
             put(frame.slot(),uint64_t{748588});
             uint64_t before=0,after=0;
@@ -198,8 +198,8 @@ void support_walk_tests() {
             put(player+0x60,owner+1); rejects("owner-key");
             put(scope,uintptr_t{1}); rejects("scope");
             put(clan+0xd8,start+9000); rejects("prior-deadline");
-            put(clan+layout::called_count,1u); rejects("called-party");
-            put(clan+layout::active+8,1u); rejects("active-party");
+            put(clan+layout.called_count(),1u); rejects("called-party");
+            put(clan+layout.active+8,1u); rejects("active-party");
             // Replay Luke's manual summon with the actual wheel deadline.
             auto live = arm;
             live.owner = 2685403137u;
@@ -221,7 +221,7 @@ void support_walk_tests() {
             }
             mem=valid;
             put(list,uint64_t{uint32_t(hire)}); CHECK(check()); mem=valid;
-            put(clan+layout::support,Span{list,2,4}); CHECK(check()); mem=valid;
+            put(clan+layout.support,Span{list,2,4}); CHECK(check()); mem=valid;
             put(frame.slot(),uint64_t{778588}); CHECK(check()); mem=valid;
             ++frame.saved; CHECK(check()); --frame.saved;
             ++frame.bp; CHECK(check()); --frame.bp;

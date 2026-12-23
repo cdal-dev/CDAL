@@ -164,14 +164,14 @@ Read both the Evaluate and its own calls with `disasm`. Follow [ID_FINDING.md](.
 
 For 480 existing IDs, a separate check on 1.0.0.3999 and 1.0.0.4014 follows the unique table pointer to the UTF-16 description getter in slot 20 and verifies the target entry bytes. It reaches 313 Evaluate methods in slot 21 and 166 Parse methods in slot 14. ID 1922 is an exception. Its recorded Evaluate entry is in slot 1. Verify the individual contract before using a neighboring slot.
 
-On 1.0.0.3999 and 1.0.0.4014, the description getter and adjacent table check identified 274 candidate entries per build. 269 already have an ID at that entry. The five below have no ID at entry or inside the function on either build. A separate check using each UTF-16 description and a fallback byte pattern found the same function starts on both builds. These are offline research leads. The calling thread, object lifetimes and in-game behavior remain unverified.
+On 1.0.0.3999 and 1.0.0.4014, the description getter and adjacent table check identified 274 candidate entries per build. 269 already had an ID at that entry. The other five got theirs on 2026-12-23, after a check on 1.0.0.4090 too. Each signature follows the UTF-16 description to its getter in slot 20 and takes slot 21 next to it. The calling thread, object lifetimes and in-game behavior remain unverified.
 
-| Description name | 3999 RVA | 4014 RVA | Evidence in the function |
-|---|---|---|---|
-| `CanPackTradeItem` | `0x25FFEB0` | `0x25FFF80` | Reads the actor at context +0x828. A missing actor or invalid initial scope gives AL 2. Checks item records and a flag before returning 0 or 1. The flag's meaning is unresolved. |
-| `CheckSameFormationGroup` | `0x25FFD50` | `0x25FFE20` | Requires context kind 5 and two valid actors. Under the second actor's read lock, checks the first actor's key (+0x60) for membership and inverts the Boolean result. |
-| `CheckTargetToPushInventory_SummonedVehicle` | `0x25AEC10` | `0x25AECE0` | Requires kind 5, reads the actor pair at +0x828 and +0x830 and a condition word at +0x18. Tests eligibility and returns 0 for a zero helper result. |
-| `IsFrontVisible` | `0x25A34D0` | `0x25A35A0` | Uses kind 5 and both actors' transforms. Reads a direction byte at condition +0x18 and a view angle in degrees at +0x1C. |
-| `IsInCollisionWorldFilterLayer` | `0x2600250` | `0x2600320` | Requires a valid actor at context +0x828. Tests the layer bit against the mask at condition +0x18 and returns AL 0 on a match. |
+| ID | Description name | 3999 RVA | 4014 RVA | 4090 RVA | Evidence in the function |
+|---|---|---|---|---|---|
+| 7048 | `CanPackTradeItem` | `0x25FFEB0` | `0x25FFF80` | `0x2602730` | Reads the actor at context +0x828. A missing actor or invalid initial scope gives AL 2. Checks item records and a flag before returning 0 or 1. The flag's meaning is unresolved. |
+| 7049 | `CheckSameFormationGroup` | `0x25FFD50` | `0x25FFE20` | `0x26025D0` | Requires context kind 5 and two valid actors. Under the second actor's read lock, checks the first actor's key (+0x60) for membership and inverts the Boolean result. |
+| 7046 | `CheckTargetToPushInventory_SummonedVehicle` | `0x25AEC10` | `0x25AECE0` | `0x25B1490` | Requires kind 5, reads the actor pair at +0x828 and +0x830 and a condition word at +0x18. Tests eligibility and returns 0 for a zero helper result. |
+| 7045 | `IsFrontVisible` | `0x25A34D0` | `0x25A35A0` | `0x25A5D50` | Uses kind 5 and both actors' transforms. Reads a direction byte at condition +0x18 and a view angle in degrees at +0x1C. |
+| 7047 | `IsInCollisionWorldFilterLayer` | `0x2600250` | `0x2600320` | `0x2602AD0` | Requires a valid actor at context +0x828. The mask at condition +0x18 has one bit for each collision world (Root, Channel_1 to Channel_7), not for a physics layer. Returns AL 0 on a match. |
 
 `CheckLevelLoadingComplete` ends at slot 20 on both builds. Its next pointer belongs to the following class's deleting destructor ([PF-129](../pitfalls/README.md#pf-129-a-condition-description-can-end-a-table)).

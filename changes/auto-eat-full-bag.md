@@ -1,1 +1,0 @@
-- **BSX Lua cookbook:** the Auto-Eat script (`auto_potion_lifesaver`) no longer goes over the time limit with a full bag ([PF-826](../docs/pitfalls/entries/PF-826-auto-eat-too-slow-for-a-full-bag.md)). BSX Lua could switch it off right after a save loaded. The script file changed, so approve it again after the update.

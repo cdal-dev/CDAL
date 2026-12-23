@@ -92,9 +92,7 @@
   async function pickGameFolder() {
     const f = await pickFolder(t("Choose your game's bin64 folder"), store.game ?? undefined);
     if (!f) return;
-    store.settings.game = f;
-    await store.saveSettings();
-    await store.runDoctor();
+    await store.useGame(f);
     selectedRunId = "";
     await load("");
   }

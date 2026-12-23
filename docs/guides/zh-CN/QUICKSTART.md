@@ -1,4 +1,4 @@
-<!-- translated from QUICKSTART.md#players @ fba2b383 -->
+<!-- translated from QUICKSTART.md#players @ ea96db41 -->
 # 快速入门：玩家
 
 > 本页为自动翻译，以[英文版](../QUICKSTART.md#players)为准；发现错误请在 CDAL Discord 的 #help 中反馈。这里只翻译了玩家部分；插件作者部分为[英文](../QUICKSTART.md#plugin-authors)。
@@ -77,7 +77,7 @@ CDAL 是 Crimson Desert 模组的共享地址库。模组需要用到的 `Crimso
 
 ## BSX（Public Alpha）
 
-BSX（`0.8.0`，Public Alpha）是基于 CDAL 的插件加载器和 Lua 脚本运行时。只有当某个模组或脚本要求时才安装。（`BSX.Overlay.dll` 为实验性功能，默认关闭。）
+BSX（`0.9.0`，Public Alpha）是基于 CDAL 的插件加载器和 Lua 脚本运行时。只有当某个模组或脚本要求时才安装。（`BSX.Overlay.dll` 为实验性功能，默认关闭。）
 
 1. 打开你的 `cdal.dll` 所属的**同一个版本**，从中下载 `CDAL-BSX-<version>.zip`。`<version>` 必须与你的 `CDAL-<version>.zip` 一致。
 2. 解压到 `bin64`。你会得到 `BSX.asi` 和一个 `BSX/` 文件夹（内含 `BSX.Overlay.dll`，默认在 `BSX/plugins/BSX.Overlay.dll.ini` 中关闭）。

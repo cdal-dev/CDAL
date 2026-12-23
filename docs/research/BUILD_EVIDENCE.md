@@ -263,7 +263,7 @@ The old 115/139/170/171 contracts are incompatible with their later replacements
 
 ## Builds 4014 to 4090: companion reads
 
-**Checked offline on 2026-12-23** in the executables of `1.0.0.4014`, `1.0.0.4084` and `1.0.0.4090`, matched to the database by hash. The fields are those of the [companion map](COMPANIONS.md#what-identifies-a-hire), which have no IDs of their own.
+**Checked offline on 2026-12-23** in the executables of `1.0.0.4014`, `1.0.0.4084` and `1.0.0.4090`, matched to the database by hash. The fields are those of the [companion map](COMPANIONS.md#what-identifies-a-hire), which had no IDs of their own then. They got them the same day (6995 to 7011, checked on `1.0.0.3999`, `1.0.0.4014` and `1.0.0.4090`), so from then on the values on each build are in the database.
 
 1. **IDs:** every ID the companion reads require has a stored value on `1.0.0.4090`, and every stored offset is the same as on `1.0.0.4014`.
 2. **Functions behind the fields:** `304`, `305`, `319`, `440`, `732`, `1107`, `2764`, `3470`, `3474`, `3477`, `3478`, `3479`, `3628`, `3633`, `3634`, `3636`, `4098`, `4246`, `4810`, `5437`, `5450`, `5451`, `6206`, `6214`, `6278` and `6288` have the same instructions on all three builds once addresses are masked. Of the 218 functions they call directly, 207 are the same too. The other 11 differ only in constants the protector rewrites on every build, or in switch table addresses.

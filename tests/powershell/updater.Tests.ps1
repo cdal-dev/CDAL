@@ -416,7 +416,7 @@ try {
     Assert ($code -eq 0 -and "$($result.changed)" -eq 'data' -and (Test-Path "$c\cdal-1.0.0.7.cdal")) 'the chosen version is added'
     Assert ((Get-Content "$c\cdal-signatures.cdal" -Raw) -eq 'data') 'adding a version must leave the signatures alone'
     Run $g @('-DataFor', '1.0.0.7')
-    Assert ($code -eq 0 -and $result.status -eq 'up-to-date') 'adding it again changes nothing'
+    Assert ($code -eq 0 -and $result.status -eq 'up-to-date' -and $text -match '1\.0\.0\.7 was already in') 'adding it again changes nothing, and says so'
     # A later data update removes versions it doesn't carry, but not one the player added.
     [IO.File]::WriteAllBytes("$c\cdal-1.0.0.8.cdal", $header)
     Run $g @('-Force')
@@ -427,8 +427,10 @@ try {
     Run $g
     $env:CDAL_TEST_PENDING = $null
     Assert ($result.data_pending -eq 'checking' -and -not (Test-Path "$c\cdal-$own.cdal")) 'a version on the Hub waits for its own release'
+    [IO.File]::WriteAllBytes("$c\cdal-1.0.0.8.cdal", $header)
     Run $g
     Assert ($code -eq 0 -and "$($result.changed)" -eq 'data' -and (Test-Path "$c\cdal-$own.cdal") -and $text -notmatch 'unlisted') 'an older installed game gets its own data'
+    Assert ((Test-Path "$c\cdal-1.0.0.8.cdal") -and $text -notmatch 'no longer covers') 'data for one older version must not remove the newer versions'
     Run $g
     Assert ($result.status -eq 'up-to-date' -and $text -notmatch 'Downloading') 'and only once'
     $env:CDAL_TEST_OLDER = $null

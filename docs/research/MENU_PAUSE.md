@@ -255,9 +255,20 @@ thread is not evidence of a safe calling thread. Existing equipment MAIN
 observations do not validate a menu/timer hook. A future policy must adjust
 only an already-running native path; Lua must never run there.
 
+## From 1.0.0.3999 on: two new places
+
+**Checked offline on 2026-12-23** on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090. The game was built with other registers around 711 and 712, so neither has a value there. Two new IDs name the same two moments, and promise only what they need:
+
+| ID / name (code) | 3999 | 4014 | 4090 | Promises |
+| --- | --- | --- | --- | --- |
+| 6993 `FrameTimer::MenuTimeScaleReturn` | `C8A9EB` | `C8AABB` | `C8B21B` | XMM0 is the wanted scale the second call to 323 just returned; RBX is the UI list owner |
+| 6994 `FrameTimer::MenuTimeScaleResult` | `C8AA65` | `C8AB35` | `C8B295` | XMM6 is the smoothed scale the game is about to compare with 1; RBX is the UI list owner |
+
+At 6993 the game copies XMM0 and loads the smoothed scale (710) right after. A write of XMM0 to that field there makes the two equal, so the game skips the smoothing, as it did at 711. Everything below about ownership and the two scale channels applies to them too.
+
 ## IDs and the later implementation contract
 
-Only **710-715** are allocated; **716-719 remain unused**.
+Only **710-715** were allocated for this map; **716-719 remain unused**.
 
 | ID / name (kind) | 2976 | 3392 | 3424 | 3446 | 3460 |
 | --- | --- | --- | --- | --- | --- |
@@ -312,8 +323,8 @@ The intended, **inferred** policy contract is:
 4. The present candidates fail that requirement. A return filter at 323
    loses selected-control provenance, does not resume the scan for run,
    and leaves smoothing for pause. ID 715 is before a second evaluation
-   that overwrites a simple scalar change. ID 711 follows only the second
-   sample. ID 712 has only aggregate state and cannot repair the prior
+   that overwrites a simple scalar change. ID 711 (6993) follows only the second
+   sample. ID 712 (6994) has only aggregate state and cannot repair the prior
    XMM7/R15B decision. Writing 710 alongside a getter result would introduce
    persistent state ownership and still would not prove menu provenance or
    preservation of independent contributions. None may be enabled by the
@@ -355,7 +366,7 @@ No live check below was performed. Use a separately authorized session and
 test each build for which a runtime claim will be made.
 
 1. Begin with ordinary native menus and an observation-only adapter. Record
-   thread IDs/call stacks at 217/140/323/711/712/715 alongside BSX FRAME,
+   thread IDs/call stacks at 217/140/323/711/712/715 (6993/6994 from 1.0.0.3999 on) alongside BSX FRAME,
    retaining exact native register outputs and fault propagation. The
    default-off observer must install nothing until explicitly enabled.
 2. Open/close the ordinary quick wheel, Esc, world map and inventory

@@ -232,7 +232,7 @@
 
         <label>
           {t("CDAL and BSX version")}
-          <input bind:value={cdal} placeholder="CDAL 0.10.0" />
+          <input bind:value={cdal} placeholder="CDAL 0.11.0" />
         </label>
 
         <label class="full">

@@ -54,10 +54,12 @@ struct Config {
     }
 };
 // These values are query enums from two 4090 registration paths, not bit masks.
+// They move with a game update: on 1.0.0.3850 every one is lower by 1 (All is 0x3e).
+// A number from another build gives no error, only other hits.
 // Do not use a layer number as proof of which body was hit.
 constexpr U32 terrain = 0x56, vehicle = 0x58, characters = 0x59, barriers = 0x5b, pushable = 0x61;
 constexpr U32 allObjects = 0x3f, excludeCharacter = 0x42, onlyCharacter = 0x46;
-enum class Kind { Down, Forward, Vehicle, Study };
+enum class Kind { Down, Forward, Vehicle, Study, Crowd };
 inline U32 layerFor(Kind kind, unsigned index) {
     if (kind == Kind::Vehicle) return index == 0 ? vehicle : pushable;
     if (index == 0) return terrain;
@@ -164,7 +166,7 @@ static_assert(sizeof(Hit) == 0x58 && offsetof(Hit, fraction) == 0 && offsetof(Hi
               offsetof(Hit, bodyToken) == 0x40 && offsetof(Hit, source) == 0x50);
 static_assert(sizeof(Array) == 0x18 && offsetof(Array, capacity) == 0xc && sizeof(Handle) == 16);
 
-// Closest collector only. Other collectors can grow the array using the game heap.
+// Closest collector only. The others can return more than one hit: use HitList for them.
 struct Output {
     alignas(16) Hit slot{};
     std::uint64_t guard = 0x1AB321FCA59E7D04ull;
@@ -203,11 +205,7 @@ inline const char* label(Result r) {
         return "SKIPPED";
     }
 }
-inline Result classify(const Output& o, unsigned returned, unsigned dispatches, float travel, U32 hitType) {
-    if (!o.intact() || returned > 1 || returned != o.array.count) return Result::Invalid;
-    if (dispatches != 1) return Result::Unconfirmed;
-    if (returned == 0) return Result::Miss;
-    const Hit& h = o.slot;
+inline Result judge(const Hit& h, float travel, U32 hitType) {
     if (!sane(h.point) || !sane(h.normal) || !std::isfinite(h.fraction) || !std::isfinite(h.distance) ||
         !std::isfinite(travel) || travel <= 0 || h.fraction > 1.001f || h.distance > travel + 0.01f ||
         len(h.normal) < 0.95f || len(h.normal) > 1.05f)
@@ -223,6 +221,69 @@ inline Result classify(const Output& o, unsigned returned, unsigned dispatches, 
     }
     return std::fabs(h.distance - h.fraction * travel) <= 0.01f ? Result::Hit : Result::Invalid;
 }
+inline Result classify(const Output& o, unsigned returned, unsigned dispatches, float travel, U32 hitType) {
+    if (!o.intact() || returned > 1 || returned != o.array.count) return Result::Invalid;
+    if (dispatches != 1) return Result::Unconfirmed;
+    return returned == 0 ? Result::Miss : judge(o.slot, travel, hitType);
+}
+
+// How the game collects the hits of one query. The other modes: 1 stops at the first accepted hit, 2 keeps
+// every hit and 4 also merges the parts of one object.
+enum class Collect : std::uint8_t { Closest = 0, EveryBody = 3 };
+
+// Every body on a path, closest first. The game appends to the list and moves one that gets too long to its
+// own heap. Before that it frees the old records, unless they start right behind these 16 bytes. So keep them
+// there.
+struct HitList {
+    static constexpr U32 limit = 256; // your own body alone can give 28 hits on All
+    static constexpr std::uint64_t mark = 0x3C71D90BE4A2586Full;
+    Hit* data = records;
+    U32 count = 0, capacity = limit;
+    Hit records[limit]{};
+    std::uint64_t guard = mark;
+    HitList() = default;
+    HitList(const HitList&) = delete;
+    HitList& operator=(const HitList&) = delete;
+    bool grown() const { return data != records || capacity != limit; }
+    bool intact() const { return guard == mark && !grown() && count <= limit; }
+};
+static_assert(offsetof(HitList, count) == 8 && offsetof(HitList, capacity) == 0xc &&
+              offsetof(HitList, records) == 0x10 &&
+              offsetof(HitList, guard) == 0x10 + HitList::limit * sizeof(Hit));
+
+// One hit after its owner is known. No game pointer stays in here.
+struct Body {
+    Result result = Result::Skipped;
+    float distance{};
+    V point{};
+    U32 actorKey{}, row{}, hitType{};
+    unsigned route{};
+};
+struct Sweep {
+    static constexpr unsigned shown = 24;
+    U32 layer{};
+    unsigned returned{}, dispatches{}, count{}, unsorted{}, invalid{};
+    unsigned mine{}, actors{},
+        unknown{}; // hits on yourself or your mount, on somebody else, on anything unnamed
+    long long ticks{};
+    bool done{}, grown{};
+    // The closest hits that aren't your own, so the game needs no list of your bodies.
+    unsigned kept{};
+    Body bodies[shown]{};
+    U32 keys[HitList::limit]{}; // every hit, yours too
+    enum class Want { Anything, Actor, Unnamed };
+    const Body* first(Want want) const {
+        for (unsigned i = 0; i < kept; ++i)
+            if (want == Want::Anything || (want == Want::Actor) == (bodies[i].actorKey != 0))
+                return &bodies[i];
+        return nullptr;
+    }
+    bool has(U32 key) const {
+        for (U32 k : keys)
+            if (k == key) return key != 0;
+        return false;
+    }
+};
 // Endpoints of the path are capsule centers in world coordinates. Dimensions
 // are in metres, including end caps. Rotation is fixed throughout a sweep.
 inline bool segment(Descriptor& d, V start, V end, V axis, float radius, float height, U32 layer) {

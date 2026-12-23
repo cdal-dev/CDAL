@@ -150,6 +150,33 @@ void outputTests() {
     out.guard = 0;
     CHECK(read(1) == Result::Invalid);
 }
+void listTests() {
+    HitList list;
+    CHECK(reinterpret_cast<Ptr>(list.data) == reinterpret_cast<Ptr>(&list) + 0x10 && list.intact());
+    list.count = HitList::limit;
+    CHECK(list.intact());
+    ++list.count;
+    CHECK(!list.intact());
+    list.count = 0;
+    list.guard = 0;
+    CHECK(!list.intact() && !list.grown());
+    list.guard = HitList::mark;
+    list.capacity *= 2;
+    CHECK(list.grown() && !list.intact());
+    list.capacity = HitList::limit;
+    list.data = nullptr;
+    CHECK(list.grown() && !list.intact());
+    Sweep s;
+    using Want = Sweep::Want;
+    CHECK(!s.first(Want::Anything) && !s.has(0) && !s.has(5));
+    s.kept = 2;
+    s.bodies[1].actorKey = 7;
+    s.keys[0] = 5;
+    CHECK(s.first(Want::Anything) == &s.bodies[0] && s.first(Want::Unnamed) == &s.bodies[0]);
+    CHECK(s.first(Want::Actor) == &s.bodies[1] && s.has(5) && !s.has(0));
+    s.bodies[0].actorKey = 7;
+    CHECK(!s.first(Want::Unnamed) && s.first(Want::Actor) == &s.bodies[0]);
+}
 
 void spanTests() {
     Record a{}, b{};
@@ -185,21 +212,68 @@ struct alignas(16) Block {
 };
 Block worldRoot, world, actors, player, secondary, phys, ctx, managerRoot, manager, live, reader, vtbl;
 Block rendererRoot, renderer, eye, source, link;
+Block horse, playerSource, playerLink, horseSource, horseLink;
 Player playerSnapshot{};
 World service{};
 unsigned calls{}, casts{}, mode{};
-constexpr U32 playerKey = 381, npcKey = 977;
-bool staleActor = false;
+constexpr U32 playerKey = 381, npcKey = 977, horseKey = 512;
+bool staleActor = false, street = false, horseBelow = true;
+double horseAhead = .2, personAside = 0;
+unsigned extraHits = 0;
+enum class Street { Busy, Grown, Twice, Empty, PersonGone } scene = Street::Busy;
 __declspec(noinline) void mockWorld(unsigned id) {
     casts += id;
     if (id > 1) casts = 0;
 }
 using WorldCall = void (*)(unsigned);
 volatile WorldCall worldCall = &mockWorld;
+// The game appends to the caller's list, closest first, and only this slot order proves the owner lookup.
+std::uint8_t mockStreet(const Descriptor* d, Handle* h) {
+    auto& list = *reinterpret_cast<HitList*>(h->borrowed);
+    CHECK(!h->owned && list.count == 0 && list.capacity == HitList::limit && list.data == list.records);
+    CHECK(d->radius > 0 && d->shape == 1 && (d->layer == allObjects || d->layer == onlyCharacter));
+    worldCall(1);
+    if (scene == Street::Grown) {
+        list.capacity *= 2;
+        return 1;
+    }
+    if (scene == Street::Twice) worldCall(1);
+    if (scene == Street::Empty) return 0;
+    const float travel = len(d->end - d->start);
+    const auto add = [&](float distance, Ptr from) {
+        Hit& hit = list.records[list.count];
+        hit.distance = distance;
+        hit.fraction = distance < 0 ? distance : distance / travel;
+        hit.normal = {0, 1, 0};
+        hit.point = d->start;
+        hit.source = from;
+        hit.bodyToken = 100 + list.count;
+        Block raw{};
+        raw.put(off::hitType, distance < 0 ? U32{5} : U32{2});
+        cdal_context regs{};
+        regs.rdx = raw.addr();
+        regs.r8 = reinterpret_cast<Ptr>(&hit);
+        recordEntry(regs);
+        regs.r8 += 4; // not the start of a record
+        recordEntry(regs);
+        regs.r8 = reinterpret_cast<Ptr>(&list.records[HitList::limit]);
+        recordEntry(regs);
+        ++list.count;
+    };
+    add(-.3f, playerSource.addr());
+    add(-.2f, horseSource.addr());
+    for (unsigned i = 0; i < extraHits; ++i)
+        add(1.f, horseSource.addr());
+    if (scene != Street::PersonGone) add(3.f, source.addr());
+    if (d->layer == allObjects) add(4.f, 0);
+    return 1;
+}
 __declspec(noinline) std::uint8_t mockQuery(void* context, const Descriptor* d, std::uint8_t collector,
                                             Handle* h, float arg) {
     ++calls;
-    CHECK(context == ctx.mem && collector == 0 && arg == 1.f);
+    CHECK(context == ctx.mem && arg == 1.f);
+    if (collector == 3) return mockStreet(d, h);
+    CHECK(collector == 0);
     CHECK(h && h->borrowed && h->borrowed->count == 0 && h->borrowed->capacity == 1 && !h->owned);
     CHECK(d->radius > 0 && d->kind == 2 && d->shape == 1 && d->initial <= 1 && d->option);
     if (mode == 1) return 0;
@@ -282,7 +356,7 @@ void fixture() {
     playerSnapshot.position[1] = 0;
     playerSnapshot.position[2] = 3;
     service.api_version = 1;
-    service.struct_size = offsetof(World, raycast);  // BSX before the raycast was added
+    service.struct_size = offsetof(World, raycast); // BSX before the raycast was added
     service.snapshot_player_state = [](void*, Player* p, char*, size_t) {
         *p = playerSnapshot;
         return BSX_OK;
@@ -298,6 +372,22 @@ void fixture() {
         rows[0].character_row = 99;
         rows[0].key = staleActor ? 2 : npcKey;
         *n = *total = 1;
+        if (street) {
+            CHECK(limit >= 2);
+            rows[0].position[0] = 1.1;
+            rows[1] = rows[0];
+            rows[1].actor = horse.addr();
+            rows[1].key = horseKey;
+            rows[1].position[0] = 1.1;
+            rows[1].position[1] = horseBelow ? -1.47 : 0;
+            rows[1].position[2] = 3 + horseAhead;
+            rows[0].position[1] = rows[1].position[1]; // the person stands on the horse's ground
+            if (personAside > 0) {
+                rows[0].position[0] = 1 + personAside;
+                rows[0].position[2] = 3;
+            }
+            *n = *total = 2;
+        }
         return BSX_OK;
     };
 }
@@ -457,6 +547,73 @@ void integrationTests() {
             CHECK(calls == 5 && job.layers[4].result == Result::Contact);
     }
     mode = 0;
+    // The rider at (1, 0, 3) looks along +z. The horse is under them, one person stands two metres ahead.
+    street = true;
+    horse.put(api.key, horseKey);
+    playerSource.set(off::sourceLink, playerLink);
+    playerLink.put(off::sceneReference, player.addr() + off::sceneBase);
+    horseSource.set(off::sourceLink, horseLink);
+    horseLink.put(off::sceneReference, horse.addr() + off::sceneBase);
+    renderer.put(api.axis, V{0, 0, -1});
+    const auto walk = [&] {
+        run(Kind::Crowd);
+        for (const Sweep& s : job.sweeps)
+            CHECK(!s.invalid && !s.unsorted && s.dispatches <= 1);
+    };
+    walk();
+    const Sweep &all = job.sweeps[0], &people = job.sweeps[1];
+    CHECK(!job.error[0] && !job.stop && calls == 4 && casts == 4);
+    CHECK(job.layers[0].desc.layer == allObjects && job.layers[1].desc.layer == terrain);
+    CHECK(job.mountKey == horseKey && closeTo(job.mountBelow, 1.47f));
+    CHECK(closeTo(all.bodies[0].point.z, 3.f));
+    CHECK(closeTo(job.layers[0].desc.start.y - job.cfg.lift - .5f * job.cfg.height, -1.47f));
+    CHECK(all.done && all.layer == allObjects && all.count == 4 && all.mine == 2 && all.actors == 1 &&
+          all.unknown == 1);
+    CHECK(all.keys[0] == playerKey && all.keys[1] == horseKey && all.keys[2] == npcKey && !all.keys[3]);
+    using Want = Sweep::Want;
+    CHECK(all.kept == 2 && all.first(Want::Anything) == &all.bodies[0] && all.bodies[0].actorKey == npcKey);
+    CHECK(all.bodies[0].result == Result::Hit && closeTo(all.bodies[0].distance, 3.f));
+    CHECK(closeTo(all.first(Want::Unnamed)->distance, 4.f));
+    CHECK(people.layer == onlyCharacter && people.count == 3 && people.first(Want::Actor)->row == 99);
+    CHECK(job.expected == 1 && job.found == 1 && !job.missedCount && job.nearby == 1);
+    personAside = .5; // next to your horse and listed first
+    walk();
+    CHECK(job.mountKey == horseKey && all.mine == 2 && all.actors == 1);
+    horseAhead = .9; // it trots ahead of its last known place
+    walk();
+    CHECK(job.mountKey == horseKey && all.mine == 2);
+    horseAhead = 2; // you got off, or it was never yours
+    walk();
+    CHECK(job.mountKey == npcKey);
+    horseAhead = .2;
+    personAside = 0;
+    walk();
+    CHECK(job.mountKey == horseKey);
+    horseBelow = false; // as high as you are: somebody else, however close
+    walk();
+    CHECK(!job.mountKey && all.mine == 1 && all.actors == 2 && all.bodies[0].actorKey == horseKey);
+    CHECK(all.bodies[0].result == Result::Overlap && job.expected == 2 && job.found == 2 && job.nearby == 2);
+    horseBelow = true;
+    scene = Street::PersonGone; // from the sweep, but not from the actor list
+    walk();
+    CHECK(job.expected == 1 && !job.found && job.missedCount == 1 && job.missed[0] == 99 && !job.missedOnAll);
+    CHECK(!all.first(Want::Actor) && all.first(Want::Anything) && !all.first(Want::Anything)->actorKey);
+    scene = Street::Busy;
+    extraHits = 100; // your own hits never push out the others
+    walk();
+    CHECK(all.count == 104 && all.kept == 2 && all.mine == 102 && all.actors == 1 && job.found == 1);
+    CHECK(all.first(Want::Actor)->actorKey == npcKey && all.first(Want::Unnamed));
+    extraHits = 0;
+    scene = Street::Empty;
+    walk();
+    CHECK(!job.error[0] && all.done && !all.count && !all.first(Want::Anything) && job.expected == 1 &&
+          !job.found);
+    for (const Street broken : {Street::Grown, Street::Twice}) {
+        scene = broken;
+        run(Kind::Crowd);
+        CHECK(job.stop && job.error[0] && !job.sweeps[1].done);
+    }
+    street = false;
     CHECK(samplesTaken == 0);
     Descriptor d = make(Kind::Down, {1, 2, 3}, {}, {}, terrain);
     Output o;
@@ -484,6 +641,7 @@ void integrationTests() {
 int main() {
     geometryTests();
     outputTests();
+    listTests();
     spanTests();
     integrationTests();
     std::printf("%d checks passed with synthetic world, game frame and native collector\n", checks);

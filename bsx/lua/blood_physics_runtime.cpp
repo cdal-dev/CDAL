@@ -10854,8 +10854,9 @@ bool blood_raycast_static_surface(float x1, float y1, float z1,
                                   BloodRaycastHit& out,
                                   uint32_t primary_layer = 0x56u,
                                   uint32_t fallback_layer = 0u) noexcept {
-    // 0x56 = Query_TerrainIgnoreSmallObject (excludes RagdollDynamicDead, characters, and small clutter
-    // while hitting HeightFieldLandscape, Landscape, static props, and platforms).
+    // 0x56 = Query_TerrainIgnoreSmallObject on 1.0.0.3850 (excludes RagdollDynamicDead, characters, and small clutter
+    // while hitting HeightFieldLandscape, Landscape, static props, and platforms). On 1.0.0.4090 every query number is
+    // one higher: 0x56 is Query_Terrain there and 0x43, the callers' fallback, is Query_LoadingBarrier.
     if (blood_raycast_layer_static(x1, y1, z1, x2, y2, z2, primary_layer, out)) {
         return true;
     }

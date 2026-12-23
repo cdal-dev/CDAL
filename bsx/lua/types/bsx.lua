@@ -23,13 +23,13 @@
 
 ---@class BsxSaveLoadEvent
 ---@field key string # Exact decimal save key.
----@field argument integer
+---@field argument integer # The slot the game asked for. Another mod can change it: save_loaded has the loaded one.
 ---@field replayed boolean # True for the one replay of an earlier load.
 
 ---@class BsxSaveLoadedEvent
 ---@field key string # Exact decimal save key.
 ---@field generation string # Exact decimal generation.
----@field argument integer
+---@field argument integer # The slot that was loaded.
 
 ---@class BsxEquipmentRequestEvent # equip/unequip before the native call.
 ---@field bucket integer
@@ -3520,7 +3520,7 @@ function game.world.ground_height(x, z) end
 ---@return string? reason
 function game.world.raycast(max_distance) end
 
----Cast a 3D physics segment raycast from `(x1, y1, z1)` to `(x2, y2, z2)` (segment > 1e-4m, clamped at 1000.0m; optional layer 0..511, 0 uses default 0x56, which hits the ground and objects but not characters). Safe, Lua API 7+ (SnapshotProvider=1).
+---Cast a 3D physics segment raycast from `(x1, y1, z1)` to `(x2, y2, z2)` (segment > 1e-4m, clamped at 1000.0m; optional layer 0..511, 0 uses default 0x56, which hits the ground and objects but not characters; a game update can move the other numbers). Safe, Lua API 7+ (SnapshotProvider=1).
 ---@param x1 number
 ---@param y1 number
 ---@param z1 number
@@ -3532,7 +3532,7 @@ function game.world.raycast(max_distance) end
 ---@return string? reason
 function game.world.raycast_segment(x1, y1, z1, x2, y2, z2, layer) end
 
----Cast a directed 3D physics raycast from `(ox, oy, oz)` along `(dx, dy, dz)` up to `max_dist` meters (1e-4 < max_dist <= 1000.0; optional layer 0..511, 0 uses default 0x56, which hits the ground and objects but not characters). Safe, Lua API 7+ (SnapshotProvider=1).
+---Cast a directed 3D physics raycast from `(ox, oy, oz)` along `(dx, dy, dz)` up to `max_dist` meters (1e-4 < max_dist <= 1000.0; optional layer 0..511, 0 uses default 0x56, which hits the ground and objects but not characters; a game update can move the other numbers). Safe, Lua API 7+ (SnapshotProvider=1).
 ---@param ox number
 ---@param oy number
 ---@param oz number

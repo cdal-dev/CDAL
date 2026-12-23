@@ -75,7 +75,7 @@ export interface PlayerStatus {
   next: "choose-game" | "install" | "install-loader" | "fix-loader" | "update" | "wait-for-data" | "ready";
   /** Every copy of the game Steam has, when the player has to pick one. */
   games: string[];
-  /** Running CDAL Companion / Studio version (e.g. "0.10.0"). */
+  /** Running CDAL Companion / Studio version (e.g. "0.11.0"). */
   app_version: string;
 }
 export interface GameDirEntry {

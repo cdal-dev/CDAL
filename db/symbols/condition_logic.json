@@ -26476,6 +26476,209 @@
           "capstone"
         ]
       }
+    },
+    {
+      "id": 7045,
+      "name": "ConditionData_IsFrontVisible::Evaluate",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "`IsFrontVisible`, one of the game's named conditions; the game's own description is \"[A가 B의 Front를 볼 수 있고, A의 시야각 내에 B가 있는지 확인 (A의 Front 방향 기준으로 좌우로 ViewLimitDegree이 시야각 ) ] IsFrontVisible( <AToB>, ViewLimitDegree )\". RCX is the condition, RDX the evaluation context. AL is 0 when the condition holds, 1 when it doesn't and 2 when it can't be evaluated. It asks whether one actor can see the front of the other: the byte at condition+0x18 says which of the two looks, the float at +0x1C is the angle limit in degrees to each side. When the two stand inside each other's bounds it returns 1, and so does something in the way: it runs the same kind of line of sight check as ConditionData_IsVisibleToTarget::Evaluate (3203). The two actors are the pointers at context+0x828 (itself) and context+0x830 (the target), and the byte at context+8 has to be 5. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. The calling thread is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "wstr [A가 B의 Front를 볼 수 있고, A의 시야각 내에 B가 있는지 확인 (A의 Front 방향 기준으로 좌우로 ViewLimitDegree이 시야각 ) ] IsFrontVisible( <AToB>, ViewLimitDegree )",
+          "ops": [
+            "expect 48 8D 05 ?? ?? ?? ?? C3",
+            "find_ptr",
+            "ptr 8",
+            "expect 48 8B C4 48 89 58 08 48 89 70 18 55 57 41 54"
+          ],
+          "source": "CDAL, from the game's code alone. The function that returns the game's description of the condition, and the table entry behind it."
+        },
+        {
+          "pattern": "48 8B C4 48 89 58 08 48 89 70 18 55 57 41 54 41 56 41 57 48 8D A8 08 FF FF FF",
+          "ops": [],
+          "source": "CDAL, from the game's code alone. The function's own code."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The condition's description text is returned by a small function whose pointer stands right before Evaluate in the condition's table. Second run: the function reads the direction byte and the angle the description names, and measures the angle between the two actors.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal discover",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 7046,
+      "name": "ConditionData_CheckTargetToPushInventory_SummonedVehicle::Evaluate",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "`CheckTargetToPushInventory_SummonedVehicle`, one of the game's named conditions; the game's own description is \"[TargetActor 를 소환된 탑승물의 Inventory 에 넣을 수 있는지 체크] CheckTargetToPushInventory_SummonedVehicle()\". RCX is the condition, RDX the evaluation context. AL is 0 when the condition holds, 1 when it doesn't and 2 when it can't be evaluated. It asks whether the target can go into the inventory of the player's summoned mount or vehicle: it takes the owner's hired companion for the group at condition+0x18, finds its actor by key and asks that actor. The two actors are the pointers at context+0x828 (itself) and context+0x830 (the target), and the byte at context+8 has to be 5. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. The calling thread is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "wstr [TargetActor 를 소환된 탑승물의 Inventory 에 넣을 수 있는지 체크] CheckTargetToPushInventory_SummonedVehicle()",
+          "ops": [
+            "expect 48 8D 05 ?? ?? ?? ?? C3",
+            "find_ptr",
+            "ptr 8",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 48 8B D9 33 ED"
+          ],
+          "source": "CDAL, from the game's code alone. The function that returns the game's description of the condition, and the table entry behind it."
+        },
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 48 8B D9 33 ED 8B C5",
+          "ops": [],
+          "source": "CDAL, from the game's code alone. The function's own code."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The condition's description text is returned by a small function whose pointer stands right before Evaluate in the condition's table. Second run: the function calls MercenaryClan::FindMainByGroup (3478) and finds the actor the record names.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal discover",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 7047,
+      "name": "ConditionData_IsInCollisionWorldFilterLayer::Evaluate",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "`IsInCollisionWorldFilterLayer`, one of the game's named conditions; the game's own description is \"[대상의 CollisionWorldFilterLayer가 목록 중 하나인지 체크] IsInCollisionWorldFilterLayer( [Root|Channel_1|...|Channel_7], ... )\". RCX is the condition, RDX the evaluation context. AL is 0 when the condition holds, 1 when it doesn't and 2 when it can't be evaluated. It asks whether the actor at context+0x828 is in one of the collision worlds in a list (Root, Channel_1 to Channel_7): the byte at condition+0x18 has one bit for each, and the actor's own number is the byte at +0x428 of the component at +0x20 of its component table. It never returns 2. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. The calling thread is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "wstr [대상의 CollisionWorldFilterLayer가 목록 중 하나인지 체크] IsInCollisionWorldFilterLayer( [Root|Channel_1|...|Channel_7], ... )",
+          "ops": [
+            "expect 48 8D 05 ?? ?? ?? ?? C3",
+            "find_ptr",
+            "ptr 8",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 48 8B F9 33 C0"
+          ],
+          "source": "CDAL, from the game's code alone. The function that returns the game's description of the condition, and the table entry behind it."
+        },
+        {
+          "pattern": "0F B6 99 28 04 00 00 8B C6 83 E0 FE",
+          "ops": [
+            "add -0x4E",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ?? 57"
+          ],
+          "source": "CDAL, from the game's code alone. The function's own code."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The condition's description text is returned by a small function whose pointer stands right before Evaluate in the condition's table. Second run: the function shifts 1 by the actor's number and tests the bit in the condition's list, which has the eight names the description lists.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal discover",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 7048,
+      "name": "ConditionData_CanPackTradeItem::Evaluate",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "`CanPackTradeItem`, one of the game's named conditions; the game's own description is \"[비포장 무역품을 포장할 수 있는지 확인] CanPackTradeItem()\". RCX is the condition, RDX the evaluation context. AL is 0 when the condition holds, 1 when it doesn't and 2 when it can't be evaluated. It asks whether the unpacked trade goods the actor at context+0x828 carries can be packed. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. The calling thread is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "wstr [비포장 무역품을 포장할 수 있는지 확인] CanPackTradeItem()",
+          "ops": [
+            "expect 48 8D 05 ?? ?? ?? ?? C3",
+            "find_ptr",
+            "ptr 8",
+            "expect 48 89 5C 24 ?? 57 48 83 EC ?? 48 8B 8A 28 08 00 00 48 85 C9"
+          ],
+          "source": "CDAL, from the game's code alone. The function that returns the game's description of the condition, and the table entry behind it."
+        },
+        {
+          "pattern": "48 89 5C 24 ?? 57 48 83 EC ?? 48 8B 8A 28 08 00 00 48 85 C9 75 ?? B0 02 48 8B 5C 24 ?? 48 83 C4 ?? 5F C3 48 8D 54 24 ?? E8 ?? ?? ?? ?? 90 80 7C 24 ?? 00",
+          "ops": [],
+          "source": "CDAL, from the game's code alone. The function's own code."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The condition's description text is returned by a small function whose pointer stands right before Evaluate in the condition's table. Second run: the function follows the carried item to its gimmick and character rows and ends in one flag test.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal discover",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 7049,
+      "name": "ConditionData_CheckSameFormationGroup::Evaluate",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "`CheckSameFormationGroup`, one of the game's named conditions; the game's own description is \"[나와 동일한 FormationGroup 속해있는지 체크] CheckSameFormationGroup()\". RCX is the condition, RDX the evaluation context. AL is 0 when the condition holds, 1 when it doesn't and 2 when it can't be evaluated. It asks whether the target is in the same formation group as the actor. Only some kinds of actor can be in one; for the others it returns 1. The two actors are the pointers at context+0x828 (itself) and context+0x830 (the target), and the byte at context+8 has to be 5. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. The calling thread is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "wstr [나와 동일한 FormationGroup 속해있는지 체크] CheckSameFormationGroup()",
+          "ops": [
+            "expect 48 8D 05 ?? ?? ?? ?? C3",
+            "find_ptr",
+            "ptr 8",
+            "expect 48 89 5C 24 ?? 57 48 83 EC ?? 45 33 D2 44 89 54 24"
+          ],
+          "source": "CDAL, from the game's code alone. The function that returns the game's description of the condition, and the table entry behind it."
+        },
+        {
+          "pattern": "48 89 5C 24 ?? 57 48 83 EC ?? 45 33 D2 44 89 54 24",
+          "ops": [],
+          "source": "CDAL, from the game's code alone. The function's own code."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The condition's description text is returned by a small function whose pointer stands right before Evaluate in the condition's table. Second run: the function passes the actor's key to a check on the target and turns its answer around.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal discover",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
     }
   ]
 }

@@ -160,6 +160,7 @@
 ---| '"ActorComponents::Equipment"'
 ---| '"ActorComponents::Inventory"'
 ---| '"ActorComponents::Knowledge"'
+---| '"ActorComponents::Mercenary"'
 ---| '"ActorComponents::MercenaryClan"'
 ---| '"ActorComponents::RemoteCatch"'
 ---| '"ActorComponents::SelfQuest"'
@@ -323,6 +324,7 @@
 ---| '"AutoSave::RepeatCountdown"'
 ---| '"AutoSpawnFilterInfo::ReadBinary"'
 ---| '"AutoSpawnFilterInfoManager::sInstance"'
+---| '"BankInfo::Lookup"'
 ---| '"BankInfo::ReadBinary"'
 ---| '"BankInfoManager::sInstance"'
 ---| '"BarberShop::ApplySelectedMeshAndDecorations"'
@@ -361,6 +363,7 @@
 ---| '"BoardInfo::ReadBinary"'
 ---| '"BoardInfoManager::sInstance"'
 ---| '"BossRushPlay::RoundLimitCompare"'
+---| '"BreakableObjectInfo::BreakableHp"'
 ---| '"BreakableObjectInfo::ReadBinary"'
 ---| '"BreakableObjectInfo::sEmptyRow"'
 ---| '"BreakableObjectInfoManager::Lookup"'
@@ -451,24 +454,62 @@
 ---| '"CharacterEquipmentData::ReadBinary"'
 ---| '"CharacterFriendlyItemData::ReadBinary"'
 ---| '"CharacterFriendlyKnowledgeData::ReadBinary"'
+---| '"CharacterGroupInfo::Lookup"'
 ---| '"CharacterGroupInfo::ReadBinary"'
 ---| '"CharacterGroupInfoManager::sInstance"'
+---| '"CharacterInfo::AppearanceName"'
+---| '"CharacterInfo::CallMercenaryCoolTime"'
+---| '"CharacterInfo::CallMercenarySpawnDuration"'
+---| '"CharacterInfo::CharacterAge"'
+---| '"CharacterInfo::CharacterCollisionType"'
+---| '"CharacterInfo::CharacterGroupInfoList"'
+---| '"CharacterInfo::CharacterLevelDataList"'
+---| '"CharacterInfo::CharacterName"'
+---| '"CharacterInfo::CharacterPrefabPath"'
+---| '"CharacterInfo::CharacterScale"'
+---| '"CharacterInfo::CharacterTier"'
+---| '"CharacterInfo::CharacterType"'
+---| '"CharacterInfo::DefaultFriendlyValue"'
 ---| '"CharacterInfo::EquipInfo"'
+---| '"CharacterInfo::EquipItemInfoList"'
+---| '"CharacterInfo::FactionInfo"'
 ---| '"CharacterInfo::FindCurrencyPrice"'
+---| '"CharacterInfo::Gender"'
 ---| '"CharacterInfo::GetByKey"'
 ---| '"CharacterInfo::GetByRow"'
 ---| '"CharacterInfo::GetPriceList"'
 ---| '"CharacterInfo::GetTrapFoodData"'
+---| '"CharacterInfo::InteractionInfoList"'
+---| '"CharacterInfo::InventoryInfoList"'
+---| '"CharacterInfo::IsCatchable"'
+---| '"CharacterInfo::IsClimbable"'
+---| '"CharacterInfo::IsEnableFriendly"'
 ---| '"CharacterInfo::IsFarmAnimal"'
+---| '"CharacterInfo::IsGhost"'
+---| '"CharacterInfo::IsHirable"'
+---| '"CharacterInfo::IsHudHpEnabled"'
+---| '"CharacterInfo::IsMarriageable"'
+---| '"CharacterInfo::IsPushable"'
+---| '"CharacterInfo::IsTeleportable"'
+---| '"CharacterInfo::IsUnique"'
+---| '"CharacterInfo::JobInfo"'
+---| '"CharacterInfo::KnowledgeInfo"'
+---| '"CharacterInfo::MercenaryFireableType"'
 ---| '"CharacterInfo::MercenaryInfo"'
+---| '"CharacterInfo::NpcInfo"'
+---| '"CharacterInfo::PlayerIndex"'
 ---| '"CharacterInfo::ReadBinary"'
 ---| '"CharacterInfo::ReadBinary_Read"'
 ---| '"CharacterInfo::ReadBinary_Read2"'
 ---| '"CharacterInfo::ReadBinary_Read3"'
 ---| '"CharacterInfo::ReadBinary_Read4"'
 ---| '"CharacterInfo::ReadStaticStatusForActor"'
+---| '"CharacterInfo::SkeletonName"'
+---| '"CharacterInfo::SpawnActorType"'
 ---| '"CharacterInfo::StatusGroupInfo"'
 ---| '"CharacterInfo::TrapFoodData"'
+---| '"CharacterInfo::TribeInfoWrapper"'
+---| '"CharacterInfo::UiIconPath"'
 ---| '"CharacterInfoManager::ValidateAndCacheRows"'
 ---| '"CharacterInfoManager::sEmptyRow"'
 ---| '"CharacterInfoManager::sInstance"'
@@ -862,6 +903,7 @@
 ---| '"ConditionData_BlockByExclusiveStage::Evaluate"'
 ---| '"ConditionData_CanAddHyosi::Evaluate"'
 ---| '"ConditionData_CanDisassemble::Evaluate"'
+---| '"ConditionData_CanPackTradeItem::Evaluate"'
 ---| '"ConditionData_CharacterTier::Evaluate"'
 ---| '"ConditionData_CharacterTier::Parse"'
 ---| '"ConditionData_CheckAIReadyToNextTimeline::Evaluate"'
@@ -1152,6 +1194,7 @@
 ---| '"ConditionData_CheckRidingVehicleKeyList::Evaluate"'
 ---| '"ConditionData_CheckRidingVehicleType::Evaluate"'
 ---| '"ConditionData_CheckRoyalSupplyOpen::Evaluate"'
+---| '"ConditionData_CheckSameFormationGroup::Evaluate"'
 ---| '"ConditionData_CheckSameParty::Evaluate"'
 ---| '"ConditionData_CheckSamePlatform::Evaluate"'
 ---| '"ConditionData_CheckSealState::Evaluate"'
@@ -1183,6 +1226,7 @@
 ---| '"ConditionData_CheckTargetSealable::Evaluate_Call2"'
 ---| '"ConditionData_CheckTargetToPlayer::Evaluate"'
 ---| '"ConditionData_CheckTargetToPushInventory::Evaluate"'
+---| '"ConditionData_CheckTargetToPushInventory_SummonedVehicle::Evaluate"'
 ---| '"ConditionData_CheckTargetable::Parse"'
 ---| '"ConditionData_CheckThreatReward::Evaluate"'
 ---| '"ConditionData_CheckTime::Evaluate"'
@@ -1364,6 +1408,7 @@
 ---| '"ConditionData_IsFestivalGuest::Evaluate"'
 ---| '"ConditionData_IsFocusActor::Evaluate"'
 ---| '"ConditionData_IsFriendlyItem::Evaluate"'
+---| '"ConditionData_IsFrontVisible::Evaluate"'
 ---| '"ConditionData_IsFullGimmickAttachment::Evaluate"'
 ---| '"ConditionData_IsFullGimmickAttachment::Parse"'
 ---| '"ConditionData_IsFullGimmickTriggerEnteredTarget::Evaluate"'
@@ -1380,6 +1425,7 @@
 ---| '"ConditionData_IsHiredMercenary::Parse"'
 ---| '"ConditionData_IsHologram::Evaluate"'
 ---| '"ConditionData_IsHyosiMercenary::Evaluate"'
+---| '"ConditionData_IsInCollisionWorldFilterLayer::Evaluate"'
 ---| '"ConditionData_IsInContentsPhaseArea::Evaluate"'
 ---| '"ConditionData_IsInGamePlayTrigger::Evaluate"'
 ---| '"ConditionData_IsInGamePlayTrigger::Parse"'
@@ -1481,14 +1527,17 @@
 ---| '"ConditionData_WantedState::Parse"'
 ---| '"ConditionData_WeaponOut::Evaluate"'
 ---| '"ConditionData_Weather::Evaluate"'
+---| '"ConditionInfo::GameCondition"'
 ---| '"ConditionInfo::GetByRow"'
 ---| '"ConditionInfo::GetByRowValue"'
+---| '"ConditionInfo::Lookup"'
 ---| '"ConditionInfo::ReadBinary"'
 ---| '"ConditionInfoManager::sInstance"'
 ---| '"ConditionOptionData::ReadBinary"'
 ---| '"ConditionalPartPrefabParam_ReferenceValue::ApplyBody"'
 ---| '"ContactState::CheckPolicy"'
 ---| '"ContactState::CheckPolicy_InBattleBranch"'
+---| '"ContentsPhaseInfo::Lookup"'
 ---| '"ContentsPhaseInfo::ReadBinary"'
 ---| '"ContentsPhaseInfoManager::sInstance"'
 ---| '"ContextHolder::AcquireGuardedReference"'
@@ -1603,6 +1652,9 @@
 ---| '"DropInfoData::ReadDefinition"'
 ---| '"DropRegistLivingCharacterData::ReadBinary"'
 ---| '"DropSetInfo::DropRollCount"'
+---| '"DropSetInfo::DropRollType"'
+---| '"DropSetInfo::List"'
+---| '"DropSetInfo::Lookup"'
 ---| '"DropSetInfo::ReadDefinition"'
 ---| '"DropSetInfo::RollDiceSkipRate"'
 ---| '"DropSetInfo::TotalDropRate"'
@@ -1620,6 +1672,7 @@
 ---| '"EffectComponent::ApplySpawnParameters"'
 ---| '"EffectEmitterInstance::Init"'
 ---| '"EffectEmitterInstance::InitRenderBucket"'
+---| '"EffectInfo::Lookup"'
 ---| '"EffectInfoManager::InitDisplayParams"'
 ---| '"EffectInfoManager::sInstance"'
 ---| '"EffectLimitManager::Register"'
@@ -1638,6 +1691,7 @@
 ---| '"EffectParameters::UInt32ParamBlockVtable"'
 ---| '"ElapsedScalar::AdvanceAndClamp"'
 ---| '"ElapsedScalar::AdvanceAndClamp_ClampStore"'
+---| '"ElementalMaterialInfo::Lookup"'
 ---| '"ElementalMaterialInfo::ReadBinary"'
 ---| '"ElementalMaterialInfoManager::sInstance"'
 ---| '"ElementalMaterialSkillData::ReadBinary"'
@@ -1667,8 +1721,11 @@
 ---| '"EquipInfoData::ReadBinary"'
 ---| '"EquipSlotInfo::GetByRow"'
 ---| '"EquipSlotInfo::GetByRowValue"'
+---| '"EquipTypeInfo::DecreaseEndurancePercent"'
+---| '"EquipTypeInfo::EnableEnchant"'
 ---| '"EquipTypeInfo::GetByRow"'
 ---| '"EquipTypeInfo::Lookup"'
+---| '"EquipTypeInfo::OnGuardDamageReductionPercent"'
 ---| '"EquipTypeInfo::ReadBinary"'
 ---| '"EquipTypeInfoManager::ValidateRows"'
 ---| '"EquipTypeInfoManager::sEmptyRow"'
@@ -1698,8 +1755,12 @@
 ---| '"FactionEventProcessInfoManager::sInstance"'
 ---| '"FactionGroupInfo::ReadBinary"'
 ---| '"FactionGroupInfoManager::sInstance"'
+---| '"FactionInfo::CategoryType"'
+---| '"FactionInfo::KnowledgeInfo"'
+---| '"FactionInfo::Lookup"'
 ---| '"FactionInfo::ReadBinary"'
 ---| '"FactionInfoManager::sInstance"'
+---| '"FactionManagementInfo::Lookup"'
 ---| '"FactionManagementInfo::ReadBinary"'
 ---| '"FactionManagementInfoManager::sInstance"'
 ---| '"FactionManagementLevelCountConditionData::ReadBinary"'
@@ -1708,9 +1769,15 @@
 ---| '"FactionManagementOverrideSpawnData::ReadBinary"'
 ---| '"FactionManagementScoreData::ReadBinary"'
 ---| '"FactionManagementSpawnData::ReadBinary"'
+---| '"FactionNodeInfo::FactionScheduleInfoList"'
+---| '"FactionNodeInfo::FactionType"'
 ---| '"FactionNodeInfo::GetByRow"'
 ---| '"FactionNodeInfo::GetByRowValue"'
+---| '"FactionNodeInfo::KnowledgeInfo"'
+---| '"FactionNodeInfo::Lookup"'
+---| '"FactionNodeInfo::NodeRadius"'
 ---| '"FactionNodeInfo::ReadBinary"'
+---| '"FactionNodeInfo::WorldPosition"'
 ---| '"FactionNodeInfoManager::ValidateRows"'
 ---| '"FactionNodeInfoManager::sInstance"'
 ---| '"FactionNodeInfo_ObserveData::ReadBinary"'
@@ -1735,14 +1802,24 @@
 ---| '"FailMessageInfoManager::sInstance"'
 ---| '"FallDamageIgnoreState::AddTargetKey"'
 ---| '"FallDamageIgnoreState::RemoveTargetKey"'
+---| '"FieldInfo::BoundaryPositionMax"'
+---| '"FieldInfo::BoundaryPositionMin"'
+---| '"FieldInfo::DisableGamePlayTrigger"'
+---| '"FieldInfo::DisableInstantRevive"'
+---| '"FieldInfo::FixedEntryPosition"'
 ---| '"FieldInfo::GetByRow"'
 ---| '"FieldInfo::GetByRowValue"'
+---| '"FieldInfo::IsLootable"'
+---| '"FieldInfo::IsRollbackOnExit"'
 ---| '"FieldInfo::IsSaveEnabled"'
+---| '"FieldInfo::LevelName"'
+---| '"FieldInfo::Lookup"'
 ---| '"FieldInfo::ReadBinary"'
 ---| '"FieldInfoManager::ValidateRows"'
 ---| '"FieldInfoManager::sInstance"'
 ---| '"FieldLevelNameTableInfo::GetByOrdinal"'
 ---| '"FieldLevelNameTableInfo::GetByRow"'
+---| '"FieldLevelNameTableInfo::Lookup"'
 ---| '"FieldLevelNameTableInfo::sInstance"'
 ---| '"FieldLevelNameTableInfoManager::LoadMiscBinary"'
 ---| '"FieldReviveData::ReadBinary"'
@@ -1774,6 +1851,7 @@
 ---| '"FilteredRecordCollector::AddRecord"'
 ---| '"FilteredRecordCollector::Construct"'
 ---| '"FilteredRecordCollector::Construct_SelectorInit"'
+---| '"FilteredRecordCollector::RejectsHit"'
 ---| '"FilteredRecordCollector::StoreLowest"'
 ---| '"FindDetectTargetTask::Execute"'
 ---| '"FindDetectTargetTask::Reset"'
@@ -1837,6 +1915,8 @@
 ---| '"FrameTimer::FixedStepOverrideEnabled"'
 ---| '"FrameTimer::GameDelta"'
 ---| '"FrameTimer::GetCutSceneFastForwardSpeed"'
+---| '"FrameTimer::MenuTimeScaleResult"'
+---| '"FrameTimer::MenuTimeScaleReturn"'
 ---| '"FrameTimer::MenuTimeScaleSample"'
 ---| '"FrameTimer::Mode"'
 ---| '"FrameTimer::PreservePreviousGameDelta"'
@@ -1915,6 +1995,7 @@
 ---| '"GamePlaySaveDataFileHandler::CheckAndRecoverSlotDirectories"'
 ---| '"GamePlayState::RemoveKeyedState"'
 ---| '"GamePlayTriggerFunctionData::ReadBinary"'
+---| '"GamePlayTriggerInfo::Lookup"'
 ---| '"GamePlayTriggerInfo::ReadBinary"'
 ---| '"GamePlayTriggerInfoManager::sInstance"'
 ---| '"GamePlayVariableInfo::ReadBinary"'
@@ -1971,9 +2052,31 @@
 ---| '"GimmickGateConnectionInfoManager::sInstance"'
 ---| '"GimmickGateInfo::ReadBinary"'
 ---| '"GimmickGateInfoManager::sInstance"'
+---| '"GimmickGroupInfo::Lookup"'
 ---| '"GimmickGroupInfoManager::sInstance"'
+---| '"GimmickInfo::BatteryInitCapacity"'
+---| '"GimmickInfo::BatteryTotalCapacity"'
+---| '"GimmickInfo::BodyMass"'
+---| '"GimmickInfo::BreakableObjectInfo"'
+---| '"GimmickInfo::ConvertItemInfo"'
+---| '"GimmickInfo::DropRollCount"'
+---| '"GimmickInfo::FertilizerIntakeAmount"'
 ---| '"GimmickInfo::GetByRow"'
+---| '"GimmickInfo::GimmickGroupInfo"'
+---| '"GimmickInfo::GimmickName"'
+---| '"GimmickInfo::GimmickNameHash"'
+---| '"GimmickInfo::GimmickType"'
+---| '"GimmickInfo::HasInventoryInfo"'
+---| '"GimmickInfo::HousingObjectInfo"'
+---| '"GimmickInfo::InitScale"'
+---| '"GimmickInfo::IsPuzzleGimmick"'
+---| '"GimmickInfo::IsUnique"'
+---| '"GimmickInfo::IsWild"'
+---| '"GimmickInfo::KnowledgeInfo"'
+---| '"GimmickInfo::MaxFertilizerAmount"'
+---| '"GimmickInfo::PrefabPath"'
 ---| '"GimmickInfo::ReadBinary"'
+---| '"GimmickInfo::VehicleInfo"'
 ---| '"GimmickInfo::sEmptyRow"'
 ---| '"GimmickInfoManager::ValidateRows"'
 ---| '"GimmickInfoManager::sInstance"'
@@ -2019,9 +2122,14 @@
 ---| '"Hash::Bytes32"'
 ---| '"Hash::LowercasedStringHash"'
 ---| '"HorseRaceRules::MaximumDistanceToCoursePoint"'
+---| '"HouseInfo::Lookup"'
 ---| '"HouseInfo::ReadBinary"'
 ---| '"HouseInfoManager::sInstance"'
 ---| '"HousingObjectGroupInfoManager::sInstance"'
+---| '"HousingObjectInfo::GimmickInfo"'
+---| '"HousingObjectInfo::HousingObjectType"'
+---| '"HousingObjectInfo::Lookup"'
+---| '"HousingObjectInfo::UnlockKnowledgeInfo"'
 ---| '"HousingObjectInfoManager::sInstance"'
 ---| '"HousingResult::Parse"'
 ---| '"HousingRoomData::ReadBinary"'
@@ -2075,6 +2183,9 @@
 ---| '"InspectData::ReadBinary"'
 ---| '"Interaction::HasAvailableInteraction"'
 ---| '"InteractionConditionData::ReadBinary"'
+---| '"InteractionInfo::InteractionPivotList"'
+---| '"InteractionInfo::InteractionType"'
+---| '"InteractionInfo::Lookup"'
 ---| '"InteractionInfo::ReadBinary"'
 ---| '"InteractionInfoManager::sInstance"'
 ---| '"InteractionNameSelectionData::ReadBinary"'
@@ -2159,6 +2270,7 @@
 ---| '"InventoryInfo::IsBlocked"'
 ---| '"InventoryInfo::IsMoveableInventory"'
 ---| '"InventoryInfo::IsPushableItemOnlyOne"'
+---| '"InventoryInfo::Lookup"'
 ---| '"InventoryInfo::MaxSlotCount"'
 ---| '"InventoryInfo::NeedSaveSlotCount"'
 ---| '"InventoryInfo::PushableCheckType"'
@@ -2267,13 +2379,23 @@
 ---| '"ItemDye::ProcessEquippedItem_Callee"'
 ---| '"ItemGroupInfo::GetByRow"'
 ---| '"ItemGroupInfo::GetByRowValue"'
+---| '"ItemGroupInfo::GroupName"'
+---| '"ItemGroupInfo::ItemInfoList"'
 ---| '"ItemGroupInfo::Lookup"'
+---| '"ItemGroupInfo::OrderIndex"'
 ---| '"ItemGroupInfo::sInstance"'
 ---| '"ItemGroupInfoManager::ValidateRows"'
+---| '"ItemInfo::ApplyMaxStackCap"'
+---| '"ItemInfo::CanDisassemble"'
 ---| '"ItemInfo::CategoryRow"'
 ---| '"ItemInfo::ChargeLimits"'
 ---| '"ItemInfo::CooldownTripletStorage"'
+---| '"ItemInfo::Discardable"'
 ---| '"ItemInfo::DisplayName"'
+---| '"ItemInfo::DockingChildData"'
+---| '"ItemInfo::EnchantDataList"'
+---| '"ItemInfo::EquipAbleHash"'
+---| '"ItemInfo::EquipTypeInfo"'
 ---| '"ItemInfo::EquipTypeInfoRead"'
 ---| '"ItemInfo::FindRepairRecipe"'
 ---| '"ItemInfo::GetByRow"'
@@ -2281,14 +2403,31 @@
 ---| '"ItemInfo::GetEffectiveMaxStackCount"'
 ---| '"ItemInfo::GetRepairDataList"'
 ---| '"ItemInfo::GetTimingTable"'
+---| '"ItemInfo::GimmickInfo"'
 ---| '"ItemInfo::HasMatchingTagPair"'
+---| '"ItemInfo::HideFromInventoryOnPopItem"'
+---| '"ItemInfo::IsBlockedStoreSell"'
+---| '"ItemInfo::IsDestroyWhenBroken"'
 ---| '"ItemInfo::IsDyeable"'
+---| '"ItemInfo::IsExtractAbleItem"'
+---| '"ItemInfo::IsHousingOnly"'
+---| '"ItemInfo::IsRewardLootDrop"'
+---| '"ItemInfo::IsWild"'
+---| '"ItemInfo::ItemChargeType"'
+---| '"ItemInfo::ItemDesc"'
+---| '"ItemInfo::ItemEffectInfo"'
+---| '"ItemInfo::ItemGroupInfoList"'
+---| '"ItemInfo::ItemIconList"'
 ---| '"ItemInfo::ItemType"'
+---| '"ItemInfo::KnowledgeInfo"'
+---| '"ItemInfo::KnowledgeObtainType"'
 ---| '"ItemInfo::Lookup"'
+---| '"ItemInfo::LostItemRecoveryType"'
 ---| '"ItemInfo::MatchesCharacterEquipment"'
 ---| '"ItemInfo::MatchesCharacterEquipment_Call_Site"'
 ---| '"ItemInfo::MaxDurability"'
 ---| '"ItemInfo::MaxStackCount"'
+---| '"ItemInfo::PrefabDataList"'
 ---| '"ItemInfo::PriceList"'
 ---| '"ItemInfo::ReadDefinition"'
 ---| '"ItemInfo::ReadDefinition_IndexedDwordRead"'
@@ -2298,6 +2437,9 @@
 ---| '"ItemInfo::ReadPrefabDataList_Read"'
 ---| '"ItemInfo::ReadRepairDataList"'
 ---| '"ItemInfo::RepairDataList"'
+---| '"ItemInfo::RespawnTimeSeconds"'
+---| '"ItemInfo::SharedCoolTimeGroupNameHash"'
+---| '"ItemInfo::UseImmediately"'
 ---| '"ItemInfoManager::LoadTable"'
 ---| '"ItemInfoManager::ValidateRowsAndGroups"'
 ---| '"ItemInfoManager::sEmptyRow"'
@@ -2326,6 +2468,7 @@
 ---| '"ItemUseData_InventoryBuff::ValidateItemRow"'
 ---| '"ItemUseData_RandomBox::ValidateRewardSource"'
 ---| '"ItemUseData_Skill::ValidateDefinition"'
+---| '"ItemUseInfo::Lookup"'
 ---| '"ItemUseInfo::ReadBinary"'
 ---| '"ItemUseInfoManager::sInstance"'
 ---| '"ItemValue::AdjustAmount"'
@@ -2333,6 +2476,7 @@
 ---| '"ItemValue::AdjustAmount_AmountStore"'
 ---| '"ItemValue::CopySixByteArray"'
 ---| '"ItemValue::SubtractAmountChecked"'
+---| '"JobInfo::Lookup"'
 ---| '"JobInfoManager::sInstance"'
 ---| '"Key128Registry::FindScope"'
 ---| '"KeyFlagQueue::ForwardOrEnqueue"'
@@ -2356,8 +2500,14 @@
 ---| '"KnowledgeComponent::ApplyProgressValue"'
 ---| '"KnowledgeComponent::HasUnrecordedFirstLevelLearnStyle"'
 ---| '"KnowledgeComponent::LearnStyleRead"'
+---| '"KnowledgeGroupInfo::Lookup"'
 ---| '"KnowledgeGroupInfoManager::sInstance"'
+---| '"KnowledgeInfo::FactionNodeInfo"'
+---| '"KnowledgeInfo::IsDefault"'
+---| '"KnowledgeInfo::LearningPosition"'
 ---| '"KnowledgeInfo::LevelDataList"'
+---| '"KnowledgeInfo::Lookup"'
+---| '"KnowledgeInfo::SkillInfo"'
 ---| '"KnowledgeInfoManager::KeyedCount"'
 ---| '"KnowledgeInfoManager::KeyedEntries"'
 ---| '"KnowledgeInfoManager::sInstance"'
@@ -2376,6 +2526,7 @@
 ---| '"LevelGimmickDrop::ReadRemainingRollCount"'
 ---| '"LevelGimmickSceneNode::CopyTravelTransform"'
 ---| '"LevelGimmickSceneObjectInfo::GetByRow"'
+---| '"LevelGimmickSceneObjectInfo::Lookup"'
 ---| '"LevelGimmickSceneObjectInfo::NodeCount"'
 ---| '"LevelGimmickSceneObjectInfo::Nodes"'
 ---| '"LevelGimmickSceneObjectInfoManager::LoadMiscBinary"'
@@ -2418,6 +2569,8 @@
 ---| '"LoadingScreen::AdvanceTip"'
 ---| '"LoadingUI::RebuildAdviceList"'
 ---| '"LocalDirectoryBackend::OpenIntermediateHandler"'
+---| '"LocalStringInfo::GameString"'
+---| '"LocalStringInfo::Lookup"'
 ---| '"LocalStringInfoManager::CacheRequiredUiRows"'
 ---| '"LocalStringInfoManager::sInstance"'
 ---| '"LocalVelocity_DEV::ReadBinary"'
@@ -2463,8 +2616,17 @@
 ---| '"Memory::FreeClientHeap"'
 ---| '"Memory::GetAllocatorInstance"'
 ---| '"Memory::TlsSharedHeapFlag"'
+---| '"MercenaryAccompanyData::AccompanyType"'
+---| '"MercenaryAccompanyData::ActorKey"'
+---| '"MercenaryAccompanyData::IsAccompanyTypeFixed"'
+---| '"MercenaryAccompanyData::MercenaryNo"'
 ---| '"MercenaryAccompanyData::ReadBinary"'
+---| '"MercenaryAccompanyData::Stride"'
+---| '"MercenaryActorComponent::MercenaryNo"'
+---| '"MercenaryActorComponent::OwnerKey"'
+---| '"MercenaryClan::AccompanyRecords"'
 ---| '"MercenaryClan::CheckMemberTimedStatus"'
+---| '"MercenaryClan::CombatSupport"'
 ---| '"MercenaryClan::ComputeHireLimit"'
 ---| '"MercenaryClan::ComputeMemberCost"'
 ---| '"MercenaryClan::ComputeMemberCost_Site"'
@@ -2473,23 +2635,47 @@
 ---| '"MercenaryClan::FindMainByInfo"'
 ---| '"MercenaryClan::GetAccompanyType"'
 ---| '"MercenaryClan::IsHiredCountExceeded"'
+---| '"MercenaryClan::OwnedRecords"'
+---| '"MercenaryClan::PendingCalls"'
 ---| '"MercenaryClan::SetMatchingBaseFaction"'
 ---| '"MercenaryClan::SetMatchingBaseFaction_AfterPrologue"'
 ---| '"MercenaryClan::TimedStatusRowMemberLoad"'
 ---| '"MercenaryClan::TryGetAccompanyType_ValueRead"'
 ---| '"MercenaryClan::UpdateSummonState"'
 ---| '"MercenaryEquipment::CanEquip_AfterFirstStore"'
+---| '"MercenaryGroupInfo::Lookup"'
 ---| '"MercenaryGroupInfoManager::ValidateAndCacheGroups"'
 ---| '"MercenaryGroupInfoManager::sInstance"'
+---| '"MercenaryInfo::AllowExceedLimitHireCount"'
+---| '"MercenaryInfo::ApplyEquipItemStat"'
+---| '"MercenaryInfo::CheckIndoor"'
+---| '"MercenaryInfo::DefaultLimitHireCount"'
+---| '"MercenaryInfo::DefaultLimitSummonCount"'
+---| '"MercenaryInfo::FarFromLeaderOption"'
 ---| '"MercenaryInfo::GetByRow"'
 ---| '"MercenaryInfo::GetByRowValue"'
+---| '"MercenaryInfo::InventoryOwnerType"'
+---| '"MercenaryInfo::IsFireable"'
+---| '"MercenaryInfo::IsMainMercenaryInfo"'
+---| '"MercenaryInfo::IsMapIconPet"'
+---| '"MercenaryInfo::IsMinHPMakeable"'
+---| '"MercenaryInfo::IsPlayable"'
+---| '"MercenaryInfo::IsUseInventory"'
 ---| '"MercenaryInfo::Lookup"'
+---| '"MercenaryInfo::MaxLimitHireCount"'
+---| '"MercenaryInfo::MercenaryType"'
+---| '"MercenaryInfo::ParentMercenaryGroupInfo"'
+---| '"MercenaryInfo::SpawnPositionType"'
+---| '"MercenaryInfo::SummonAfterRegist"'
+---| '"MercenaryInfo::SummonOwnerOption"'
+---| '"MercenaryInfo::UseCampLevel"'
 ---| '"MercenaryInfoManager::CacheRequiredRows"'
 ---| '"MercenaryInfoManager::sInstance"'
 ---| '"MercenaryQuickSlotUi::SwapCheck_ResultBranch"'
 ---| '"MercenaryTimedProgress::Update_RecordRead"'
 ---| '"MeshComponent::GetActiveMeshData"'
 ---| '"MiniGameBan::DurationDays"'
+---| '"MiniGameDataInfo::Lookup"'
 ---| '"MiniGameDataInfoManager::sInstance"'
 ---| '"MiniGamePhaseData_BossRush_Lose::HandleNamedEvent"'
 ---| '"MiniGamePhaseData_BossRush_Play::HandleNamedEvent"'
@@ -2525,7 +2711,22 @@
 ---| '"Mission::CollectControlledRows"'
 ---| '"MissionBranchData::ReadBinary"'
 ---| '"MissionFunctionData::ReadBinary"'
+---| '"MissionInfo::CompleteCount"'
+---| '"MissionInfo::CompleteTime"'
+---| '"MissionInfo::CompleteType"'
+---| '"MissionInfo::Desc"'
+---| '"MissionInfo::IsAutoTrace"'
+---| '"MissionInfo::IsOperationMission"'
+---| '"MissionInfo::LimitTime"'
+---| '"MissionInfo::Lookup"'
+---| '"MissionInfo::Optional"'
+---| '"MissionInfo::ParentMissionInfo"'
+---| '"MissionInfo::ParentQuest"'
 ---| '"MissionInfo::ReadBinary"'
+---| '"MissionInfo::ResultDataList"'
+---| '"MissionInfo::RewardList"'
+---| '"MissionInfo::ShowMiniMap"'
+---| '"MissionInfo::SubMissionList"'
 ---| '"MissionInfoManager::sInstance"'
 ---| '"MissionResultData::ReadBinary"'
 ---| '"MissionUIDesc::ReadBinary"'
@@ -2546,6 +2747,7 @@
 ---| '"MultiChangeInfo::FixedMaterials"'
 ---| '"MultiChangeInfo::GroupMaterialRemainingSubtract"'
 ---| '"MultiChangeInfo::ItemConsumeType"'
+---| '"MultiChangeInfo::Lookup"'
 ---| '"MultiChangeInfo::MatchMaterials"'
 ---| '"MultiChangeInfo::ReadDefinition"'
 ---| '"MultiChangeInfo::RequiredKnowledgeRow"'
@@ -2575,6 +2777,7 @@
 ---| '"NotContentsLogicFunction::EvaluateNegated"'
 ---| '"NotContentsLogicFunction::EvaluateNegated_Invert"'
 ---| '"NpcFriendlyInfoManager::sInstance"'
+---| '"NpcInfo::Lookup"'
 ---| '"NpcInfoManager::sInstance"'
 ---| '"NpcNameInfoManager::ValidateRows"'
 ---| '"NpcNameInfoManager::sInstance"'
@@ -2586,6 +2789,11 @@
 ---| '"OwnedMercenaryMap::FindByMercenaryNo"'
 ---| '"OwnedMercenaryMap::FindByMercenaryNo_CountCheck"'
 ---| '"OwnedMercenaryMap::sEmptyRecord"'
+---| '"OwnedMercenaryRecord::ActorKey"'
+---| '"OwnedMercenaryRecord::CharacterRow"'
+---| '"OwnedMercenaryRecord::MercenaryNo"'
+---| '"OwnedMercenaryRecord::OccupationFlags"'
+---| '"OwnedMercenaryRecord::OperationNode"'
 ---| '"OwnedMercenaryRecord::SummonTag"'
 ---| '"PAFrameBatchMaterialChange::ApplyFloatParameter"'
 ---| '"PAFrameBatchMaterialChange::ApplyFloatParameter_Call"'
@@ -2669,7 +2877,42 @@
 ---| '"PhysicsBody::LinearVelocity"'
 ---| '"PhysicsBody::Position"'
 ---| '"PhysicsBody::SubmitTransform"'
+---| '"PhysicsLayer::QueryAll"'
+---| '"PhysicsLayer::QueryAllExcludeCharacter"'
+---| '"PhysicsLayer::QueryAttackableFindActor"'
+---| '"PhysicsLayer::QueryAttackableFindGimmick"'
+---| '"PhysicsLayer::QueryBlockProxyCharacter"'
+---| '"PhysicsLayer::QueryCameraBlock"'
+---| '"PhysicsLayer::QueryCameraBlockInPhotoMode"'
+---| '"PhysicsLayer::QueryCharacter"'
+---| '"PhysicsLayer::QueryCrossHairTarget"'
+---| '"PhysicsLayer::QueryDoorObject"'
+---| '"PhysicsLayer::QueryDynamicObject"'
+---| '"PhysicsLayer::QueryFindClimbTarget"'
+---| '"PhysicsLayer::QueryFindSafeActorPosition"'
+---| '"PhysicsLayer::QueryLandscapeCategory"'
+---| '"PhysicsLayer::QueryLoadingBarrier"'
+---| '"PhysicsLayer::QueryLoadingFenceBarrier"'
+---| '"PhysicsLayer::QueryNavigationGround"'
+---| '"PhysicsLayer::QueryNavigationWater"'
+---| '"PhysicsLayer::QueryOnPhysicsPlatform"'
+---| '"PhysicsLayer::QueryProjectileCollideObject"'
+---| '"PhysicsLayer::QueryRagdoll"'
+---| '"PhysicsLayer::QueryRemoteCatchTarget"'
+---| '"PhysicsLayer::QueryTerrain"'
+---| '"PhysicsLayer::QueryTerrainAndAllBarrier"'
+---| '"PhysicsLayer::QueryTerrainAndOtherCharacter"'
+---| '"PhysicsLayer::QueryTerrainForGroundCheck"'
+---| '"PhysicsLayer::QueryTerrainForHousing"'
+---| '"PhysicsLayer::QueryTerrainForVehicle"'
+---| '"PhysicsLayer::QueryTerrainIgnoreSmallObject"'
+---| '"PhysicsLayer::QueryTerrainWithPushableDynamicObject"'
+---| '"PhysicsLayer::QueryTerrainWithWater"'
+---| '"PhysicsLayer::QueryWater"'
+---| '"PhysicsLayer::QueryWaterWithWave"'
 ---| '"PhysicsLookup::FindBodyDataOrShapeEntry"'
+---| '"PhysicsManager::QueryContext"'
+---| '"PhysicsQuery::BuildQueryShape"'
 ---| '"PhysicsQuery::CastRay"'
 ---| '"PhysicsQuery::CastShape"'
 ---| '"PhysicsQuery::CollectHitsByMode"'
@@ -2683,6 +2926,7 @@
 ---| '"PhysicsQuery::HitRecordArray_ResizeInner"'
 ---| '"PhysicsQuery::HitToRecord"'
 ---| '"PhysicsQuery::RunQueryFromDescriptor"'
+---| '"PhysicsQuery::RunShapeQueryFromDescriptor"'
 ---| '"PhysicsQuery::ShapeBufferQuery"'
 ---| '"PhysicsQuery::WorldCastRay"'
 ---| '"PhysicsQuery::WorldCastShape"'
@@ -2736,6 +2980,16 @@
 ---| '"ProjectileInfoPackageDescription::ReadBinary"'
 ---| '"ProjectileShot::Helper"'
 ---| '"PushFriendlyBehavior::BuildPushList"'
+---| '"QueryHit::BodyToken"'
+---| '"QueryHit::Distance"'
+---| '"QueryHit::Normal"'
+---| '"QueryHit::Position"'
+---| '"QueryHit::ShapeKey"'
+---| '"QueryHit::Source"'
+---| '"QueryHit::Stride"'
+---| '"QueryShape::PointA"'
+---| '"QueryShape::PointB"'
+---| '"QueryShape::Radius"'
 ---| '"QuestDialog::GetActorCategory"'
 ---| '"QuestDialog::HasDialog"'
 ---| '"QuestGauge::QueueOrDispatchScalar"'
@@ -2743,15 +2997,33 @@
 ---| '"QuestGaugeCountData::ReadBinary"'
 ---| '"QuestGaugeInfo::DecodeTail"'
 ---| '"QuestGaugeInfo::GetByRow"'
+---| '"QuestGaugeInfo::Lookup"'
 ---| '"QuestGaugeInfo::RelatedKeyCount"'
 ---| '"QuestGaugeInfo::RelatedKeys"'
 ---| '"QuestGaugeInfo::sInstance"'
 ---| '"QuestGaugeInfoManager::GetCachedRow"'
 ---| '"QuestGaugeInfoManager::GetOrLoadRow"'
 ---| '"QuestGaugeUIEventWrap::Construct"'
+---| '"QuestGroupInfo::Lookup"'
+---| '"QuestGroupInfo::Name"'
+---| '"QuestGroupInfo::QuestList"'
+---| '"QuestGroupInfo::QuestType"'
 ---| '"QuestGroupInfoManager::sInstance"'
+---| '"QuestInfo::Desc"'
+---| '"QuestInfo::EnableNewGamePlus"'
+---| '"QuestInfo::FactionInfo"'
+---| '"QuestInfo::GaugeList"'
 ---| '"QuestInfo::GetByRow"'
+---| '"QuestInfo::IsRepeatable"'
+---| '"QuestInfo::IsSave"'
+---| '"QuestInfo::Lookup"'
+---| '"QuestInfo::MissionList"'
+---| '"QuestInfo::Name"'
+---| '"QuestInfo::QuestCategory"'
 ---| '"QuestInfo::ReadBinary"'
+---| '"QuestInfo::StageList"'
+---| '"QuestInfo::StartMission"'
+---| '"QuestInfo::StartStage"'
 ---| '"QuestInfoManager::FormatRowText"'
 ---| '"QuestInfoManager::GetCachedRowByOrdinal"'
 ---| '"QuestInfoManager::LoadIndex"'
@@ -2761,6 +3033,10 @@
 ---| '"QuestInfoRow::Construct"'
 ---| '"QuickSlotInfoManager::sInstance"'
 ---| '"QuickTimeEventInfoManager::sInstance"'
+---| '"RVOScript::BuildInput"'
+---| '"RVOScript::Evaluate"'
+---| '"RVOScript::EvaluateForActor"'
+---| '"RVOScript::sInstance"'
 ---| '"RadialCursor::CheckActionB"'
 ---| '"Ragdoll::DieImpulseMaxSpeed"'
 ---| '"Ragdoll::DieImpulseMinSpeed"'
@@ -2785,6 +3061,8 @@
 ---| '"RagdollPresetDataSet::ApplyPreset"'
 ---| '"RagdollPresetDataSet::BuildStateSpecs"'
 ---| '"RawShareValueString::ReadBinary"'
+---| '"RayQuery::End"'
+---| '"RayQuery::Start"'
 ---| '"ReadLockScope::Acquire"'
 ---| '"ReadLockScope::Acquire_Site"'
 ---| '"RecordQueue::EnqueueTypeZero"'
@@ -2794,11 +3072,21 @@
 ---| '"ReferencedLockScope::AcquireMode0"'
 ---| '"ReflectObjectDispatch::ApplyWithLock"'
 ---| '"RefreshSkillPoint::Send"'
+---| '"RegionInfo::AccompanyAllowType"'
 ---| '"RegionInfo::DestroyRow"'
+---| '"RegionInfo::DisplayRegionName"'
+---| '"RegionInfo::IsNonePlayZone"'
+---| '"RegionInfo::IsTown"'
+---| '"RegionInfo::IsWild"'
+---| '"RegionInfo::KnowledgeInfo"'
+---| '"RegionInfo::LimitVehicleRun"'
+---| '"RegionInfo::Lookup"'
+---| '"RegionInfo::OverriedMaxHeight"'
 ---| '"RegionInfo::ReadBinary"'
 ---| '"RegionInfo::ReadBinary_Field0ERead"'
 ---| '"RegionInfo::ReadBinary_IsWildRead"'
 ---| '"RegionInfo::ReadBinary_Read"'
+---| '"RegionInfo::RegionType"'
 ---| '"RegionInfoManager::ValidateRows"'
 ---| '"RegionInfoManager::sInstance"'
 ---| '"RegionTracker::AppendRegionKeys"'
@@ -2863,6 +3151,9 @@
 ---| '"ReserveSlot::FindItem"'
 ---| '"ReserveSlot::UpdateItemByKey"'
 ---| '"ReserveSlotInfo::GetByRow"'
+---| '"ReserveSlotInfo::Lookup"'
+---| '"ReserveSlotInfo::TimeLimit"'
+---| '"ReserveSlotInfo::UsingType"'
 ---| '"ReserveSlotInfoManager::ValidateAndCacheSlots"'
 ---| '"ReserveSlotInfoManager::sInstance"'
 ---| '"ResourceHandler::CloseNativeFile"'
@@ -3043,6 +3334,16 @@
 ---| '"ShaderReflection::ExtractShader"'
 ---| '"ShaderReflection::GetThreadDxcUtils"'
 ---| '"ShaderReflection::Reflect"'
+---| '"ShapeQuery::CollectStartOverlaps"'
+---| '"ShapeQuery::End"'
+---| '"ShapeQuery::HitFilter"'
+---| '"ShapeQuery::IgnoreOwner"'
+---| '"ShapeQuery::IgnoreSource"'
+---| '"ShapeQuery::Layer"'
+---| '"ShapeQuery::Rotation"'
+---| '"ShapeQuery::Shape"'
+---| '"ShapeQuery::Start"'
+---| '"ShapeQuery::UseCellPositions"'
 ---| '"SharedValue::ApplyTypedUpdate"'
 ---| '"SheetMusicInfoManager::sInstance"'
 ---| '"ShipStationData::ReadBinary"'
@@ -3051,12 +3352,24 @@
 ---| '"Shop::ProcessReorderReceipt"'
 ---| '"Shop::ProcessReorderReceipt_CheckedReceiptCall"'
 ---| '"Skill::SubmitControlledRows"'
+---| '"SkillGroupInfo::Lookup"'
 ---| '"SkillGroupInfoManager::sInstance"'
+---| '"SkillInfo::AllowSkillWithLowResource"'
 ---| '"SkillInfo::ApplyType"'
+---| '"SkillInfo::BuffLevelList"'
+---| '"SkillInfo::Cooltime"'
+---| '"SkillInfo::DamageType"'
 ---| '"SkillInfo::GetByRow"'
 ---| '"SkillInfo::GetByRowValue"'
+---| '"SkillInfo::IsBlocked"'
+---| '"SkillInfo::LearnKnowledgeInfo"'
+---| '"SkillInfo::Lookup"'
+---| '"SkillInfo::MaxLevel"'
+---| '"SkillInfo::SkillGroupInfoList"'
 ---| '"SkillInfo::TableQuery"'
+---| '"SkillInfo::UseBatteryStat"'
 ---| '"SkillInfo::UseDriverResourceStatList"'
+---| '"SkillInfo::UseResourceItemList"'
 ---| '"SkillInfo::UseResourceStatList"'
 ---| '"SkillInfo::sTable"'
 ---| '"SkillInfoManager::ValidateRowsAndBuffs"'
@@ -3064,8 +3377,11 @@
 ---| '"SkillResetRequest::HandleActor"'
 ---| '"SkillResource::OneOffAmount_Hook"'
 ---| '"SkillTreeFilterTypeData::ReadBinary"'
+---| '"SkillTreeGroupInfo::Lookup"'
 ---| '"SkillTreeGroupInfoManager::sInstance"'
 ---| '"SkillTreeInfo::IsNodeLearnable"'
+---| '"SkillTreeInfo::Lookup"'
+---| '"SkillTreeInfo::SkillNodeList"'
 ---| '"SkillTreeInfoManager::sInstance"'
 ---| '"SkinnedDecal::MultiHitBloodCount"'
 ---| '"SkinnedDecalList::TryCreateElement"'
@@ -3082,7 +3398,9 @@
 ---| '"SoundEngine::LoadBankMemoryCopyWithTwoRefs"'
 ---| '"SpawnActorResults::Free"'
 ---| '"SpawningPoolAutoSpawnInfoManager::sInstance"'
+---| '"SpecialModeInfo::Lookup"'
 ---| '"SpecialModeInfo::ReadBinary"'
+---| '"SpecialModeInfo::Type"'
 ---| '"SpecialModeInfoManager::sInstance"'
 ---| '"SplashScreen::FormatPathArgument"'
 ---| '"SplineTrail::BuildPath"'
@@ -3109,6 +3427,9 @@
 ---| '"StageChart_Function_VarySharpness::ReadBinary"'
 ---| '"StageChart_Function_WithActor::ReadBinary"'
 ---| '"StageChart_PassiveSkill::ReadBinary"'
+---| '"StageInfo::Lookup"'
+---| '"StageInfo::ParentQuest"'
+---| '"StageInfo::SequencerStage"'
 ---| '"StageInfoManager::ValidateRows"'
 ---| '"StageInfoManager::sInstance"'
 ---| '"StageInfo_CharacterDesc::ReadBinary"'
@@ -3208,9 +3529,19 @@
 ---| '"StatusComponent::StatEntries"'
 ---| '"StatusGroupInfo::GetByRow"'
 ---| '"StatusGroupInfo::GetByRowValue"'
+---| '"StatusGroupInfo::Lookup"'
 ---| '"StatusGroupInfo::RegeneratingEntryMap"'
+---| '"StatusGroupInfo::StatusIndexList"'
+---| '"StatusGroupInfo::StatusInfoList"'
 ---| '"StatusGroupInfo::sTable"'
+---| '"StatusInfo::BuffInfo"'
+---| '"StatusInfo::DecreaseOnItemBroken"'
+---| '"StatusInfo::ElementalStatType"'
 ---| '"StatusInfo::GroupMappingIndex"'
+---| '"StatusInfo::IsElementalStat"'
+---| '"StatusInfo::IsFullRecoverWhenRevived"'
+---| '"StatusInfo::IsResetOnRevive"'
+---| '"StatusInfo::IsResistanceStat"'
 ---| '"StatusInfo::Lookup"'
 ---| '"StatusInfo::LookupByKey"'
 ---| '"StatusInfo::RegenerateType"'
@@ -3222,6 +3553,7 @@
 ---| '"StatusRates::Type61R9RecordCheck"'
 ---| '"StoreBuy::CalcMaxBuyQuantity"'
 ---| '"StoreInfo::BuyableStockCount"'
+---| '"StoreInfo::ExchangeItemInfoListForSell"'
 ---| '"StoreInfo::FixedPrice"'
 ---| '"StoreInfo::GetByRow"'
 ---| '"StoreInfo::GetByRowValue"'
@@ -3234,10 +3566,12 @@
 ---| '"StoreInfo::ResetHour"'
 ---| '"StoreInfo::SellPercents"'
 ---| '"StoreInfo::SellableStockCount"'
+---| '"StoreInfo::StockDataList"'
 ---| '"StoreInfo::StoreType"'
 ---| '"StoreInfoManager::sInstance"'
 ---| '"String::ConstructNormalizedPath"'
 ---| '"StringHandleArray::AppendMove"'
+---| '"StringInfo::Buffer"'
 ---| '"StringInfo::GetByRow"'
 ---| '"StringInfo::GetByRowValue"'
 ---| '"StringInfo::GetByRow_Body"'
@@ -3265,6 +3599,8 @@
 ---| '"SubLevelDefinitionManager::sInstance"'
 ---| '"SubLevelExpData::ExperienceAmount"'
 ---| '"SubLevelExpData::ReadBinary"'
+---| '"SubLevelInfo::MaxLevel"'
+---| '"SubLevelInfo::MinLevel"'
 ---| '"SubTimelineBreakDescList::ReadBinary"'
 ---| '"Summon::LogoutErrorCode"'
 ---| '"Summon::TlsAlternateOffset"'
@@ -3288,6 +3624,7 @@
 ---| '"TerrainCollisionManager::OnProcessingUpdateSceneReadback"'
 ---| '"TerrainCollisionManager::Update"'
 ---| '"TerrainCollisionManager::UseJoltBackend"'
+---| '"TerrainRegionAutoSpawnInfo::Lookup"'
 ---| '"TerrainRegionAutoSpawnInfoManager::sInstance"'
 ---| '"TerrainRegionNaviInfo::ReadBinary"'
 ---| '"TerrainRegionNaviInfoManager::sInstance"'
@@ -3335,6 +3672,14 @@
 ---| '"Travel::QueueCall7"'
 ---| '"Travel::StartMapTravel"'
 ---| '"Travel::ToGimmickNode"'
+---| '"TribeInfo::IsBird"'
+---| '"TribeInfo::IsDeathByDrowning"'
+---| '"TribeInfo::IsHumanoid"'
+---| '"TribeInfo::IsVehicle"'
+---| '"TribeInfo::Lookup"'
+---| '"TribeInfo::PathFindObstacleClearance"'
+---| '"TribeInfo::TamedSkillList"'
+---| '"TribeInfo::WantedCrimeType"'
 ---| '"TribeInfoManager::sInstance"'
 ---| '"TriggerCustomGamePlayEventHandler_IgnoreFallingDamageToTargetServer::Dispatch"'
 ---| '"TriggerEventHandler_GameWeather::Enter"'
@@ -3473,7 +3818,11 @@
 ---| '"UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge_RefreshGate"'
 ---| '"UIGamePlayControlWorldmapFactionNodeTooltip::FillRoyalSupplyList"'
 ---| '"UIGamePlayControlWorldmapFactionNodeTooltip::SyncListRows"'
+---| '"UIMapTextureInfo::Lookup"'
+---| '"UIMapTextureInfo::MapIconType"'
 ---| '"UIMapTextureInfo::ReadBinary"'
+---| '"UIMapTextureInfo::UiMapLayerType"'
+---| '"UIMapTextureInfo::WorldPosition"'
 ---| '"UIMapTextureInfo::isAlwayShowMinimap"'
 ---| '"UIMapTextureInfo::isShowTooltip"'
 ---| '"UIMapTextureInfoManager::sInstance"'
@@ -4494,6 +4843,14 @@
 ---| '"VaryResource::ProcessRequest_Site2"'
 ---| '"VaryResource::ProcessRequest_Store"'
 ---| '"VaryResource::ProcessRequest_Store_Key"'
+---| '"VehicleInfo::CharacterSwitchable"'
+---| '"VehicleInfo::CheckDistanceToGround"'
+---| '"VehicleInfo::IsPlatformVehicle"'
+---| '"VehicleInfo::Lookup"'
+---| '"VehicleInfo::MaxAllowableHeight"'
+---| '"VehicleInfo::MaxVehicleSeat"'
+---| '"VehicleInfo::RemoveFogRadius"'
+---| '"VehicleInfo::VehicleTypeNameHash"'
 ---| '"VehicleInfoManager::ValidateRows"'
 ---| '"VehicleInfoManager::sInstance"'
 ---| '"VehicleRegion::ContainsRelatedKey"'
@@ -4530,6 +4887,9 @@
 ---| '"Wanted::TypeOneThreshold"'
 ---| '"WantedContainer::GetLevelById"'
 ---| '"WantedContainer::GetMaxLevel"'
+---| '"WantedInfo::IncreasePrice"'
+---| '"WantedInfo::Lookup"'
+---| '"WantedInfo::UseTargetPrice"'
 ---| '"WantedInfoManager::sInstance"'
 ---| '"WarehouseOpen::RequestOpen"'
 ---| '"WarehouseUi::CanShow"'
@@ -4602,6 +4962,7 @@
 ---| '"WorldSystem::ActorManager"'
 ---| '"WorldSystem::Construct_ReadContextField38"'
 ---| '"WorldSystem::Construct_StoreField0xC8"'
+---| '"WorldSystem::PhysicsManager"'
 ---| '"WorldSystem::RenderManager"'
 ---| '"WorldSystem::sInstance"'
 ---| '"WorldSystem::sInstance_Read"'
@@ -4757,6 +5118,7 @@
 ---| '"pa::ClientTransformSyncActorComponent::SetPendingTransform"'
 ---| '"pa::ClientTransformSyncActorComponent::vftable"'
 ---| '"pa::ClientUserActor::vftable"'
+---| '"pa::CollisionQueryHitCollectorCustomFilter::vftable"'
 ---| '"pa::CommonActor::vftable"'
 ---| '"pa::CommonCharacterControlActorComponent::Slot89"'
 ---| '"pa::CommonCharacterControlActorComponent::Slot89_FlagBranch"'
@@ -5177,6 +5539,7 @@
 ---| '"pa::gameClientScript::PlayerCameraSpringArmScript::vftable"'
 ---| '"pa::gameClientScript::PlayerCameraTPSMode::vftable"'
 ---| '"pa::gameClientScript::PlayerCameraTwoTargetLockOnMode::vftable"'
+---| '"pa::gameClientScript::RVOScript::vftable"'
 ---| '"pa::gameClientScript::ScriptFunctions_GimmickFrameEvent::Slot65_Site"'
 ---| '"pa::gameClientScript::ScriptFunctions_GimmickFrameEvent::Slot65_Site2"'
 ---| '"pa::gameClientScript::ScriptFunctions_GimmickFrameEvent::Slot70_ParamVtableStore"'
@@ -5665,6 +6028,7 @@ local ids = {
     ["ActorComponents::Equipment"] = "ActorComponents::Equipment",
     ["ActorComponents::Inventory"] = "ActorComponents::Inventory",
     ["ActorComponents::Knowledge"] = "ActorComponents::Knowledge",
+    ["ActorComponents::Mercenary"] = "ActorComponents::Mercenary",
     ["ActorComponents::MercenaryClan"] = "ActorComponents::MercenaryClan",
     ["ActorComponents::RemoteCatch"] = "ActorComponents::RemoteCatch",
     ["ActorComponents::SelfQuest"] = "ActorComponents::SelfQuest",
@@ -5828,6 +6192,7 @@ local ids = {
     ["AutoSave::RepeatCountdown"] = "AutoSave::RepeatCountdown",
     ["AutoSpawnFilterInfo::ReadBinary"] = "AutoSpawnFilterInfo::ReadBinary",
     ["AutoSpawnFilterInfoManager::sInstance"] = "AutoSpawnFilterInfoManager::sInstance",
+    ["BankInfo::Lookup"] = "BankInfo::Lookup",
     ["BankInfo::ReadBinary"] = "BankInfo::ReadBinary",
     ["BankInfoManager::sInstance"] = "BankInfoManager::sInstance",
     ["BarberShop::ApplySelectedMeshAndDecorations"] = "BarberShop::ApplySelectedMeshAndDecorations",
@@ -5866,6 +6231,7 @@ local ids = {
     ["BoardInfo::ReadBinary"] = "BoardInfo::ReadBinary",
     ["BoardInfoManager::sInstance"] = "BoardInfoManager::sInstance",
     ["BossRushPlay::RoundLimitCompare"] = "BossRushPlay::RoundLimitCompare",
+    ["BreakableObjectInfo::BreakableHp"] = "BreakableObjectInfo::BreakableHp",
     ["BreakableObjectInfo::ReadBinary"] = "BreakableObjectInfo::ReadBinary",
     ["BreakableObjectInfo::sEmptyRow"] = "BreakableObjectInfo::sEmptyRow",
     ["BreakableObjectInfoManager::Lookup"] = "BreakableObjectInfoManager::Lookup",
@@ -5956,24 +6322,62 @@ local ids = {
     ["CharacterEquipmentData::ReadBinary"] = "CharacterEquipmentData::ReadBinary",
     ["CharacterFriendlyItemData::ReadBinary"] = "CharacterFriendlyItemData::ReadBinary",
     ["CharacterFriendlyKnowledgeData::ReadBinary"] = "CharacterFriendlyKnowledgeData::ReadBinary",
+    ["CharacterGroupInfo::Lookup"] = "CharacterGroupInfo::Lookup",
     ["CharacterGroupInfo::ReadBinary"] = "CharacterGroupInfo::ReadBinary",
     ["CharacterGroupInfoManager::sInstance"] = "CharacterGroupInfoManager::sInstance",
+    ["CharacterInfo::AppearanceName"] = "CharacterInfo::AppearanceName",
+    ["CharacterInfo::CallMercenaryCoolTime"] = "CharacterInfo::CallMercenaryCoolTime",
+    ["CharacterInfo::CallMercenarySpawnDuration"] = "CharacterInfo::CallMercenarySpawnDuration",
+    ["CharacterInfo::CharacterAge"] = "CharacterInfo::CharacterAge",
+    ["CharacterInfo::CharacterCollisionType"] = "CharacterInfo::CharacterCollisionType",
+    ["CharacterInfo::CharacterGroupInfoList"] = "CharacterInfo::CharacterGroupInfoList",
+    ["CharacterInfo::CharacterLevelDataList"] = "CharacterInfo::CharacterLevelDataList",
+    ["CharacterInfo::CharacterName"] = "CharacterInfo::CharacterName",
+    ["CharacterInfo::CharacterPrefabPath"] = "CharacterInfo::CharacterPrefabPath",
+    ["CharacterInfo::CharacterScale"] = "CharacterInfo::CharacterScale",
+    ["CharacterInfo::CharacterTier"] = "CharacterInfo::CharacterTier",
+    ["CharacterInfo::CharacterType"] = "CharacterInfo::CharacterType",
+    ["CharacterInfo::DefaultFriendlyValue"] = "CharacterInfo::DefaultFriendlyValue",
     ["CharacterInfo::EquipInfo"] = "CharacterInfo::EquipInfo",
+    ["CharacterInfo::EquipItemInfoList"] = "CharacterInfo::EquipItemInfoList",
+    ["CharacterInfo::FactionInfo"] = "CharacterInfo::FactionInfo",
     ["CharacterInfo::FindCurrencyPrice"] = "CharacterInfo::FindCurrencyPrice",
+    ["CharacterInfo::Gender"] = "CharacterInfo::Gender",
     ["CharacterInfo::GetByKey"] = "CharacterInfo::GetByKey",
     ["CharacterInfo::GetByRow"] = "CharacterInfo::GetByRow",
     ["CharacterInfo::GetPriceList"] = "CharacterInfo::GetPriceList",
     ["CharacterInfo::GetTrapFoodData"] = "CharacterInfo::GetTrapFoodData",
+    ["CharacterInfo::InteractionInfoList"] = "CharacterInfo::InteractionInfoList",
+    ["CharacterInfo::InventoryInfoList"] = "CharacterInfo::InventoryInfoList",
+    ["CharacterInfo::IsCatchable"] = "CharacterInfo::IsCatchable",
+    ["CharacterInfo::IsClimbable"] = "CharacterInfo::IsClimbable",
+    ["CharacterInfo::IsEnableFriendly"] = "CharacterInfo::IsEnableFriendly",
     ["CharacterInfo::IsFarmAnimal"] = "CharacterInfo::IsFarmAnimal",
+    ["CharacterInfo::IsGhost"] = "CharacterInfo::IsGhost",
+    ["CharacterInfo::IsHirable"] = "CharacterInfo::IsHirable",
+    ["CharacterInfo::IsHudHpEnabled"] = "CharacterInfo::IsHudHpEnabled",
+    ["CharacterInfo::IsMarriageable"] = "CharacterInfo::IsMarriageable",
+    ["CharacterInfo::IsPushable"] = "CharacterInfo::IsPushable",
+    ["CharacterInfo::IsTeleportable"] = "CharacterInfo::IsTeleportable",
+    ["CharacterInfo::IsUnique"] = "CharacterInfo::IsUnique",
+    ["CharacterInfo::JobInfo"] = "CharacterInfo::JobInfo",
+    ["CharacterInfo::KnowledgeInfo"] = "CharacterInfo::KnowledgeInfo",
+    ["CharacterInfo::MercenaryFireableType"] = "CharacterInfo::MercenaryFireableType",
     ["CharacterInfo::MercenaryInfo"] = "CharacterInfo::MercenaryInfo",
+    ["CharacterInfo::NpcInfo"] = "CharacterInfo::NpcInfo",
+    ["CharacterInfo::PlayerIndex"] = "CharacterInfo::PlayerIndex",
     ["CharacterInfo::ReadBinary"] = "CharacterInfo::ReadBinary",
     ["CharacterInfo::ReadBinary_Read"] = "CharacterInfo::ReadBinary_Read",
     ["CharacterInfo::ReadBinary_Read2"] = "CharacterInfo::ReadBinary_Read2",
     ["CharacterInfo::ReadBinary_Read3"] = "CharacterInfo::ReadBinary_Read3",
     ["CharacterInfo::ReadBinary_Read4"] = "CharacterInfo::ReadBinary_Read4",
     ["CharacterInfo::ReadStaticStatusForActor"] = "CharacterInfo::ReadStaticStatusForActor",
+    ["CharacterInfo::SkeletonName"] = "CharacterInfo::SkeletonName",
+    ["CharacterInfo::SpawnActorType"] = "CharacterInfo::SpawnActorType",
     ["CharacterInfo::StatusGroupInfo"] = "CharacterInfo::StatusGroupInfo",
     ["CharacterInfo::TrapFoodData"] = "CharacterInfo::TrapFoodData",
+    ["CharacterInfo::TribeInfoWrapper"] = "CharacterInfo::TribeInfoWrapper",
+    ["CharacterInfo::UiIconPath"] = "CharacterInfo::UiIconPath",
     ["CharacterInfoManager::ValidateAndCacheRows"] = "CharacterInfoManager::ValidateAndCacheRows",
     ["CharacterInfoManager::sEmptyRow"] = "CharacterInfoManager::sEmptyRow",
     ["CharacterInfoManager::sInstance"] = "CharacterInfoManager::sInstance",
@@ -6367,6 +6771,7 @@ local ids = {
     ["ConditionData_BlockByExclusiveStage::Evaluate"] = "ConditionData_BlockByExclusiveStage::Evaluate",
     ["ConditionData_CanAddHyosi::Evaluate"] = "ConditionData_CanAddHyosi::Evaluate",
     ["ConditionData_CanDisassemble::Evaluate"] = "ConditionData_CanDisassemble::Evaluate",
+    ["ConditionData_CanPackTradeItem::Evaluate"] = "ConditionData_CanPackTradeItem::Evaluate",
     ["ConditionData_CharacterTier::Evaluate"] = "ConditionData_CharacterTier::Evaluate",
     ["ConditionData_CharacterTier::Parse"] = "ConditionData_CharacterTier::Parse",
     ["ConditionData_CheckAIReadyToNextTimeline::Evaluate"] = "ConditionData_CheckAIReadyToNextTimeline::Evaluate",
@@ -6657,6 +7062,7 @@ local ids = {
     ["ConditionData_CheckRidingVehicleKeyList::Evaluate"] = "ConditionData_CheckRidingVehicleKeyList::Evaluate",
     ["ConditionData_CheckRidingVehicleType::Evaluate"] = "ConditionData_CheckRidingVehicleType::Evaluate",
     ["ConditionData_CheckRoyalSupplyOpen::Evaluate"] = "ConditionData_CheckRoyalSupplyOpen::Evaluate",
+    ["ConditionData_CheckSameFormationGroup::Evaluate"] = "ConditionData_CheckSameFormationGroup::Evaluate",
     ["ConditionData_CheckSameParty::Evaluate"] = "ConditionData_CheckSameParty::Evaluate",
     ["ConditionData_CheckSamePlatform::Evaluate"] = "ConditionData_CheckSamePlatform::Evaluate",
     ["ConditionData_CheckSealState::Evaluate"] = "ConditionData_CheckSealState::Evaluate",
@@ -6688,6 +7094,7 @@ local ids = {
     ["ConditionData_CheckTargetSealable::Evaluate_Call2"] = "ConditionData_CheckTargetSealable::Evaluate_Call2",
     ["ConditionData_CheckTargetToPlayer::Evaluate"] = "ConditionData_CheckTargetToPlayer::Evaluate",
     ["ConditionData_CheckTargetToPushInventory::Evaluate"] = "ConditionData_CheckTargetToPushInventory::Evaluate",
+    ["ConditionData_CheckTargetToPushInventory_SummonedVehicle::Evaluate"] = "ConditionData_CheckTargetToPushInventory_SummonedVehicle::Evaluate",
     ["ConditionData_CheckTargetable::Parse"] = "ConditionData_CheckTargetable::Parse",
     ["ConditionData_CheckThreatReward::Evaluate"] = "ConditionData_CheckThreatReward::Evaluate",
     ["ConditionData_CheckTime::Evaluate"] = "ConditionData_CheckTime::Evaluate",
@@ -6869,6 +7276,7 @@ local ids = {
     ["ConditionData_IsFestivalGuest::Evaluate"] = "ConditionData_IsFestivalGuest::Evaluate",
     ["ConditionData_IsFocusActor::Evaluate"] = "ConditionData_IsFocusActor::Evaluate",
     ["ConditionData_IsFriendlyItem::Evaluate"] = "ConditionData_IsFriendlyItem::Evaluate",
+    ["ConditionData_IsFrontVisible::Evaluate"] = "ConditionData_IsFrontVisible::Evaluate",
     ["ConditionData_IsFullGimmickAttachment::Evaluate"] = "ConditionData_IsFullGimmickAttachment::Evaluate",
     ["ConditionData_IsFullGimmickAttachment::Parse"] = "ConditionData_IsFullGimmickAttachment::Parse",
     ["ConditionData_IsFullGimmickTriggerEnteredTarget::Evaluate"] = "ConditionData_IsFullGimmickTriggerEnteredTarget::Evaluate",
@@ -6885,6 +7293,7 @@ local ids = {
     ["ConditionData_IsHiredMercenary::Parse"] = "ConditionData_IsHiredMercenary::Parse",
     ["ConditionData_IsHologram::Evaluate"] = "ConditionData_IsHologram::Evaluate",
     ["ConditionData_IsHyosiMercenary::Evaluate"] = "ConditionData_IsHyosiMercenary::Evaluate",
+    ["ConditionData_IsInCollisionWorldFilterLayer::Evaluate"] = "ConditionData_IsInCollisionWorldFilterLayer::Evaluate",
     ["ConditionData_IsInContentsPhaseArea::Evaluate"] = "ConditionData_IsInContentsPhaseArea::Evaluate",
     ["ConditionData_IsInGamePlayTrigger::Evaluate"] = "ConditionData_IsInGamePlayTrigger::Evaluate",
     ["ConditionData_IsInGamePlayTrigger::Parse"] = "ConditionData_IsInGamePlayTrigger::Parse",
@@ -6986,14 +7395,17 @@ local ids = {
     ["ConditionData_WantedState::Parse"] = "ConditionData_WantedState::Parse",
     ["ConditionData_WeaponOut::Evaluate"] = "ConditionData_WeaponOut::Evaluate",
     ["ConditionData_Weather::Evaluate"] = "ConditionData_Weather::Evaluate",
+    ["ConditionInfo::GameCondition"] = "ConditionInfo::GameCondition",
     ["ConditionInfo::GetByRow"] = "ConditionInfo::GetByRow",
     ["ConditionInfo::GetByRowValue"] = "ConditionInfo::GetByRowValue",
+    ["ConditionInfo::Lookup"] = "ConditionInfo::Lookup",
     ["ConditionInfo::ReadBinary"] = "ConditionInfo::ReadBinary",
     ["ConditionInfoManager::sInstance"] = "ConditionInfoManager::sInstance",
     ["ConditionOptionData::ReadBinary"] = "ConditionOptionData::ReadBinary",
     ["ConditionalPartPrefabParam_ReferenceValue::ApplyBody"] = "ConditionalPartPrefabParam_ReferenceValue::ApplyBody",
     ["ContactState::CheckPolicy"] = "ContactState::CheckPolicy",
     ["ContactState::CheckPolicy_InBattleBranch"] = "ContactState::CheckPolicy_InBattleBranch",
+    ["ContentsPhaseInfo::Lookup"] = "ContentsPhaseInfo::Lookup",
     ["ContentsPhaseInfo::ReadBinary"] = "ContentsPhaseInfo::ReadBinary",
     ["ContentsPhaseInfoManager::sInstance"] = "ContentsPhaseInfoManager::sInstance",
     ["ContextHolder::AcquireGuardedReference"] = "ContextHolder::AcquireGuardedReference",
@@ -7108,6 +7520,9 @@ local ids = {
     ["DropInfoData::ReadDefinition"] = "DropInfoData::ReadDefinition",
     ["DropRegistLivingCharacterData::ReadBinary"] = "DropRegistLivingCharacterData::ReadBinary",
     ["DropSetInfo::DropRollCount"] = "DropSetInfo::DropRollCount",
+    ["DropSetInfo::DropRollType"] = "DropSetInfo::DropRollType",
+    ["DropSetInfo::List"] = "DropSetInfo::List",
+    ["DropSetInfo::Lookup"] = "DropSetInfo::Lookup",
     ["DropSetInfo::ReadDefinition"] = "DropSetInfo::ReadDefinition",
     ["DropSetInfo::RollDiceSkipRate"] = "DropSetInfo::RollDiceSkipRate",
     ["DropSetInfo::TotalDropRate"] = "DropSetInfo::TotalDropRate",
@@ -7125,6 +7540,7 @@ local ids = {
     ["EffectComponent::ApplySpawnParameters"] = "EffectComponent::ApplySpawnParameters",
     ["EffectEmitterInstance::Init"] = "EffectEmitterInstance::Init",
     ["EffectEmitterInstance::InitRenderBucket"] = "EffectEmitterInstance::InitRenderBucket",
+    ["EffectInfo::Lookup"] = "EffectInfo::Lookup",
     ["EffectInfoManager::InitDisplayParams"] = "EffectInfoManager::InitDisplayParams",
     ["EffectInfoManager::sInstance"] = "EffectInfoManager::sInstance",
     ["EffectLimitManager::Register"] = "EffectLimitManager::Register",
@@ -7143,6 +7559,7 @@ local ids = {
     ["EffectParameters::UInt32ParamBlockVtable"] = "EffectParameters::UInt32ParamBlockVtable",
     ["ElapsedScalar::AdvanceAndClamp"] = "ElapsedScalar::AdvanceAndClamp",
     ["ElapsedScalar::AdvanceAndClamp_ClampStore"] = "ElapsedScalar::AdvanceAndClamp_ClampStore",
+    ["ElementalMaterialInfo::Lookup"] = "ElementalMaterialInfo::Lookup",
     ["ElementalMaterialInfo::ReadBinary"] = "ElementalMaterialInfo::ReadBinary",
     ["ElementalMaterialInfoManager::sInstance"] = "ElementalMaterialInfoManager::sInstance",
     ["ElementalMaterialSkillData::ReadBinary"] = "ElementalMaterialSkillData::ReadBinary",
@@ -7172,8 +7589,11 @@ local ids = {
     ["EquipInfoData::ReadBinary"] = "EquipInfoData::ReadBinary",
     ["EquipSlotInfo::GetByRow"] = "EquipSlotInfo::GetByRow",
     ["EquipSlotInfo::GetByRowValue"] = "EquipSlotInfo::GetByRowValue",
+    ["EquipTypeInfo::DecreaseEndurancePercent"] = "EquipTypeInfo::DecreaseEndurancePercent",
+    ["EquipTypeInfo::EnableEnchant"] = "EquipTypeInfo::EnableEnchant",
     ["EquipTypeInfo::GetByRow"] = "EquipTypeInfo::GetByRow",
     ["EquipTypeInfo::Lookup"] = "EquipTypeInfo::Lookup",
+    ["EquipTypeInfo::OnGuardDamageReductionPercent"] = "EquipTypeInfo::OnGuardDamageReductionPercent",
     ["EquipTypeInfo::ReadBinary"] = "EquipTypeInfo::ReadBinary",
     ["EquipTypeInfoManager::ValidateRows"] = "EquipTypeInfoManager::ValidateRows",
     ["EquipTypeInfoManager::sEmptyRow"] = "EquipTypeInfoManager::sEmptyRow",
@@ -7203,8 +7623,12 @@ local ids = {
     ["FactionEventProcessInfoManager::sInstance"] = "FactionEventProcessInfoManager::sInstance",
     ["FactionGroupInfo::ReadBinary"] = "FactionGroupInfo::ReadBinary",
     ["FactionGroupInfoManager::sInstance"] = "FactionGroupInfoManager::sInstance",
+    ["FactionInfo::CategoryType"] = "FactionInfo::CategoryType",
+    ["FactionInfo::KnowledgeInfo"] = "FactionInfo::KnowledgeInfo",
+    ["FactionInfo::Lookup"] = "FactionInfo::Lookup",
     ["FactionInfo::ReadBinary"] = "FactionInfo::ReadBinary",
     ["FactionInfoManager::sInstance"] = "FactionInfoManager::sInstance",
+    ["FactionManagementInfo::Lookup"] = "FactionManagementInfo::Lookup",
     ["FactionManagementInfo::ReadBinary"] = "FactionManagementInfo::ReadBinary",
     ["FactionManagementInfoManager::sInstance"] = "FactionManagementInfoManager::sInstance",
     ["FactionManagementLevelCountConditionData::ReadBinary"] = "FactionManagementLevelCountConditionData::ReadBinary",
@@ -7213,9 +7637,15 @@ local ids = {
     ["FactionManagementOverrideSpawnData::ReadBinary"] = "FactionManagementOverrideSpawnData::ReadBinary",
     ["FactionManagementScoreData::ReadBinary"] = "FactionManagementScoreData::ReadBinary",
     ["FactionManagementSpawnData::ReadBinary"] = "FactionManagementSpawnData::ReadBinary",
+    ["FactionNodeInfo::FactionScheduleInfoList"] = "FactionNodeInfo::FactionScheduleInfoList",
+    ["FactionNodeInfo::FactionType"] = "FactionNodeInfo::FactionType",
     ["FactionNodeInfo::GetByRow"] = "FactionNodeInfo::GetByRow",
     ["FactionNodeInfo::GetByRowValue"] = "FactionNodeInfo::GetByRowValue",
+    ["FactionNodeInfo::KnowledgeInfo"] = "FactionNodeInfo::KnowledgeInfo",
+    ["FactionNodeInfo::Lookup"] = "FactionNodeInfo::Lookup",
+    ["FactionNodeInfo::NodeRadius"] = "FactionNodeInfo::NodeRadius",
     ["FactionNodeInfo::ReadBinary"] = "FactionNodeInfo::ReadBinary",
+    ["FactionNodeInfo::WorldPosition"] = "FactionNodeInfo::WorldPosition",
     ["FactionNodeInfoManager::ValidateRows"] = "FactionNodeInfoManager::ValidateRows",
     ["FactionNodeInfoManager::sInstance"] = "FactionNodeInfoManager::sInstance",
     ["FactionNodeInfo_ObserveData::ReadBinary"] = "FactionNodeInfo_ObserveData::ReadBinary",
@@ -7240,14 +7670,24 @@ local ids = {
     ["FailMessageInfoManager::sInstance"] = "FailMessageInfoManager::sInstance",
     ["FallDamageIgnoreState::AddTargetKey"] = "FallDamageIgnoreState::AddTargetKey",
     ["FallDamageIgnoreState::RemoveTargetKey"] = "FallDamageIgnoreState::RemoveTargetKey",
+    ["FieldInfo::BoundaryPositionMax"] = "FieldInfo::BoundaryPositionMax",
+    ["FieldInfo::BoundaryPositionMin"] = "FieldInfo::BoundaryPositionMin",
+    ["FieldInfo::DisableGamePlayTrigger"] = "FieldInfo::DisableGamePlayTrigger",
+    ["FieldInfo::DisableInstantRevive"] = "FieldInfo::DisableInstantRevive",
+    ["FieldInfo::FixedEntryPosition"] = "FieldInfo::FixedEntryPosition",
     ["FieldInfo::GetByRow"] = "FieldInfo::GetByRow",
     ["FieldInfo::GetByRowValue"] = "FieldInfo::GetByRowValue",
+    ["FieldInfo::IsLootable"] = "FieldInfo::IsLootable",
+    ["FieldInfo::IsRollbackOnExit"] = "FieldInfo::IsRollbackOnExit",
     ["FieldInfo::IsSaveEnabled"] = "FieldInfo::IsSaveEnabled",
+    ["FieldInfo::LevelName"] = "FieldInfo::LevelName",
+    ["FieldInfo::Lookup"] = "FieldInfo::Lookup",
     ["FieldInfo::ReadBinary"] = "FieldInfo::ReadBinary",
     ["FieldInfoManager::ValidateRows"] = "FieldInfoManager::ValidateRows",
     ["FieldInfoManager::sInstance"] = "FieldInfoManager::sInstance",
     ["FieldLevelNameTableInfo::GetByOrdinal"] = "FieldLevelNameTableInfo::GetByOrdinal",
     ["FieldLevelNameTableInfo::GetByRow"] = "FieldLevelNameTableInfo::GetByRow",
+    ["FieldLevelNameTableInfo::Lookup"] = "FieldLevelNameTableInfo::Lookup",
     ["FieldLevelNameTableInfo::sInstance"] = "FieldLevelNameTableInfo::sInstance",
     ["FieldLevelNameTableInfoManager::LoadMiscBinary"] = "FieldLevelNameTableInfoManager::LoadMiscBinary",
     ["FieldReviveData::ReadBinary"] = "FieldReviveData::ReadBinary",
@@ -7279,6 +7719,7 @@ local ids = {
     ["FilteredRecordCollector::AddRecord"] = "FilteredRecordCollector::AddRecord",
     ["FilteredRecordCollector::Construct"] = "FilteredRecordCollector::Construct",
     ["FilteredRecordCollector::Construct_SelectorInit"] = "FilteredRecordCollector::Construct_SelectorInit",
+    ["FilteredRecordCollector::RejectsHit"] = "FilteredRecordCollector::RejectsHit",
     ["FilteredRecordCollector::StoreLowest"] = "FilteredRecordCollector::StoreLowest",
     ["FindDetectTargetTask::Execute"] = "FindDetectTargetTask::Execute",
     ["FindDetectTargetTask::Reset"] = "FindDetectTargetTask::Reset",
@@ -7342,6 +7783,8 @@ local ids = {
     ["FrameTimer::FixedStepOverrideEnabled"] = "FrameTimer::FixedStepOverrideEnabled",
     ["FrameTimer::GameDelta"] = "FrameTimer::GameDelta",
     ["FrameTimer::GetCutSceneFastForwardSpeed"] = "FrameTimer::GetCutSceneFastForwardSpeed",
+    ["FrameTimer::MenuTimeScaleResult"] = "FrameTimer::MenuTimeScaleResult",
+    ["FrameTimer::MenuTimeScaleReturn"] = "FrameTimer::MenuTimeScaleReturn",
     ["FrameTimer::MenuTimeScaleSample"] = "FrameTimer::MenuTimeScaleSample",
     ["FrameTimer::Mode"] = "FrameTimer::Mode",
     ["FrameTimer::PreservePreviousGameDelta"] = "FrameTimer::PreservePreviousGameDelta",
@@ -7420,6 +7863,7 @@ local ids = {
     ["GamePlaySaveDataFileHandler::CheckAndRecoverSlotDirectories"] = "GamePlaySaveDataFileHandler::CheckAndRecoverSlotDirectories",
     ["GamePlayState::RemoveKeyedState"] = "GamePlayState::RemoveKeyedState",
     ["GamePlayTriggerFunctionData::ReadBinary"] = "GamePlayTriggerFunctionData::ReadBinary",
+    ["GamePlayTriggerInfo::Lookup"] = "GamePlayTriggerInfo::Lookup",
     ["GamePlayTriggerInfo::ReadBinary"] = "GamePlayTriggerInfo::ReadBinary",
     ["GamePlayTriggerInfoManager::sInstance"] = "GamePlayTriggerInfoManager::sInstance",
     ["GamePlayVariableInfo::ReadBinary"] = "GamePlayVariableInfo::ReadBinary",
@@ -7476,9 +7920,31 @@ local ids = {
     ["GimmickGateConnectionInfoManager::sInstance"] = "GimmickGateConnectionInfoManager::sInstance",
     ["GimmickGateInfo::ReadBinary"] = "GimmickGateInfo::ReadBinary",
     ["GimmickGateInfoManager::sInstance"] = "GimmickGateInfoManager::sInstance",
+    ["GimmickGroupInfo::Lookup"] = "GimmickGroupInfo::Lookup",
     ["GimmickGroupInfoManager::sInstance"] = "GimmickGroupInfoManager::sInstance",
+    ["GimmickInfo::BatteryInitCapacity"] = "GimmickInfo::BatteryInitCapacity",
+    ["GimmickInfo::BatteryTotalCapacity"] = "GimmickInfo::BatteryTotalCapacity",
+    ["GimmickInfo::BodyMass"] = "GimmickInfo::BodyMass",
+    ["GimmickInfo::BreakableObjectInfo"] = "GimmickInfo::BreakableObjectInfo",
+    ["GimmickInfo::ConvertItemInfo"] = "GimmickInfo::ConvertItemInfo",
+    ["GimmickInfo::DropRollCount"] = "GimmickInfo::DropRollCount",
+    ["GimmickInfo::FertilizerIntakeAmount"] = "GimmickInfo::FertilizerIntakeAmount",
     ["GimmickInfo::GetByRow"] = "GimmickInfo::GetByRow",
+    ["GimmickInfo::GimmickGroupInfo"] = "GimmickInfo::GimmickGroupInfo",
+    ["GimmickInfo::GimmickName"] = "GimmickInfo::GimmickName",
+    ["GimmickInfo::GimmickNameHash"] = "GimmickInfo::GimmickNameHash",
+    ["GimmickInfo::GimmickType"] = "GimmickInfo::GimmickType",
+    ["GimmickInfo::HasInventoryInfo"] = "GimmickInfo::HasInventoryInfo",
+    ["GimmickInfo::HousingObjectInfo"] = "GimmickInfo::HousingObjectInfo",
+    ["GimmickInfo::InitScale"] = "GimmickInfo::InitScale",
+    ["GimmickInfo::IsPuzzleGimmick"] = "GimmickInfo::IsPuzzleGimmick",
+    ["GimmickInfo::IsUnique"] = "GimmickInfo::IsUnique",
+    ["GimmickInfo::IsWild"] = "GimmickInfo::IsWild",
+    ["GimmickInfo::KnowledgeInfo"] = "GimmickInfo::KnowledgeInfo",
+    ["GimmickInfo::MaxFertilizerAmount"] = "GimmickInfo::MaxFertilizerAmount",
+    ["GimmickInfo::PrefabPath"] = "GimmickInfo::PrefabPath",
     ["GimmickInfo::ReadBinary"] = "GimmickInfo::ReadBinary",
+    ["GimmickInfo::VehicleInfo"] = "GimmickInfo::VehicleInfo",
     ["GimmickInfo::sEmptyRow"] = "GimmickInfo::sEmptyRow",
     ["GimmickInfoManager::ValidateRows"] = "GimmickInfoManager::ValidateRows",
     ["GimmickInfoManager::sInstance"] = "GimmickInfoManager::sInstance",
@@ -7524,9 +7990,14 @@ local ids = {
     ["Hash::Bytes32"] = "Hash::Bytes32",
     ["Hash::LowercasedStringHash"] = "Hash::LowercasedStringHash",
     ["HorseRaceRules::MaximumDistanceToCoursePoint"] = "HorseRaceRules::MaximumDistanceToCoursePoint",
+    ["HouseInfo::Lookup"] = "HouseInfo::Lookup",
     ["HouseInfo::ReadBinary"] = "HouseInfo::ReadBinary",
     ["HouseInfoManager::sInstance"] = "HouseInfoManager::sInstance",
     ["HousingObjectGroupInfoManager::sInstance"] = "HousingObjectGroupInfoManager::sInstance",
+    ["HousingObjectInfo::GimmickInfo"] = "HousingObjectInfo::GimmickInfo",
+    ["HousingObjectInfo::HousingObjectType"] = "HousingObjectInfo::HousingObjectType",
+    ["HousingObjectInfo::Lookup"] = "HousingObjectInfo::Lookup",
+    ["HousingObjectInfo::UnlockKnowledgeInfo"] = "HousingObjectInfo::UnlockKnowledgeInfo",
     ["HousingObjectInfoManager::sInstance"] = "HousingObjectInfoManager::sInstance",
     ["HousingResult::Parse"] = "HousingResult::Parse",
     ["HousingRoomData::ReadBinary"] = "HousingRoomData::ReadBinary",
@@ -7580,6 +8051,9 @@ local ids = {
     ["InspectData::ReadBinary"] = "InspectData::ReadBinary",
     ["Interaction::HasAvailableInteraction"] = "Interaction::HasAvailableInteraction",
     ["InteractionConditionData::ReadBinary"] = "InteractionConditionData::ReadBinary",
+    ["InteractionInfo::InteractionPivotList"] = "InteractionInfo::InteractionPivotList",
+    ["InteractionInfo::InteractionType"] = "InteractionInfo::InteractionType",
+    ["InteractionInfo::Lookup"] = "InteractionInfo::Lookup",
     ["InteractionInfo::ReadBinary"] = "InteractionInfo::ReadBinary",
     ["InteractionInfoManager::sInstance"] = "InteractionInfoManager::sInstance",
     ["InteractionNameSelectionData::ReadBinary"] = "InteractionNameSelectionData::ReadBinary",
@@ -7664,6 +8138,7 @@ local ids = {
     ["InventoryInfo::IsBlocked"] = "InventoryInfo::IsBlocked",
     ["InventoryInfo::IsMoveableInventory"] = "InventoryInfo::IsMoveableInventory",
     ["InventoryInfo::IsPushableItemOnlyOne"] = "InventoryInfo::IsPushableItemOnlyOne",
+    ["InventoryInfo::Lookup"] = "InventoryInfo::Lookup",
     ["InventoryInfo::MaxSlotCount"] = "InventoryInfo::MaxSlotCount",
     ["InventoryInfo::NeedSaveSlotCount"] = "InventoryInfo::NeedSaveSlotCount",
     ["InventoryInfo::PushableCheckType"] = "InventoryInfo::PushableCheckType",
@@ -7772,13 +8247,23 @@ local ids = {
     ["ItemDye::ProcessEquippedItem_Callee"] = "ItemDye::ProcessEquippedItem_Callee",
     ["ItemGroupInfo::GetByRow"] = "ItemGroupInfo::GetByRow",
     ["ItemGroupInfo::GetByRowValue"] = "ItemGroupInfo::GetByRowValue",
+    ["ItemGroupInfo::GroupName"] = "ItemGroupInfo::GroupName",
+    ["ItemGroupInfo::ItemInfoList"] = "ItemGroupInfo::ItemInfoList",
     ["ItemGroupInfo::Lookup"] = "ItemGroupInfo::Lookup",
+    ["ItemGroupInfo::OrderIndex"] = "ItemGroupInfo::OrderIndex",
     ["ItemGroupInfo::sInstance"] = "ItemGroupInfo::sInstance",
     ["ItemGroupInfoManager::ValidateRows"] = "ItemGroupInfoManager::ValidateRows",
+    ["ItemInfo::ApplyMaxStackCap"] = "ItemInfo::ApplyMaxStackCap",
+    ["ItemInfo::CanDisassemble"] = "ItemInfo::CanDisassemble",
     ["ItemInfo::CategoryRow"] = "ItemInfo::CategoryRow",
     ["ItemInfo::ChargeLimits"] = "ItemInfo::ChargeLimits",
     ["ItemInfo::CooldownTripletStorage"] = "ItemInfo::CooldownTripletStorage",
+    ["ItemInfo::Discardable"] = "ItemInfo::Discardable",
     ["ItemInfo::DisplayName"] = "ItemInfo::DisplayName",
+    ["ItemInfo::DockingChildData"] = "ItemInfo::DockingChildData",
+    ["ItemInfo::EnchantDataList"] = "ItemInfo::EnchantDataList",
+    ["ItemInfo::EquipAbleHash"] = "ItemInfo::EquipAbleHash",
+    ["ItemInfo::EquipTypeInfo"] = "ItemInfo::EquipTypeInfo",
     ["ItemInfo::EquipTypeInfoRead"] = "ItemInfo::EquipTypeInfoRead",
     ["ItemInfo::FindRepairRecipe"] = "ItemInfo::FindRepairRecipe",
     ["ItemInfo::GetByRow"] = "ItemInfo::GetByRow",
@@ -7786,14 +8271,31 @@ local ids = {
     ["ItemInfo::GetEffectiveMaxStackCount"] = "ItemInfo::GetEffectiveMaxStackCount",
     ["ItemInfo::GetRepairDataList"] = "ItemInfo::GetRepairDataList",
     ["ItemInfo::GetTimingTable"] = "ItemInfo::GetTimingTable",
+    ["ItemInfo::GimmickInfo"] = "ItemInfo::GimmickInfo",
     ["ItemInfo::HasMatchingTagPair"] = "ItemInfo::HasMatchingTagPair",
+    ["ItemInfo::HideFromInventoryOnPopItem"] = "ItemInfo::HideFromInventoryOnPopItem",
+    ["ItemInfo::IsBlockedStoreSell"] = "ItemInfo::IsBlockedStoreSell",
+    ["ItemInfo::IsDestroyWhenBroken"] = "ItemInfo::IsDestroyWhenBroken",
     ["ItemInfo::IsDyeable"] = "ItemInfo::IsDyeable",
+    ["ItemInfo::IsExtractAbleItem"] = "ItemInfo::IsExtractAbleItem",
+    ["ItemInfo::IsHousingOnly"] = "ItemInfo::IsHousingOnly",
+    ["ItemInfo::IsRewardLootDrop"] = "ItemInfo::IsRewardLootDrop",
+    ["ItemInfo::IsWild"] = "ItemInfo::IsWild",
+    ["ItemInfo::ItemChargeType"] = "ItemInfo::ItemChargeType",
+    ["ItemInfo::ItemDesc"] = "ItemInfo::ItemDesc",
+    ["ItemInfo::ItemEffectInfo"] = "ItemInfo::ItemEffectInfo",
+    ["ItemInfo::ItemGroupInfoList"] = "ItemInfo::ItemGroupInfoList",
+    ["ItemInfo::ItemIconList"] = "ItemInfo::ItemIconList",
     ["ItemInfo::ItemType"] = "ItemInfo::ItemType",
+    ["ItemInfo::KnowledgeInfo"] = "ItemInfo::KnowledgeInfo",
+    ["ItemInfo::KnowledgeObtainType"] = "ItemInfo::KnowledgeObtainType",
     ["ItemInfo::Lookup"] = "ItemInfo::Lookup",
+    ["ItemInfo::LostItemRecoveryType"] = "ItemInfo::LostItemRecoveryType",
     ["ItemInfo::MatchesCharacterEquipment"] = "ItemInfo::MatchesCharacterEquipment",
     ["ItemInfo::MatchesCharacterEquipment_Call_Site"] = "ItemInfo::MatchesCharacterEquipment_Call_Site",
     ["ItemInfo::MaxDurability"] = "ItemInfo::MaxDurability",
     ["ItemInfo::MaxStackCount"] = "ItemInfo::MaxStackCount",
+    ["ItemInfo::PrefabDataList"] = "ItemInfo::PrefabDataList",
     ["ItemInfo::PriceList"] = "ItemInfo::PriceList",
     ["ItemInfo::ReadDefinition"] = "ItemInfo::ReadDefinition",
     ["ItemInfo::ReadDefinition_IndexedDwordRead"] = "ItemInfo::ReadDefinition_IndexedDwordRead",
@@ -7803,6 +8305,9 @@ local ids = {
     ["ItemInfo::ReadPrefabDataList_Read"] = "ItemInfo::ReadPrefabDataList_Read",
     ["ItemInfo::ReadRepairDataList"] = "ItemInfo::ReadRepairDataList",
     ["ItemInfo::RepairDataList"] = "ItemInfo::RepairDataList",
+    ["ItemInfo::RespawnTimeSeconds"] = "ItemInfo::RespawnTimeSeconds",
+    ["ItemInfo::SharedCoolTimeGroupNameHash"] = "ItemInfo::SharedCoolTimeGroupNameHash",
+    ["ItemInfo::UseImmediately"] = "ItemInfo::UseImmediately",
     ["ItemInfoManager::LoadTable"] = "ItemInfoManager::LoadTable",
     ["ItemInfoManager::ValidateRowsAndGroups"] = "ItemInfoManager::ValidateRowsAndGroups",
     ["ItemInfoManager::sEmptyRow"] = "ItemInfoManager::sEmptyRow",
@@ -7831,6 +8336,7 @@ local ids = {
     ["ItemUseData_InventoryBuff::ValidateItemRow"] = "ItemUseData_InventoryBuff::ValidateItemRow",
     ["ItemUseData_RandomBox::ValidateRewardSource"] = "ItemUseData_RandomBox::ValidateRewardSource",
     ["ItemUseData_Skill::ValidateDefinition"] = "ItemUseData_Skill::ValidateDefinition",
+    ["ItemUseInfo::Lookup"] = "ItemUseInfo::Lookup",
     ["ItemUseInfo::ReadBinary"] = "ItemUseInfo::ReadBinary",
     ["ItemUseInfoManager::sInstance"] = "ItemUseInfoManager::sInstance",
     ["ItemValue::AdjustAmount"] = "ItemValue::AdjustAmount",
@@ -7838,6 +8344,7 @@ local ids = {
     ["ItemValue::AdjustAmount_AmountStore"] = "ItemValue::AdjustAmount_AmountStore",
     ["ItemValue::CopySixByteArray"] = "ItemValue::CopySixByteArray",
     ["ItemValue::SubtractAmountChecked"] = "ItemValue::SubtractAmountChecked",
+    ["JobInfo::Lookup"] = "JobInfo::Lookup",
     ["JobInfoManager::sInstance"] = "JobInfoManager::sInstance",
     ["Key128Registry::FindScope"] = "Key128Registry::FindScope",
     ["KeyFlagQueue::ForwardOrEnqueue"] = "KeyFlagQueue::ForwardOrEnqueue",
@@ -7861,8 +8368,14 @@ local ids = {
     ["KnowledgeComponent::ApplyProgressValue"] = "KnowledgeComponent::ApplyProgressValue",
     ["KnowledgeComponent::HasUnrecordedFirstLevelLearnStyle"] = "KnowledgeComponent::HasUnrecordedFirstLevelLearnStyle",
     ["KnowledgeComponent::LearnStyleRead"] = "KnowledgeComponent::LearnStyleRead",
+    ["KnowledgeGroupInfo::Lookup"] = "KnowledgeGroupInfo::Lookup",
     ["KnowledgeGroupInfoManager::sInstance"] = "KnowledgeGroupInfoManager::sInstance",
+    ["KnowledgeInfo::FactionNodeInfo"] = "KnowledgeInfo::FactionNodeInfo",
+    ["KnowledgeInfo::IsDefault"] = "KnowledgeInfo::IsDefault",
+    ["KnowledgeInfo::LearningPosition"] = "KnowledgeInfo::LearningPosition",
     ["KnowledgeInfo::LevelDataList"] = "KnowledgeInfo::LevelDataList",
+    ["KnowledgeInfo::Lookup"] = "KnowledgeInfo::Lookup",
+    ["KnowledgeInfo::SkillInfo"] = "KnowledgeInfo::SkillInfo",
     ["KnowledgeInfoManager::KeyedCount"] = "KnowledgeInfoManager::KeyedCount",
     ["KnowledgeInfoManager::KeyedEntries"] = "KnowledgeInfoManager::KeyedEntries",
     ["KnowledgeInfoManager::sInstance"] = "KnowledgeInfoManager::sInstance",
@@ -7881,6 +8394,7 @@ local ids = {
     ["LevelGimmickDrop::ReadRemainingRollCount"] = "LevelGimmickDrop::ReadRemainingRollCount",
     ["LevelGimmickSceneNode::CopyTravelTransform"] = "LevelGimmickSceneNode::CopyTravelTransform",
     ["LevelGimmickSceneObjectInfo::GetByRow"] = "LevelGimmickSceneObjectInfo::GetByRow",
+    ["LevelGimmickSceneObjectInfo::Lookup"] = "LevelGimmickSceneObjectInfo::Lookup",
     ["LevelGimmickSceneObjectInfo::NodeCount"] = "LevelGimmickSceneObjectInfo::NodeCount",
     ["LevelGimmickSceneObjectInfo::Nodes"] = "LevelGimmickSceneObjectInfo::Nodes",
     ["LevelGimmickSceneObjectInfoManager::LoadMiscBinary"] = "LevelGimmickSceneObjectInfoManager::LoadMiscBinary",
@@ -7923,6 +8437,8 @@ local ids = {
     ["LoadingScreen::AdvanceTip"] = "LoadingScreen::AdvanceTip",
     ["LoadingUI::RebuildAdviceList"] = "LoadingUI::RebuildAdviceList",
     ["LocalDirectoryBackend::OpenIntermediateHandler"] = "LocalDirectoryBackend::OpenIntermediateHandler",
+    ["LocalStringInfo::GameString"] = "LocalStringInfo::GameString",
+    ["LocalStringInfo::Lookup"] = "LocalStringInfo::Lookup",
     ["LocalStringInfoManager::CacheRequiredUiRows"] = "LocalStringInfoManager::CacheRequiredUiRows",
     ["LocalStringInfoManager::sInstance"] = "LocalStringInfoManager::sInstance",
     ["LocalVelocity_DEV::ReadBinary"] = "LocalVelocity_DEV::ReadBinary",
@@ -7968,8 +8484,17 @@ local ids = {
     ["Memory::FreeClientHeap"] = "Memory::FreeClientHeap",
     ["Memory::GetAllocatorInstance"] = "Memory::GetAllocatorInstance",
     ["Memory::TlsSharedHeapFlag"] = "Memory::TlsSharedHeapFlag",
+    ["MercenaryAccompanyData::AccompanyType"] = "MercenaryAccompanyData::AccompanyType",
+    ["MercenaryAccompanyData::ActorKey"] = "MercenaryAccompanyData::ActorKey",
+    ["MercenaryAccompanyData::IsAccompanyTypeFixed"] = "MercenaryAccompanyData::IsAccompanyTypeFixed",
+    ["MercenaryAccompanyData::MercenaryNo"] = "MercenaryAccompanyData::MercenaryNo",
     ["MercenaryAccompanyData::ReadBinary"] = "MercenaryAccompanyData::ReadBinary",
+    ["MercenaryAccompanyData::Stride"] = "MercenaryAccompanyData::Stride",
+    ["MercenaryActorComponent::MercenaryNo"] = "MercenaryActorComponent::MercenaryNo",
+    ["MercenaryActorComponent::OwnerKey"] = "MercenaryActorComponent::OwnerKey",
+    ["MercenaryClan::AccompanyRecords"] = "MercenaryClan::AccompanyRecords",
     ["MercenaryClan::CheckMemberTimedStatus"] = "MercenaryClan::CheckMemberTimedStatus",
+    ["MercenaryClan::CombatSupport"] = "MercenaryClan::CombatSupport",
     ["MercenaryClan::ComputeHireLimit"] = "MercenaryClan::ComputeHireLimit",
     ["MercenaryClan::ComputeMemberCost"] = "MercenaryClan::ComputeMemberCost",
     ["MercenaryClan::ComputeMemberCost_Site"] = "MercenaryClan::ComputeMemberCost_Site",
@@ -7978,23 +8503,47 @@ local ids = {
     ["MercenaryClan::FindMainByInfo"] = "MercenaryClan::FindMainByInfo",
     ["MercenaryClan::GetAccompanyType"] = "MercenaryClan::GetAccompanyType",
     ["MercenaryClan::IsHiredCountExceeded"] = "MercenaryClan::IsHiredCountExceeded",
+    ["MercenaryClan::OwnedRecords"] = "MercenaryClan::OwnedRecords",
+    ["MercenaryClan::PendingCalls"] = "MercenaryClan::PendingCalls",
     ["MercenaryClan::SetMatchingBaseFaction"] = "MercenaryClan::SetMatchingBaseFaction",
     ["MercenaryClan::SetMatchingBaseFaction_AfterPrologue"] = "MercenaryClan::SetMatchingBaseFaction_AfterPrologue",
     ["MercenaryClan::TimedStatusRowMemberLoad"] = "MercenaryClan::TimedStatusRowMemberLoad",
     ["MercenaryClan::TryGetAccompanyType_ValueRead"] = "MercenaryClan::TryGetAccompanyType_ValueRead",
     ["MercenaryClan::UpdateSummonState"] = "MercenaryClan::UpdateSummonState",
     ["MercenaryEquipment::CanEquip_AfterFirstStore"] = "MercenaryEquipment::CanEquip_AfterFirstStore",
+    ["MercenaryGroupInfo::Lookup"] = "MercenaryGroupInfo::Lookup",
     ["MercenaryGroupInfoManager::ValidateAndCacheGroups"] = "MercenaryGroupInfoManager::ValidateAndCacheGroups",
     ["MercenaryGroupInfoManager::sInstance"] = "MercenaryGroupInfoManager::sInstance",
+    ["MercenaryInfo::AllowExceedLimitHireCount"] = "MercenaryInfo::AllowExceedLimitHireCount",
+    ["MercenaryInfo::ApplyEquipItemStat"] = "MercenaryInfo::ApplyEquipItemStat",
+    ["MercenaryInfo::CheckIndoor"] = "MercenaryInfo::CheckIndoor",
+    ["MercenaryInfo::DefaultLimitHireCount"] = "MercenaryInfo::DefaultLimitHireCount",
+    ["MercenaryInfo::DefaultLimitSummonCount"] = "MercenaryInfo::DefaultLimitSummonCount",
+    ["MercenaryInfo::FarFromLeaderOption"] = "MercenaryInfo::FarFromLeaderOption",
     ["MercenaryInfo::GetByRow"] = "MercenaryInfo::GetByRow",
     ["MercenaryInfo::GetByRowValue"] = "MercenaryInfo::GetByRowValue",
+    ["MercenaryInfo::InventoryOwnerType"] = "MercenaryInfo::InventoryOwnerType",
+    ["MercenaryInfo::IsFireable"] = "MercenaryInfo::IsFireable",
+    ["MercenaryInfo::IsMainMercenaryInfo"] = "MercenaryInfo::IsMainMercenaryInfo",
+    ["MercenaryInfo::IsMapIconPet"] = "MercenaryInfo::IsMapIconPet",
+    ["MercenaryInfo::IsMinHPMakeable"] = "MercenaryInfo::IsMinHPMakeable",
+    ["MercenaryInfo::IsPlayable"] = "MercenaryInfo::IsPlayable",
+    ["MercenaryInfo::IsUseInventory"] = "MercenaryInfo::IsUseInventory",
     ["MercenaryInfo::Lookup"] = "MercenaryInfo::Lookup",
+    ["MercenaryInfo::MaxLimitHireCount"] = "MercenaryInfo::MaxLimitHireCount",
+    ["MercenaryInfo::MercenaryType"] = "MercenaryInfo::MercenaryType",
+    ["MercenaryInfo::ParentMercenaryGroupInfo"] = "MercenaryInfo::ParentMercenaryGroupInfo",
+    ["MercenaryInfo::SpawnPositionType"] = "MercenaryInfo::SpawnPositionType",
+    ["MercenaryInfo::SummonAfterRegist"] = "MercenaryInfo::SummonAfterRegist",
+    ["MercenaryInfo::SummonOwnerOption"] = "MercenaryInfo::SummonOwnerOption",
+    ["MercenaryInfo::UseCampLevel"] = "MercenaryInfo::UseCampLevel",
     ["MercenaryInfoManager::CacheRequiredRows"] = "MercenaryInfoManager::CacheRequiredRows",
     ["MercenaryInfoManager::sInstance"] = "MercenaryInfoManager::sInstance",
     ["MercenaryQuickSlotUi::SwapCheck_ResultBranch"] = "MercenaryQuickSlotUi::SwapCheck_ResultBranch",
     ["MercenaryTimedProgress::Update_RecordRead"] = "MercenaryTimedProgress::Update_RecordRead",
     ["MeshComponent::GetActiveMeshData"] = "MeshComponent::GetActiveMeshData",
     ["MiniGameBan::DurationDays"] = "MiniGameBan::DurationDays",
+    ["MiniGameDataInfo::Lookup"] = "MiniGameDataInfo::Lookup",
     ["MiniGameDataInfoManager::sInstance"] = "MiniGameDataInfoManager::sInstance",
     ["MiniGamePhaseData_BossRush_Lose::HandleNamedEvent"] = "MiniGamePhaseData_BossRush_Lose::HandleNamedEvent",
     ["MiniGamePhaseData_BossRush_Play::HandleNamedEvent"] = "MiniGamePhaseData_BossRush_Play::HandleNamedEvent",
@@ -8030,7 +8579,22 @@ local ids = {
     ["Mission::CollectControlledRows"] = "Mission::CollectControlledRows",
     ["MissionBranchData::ReadBinary"] = "MissionBranchData::ReadBinary",
     ["MissionFunctionData::ReadBinary"] = "MissionFunctionData::ReadBinary",
+    ["MissionInfo::CompleteCount"] = "MissionInfo::CompleteCount",
+    ["MissionInfo::CompleteTime"] = "MissionInfo::CompleteTime",
+    ["MissionInfo::CompleteType"] = "MissionInfo::CompleteType",
+    ["MissionInfo::Desc"] = "MissionInfo::Desc",
+    ["MissionInfo::IsAutoTrace"] = "MissionInfo::IsAutoTrace",
+    ["MissionInfo::IsOperationMission"] = "MissionInfo::IsOperationMission",
+    ["MissionInfo::LimitTime"] = "MissionInfo::LimitTime",
+    ["MissionInfo::Lookup"] = "MissionInfo::Lookup",
+    ["MissionInfo::Optional"] = "MissionInfo::Optional",
+    ["MissionInfo::ParentMissionInfo"] = "MissionInfo::ParentMissionInfo",
+    ["MissionInfo::ParentQuest"] = "MissionInfo::ParentQuest",
     ["MissionInfo::ReadBinary"] = "MissionInfo::ReadBinary",
+    ["MissionInfo::ResultDataList"] = "MissionInfo::ResultDataList",
+    ["MissionInfo::RewardList"] = "MissionInfo::RewardList",
+    ["MissionInfo::ShowMiniMap"] = "MissionInfo::ShowMiniMap",
+    ["MissionInfo::SubMissionList"] = "MissionInfo::SubMissionList",
     ["MissionInfoManager::sInstance"] = "MissionInfoManager::sInstance",
     ["MissionResultData::ReadBinary"] = "MissionResultData::ReadBinary",
     ["MissionUIDesc::ReadBinary"] = "MissionUIDesc::ReadBinary",
@@ -8051,6 +8615,7 @@ local ids = {
     ["MultiChangeInfo::FixedMaterials"] = "MultiChangeInfo::FixedMaterials",
     ["MultiChangeInfo::GroupMaterialRemainingSubtract"] = "MultiChangeInfo::GroupMaterialRemainingSubtract",
     ["MultiChangeInfo::ItemConsumeType"] = "MultiChangeInfo::ItemConsumeType",
+    ["MultiChangeInfo::Lookup"] = "MultiChangeInfo::Lookup",
     ["MultiChangeInfo::MatchMaterials"] = "MultiChangeInfo::MatchMaterials",
     ["MultiChangeInfo::ReadDefinition"] = "MultiChangeInfo::ReadDefinition",
     ["MultiChangeInfo::RequiredKnowledgeRow"] = "MultiChangeInfo::RequiredKnowledgeRow",
@@ -8080,6 +8645,7 @@ local ids = {
     ["NotContentsLogicFunction::EvaluateNegated"] = "NotContentsLogicFunction::EvaluateNegated",
     ["NotContentsLogicFunction::EvaluateNegated_Invert"] = "NotContentsLogicFunction::EvaluateNegated_Invert",
     ["NpcFriendlyInfoManager::sInstance"] = "NpcFriendlyInfoManager::sInstance",
+    ["NpcInfo::Lookup"] = "NpcInfo::Lookup",
     ["NpcInfoManager::sInstance"] = "NpcInfoManager::sInstance",
     ["NpcNameInfoManager::ValidateRows"] = "NpcNameInfoManager::ValidateRows",
     ["NpcNameInfoManager::sInstance"] = "NpcNameInfoManager::sInstance",
@@ -8091,6 +8657,11 @@ local ids = {
     ["OwnedMercenaryMap::FindByMercenaryNo"] = "OwnedMercenaryMap::FindByMercenaryNo",
     ["OwnedMercenaryMap::FindByMercenaryNo_CountCheck"] = "OwnedMercenaryMap::FindByMercenaryNo_CountCheck",
     ["OwnedMercenaryMap::sEmptyRecord"] = "OwnedMercenaryMap::sEmptyRecord",
+    ["OwnedMercenaryRecord::ActorKey"] = "OwnedMercenaryRecord::ActorKey",
+    ["OwnedMercenaryRecord::CharacterRow"] = "OwnedMercenaryRecord::CharacterRow",
+    ["OwnedMercenaryRecord::MercenaryNo"] = "OwnedMercenaryRecord::MercenaryNo",
+    ["OwnedMercenaryRecord::OccupationFlags"] = "OwnedMercenaryRecord::OccupationFlags",
+    ["OwnedMercenaryRecord::OperationNode"] = "OwnedMercenaryRecord::OperationNode",
     ["OwnedMercenaryRecord::SummonTag"] = "OwnedMercenaryRecord::SummonTag",
     ["PAFrameBatchMaterialChange::ApplyFloatParameter"] = "PAFrameBatchMaterialChange::ApplyFloatParameter",
     ["PAFrameBatchMaterialChange::ApplyFloatParameter_Call"] = "PAFrameBatchMaterialChange::ApplyFloatParameter_Call",
@@ -8174,7 +8745,42 @@ local ids = {
     ["PhysicsBody::LinearVelocity"] = "PhysicsBody::LinearVelocity",
     ["PhysicsBody::Position"] = "PhysicsBody::Position",
     ["PhysicsBody::SubmitTransform"] = "PhysicsBody::SubmitTransform",
+    ["PhysicsLayer::QueryAll"] = "PhysicsLayer::QueryAll",
+    ["PhysicsLayer::QueryAllExcludeCharacter"] = "PhysicsLayer::QueryAllExcludeCharacter",
+    ["PhysicsLayer::QueryAttackableFindActor"] = "PhysicsLayer::QueryAttackableFindActor",
+    ["PhysicsLayer::QueryAttackableFindGimmick"] = "PhysicsLayer::QueryAttackableFindGimmick",
+    ["PhysicsLayer::QueryBlockProxyCharacter"] = "PhysicsLayer::QueryBlockProxyCharacter",
+    ["PhysicsLayer::QueryCameraBlock"] = "PhysicsLayer::QueryCameraBlock",
+    ["PhysicsLayer::QueryCameraBlockInPhotoMode"] = "PhysicsLayer::QueryCameraBlockInPhotoMode",
+    ["PhysicsLayer::QueryCharacter"] = "PhysicsLayer::QueryCharacter",
+    ["PhysicsLayer::QueryCrossHairTarget"] = "PhysicsLayer::QueryCrossHairTarget",
+    ["PhysicsLayer::QueryDoorObject"] = "PhysicsLayer::QueryDoorObject",
+    ["PhysicsLayer::QueryDynamicObject"] = "PhysicsLayer::QueryDynamicObject",
+    ["PhysicsLayer::QueryFindClimbTarget"] = "PhysicsLayer::QueryFindClimbTarget",
+    ["PhysicsLayer::QueryFindSafeActorPosition"] = "PhysicsLayer::QueryFindSafeActorPosition",
+    ["PhysicsLayer::QueryLandscapeCategory"] = "PhysicsLayer::QueryLandscapeCategory",
+    ["PhysicsLayer::QueryLoadingBarrier"] = "PhysicsLayer::QueryLoadingBarrier",
+    ["PhysicsLayer::QueryLoadingFenceBarrier"] = "PhysicsLayer::QueryLoadingFenceBarrier",
+    ["PhysicsLayer::QueryNavigationGround"] = "PhysicsLayer::QueryNavigationGround",
+    ["PhysicsLayer::QueryNavigationWater"] = "PhysicsLayer::QueryNavigationWater",
+    ["PhysicsLayer::QueryOnPhysicsPlatform"] = "PhysicsLayer::QueryOnPhysicsPlatform",
+    ["PhysicsLayer::QueryProjectileCollideObject"] = "PhysicsLayer::QueryProjectileCollideObject",
+    ["PhysicsLayer::QueryRagdoll"] = "PhysicsLayer::QueryRagdoll",
+    ["PhysicsLayer::QueryRemoteCatchTarget"] = "PhysicsLayer::QueryRemoteCatchTarget",
+    ["PhysicsLayer::QueryTerrain"] = "PhysicsLayer::QueryTerrain",
+    ["PhysicsLayer::QueryTerrainAndAllBarrier"] = "PhysicsLayer::QueryTerrainAndAllBarrier",
+    ["PhysicsLayer::QueryTerrainAndOtherCharacter"] = "PhysicsLayer::QueryTerrainAndOtherCharacter",
+    ["PhysicsLayer::QueryTerrainForGroundCheck"] = "PhysicsLayer::QueryTerrainForGroundCheck",
+    ["PhysicsLayer::QueryTerrainForHousing"] = "PhysicsLayer::QueryTerrainForHousing",
+    ["PhysicsLayer::QueryTerrainForVehicle"] = "PhysicsLayer::QueryTerrainForVehicle",
+    ["PhysicsLayer::QueryTerrainIgnoreSmallObject"] = "PhysicsLayer::QueryTerrainIgnoreSmallObject",
+    ["PhysicsLayer::QueryTerrainWithPushableDynamicObject"] = "PhysicsLayer::QueryTerrainWithPushableDynamicObject",
+    ["PhysicsLayer::QueryTerrainWithWater"] = "PhysicsLayer::QueryTerrainWithWater",
+    ["PhysicsLayer::QueryWater"] = "PhysicsLayer::QueryWater",
+    ["PhysicsLayer::QueryWaterWithWave"] = "PhysicsLayer::QueryWaterWithWave",
     ["PhysicsLookup::FindBodyDataOrShapeEntry"] = "PhysicsLookup::FindBodyDataOrShapeEntry",
+    ["PhysicsManager::QueryContext"] = "PhysicsManager::QueryContext",
+    ["PhysicsQuery::BuildQueryShape"] = "PhysicsQuery::BuildQueryShape",
     ["PhysicsQuery::CastRay"] = "PhysicsQuery::CastRay",
     ["PhysicsQuery::CastShape"] = "PhysicsQuery::CastShape",
     ["PhysicsQuery::CollectHitsByMode"] = "PhysicsQuery::CollectHitsByMode",
@@ -8188,6 +8794,7 @@ local ids = {
     ["PhysicsQuery::HitRecordArray_ResizeInner"] = "PhysicsQuery::HitRecordArray_ResizeInner",
     ["PhysicsQuery::HitToRecord"] = "PhysicsQuery::HitToRecord",
     ["PhysicsQuery::RunQueryFromDescriptor"] = "PhysicsQuery::RunQueryFromDescriptor",
+    ["PhysicsQuery::RunShapeQueryFromDescriptor"] = "PhysicsQuery::RunShapeQueryFromDescriptor",
     ["PhysicsQuery::ShapeBufferQuery"] = "PhysicsQuery::ShapeBufferQuery",
     ["PhysicsQuery::WorldCastRay"] = "PhysicsQuery::WorldCastRay",
     ["PhysicsQuery::WorldCastShape"] = "PhysicsQuery::WorldCastShape",
@@ -8241,6 +8848,16 @@ local ids = {
     ["ProjectileInfoPackageDescription::ReadBinary"] = "ProjectileInfoPackageDescription::ReadBinary",
     ["ProjectileShot::Helper"] = "ProjectileShot::Helper",
     ["PushFriendlyBehavior::BuildPushList"] = "PushFriendlyBehavior::BuildPushList",
+    ["QueryHit::BodyToken"] = "QueryHit::BodyToken",
+    ["QueryHit::Distance"] = "QueryHit::Distance",
+    ["QueryHit::Normal"] = "QueryHit::Normal",
+    ["QueryHit::Position"] = "QueryHit::Position",
+    ["QueryHit::ShapeKey"] = "QueryHit::ShapeKey",
+    ["QueryHit::Source"] = "QueryHit::Source",
+    ["QueryHit::Stride"] = "QueryHit::Stride",
+    ["QueryShape::PointA"] = "QueryShape::PointA",
+    ["QueryShape::PointB"] = "QueryShape::PointB",
+    ["QueryShape::Radius"] = "QueryShape::Radius",
     ["QuestDialog::GetActorCategory"] = "QuestDialog::GetActorCategory",
     ["QuestDialog::HasDialog"] = "QuestDialog::HasDialog",
     ["QuestGauge::QueueOrDispatchScalar"] = "QuestGauge::QueueOrDispatchScalar",
@@ -8248,15 +8865,33 @@ local ids = {
     ["QuestGaugeCountData::ReadBinary"] = "QuestGaugeCountData::ReadBinary",
     ["QuestGaugeInfo::DecodeTail"] = "QuestGaugeInfo::DecodeTail",
     ["QuestGaugeInfo::GetByRow"] = "QuestGaugeInfo::GetByRow",
+    ["QuestGaugeInfo::Lookup"] = "QuestGaugeInfo::Lookup",
     ["QuestGaugeInfo::RelatedKeyCount"] = "QuestGaugeInfo::RelatedKeyCount",
     ["QuestGaugeInfo::RelatedKeys"] = "QuestGaugeInfo::RelatedKeys",
     ["QuestGaugeInfo::sInstance"] = "QuestGaugeInfo::sInstance",
     ["QuestGaugeInfoManager::GetCachedRow"] = "QuestGaugeInfoManager::GetCachedRow",
     ["QuestGaugeInfoManager::GetOrLoadRow"] = "QuestGaugeInfoManager::GetOrLoadRow",
     ["QuestGaugeUIEventWrap::Construct"] = "QuestGaugeUIEventWrap::Construct",
+    ["QuestGroupInfo::Lookup"] = "QuestGroupInfo::Lookup",
+    ["QuestGroupInfo::Name"] = "QuestGroupInfo::Name",
+    ["QuestGroupInfo::QuestList"] = "QuestGroupInfo::QuestList",
+    ["QuestGroupInfo::QuestType"] = "QuestGroupInfo::QuestType",
     ["QuestGroupInfoManager::sInstance"] = "QuestGroupInfoManager::sInstance",
+    ["QuestInfo::Desc"] = "QuestInfo::Desc",
+    ["QuestInfo::EnableNewGamePlus"] = "QuestInfo::EnableNewGamePlus",
+    ["QuestInfo::FactionInfo"] = "QuestInfo::FactionInfo",
+    ["QuestInfo::GaugeList"] = "QuestInfo::GaugeList",
     ["QuestInfo::GetByRow"] = "QuestInfo::GetByRow",
+    ["QuestInfo::IsRepeatable"] = "QuestInfo::IsRepeatable",
+    ["QuestInfo::IsSave"] = "QuestInfo::IsSave",
+    ["QuestInfo::Lookup"] = "QuestInfo::Lookup",
+    ["QuestInfo::MissionList"] = "QuestInfo::MissionList",
+    ["QuestInfo::Name"] = "QuestInfo::Name",
+    ["QuestInfo::QuestCategory"] = "QuestInfo::QuestCategory",
     ["QuestInfo::ReadBinary"] = "QuestInfo::ReadBinary",
+    ["QuestInfo::StageList"] = "QuestInfo::StageList",
+    ["QuestInfo::StartMission"] = "QuestInfo::StartMission",
+    ["QuestInfo::StartStage"] = "QuestInfo::StartStage",
     ["QuestInfoManager::FormatRowText"] = "QuestInfoManager::FormatRowText",
     ["QuestInfoManager::GetCachedRowByOrdinal"] = "QuestInfoManager::GetCachedRowByOrdinal",
     ["QuestInfoManager::LoadIndex"] = "QuestInfoManager::LoadIndex",
@@ -8266,6 +8901,10 @@ local ids = {
     ["QuestInfoRow::Construct"] = "QuestInfoRow::Construct",
     ["QuickSlotInfoManager::sInstance"] = "QuickSlotInfoManager::sInstance",
     ["QuickTimeEventInfoManager::sInstance"] = "QuickTimeEventInfoManager::sInstance",
+    ["RVOScript::BuildInput"] = "RVOScript::BuildInput",
+    ["RVOScript::Evaluate"] = "RVOScript::Evaluate",
+    ["RVOScript::EvaluateForActor"] = "RVOScript::EvaluateForActor",
+    ["RVOScript::sInstance"] = "RVOScript::sInstance",
     ["RadialCursor::CheckActionB"] = "RadialCursor::CheckActionB",
     ["Ragdoll::DieImpulseMaxSpeed"] = "Ragdoll::DieImpulseMaxSpeed",
     ["Ragdoll::DieImpulseMinSpeed"] = "Ragdoll::DieImpulseMinSpeed",
@@ -8290,6 +8929,8 @@ local ids = {
     ["RagdollPresetDataSet::ApplyPreset"] = "RagdollPresetDataSet::ApplyPreset",
     ["RagdollPresetDataSet::BuildStateSpecs"] = "RagdollPresetDataSet::BuildStateSpecs",
     ["RawShareValueString::ReadBinary"] = "RawShareValueString::ReadBinary",
+    ["RayQuery::End"] = "RayQuery::End",
+    ["RayQuery::Start"] = "RayQuery::Start",
     ["ReadLockScope::Acquire"] = "ReadLockScope::Acquire",
     ["ReadLockScope::Acquire_Site"] = "ReadLockScope::Acquire_Site",
     ["RecordQueue::EnqueueTypeZero"] = "RecordQueue::EnqueueTypeZero",
@@ -8299,11 +8940,21 @@ local ids = {
     ["ReferencedLockScope::AcquireMode0"] = "ReferencedLockScope::AcquireMode0",
     ["ReflectObjectDispatch::ApplyWithLock"] = "ReflectObjectDispatch::ApplyWithLock",
     ["RefreshSkillPoint::Send"] = "RefreshSkillPoint::Send",
+    ["RegionInfo::AccompanyAllowType"] = "RegionInfo::AccompanyAllowType",
     ["RegionInfo::DestroyRow"] = "RegionInfo::DestroyRow",
+    ["RegionInfo::DisplayRegionName"] = "RegionInfo::DisplayRegionName",
+    ["RegionInfo::IsNonePlayZone"] = "RegionInfo::IsNonePlayZone",
+    ["RegionInfo::IsTown"] = "RegionInfo::IsTown",
+    ["RegionInfo::IsWild"] = "RegionInfo::IsWild",
+    ["RegionInfo::KnowledgeInfo"] = "RegionInfo::KnowledgeInfo",
+    ["RegionInfo::LimitVehicleRun"] = "RegionInfo::LimitVehicleRun",
+    ["RegionInfo::Lookup"] = "RegionInfo::Lookup",
+    ["RegionInfo::OverriedMaxHeight"] = "RegionInfo::OverriedMaxHeight",
     ["RegionInfo::ReadBinary"] = "RegionInfo::ReadBinary",
     ["RegionInfo::ReadBinary_Field0ERead"] = "RegionInfo::ReadBinary_Field0ERead",
     ["RegionInfo::ReadBinary_IsWildRead"] = "RegionInfo::ReadBinary_IsWildRead",
     ["RegionInfo::ReadBinary_Read"] = "RegionInfo::ReadBinary_Read",
+    ["RegionInfo::RegionType"] = "RegionInfo::RegionType",
     ["RegionInfoManager::ValidateRows"] = "RegionInfoManager::ValidateRows",
     ["RegionInfoManager::sInstance"] = "RegionInfoManager::sInstance",
     ["RegionTracker::AppendRegionKeys"] = "RegionTracker::AppendRegionKeys",
@@ -8368,6 +9019,9 @@ local ids = {
     ["ReserveSlot::FindItem"] = "ReserveSlot::FindItem",
     ["ReserveSlot::UpdateItemByKey"] = "ReserveSlot::UpdateItemByKey",
     ["ReserveSlotInfo::GetByRow"] = "ReserveSlotInfo::GetByRow",
+    ["ReserveSlotInfo::Lookup"] = "ReserveSlotInfo::Lookup",
+    ["ReserveSlotInfo::TimeLimit"] = "ReserveSlotInfo::TimeLimit",
+    ["ReserveSlotInfo::UsingType"] = "ReserveSlotInfo::UsingType",
     ["ReserveSlotInfoManager::ValidateAndCacheSlots"] = "ReserveSlotInfoManager::ValidateAndCacheSlots",
     ["ReserveSlotInfoManager::sInstance"] = "ReserveSlotInfoManager::sInstance",
     ["ResourceHandler::CloseNativeFile"] = "ResourceHandler::CloseNativeFile",
@@ -8548,6 +9202,16 @@ local ids = {
     ["ShaderReflection::ExtractShader"] = "ShaderReflection::ExtractShader",
     ["ShaderReflection::GetThreadDxcUtils"] = "ShaderReflection::GetThreadDxcUtils",
     ["ShaderReflection::Reflect"] = "ShaderReflection::Reflect",
+    ["ShapeQuery::CollectStartOverlaps"] = "ShapeQuery::CollectStartOverlaps",
+    ["ShapeQuery::End"] = "ShapeQuery::End",
+    ["ShapeQuery::HitFilter"] = "ShapeQuery::HitFilter",
+    ["ShapeQuery::IgnoreOwner"] = "ShapeQuery::IgnoreOwner",
+    ["ShapeQuery::IgnoreSource"] = "ShapeQuery::IgnoreSource",
+    ["ShapeQuery::Layer"] = "ShapeQuery::Layer",
+    ["ShapeQuery::Rotation"] = "ShapeQuery::Rotation",
+    ["ShapeQuery::Shape"] = "ShapeQuery::Shape",
+    ["ShapeQuery::Start"] = "ShapeQuery::Start",
+    ["ShapeQuery::UseCellPositions"] = "ShapeQuery::UseCellPositions",
     ["SharedValue::ApplyTypedUpdate"] = "SharedValue::ApplyTypedUpdate",
     ["SheetMusicInfoManager::sInstance"] = "SheetMusicInfoManager::sInstance",
     ["ShipStationData::ReadBinary"] = "ShipStationData::ReadBinary",
@@ -8556,12 +9220,24 @@ local ids = {
     ["Shop::ProcessReorderReceipt"] = "Shop::ProcessReorderReceipt",
     ["Shop::ProcessReorderReceipt_CheckedReceiptCall"] = "Shop::ProcessReorderReceipt_CheckedReceiptCall",
     ["Skill::SubmitControlledRows"] = "Skill::SubmitControlledRows",
+    ["SkillGroupInfo::Lookup"] = "SkillGroupInfo::Lookup",
     ["SkillGroupInfoManager::sInstance"] = "SkillGroupInfoManager::sInstance",
+    ["SkillInfo::AllowSkillWithLowResource"] = "SkillInfo::AllowSkillWithLowResource",
     ["SkillInfo::ApplyType"] = "SkillInfo::ApplyType",
+    ["SkillInfo::BuffLevelList"] = "SkillInfo::BuffLevelList",
+    ["SkillInfo::Cooltime"] = "SkillInfo::Cooltime",
+    ["SkillInfo::DamageType"] = "SkillInfo::DamageType",
     ["SkillInfo::GetByRow"] = "SkillInfo::GetByRow",
     ["SkillInfo::GetByRowValue"] = "SkillInfo::GetByRowValue",
+    ["SkillInfo::IsBlocked"] = "SkillInfo::IsBlocked",
+    ["SkillInfo::LearnKnowledgeInfo"] = "SkillInfo::LearnKnowledgeInfo",
+    ["SkillInfo::Lookup"] = "SkillInfo::Lookup",
+    ["SkillInfo::MaxLevel"] = "SkillInfo::MaxLevel",
+    ["SkillInfo::SkillGroupInfoList"] = "SkillInfo::SkillGroupInfoList",
     ["SkillInfo::TableQuery"] = "SkillInfo::TableQuery",
+    ["SkillInfo::UseBatteryStat"] = "SkillInfo::UseBatteryStat",
     ["SkillInfo::UseDriverResourceStatList"] = "SkillInfo::UseDriverResourceStatList",
+    ["SkillInfo::UseResourceItemList"] = "SkillInfo::UseResourceItemList",
     ["SkillInfo::UseResourceStatList"] = "SkillInfo::UseResourceStatList",
     ["SkillInfo::sTable"] = "SkillInfo::sTable",
     ["SkillInfoManager::ValidateRowsAndBuffs"] = "SkillInfoManager::ValidateRowsAndBuffs",
@@ -8569,8 +9245,11 @@ local ids = {
     ["SkillResetRequest::HandleActor"] = "SkillResetRequest::HandleActor",
     ["SkillResource::OneOffAmount_Hook"] = "SkillResource::OneOffAmount_Hook",
     ["SkillTreeFilterTypeData::ReadBinary"] = "SkillTreeFilterTypeData::ReadBinary",
+    ["SkillTreeGroupInfo::Lookup"] = "SkillTreeGroupInfo::Lookup",
     ["SkillTreeGroupInfoManager::sInstance"] = "SkillTreeGroupInfoManager::sInstance",
     ["SkillTreeInfo::IsNodeLearnable"] = "SkillTreeInfo::IsNodeLearnable",
+    ["SkillTreeInfo::Lookup"] = "SkillTreeInfo::Lookup",
+    ["SkillTreeInfo::SkillNodeList"] = "SkillTreeInfo::SkillNodeList",
     ["SkillTreeInfoManager::sInstance"] = "SkillTreeInfoManager::sInstance",
     ["SkinnedDecal::MultiHitBloodCount"] = "SkinnedDecal::MultiHitBloodCount",
     ["SkinnedDecalList::TryCreateElement"] = "SkinnedDecalList::TryCreateElement",
@@ -8587,7 +9266,9 @@ local ids = {
     ["SoundEngine::LoadBankMemoryCopyWithTwoRefs"] = "SoundEngine::LoadBankMemoryCopyWithTwoRefs",
     ["SpawnActorResults::Free"] = "SpawnActorResults::Free",
     ["SpawningPoolAutoSpawnInfoManager::sInstance"] = "SpawningPoolAutoSpawnInfoManager::sInstance",
+    ["SpecialModeInfo::Lookup"] = "SpecialModeInfo::Lookup",
     ["SpecialModeInfo::ReadBinary"] = "SpecialModeInfo::ReadBinary",
+    ["SpecialModeInfo::Type"] = "SpecialModeInfo::Type",
     ["SpecialModeInfoManager::sInstance"] = "SpecialModeInfoManager::sInstance",
     ["SplashScreen::FormatPathArgument"] = "SplashScreen::FormatPathArgument",
     ["SplineTrail::BuildPath"] = "SplineTrail::BuildPath",
@@ -8614,6 +9295,9 @@ local ids = {
     ["StageChart_Function_VarySharpness::ReadBinary"] = "StageChart_Function_VarySharpness::ReadBinary",
     ["StageChart_Function_WithActor::ReadBinary"] = "StageChart_Function_WithActor::ReadBinary",
     ["StageChart_PassiveSkill::ReadBinary"] = "StageChart_PassiveSkill::ReadBinary",
+    ["StageInfo::Lookup"] = "StageInfo::Lookup",
+    ["StageInfo::ParentQuest"] = "StageInfo::ParentQuest",
+    ["StageInfo::SequencerStage"] = "StageInfo::SequencerStage",
     ["StageInfoManager::ValidateRows"] = "StageInfoManager::ValidateRows",
     ["StageInfoManager::sInstance"] = "StageInfoManager::sInstance",
     ["StageInfo_CharacterDesc::ReadBinary"] = "StageInfo_CharacterDesc::ReadBinary",
@@ -8713,9 +9397,19 @@ local ids = {
     ["StatusComponent::StatEntries"] = "StatusComponent::StatEntries",
     ["StatusGroupInfo::GetByRow"] = "StatusGroupInfo::GetByRow",
     ["StatusGroupInfo::GetByRowValue"] = "StatusGroupInfo::GetByRowValue",
+    ["StatusGroupInfo::Lookup"] = "StatusGroupInfo::Lookup",
     ["StatusGroupInfo::RegeneratingEntryMap"] = "StatusGroupInfo::RegeneratingEntryMap",
+    ["StatusGroupInfo::StatusIndexList"] = "StatusGroupInfo::StatusIndexList",
+    ["StatusGroupInfo::StatusInfoList"] = "StatusGroupInfo::StatusInfoList",
     ["StatusGroupInfo::sTable"] = "StatusGroupInfo::sTable",
+    ["StatusInfo::BuffInfo"] = "StatusInfo::BuffInfo",
+    ["StatusInfo::DecreaseOnItemBroken"] = "StatusInfo::DecreaseOnItemBroken",
+    ["StatusInfo::ElementalStatType"] = "StatusInfo::ElementalStatType",
     ["StatusInfo::GroupMappingIndex"] = "StatusInfo::GroupMappingIndex",
+    ["StatusInfo::IsElementalStat"] = "StatusInfo::IsElementalStat",
+    ["StatusInfo::IsFullRecoverWhenRevived"] = "StatusInfo::IsFullRecoverWhenRevived",
+    ["StatusInfo::IsResetOnRevive"] = "StatusInfo::IsResetOnRevive",
+    ["StatusInfo::IsResistanceStat"] = "StatusInfo::IsResistanceStat",
     ["StatusInfo::Lookup"] = "StatusInfo::Lookup",
     ["StatusInfo::LookupByKey"] = "StatusInfo::LookupByKey",
     ["StatusInfo::RegenerateType"] = "StatusInfo::RegenerateType",
@@ -8727,6 +9421,7 @@ local ids = {
     ["StatusRates::Type61R9RecordCheck"] = "StatusRates::Type61R9RecordCheck",
     ["StoreBuy::CalcMaxBuyQuantity"] = "StoreBuy::CalcMaxBuyQuantity",
     ["StoreInfo::BuyableStockCount"] = "StoreInfo::BuyableStockCount",
+    ["StoreInfo::ExchangeItemInfoListForSell"] = "StoreInfo::ExchangeItemInfoListForSell",
     ["StoreInfo::FixedPrice"] = "StoreInfo::FixedPrice",
     ["StoreInfo::GetByRow"] = "StoreInfo::GetByRow",
     ["StoreInfo::GetByRowValue"] = "StoreInfo::GetByRowValue",
@@ -8739,10 +9434,12 @@ local ids = {
     ["StoreInfo::ResetHour"] = "StoreInfo::ResetHour",
     ["StoreInfo::SellPercents"] = "StoreInfo::SellPercents",
     ["StoreInfo::SellableStockCount"] = "StoreInfo::SellableStockCount",
+    ["StoreInfo::StockDataList"] = "StoreInfo::StockDataList",
     ["StoreInfo::StoreType"] = "StoreInfo::StoreType",
     ["StoreInfoManager::sInstance"] = "StoreInfoManager::sInstance",
     ["String::ConstructNormalizedPath"] = "String::ConstructNormalizedPath",
     ["StringHandleArray::AppendMove"] = "StringHandleArray::AppendMove",
+    ["StringInfo::Buffer"] = "StringInfo::Buffer",
     ["StringInfo::GetByRow"] = "StringInfo::GetByRow",
     ["StringInfo::GetByRowValue"] = "StringInfo::GetByRowValue",
     ["StringInfo::GetByRow_Body"] = "StringInfo::GetByRow_Body",
@@ -8770,6 +9467,8 @@ local ids = {
     ["SubLevelDefinitionManager::sInstance"] = "SubLevelDefinitionManager::sInstance",
     ["SubLevelExpData::ExperienceAmount"] = "SubLevelExpData::ExperienceAmount",
     ["SubLevelExpData::ReadBinary"] = "SubLevelExpData::ReadBinary",
+    ["SubLevelInfo::MaxLevel"] = "SubLevelInfo::MaxLevel",
+    ["SubLevelInfo::MinLevel"] = "SubLevelInfo::MinLevel",
     ["SubTimelineBreakDescList::ReadBinary"] = "SubTimelineBreakDescList::ReadBinary",
     ["Summon::LogoutErrorCode"] = "Summon::LogoutErrorCode",
     ["Summon::TlsAlternateOffset"] = "Summon::TlsAlternateOffset",
@@ -8793,6 +9492,7 @@ local ids = {
     ["TerrainCollisionManager::OnProcessingUpdateSceneReadback"] = "TerrainCollisionManager::OnProcessingUpdateSceneReadback",
     ["TerrainCollisionManager::Update"] = "TerrainCollisionManager::Update",
     ["TerrainCollisionManager::UseJoltBackend"] = "TerrainCollisionManager::UseJoltBackend",
+    ["TerrainRegionAutoSpawnInfo::Lookup"] = "TerrainRegionAutoSpawnInfo::Lookup",
     ["TerrainRegionAutoSpawnInfoManager::sInstance"] = "TerrainRegionAutoSpawnInfoManager::sInstance",
     ["TerrainRegionNaviInfo::ReadBinary"] = "TerrainRegionNaviInfo::ReadBinary",
     ["TerrainRegionNaviInfoManager::sInstance"] = "TerrainRegionNaviInfoManager::sInstance",
@@ -8840,6 +9540,14 @@ local ids = {
     ["Travel::QueueCall7"] = "Travel::QueueCall7",
     ["Travel::StartMapTravel"] = "Travel::StartMapTravel",
     ["Travel::ToGimmickNode"] = "Travel::ToGimmickNode",
+    ["TribeInfo::IsBird"] = "TribeInfo::IsBird",
+    ["TribeInfo::IsDeathByDrowning"] = "TribeInfo::IsDeathByDrowning",
+    ["TribeInfo::IsHumanoid"] = "TribeInfo::IsHumanoid",
+    ["TribeInfo::IsVehicle"] = "TribeInfo::IsVehicle",
+    ["TribeInfo::Lookup"] = "TribeInfo::Lookup",
+    ["TribeInfo::PathFindObstacleClearance"] = "TribeInfo::PathFindObstacleClearance",
+    ["TribeInfo::TamedSkillList"] = "TribeInfo::TamedSkillList",
+    ["TribeInfo::WantedCrimeType"] = "TribeInfo::WantedCrimeType",
     ["TribeInfoManager::sInstance"] = "TribeInfoManager::sInstance",
     ["TriggerCustomGamePlayEventHandler_IgnoreFallingDamageToTargetServer::Dispatch"] = "TriggerCustomGamePlayEventHandler_IgnoreFallingDamageToTargetServer::Dispatch",
     ["TriggerEventHandler_GameWeather::Enter"] = "TriggerEventHandler_GameWeather::Enter",
@@ -8978,7 +9686,11 @@ local ids = {
     ["UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge_RefreshGate"] = "UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge_RefreshGate",
     ["UIGamePlayControlWorldmapFactionNodeTooltip::FillRoyalSupplyList"] = "UIGamePlayControlWorldmapFactionNodeTooltip::FillRoyalSupplyList",
     ["UIGamePlayControlWorldmapFactionNodeTooltip::SyncListRows"] = "UIGamePlayControlWorldmapFactionNodeTooltip::SyncListRows",
+    ["UIMapTextureInfo::Lookup"] = "UIMapTextureInfo::Lookup",
+    ["UIMapTextureInfo::MapIconType"] = "UIMapTextureInfo::MapIconType",
     ["UIMapTextureInfo::ReadBinary"] = "UIMapTextureInfo::ReadBinary",
+    ["UIMapTextureInfo::UiMapLayerType"] = "UIMapTextureInfo::UiMapLayerType",
+    ["UIMapTextureInfo::WorldPosition"] = "UIMapTextureInfo::WorldPosition",
     ["UIMapTextureInfo::isAlwayShowMinimap"] = "UIMapTextureInfo::isAlwayShowMinimap",
     ["UIMapTextureInfo::isShowTooltip"] = "UIMapTextureInfo::isShowTooltip",
     ["UIMapTextureInfoManager::sInstance"] = "UIMapTextureInfoManager::sInstance",
@@ -9999,6 +10711,14 @@ local ids = {
     ["VaryResource::ProcessRequest_Site2"] = "VaryResource::ProcessRequest_Site2",
     ["VaryResource::ProcessRequest_Store"] = "VaryResource::ProcessRequest_Store",
     ["VaryResource::ProcessRequest_Store_Key"] = "VaryResource::ProcessRequest_Store_Key",
+    ["VehicleInfo::CharacterSwitchable"] = "VehicleInfo::CharacterSwitchable",
+    ["VehicleInfo::CheckDistanceToGround"] = "VehicleInfo::CheckDistanceToGround",
+    ["VehicleInfo::IsPlatformVehicle"] = "VehicleInfo::IsPlatformVehicle",
+    ["VehicleInfo::Lookup"] = "VehicleInfo::Lookup",
+    ["VehicleInfo::MaxAllowableHeight"] = "VehicleInfo::MaxAllowableHeight",
+    ["VehicleInfo::MaxVehicleSeat"] = "VehicleInfo::MaxVehicleSeat",
+    ["VehicleInfo::RemoveFogRadius"] = "VehicleInfo::RemoveFogRadius",
+    ["VehicleInfo::VehicleTypeNameHash"] = "VehicleInfo::VehicleTypeNameHash",
     ["VehicleInfoManager::ValidateRows"] = "VehicleInfoManager::ValidateRows",
     ["VehicleInfoManager::sInstance"] = "VehicleInfoManager::sInstance",
     ["VehicleRegion::ContainsRelatedKey"] = "VehicleRegion::ContainsRelatedKey",
@@ -10035,6 +10755,9 @@ local ids = {
     ["Wanted::TypeOneThreshold"] = "Wanted::TypeOneThreshold",
     ["WantedContainer::GetLevelById"] = "WantedContainer::GetLevelById",
     ["WantedContainer::GetMaxLevel"] = "WantedContainer::GetMaxLevel",
+    ["WantedInfo::IncreasePrice"] = "WantedInfo::IncreasePrice",
+    ["WantedInfo::Lookup"] = "WantedInfo::Lookup",
+    ["WantedInfo::UseTargetPrice"] = "WantedInfo::UseTargetPrice",
     ["WantedInfoManager::sInstance"] = "WantedInfoManager::sInstance",
     ["WarehouseOpen::RequestOpen"] = "WarehouseOpen::RequestOpen",
     ["WarehouseUi::CanShow"] = "WarehouseUi::CanShow",
@@ -10107,6 +10830,7 @@ local ids = {
     ["WorldSystem::ActorManager"] = "WorldSystem::ActorManager",
     ["WorldSystem::Construct_ReadContextField38"] = "WorldSystem::Construct_ReadContextField38",
     ["WorldSystem::Construct_StoreField0xC8"] = "WorldSystem::Construct_StoreField0xC8",
+    ["WorldSystem::PhysicsManager"] = "WorldSystem::PhysicsManager",
     ["WorldSystem::RenderManager"] = "WorldSystem::RenderManager",
     ["WorldSystem::sInstance"] = "WorldSystem::sInstance",
     ["WorldSystem::sInstance_Read"] = "WorldSystem::sInstance_Read",
@@ -10262,6 +10986,7 @@ local ids = {
     ["pa::ClientTransformSyncActorComponent::SetPendingTransform"] = "pa::ClientTransformSyncActorComponent::SetPendingTransform",
     ["pa::ClientTransformSyncActorComponent::vftable"] = "pa::ClientTransformSyncActorComponent::vftable",
     ["pa::ClientUserActor::vftable"] = "pa::ClientUserActor::vftable",
+    ["pa::CollisionQueryHitCollectorCustomFilter::vftable"] = "pa::CollisionQueryHitCollectorCustomFilter::vftable",
     ["pa::CommonActor::vftable"] = "pa::CommonActor::vftable",
     ["pa::CommonCharacterControlActorComponent::Slot89"] = "pa::CommonCharacterControlActorComponent::Slot89",
     ["pa::CommonCharacterControlActorComponent::Slot89_FlagBranch"] = "pa::CommonCharacterControlActorComponent::Slot89_FlagBranch",
@@ -10682,6 +11407,7 @@ local ids = {
     ["pa::gameClientScript::PlayerCameraSpringArmScript::vftable"] = "pa::gameClientScript::PlayerCameraSpringArmScript::vftable",
     ["pa::gameClientScript::PlayerCameraTPSMode::vftable"] = "pa::gameClientScript::PlayerCameraTPSMode::vftable",
     ["pa::gameClientScript::PlayerCameraTwoTargetLockOnMode::vftable"] = "pa::gameClientScript::PlayerCameraTwoTargetLockOnMode::vftable",
+    ["pa::gameClientScript::RVOScript::vftable"] = "pa::gameClientScript::RVOScript::vftable",
     ["pa::gameClientScript::ScriptFunctions_GimmickFrameEvent::Slot65_Site"] = "pa::gameClientScript::ScriptFunctions_GimmickFrameEvent::Slot65_Site",
     ["pa::gameClientScript::ScriptFunctions_GimmickFrameEvent::Slot65_Site2"] = "pa::gameClientScript::ScriptFunctions_GimmickFrameEvent::Slot65_Site2",
     ["pa::gameClientScript::ScriptFunctions_GimmickFrameEvent::Slot70_ParamVtableStore"] = "pa::gameClientScript::ScriptFunctions_GimmickFrameEvent::Slot70_ParamVtableStore",

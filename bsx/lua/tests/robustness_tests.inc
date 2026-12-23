@@ -10,27 +10,28 @@ std::string file_text(const fs::path& path) {
 }
 void host_call_limit_test(const fs::path& root) {
     const std::string api5 = R"({"name":"T","version":"1","lua_api":5})";
-    // A loop that only calls the host spends no time in Lua, so the script budget never stops it.
-    script(root, "loop", R"lua(
+    // A loop of host calls hardly uses the script's own budget. On a PC with fast file reads its small share still
+    // reached 50 ms before the calls reached their limit, so this script gets a host with a bigger budget.
+    script(root / "loop", "loop", R"lua(
         bsx.fs.write('a.txt', 'x')
         bsx.on('frame', function(e)
             if e.frame == 2 then while true do bsx.fs.read('a.txt') end end
         end)
     )lua", api5);
-    script(root, "provider", R"lua(
+    script(root / "others", "provider", R"lua(
         bsx.bus.provide('slow', function() while true do end end)
         bsx.export('slow', function() while true do end end)
         bsx.bus.provide('long', function() local t = os.clock(); while os.clock() - t < 0.03 do end return 1 end)
     )lua", api5);
     // Three calls of 30 ms are more than the caller's own 50 ms, and none of its doing.
-    script(root, "waits", R"lua(
+    script(root / "others", "waits", R"lua(
         bsx.on('frame', function(e)
             if e.frame ~= 2 then return end
             for _ = 1, 3 do assert(bsx.bus.call('long')) end
             bsx.log('caller of long calls survived')
         end)
     )lua", api5);
-    script(root, "caller", R"lua(
+    script(root / "others", "caller", R"lua(
         bsx.on('frame', function(e)
             if e.frame ~= 3 then return end
             local ok, why = bsx.bus.call('slow')
@@ -38,12 +39,20 @@ void host_call_limit_test(const fs::path& root) {
             bsx.log('caller of a stuck provider survived')
         end)
     )lua", api5);
-    Fake fake; Host host(fake.api, root); CHECK(host.start()); fake.frame(1); on(host, 4);
-    const auto start = std::chrono::steady_clock::now();
+    {
+        Fake fake; fake.settings["TimeBudgetMs"] = 1000;
+        Host host(fake.api, root / "loop", {}, configured_limits(fake.api));
+        CHECK(host.start()); fake.frame(1); on(host);
+        const auto start = std::chrono::steady_clock::now();
+        fake.frame(2);
+        const auto took = std::chrono::steady_clock::now() - start;
+        const auto state = state_of(host, "loop");
+        std::cout << "loop: " << state << '\n'; // which of the two limits stopped it, for a failed run
+        CHECK(state == "off: callback time limit exceeded in host calls (move them out of the loop)");
+        CHECK(took >= std::chrono::seconds(2) && took < std::chrono::seconds(10));
+    }
+    Fake fake; Host host(fake.api, root / "others"); CHECK(host.start()); fake.frame(1); on(host, 3);
     fake.frame(2);
-    const auto took = std::chrono::steady_clock::now() - start;
-    CHECK(took >= std::chrono::seconds(2) && took < std::chrono::seconds(10));
-    CHECK(state_of(host, "loop") == "off: callback time limit exceeded in host calls (move them out of the loop)");
     CHECK(fake.logged("caller of long calls survived") && state_of(host, "waits") == "on");
     CHECK(state_of(host, "provider") == "on");
     fake.frame(3);

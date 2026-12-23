@@ -491,7 +491,7 @@ int main(int argc, char** argv) {
     loader.flush_log();
     const auto log = read_file(config.log_path);
     for (const char* expected : {
-        "needs BSX API 5 (built for API 5), this BSX has API 4",
+        "needs BSX API 5 (built for API 5), this BSX has API 4: update BSX",
         "[FrozenAPI1] API 1 frame delivered",
         "[FailsHelpers] dropped 1 deferred call(s): plugin is switched off",
         "[FutureHeaders] dropped 1 deferred call(s): plugin is switched off",

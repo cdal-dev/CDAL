@@ -7,6 +7,8 @@
 #endif
 #include <windows.h>
 
+#include "quiet_load.hpp"
+
 #include <cstdio>
 #include <ctime>
 #include <filesystem>
@@ -82,7 +84,7 @@ inline Result check_cdal_at_path(const std::filesystem::path& dll_path, const ch
                       "\" next to CrimsonDesert.exe; install CDAL and BSX from the same release";
             return r;
         }
-        mod = ::LoadLibraryExW(dll_path.c_str(), nullptr, LOAD_WITH_ALTERED_SEARCH_PATH);
+        mod = load_library_quiet(dll_path.c_str(), LOAD_WITH_ALTERED_SEARCH_PATH);
         if (!mod) {
             const DWORD err = ::GetLastError();
             Result r{};

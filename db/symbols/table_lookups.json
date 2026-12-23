@@ -4,7 +4,7 @@
       "id": 1224,
       "name": "FieldLevelNameTableInfo::GetByOrdinal",
       "kind": "function",
-      "description": "Looks up a FieldLevelNameTableInfo definition row by a 32-bit selector in the native cached table, and may lazily load that table. The resolver references the FieldLevelNameTableInfo table-name string and reads FieldLevelNameTableInfo::sInstance. On 1.0.0.2976, RCX points to a u32 selector and this ID identifies the native body reached by an entry jump; on 3392 and later, EDX holds the selector and this ID identifies the direct function entry. The checked callers use a bounded row ordinal; do not assume that an external field identifier is the same as this ordinal. RAX returns a borrowed row pointer. Fallback-row meaning, thread and lifetime requirements are not established. The two ABI shapes and addresses were checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. Changed meaning on 1.0.0.3663 (no value there): the lookup is at 0x1813510 and takes RCX = a pointer to the u32 selector again (the 2976 shape), not EDX; 0x1814420 is its lazy loader, not the lookup. It needs a new ID with that contract. From 1.0.0.3663 on, use FieldLevelNameTableInfo::GetByRow (5633).",
+      "description": "Looks up a FieldLevelNameTableInfo definition row by a 32-bit selector in the native cached table, and may lazily load that table. The resolver references the FieldLevelNameTableInfo table-name string and reads FieldLevelNameTableInfo::sInstance. On 1.0.0.2976, RCX points to a u32 selector and this ID identifies the native body reached by an entry jump; on 3392 and later, EDX holds the selector and this ID identifies the direct function entry. The checked callers use a bounded row ordinal; do not assume that an external field identifier is the same as this ordinal. RAX returns a borrowed row pointer. Fallback-row meaning, thread and lifetime requirements are not established. The two ABI shapes and addresses were checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. Changed meaning on 1.0.0.3663 (no value there): the lookup is at 0x1813510 and takes RCX = a pointer to the u32 selector again (the 2976 shape), not EDX; 0x1814420 is its lazy loader, not the lookup. It needs a new ID with that contract. From 1.0.0.3663 on, use FieldLevelNameTableInfo::GetByRow (5633). From 1.0.0.3999 on, use FieldLevelNameTableInfo::Lookup (6732).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {
@@ -36,7 +36,7 @@
       "id": 5633,
       "name": "FieldLevelNameTableInfo::GetByRow",
       "kind": "function",
-      "description": "FieldLevelNameTableInfoRow* fn(const u32* row in RCX): looks up a FieldLevelNameTableInfo row in the table behind FieldLevelNameTableInfo::sInstance (1225). It reads the u32 through RCX, checks it against the count at manager+0x28, takes the row pointer at +0x08 of the 0x18-byte entry in the array at manager+0x20, calls the lazy loader (it references the FieldLevelNameTableInfo string) for a missing row and returns the table's fallback row when the index is out of range or the load fails. RAX is a borrowed row. Callers pass a bounded row ordinal; do not assume an external field identifier is the same number. Thread and lifetime requirements are not established. Replaces FieldLevelNameTableInfo::GetByOrdinal (1224) from 1.0.0.3663 on. Values on 1.0.0.3663, 1.0.0.3732. Two independent research runs agreed on the address; no in-game validation.",
+      "description": "FieldLevelNameTableInfoRow* fn(const u32* row in RCX): looks up a FieldLevelNameTableInfo row in the table behind FieldLevelNameTableInfo::sInstance (1225). It reads the u32 through RCX, checks it against the count at manager+0x28, takes the row pointer at +0x08 of the 0x18-byte entry in the array at manager+0x20, calls the lazy loader (it references the FieldLevelNameTableInfo string) for a missing row and returns the table's fallback row when the index is out of range or the load fails. RAX is a borrowed row. Callers pass a bounded row ordinal; do not assume an external field identifier is the same number. Thread and lifetime requirements are not established. Replaces FieldLevelNameTableInfo::GetByOrdinal (1224) from 1.0.0.3663 on. Values on 1.0.0.3663, 1.0.0.3732. Two independent research runs agreed on the address; no in-game validation. From 1.0.0.3999 on, use FieldLevelNameTableInfo::Lookup (6732): it takes the row number itself in EDX, not a pointer to it.",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
         {
@@ -444,6 +444,2030 @@
         ],
         "agreed_runs": 2,
         "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6687,
+      "name": "SkillInfo::Lookup",
+      "kind": "function",
+      "found_by": "cdal",
+      "prototype": {"calling_convention": "win64", "return_type": "ptr", "arguments": [{"name": "manager", "type": "ptr"}, {"name": "row", "type": "u32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4014", "1.0.0.4090"]},
+      "description": "Returns the SkillInfo row for a row number. RCX is the pointer stored at SkillInfo::sTable (1572), EDX the row number. Rows of this table are usually stored as a u16; zero-extend it, and 0xFFFF means none. The result is a borrowed pointer, or null when the table has no such row; the game's callers then use the table's empty row. The function takes a lock, can load a row that isn't in memory yet, and the game unloads rows it hasn't used for a while, so look the row up each time and don't keep the pointer. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Which threads may call it is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 48 8B 51 30 48 85 D2 74 ?? 44 39 69 20",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the SkillInfo table and a row number; the call is followed and the function's first bytes are checked."
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 15 ?? ?? ?? ?? 48 85 C0 48 0F 45 D0 8B 8D ?? ?? ?? ?? FF C9 48 03 C9 48 8B 42 30 48 8B 0C C8 48 8B 01",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the SkillInfo table and a row number; the call is followed and the function's first bytes are checked."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The call in this signature passes the pointer at SkillInfo::sTable (1572) in RCX and a row number in EDX. Second run: following the function's own calls three levels down reaches the loader that uses this table's failure messages (\"SkillInfo의 _…를 읽어들이는데 실패했다.\"), on every checked build.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6688,
+      "name": "ConditionInfo::Lookup",
+      "kind": "function",
+      "found_by": "cdal",
+      "prototype": {"calling_convention": "win64", "return_type": "ptr", "arguments": [{"name": "manager", "type": "ptr"}, {"name": "row", "type": "u32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4014", "1.0.0.4090"]},
+      "description": "Returns the ConditionInfo row for a row number. RCX is the pointer stored at ConditionInfoManager::sInstance (113), EDX the row number. Rows of this table are usually stored as a u16; zero-extend it, and 0xFFFF means none. The result is a borrowed pointer, or null when the table has no such row; the game's callers then use the table's empty row. The function takes a lock, can load a row that isn't in memory yet, and the game unloads rows it hasn't used for a while, so look the row up each time and don't keep the pointer. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Which threads may call it is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 48 8D 3D ?? ?? ?? ?? 48 89 7D ?? C6 45 ?? 00",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the ConditionInfo table and a row number; the call is followed and the function's first bytes are checked."
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 4C 8B 15 ?? ?? ?? ?? 48 85 C0 4C 0F 45 D0 4D 8B C7 B2 05 48 8D 8D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 89 9D",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the ConditionInfo table and a row number; the call is followed and the function's first bytes are checked."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The call in this signature passes the pointer at ConditionInfoManager::sInstance (113) in RCX and a row number in EDX. Second run: following the function's own calls three levels down reaches the loader that uses this table's failure messages (\"ConditionInfo의 _…를 읽어들이는데 실패했다.\"), on every checked build.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6689,
+      "name": "FactionNodeInfo::Lookup",
+      "kind": "function",
+      "found_by": "cdal",
+      "prototype": {"calling_convention": "win64", "return_type": "ptr", "arguments": [{"name": "manager", "type": "ptr"}, {"name": "row", "type": "u32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4014", "1.0.0.4090"]},
+      "description": "Returns the FactionNodeInfo row for a row number. RCX is the pointer stored at FactionNodeInfoManager::sInstance (4264), EDX the row number. Rows of this table are usually stored as a u16; zero-extend it, and 0xFFFF means none. The result is a borrowed pointer, or null when the table has no such row; the game's callers then use the table's empty row. The function takes a lock, can load a row that isn't in memory yet, and the game unloads rows it hasn't used for a while, so look the row up each time and don't keep the pointer. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Which threads may call it is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 8B 01 89 45 ?? 40 88 7D",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the FactionNodeInfo table and a row number; the call is followed and the function's first bytes are checked."
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 C5 FA 10 41 54 C5 FA 11 45 ?? 0F B7 57 04",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the FactionNodeInfo table and a row number; the call is followed and the function's first bytes are checked."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The call in this signature passes the pointer at FactionNodeInfoManager::sInstance (4264) in RCX and a row number in EDX. Second run: following the function's own calls three levels down reaches the loader that uses this table's failure messages (\"FactionNodeInfo의 _…를 읽어들이는데 실패했다.\"), on every checked build.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6690,
+      "name": "FieldInfo::Lookup",
+      "kind": "function",
+      "found_by": "cdal",
+      "prototype": {"calling_convention": "win64", "return_type": "ptr", "arguments": [{"name": "manager", "type": "ptr"}, {"name": "row", "type": "u32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4014", "1.0.0.4090"]},
+      "description": "Returns the FieldInfo row for a row number. RCX is the pointer stored at FieldInfoManager::sInstance (4267), EDX the row number. Rows of this table are usually stored as a u16; zero-extend it, and 0xFFFF means none. The result is a borrowed pointer, or null when the table has no such row; the game's callers then use the table's empty row. The function takes a lock, can load a row that isn't in memory yet, and the game unloads rows it hasn't used for a while, so look the row up each time and don't keep the pointer. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Which threads may call it is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 35 ?? ?? ?? ?? 48 85 C0 48 0F 45 F0 48 8D 8D",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the FieldInfo table and a row number; the call is followed and the function's first bytes are checked."
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 80 79 7B 00",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the FieldInfo table and a row number; the call is followed and the function's first bytes are checked."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The call in this signature passes the pointer at FieldInfoManager::sInstance (4267) in RCX and a row number in EDX. Second run: following the function's own calls three levels down reaches the loader that uses this table's failure messages (\"FieldInfo의 _…를 읽어들이는데 실패했다.\"), on every checked build.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6691,
+      "name": "StatusGroupInfo::Lookup",
+      "kind": "function",
+      "found_by": "cdal",
+      "prototype": {"calling_convention": "win64", "return_type": "ptr", "arguments": [{"name": "manager", "type": "ptr"}, {"name": "row", "type": "u32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4014", "1.0.0.4090"]},
+      "description": "Returns the StatusGroupInfo row for a row number. RCX is the pointer stored at StatusGroupInfo::sTable (3161), EDX the row number. Rows of this table are usually stored as a u16; zero-extend it, and 0xFFFF means none. The result is a borrowed pointer, or null when the table has no such row; the game's callers then use the table's empty row. The function takes a lock, can load a row that isn't in memory yet, and the game unloads rows it hasn't used for a while, so look the row up each time and don't keep the pointer. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Which threads may call it is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 48 89 4D ?? 8B 41 38 89 45 ?? 89 7C 24",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the StatusGroupInfo table and a row number; the call is followed and the function's first bytes are checked."
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 15 ?? ?? ?? ?? 48 85 C0 48 0F 45 D0 48 89 55 ?? 8B 42 38",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the StatusGroupInfo table and a row number; the call is followed and the function's first bytes are checked."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The call in this signature passes the pointer at StatusGroupInfo::sTable (3161) in RCX and a row number in EDX. Second run: following the function's own calls three levels down reaches the loader that uses this table's failure messages (\"StatusGroupInfo의 _…를 읽어들이는데 실패했다.\"), on every checked build.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6692,
+      "name": "ReserveSlotInfo::Lookup",
+      "kind": "function",
+      "found_by": "cdal",
+      "prototype": {"calling_convention": "win64", "return_type": "ptr", "arguments": [{"name": "manager", "type": "ptr"}, {"name": "row", "type": "u32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4014", "1.0.0.4090"]},
+      "description": "Returns the ReserveSlotInfo row for a row number. RCX is the pointer stored at ReserveSlotInfoManager::sInstance (107), EDX the row number. Rows of this table are usually stored as a u16; zero-extend it, and 0xFFFF means none. The result is a borrowed pointer, or null when the table has no such row; the game's callers then use the table's empty row. The function takes a lock, can load a row that isn't in memory yet, and the game unloads rows it hasn't used for a while, so look the row up each time and don't keep the pointer. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Which threads may call it is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 4C 8B 05 ?? ?? ?? ?? 48 85 C0 4C 0F 45 C0 8B C3 8B 54 24",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the ReserveSlotInfo table and a row number; the call is followed and the function's first bytes are checked."
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 0F B7 46 08 66 39 41 10",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the ReserveSlotInfo table and a row number; the call is followed and the function's first bytes are checked."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The call in this signature passes the pointer at ReserveSlotInfoManager::sInstance (107) in RCX and a row number in EDX. Second run: following the function's own calls three levels down reaches the loader that uses this table's failure messages (\"ReserveSlotInfo의 _…를 읽어들이는데 실패했다.\"), on every checked build.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6693,
+      "name": "MissionInfo::Lookup",
+      "kind": "function",
+      "found_by": "cdal",
+      "prototype": {"calling_convention": "win64", "return_type": "ptr", "arguments": [{"name": "manager", "type": "ptr"}, {"name": "row", "type": "u32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4014", "1.0.0.4090"]},
+      "description": "Returns the MissionInfo row for a row number. RCX is the pointer stored at MissionInfoManager::sInstance (4265), EDX the row number. Rows of this table are usually stored as a u16; zero-extend it, and 0xFFFF means none. The result is a borrowed pointer, or null when the table has no such row; the game's callers then use the table's empty row. The function takes a lock, can load a row that isn't in memory yet, and the game unloads rows it hasn't used for a while, so look the row up each time and don't keep the pointer. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Which threads may call it is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 44 39 A1 B0 01 00 00",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the MissionInfo table and a row number; the call is followed and the function's first bytes are checked."
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 4C 8B 0D ?? ?? ?? ?? 48 85 C0 4C 0F 45 C8 83 7F 64 00 0F 84 ?? ?? ?? ?? 45 8B 09 8B 4F 60 85 C9 74",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the MissionInfo table and a row number; the call is followed and the function's first bytes are checked."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The call in this signature passes the pointer at MissionInfoManager::sInstance (4265) in RCX and a row number in EDX. Second run: following the function's own calls three levels down reaches the loader that uses this table's failure messages (\"MissionInfo의 _…를 읽어들이는데 실패했다.\"), on every checked build.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6694,
+      "name": "QuestInfo::Lookup",
+      "kind": "function",
+      "found_by": "cdal",
+      "prototype": {"calling_convention": "win64", "return_type": "ptr", "arguments": [{"name": "manager", "type": "ptr"}, {"name": "row", "type": "u32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4014", "1.0.0.4090"]},
+      "description": "Returns the QuestInfo row for a row number. RCX is the pointer stored at QuestInfoManager::PublishedPointerSlot (1926), EDX the row number. All 32 bits of the number count for this table. The result is a borrowed pointer, or null when the table has no such row; the game's callers then use the table's empty row. The function takes a lock, can load a row that isn't in memory yet, and the game unloads rows it hasn't used for a while, so look the row up each time and don't keep the pointer. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Which threads may call it is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 15 ?? ?? ?? ?? 48 85 C0 48 0F 45 D0 8B 83 D0 00 00 00 48 8D 0C C0 48 03 C9 48 8B 82 18 01 00 00 44 39 7C C8 70",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the QuestInfo table and a row number; the call is followed and the function's first bytes are checked."
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 15 ?? ?? ?? ?? 48 85 C0 48 0F 45 D0 8B 43 08 4C 8D 04 C0",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the QuestInfo table and a row number; the call is followed and the function's first bytes are checked."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The call in this signature passes the pointer at QuestInfoManager::PublishedPointerSlot (1926) in RCX and a row number in EDX. Second run: following the function's own calls three levels down reaches the loader that uses this table's failure messages (\"QuestInfo의 _…를 읽어들이는데 실패했다.\"), on every checked build.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6695,
+      "name": "VehicleInfo::Lookup",
+      "kind": "function",
+      "found_by": "cdal",
+      "prototype": {"calling_convention": "win64", "return_type": "ptr", "arguments": [{"name": "manager", "type": "ptr"}, {"name": "row", "type": "u32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4014", "1.0.0.4090"]},
+      "description": "Returns the VehicleInfo row for a row number. RCX is the pointer stored at VehicleInfoManager::sInstance (4254), EDX the row number. Rows of this table are usually stored as a u16; zero-extend it, and 0xFFFF means none. The result is a borrowed pointer, or null when the table has no such row; the game's callers then use the table's empty row. The function takes a lock, can load a row that isn't in memory yet, and the game unloads rows it hasn't used for a while, so look the row up each time and don't keep the pointer. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Which threads may call it is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 15 ?? ?? ?? ?? 48 85 C0 48 0F 45 D0 80 7A 0B 00 75 ?? 83 BB 40 02 00 00 00",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the VehicleInfo table and a row number; the call is followed and the function's first bytes are checked."
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 80 79 0C 02 0F 85 ?? ?? ?? ?? 45 32 D2 8B 85",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the VehicleInfo table and a row number; the call is followed and the function's first bytes are checked."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The call in this signature passes the pointer at VehicleInfoManager::sInstance (4254) in RCX and a row number in EDX. Second run: following the function's own calls three levels down reaches the loader that uses this table's failure messages (\"VehicleInfo의 _…를 읽어들이는데 실패했다.\"), on every checked build.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6696,
+      "name": "RegionInfo::Lookup",
+      "kind": "function",
+      "found_by": "cdal",
+      "prototype": {"calling_convention": "win64", "return_type": "ptr", "arguments": [{"name": "manager", "type": "ptr"}, {"name": "row", "type": "u32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4014", "1.0.0.4090"]},
+      "description": "Returns the RegionInfo row for a row number. RCX is the pointer stored at RegionInfoManager::sInstance (4258), EDX the row number. Rows of this table are usually stored as a u16; zero-extend it, and 0xFFFF means none. The result is a borrowed pointer, or null when the table has no such row; the game's callers then use the table's empty row. The function takes a lock, can load a row that isn't in memory yet, and the game unloads rows it hasn't used for a while, so look the row up each time and don't keep the pointer. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Which threads may call it is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 80 79 0D 03 74 ?? 48 83 C7 02 48 3B FE 75 ?? EB ?? 0F B7 1F",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the RegionInfo table and a row number; the call is followed and the function's first bytes are checked."
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 15 ?? ?? ?? ?? 48 85 C0 48 0F 45 D0 0F B7 12 48 8B CB E8 ?? ?? ?? ?? 4C 89 BD",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the RegionInfo table and a row number; the call is followed and the function's first bytes are checked."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The call in this signature passes the pointer at RegionInfoManager::sInstance (4258) in RCX and a row number in EDX. Second run: following the function's own calls three levels down reaches the loader that uses this table's failure messages (\"RegionInfo의 _…를 읽어들이는데 실패했다.\"), on every checked build.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6697,
+      "name": "StageInfo::Lookup",
+      "kind": "function",
+      "found_by": "cdal",
+      "prototype": {"calling_convention": "win64", "return_type": "ptr", "arguments": [{"name": "manager", "type": "ptr"}, {"name": "row", "type": "u32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4014", "1.0.0.4090"]},
+      "description": "Returns the StageInfo row for a row number. RCX is the pointer stored at StageInfoManager::sInstance (4266), EDX the row number. All 32 bits of the number count for this table. The result is a borrowed pointer, or null when the table has no such row; the game's callers then use the table's empty row. The function takes a lock, can load a row that isn't in memory yet, and the game unloads rows it hasn't used for a while, so look the row up each time and don't keep the pointer. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Which threads may call it is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 48 8B 81 80 00 00 00 48 85 C0 74 ?? 66 44 39 70 44",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the StageInfo table and a row number; the call is followed and the function's first bytes are checked."
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 48 8B 51 58",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the StageInfo table and a row number; the call is followed and the function's first bytes are checked."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The call in this signature passes the pointer at StageInfoManager::sInstance (4266) in RCX and a row number in EDX. Second run: following the function's own calls three levels down reaches the loader that uses this table's failure messages (\"StageInfo의 _…를 읽어들이는데 실패했다.\"), on every checked build.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6698,
+      "name": "FactionInfo::Lookup",
+      "kind": "function",
+      "found_by": "cdal",
+      "prototype": {"calling_convention": "win64", "return_type": "ptr", "arguments": [{"name": "manager", "type": "ptr"}, {"name": "row", "type": "u32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4014", "1.0.0.4090"]},
+      "description": "Returns the FactionInfo row for a row number. RCX is the pointer stored at FactionInfoManager::sInstance (4257), EDX the row number. Rows of this table are usually stored as a u16; zero-extend it, and 0xFFFF means none. The result is a borrowed pointer, or null when the table has no such row; the game's callers then use the table's empty row. The function takes a lock, can load a row that isn't in memory yet, and the game unloads rows it hasn't used for a while, so look the row up each time and don't keep the pointer. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Which threads may call it is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 1D ?? ?? ?? ?? 48 85 C0 48 0F 45 D8 41 8B D7 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 4C 8B 05 ?? ?? ?? ?? 48 85 C0 4C 0F 45 C0 48 8D 44 24",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the FactionInfo table and a row number; the call is followed and the function's first bytes are checked."
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 8B 11 48 8B 47 30 8B 4F 38 48 C1 E1 06 48 03 C8 48 3B C1 74 ?? 0F 1F 00",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the FactionInfo table and a row number; the call is followed and the function's first bytes are checked."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The call in this signature passes the pointer at FactionInfoManager::sInstance (4257) in RCX and a row number in EDX. Second run: following the function's own calls three levels down reaches the loader that uses this table's failure messages (\"FactionInfo의 _…를 읽어들이는데 실패했다.\"), on every checked build.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6699,
+      "name": "KnowledgeInfo::Lookup",
+      "kind": "function",
+      "found_by": "cdal",
+      "prototype": {"calling_convention": "win64", "return_type": "ptr", "arguments": [{"name": "manager", "type": "ptr"}, {"name": "row", "type": "u32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4014", "1.0.0.4090"]},
+      "description": "Returns the KnowledgeInfo row for a row number. RCX is the pointer stored at KnowledgeInfoManager::sInstance (3720), EDX the row number. Rows of this table are usually stored as a u16; zero-extend it, and 0xFFFF means none. The result is a borrowed pointer, or null when the table has no such row; the game's callers then use the table's empty row. The function takes a lock, can load a row that isn't in memory yet, and the game unloads rows it hasn't used for a while, so look the row up each time and don't keep the pointer. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Which threads may call it is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 3D ?? ?? ?? ?? 48 85 C0 48 0F 45 F8 8B D3 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 4C 8B 05 ?? ?? ?? ?? 48 85 C0 4C 0F 45 C0 4C 8B CF",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the KnowledgeInfo table and a row number; the call is followed and the function's first bytes are checked."
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 4C 8B 05 ?? ?? ?? ?? 48 85 C0 4C 0F 45 C0 83 7D ?? 00 74 ?? 45 8B 00 8B 4D ?? 85 C9",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the KnowledgeInfo table and a row number; the call is followed and the function's first bytes are checked."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The call in this signature passes the pointer at KnowledgeInfoManager::sInstance (3720) in RCX and a row number in EDX. Second run: following the function's own calls three levels down reaches the loader that uses this table's failure messages (\"KnowledgeInfo의 _…를 읽어들이는데 실패했다.\"), on every checked build.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6700,
+      "name": "InteractionInfo::Lookup",
+      "kind": "function",
+      "found_by": "cdal",
+      "prototype": {"calling_convention": "win64", "return_type": "ptr", "arguments": [{"name": "manager", "type": "ptr"}, {"name": "row", "type": "u32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4014", "1.0.0.4090"]},
+      "description": "Returns the InteractionInfo row for a row number. RCX is the pointer stored at InteractionInfoManager::sInstance (1720), EDX the row number. Rows of this table are usually stored as a u16; zero-extend it, and 0xFFFF means none. The result is a borrowed pointer, or null when the table has no such row; the game's callers then use the table's empty row. The function takes a lock, can load a row that isn't in memory yet, and the game unloads rows it hasn't used for a while, so look the row up each time and don't keep the pointer. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Which threads may call it is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 39 31 74 ?? FF C3",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the InteractionInfo table and a row number; the call is followed and the function's first bytes are checked."
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 4C 8D 44 24 ?? 48 8D 54 24",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the InteractionInfo table and a row number; the call is followed and the function's first bytes are checked."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The call in this signature passes the pointer at InteractionInfoManager::sInstance (1720) in RCX and a row number in EDX. Second run: following the function's own calls three levels down reaches the loader that uses this table's failure messages (\"InteractionInfo의 _…를 읽어들이는데 실패했다.\"), on every checked build.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6701,
+      "name": "NpcInfo::Lookup",
+      "kind": "function",
+      "found_by": "cdal",
+      "prototype": {"calling_convention": "win64", "return_type": "ptr", "arguments": [{"name": "manager", "type": "ptr"}, {"name": "row", "type": "u32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4014", "1.0.0.4090"]},
+      "description": "Returns the NpcInfo row for a row number. RCX is the pointer stored at NpcInfoManager::sInstance (4675), EDX the row number. Rows of this table are usually stored as a u16; zero-extend it, and 0xFFFF means none. The result is a borrowed pointer, or null when the table has no such row; the game's callers then use the table's empty row. The function takes a lock, can load a row that isn't in memory yet, and the game unloads rows it hasn't used for a while, so look the row up each time and don't keep the pointer. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Which threads may call it is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 1D ?? ?? ?? ?? 48 85 C0 48 0F 45 D8 0F B7 5B 14 44 8B FF",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the NpcInfo table and a row number; the call is followed and the function's first bytes are checked."
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 48 8B 49 48 48 8B 01 33 D2 FF 50 08 48 8D 4B 08",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the NpcInfo table and a row number; the call is followed and the function's first bytes are checked."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The call in this signature passes the pointer at NpcInfoManager::sInstance (4675) in RCX and a row number in EDX. Second run: following the function's own calls three levels down reaches the loader that uses this table's failure messages (\"NpcInfo의 _…를 읽어들이는데 실패했다.\"), on every checked build.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6702,
+      "name": "TribeInfo::Lookup",
+      "kind": "function",
+      "found_by": "cdal",
+      "prototype": {"calling_convention": "win64", "return_type": "ptr", "arguments": [{"name": "manager", "type": "ptr"}, {"name": "row", "type": "u32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4014", "1.0.0.4090"]},
+      "description": "Returns the TribeInfo row for a row number. RCX is the pointer stored at TribeInfoManager::sInstance (4646), EDX the row number. Rows of this table are usually stored as a u16; zero-extend it, and 0xFFFF means none. The result is a borrowed pointer, or null when the table has no such row; the game's callers then use the table's empty row. The function takes a lock, can load a row that isn't in memory yet, and the game unloads rows it hasn't used for a while, so look the row up each time and don't keep the pointer. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Which threads may call it is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 1D ?? ?? ?? ?? 48 85 C0 48 0F 45 D8 48 8B 46 08 48 8B 50 68",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the TribeInfo table and a row number; the call is followed and the function's first bytes are checked."
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 44 8B 41 3C",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the TribeInfo table and a row number; the call is followed and the function's first bytes are checked."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The call in this signature passes the pointer at TribeInfoManager::sInstance (4646) in RCX and a row number in EDX. Second run: following the function's own calls three levels down reaches the loader that uses this table's failure messages (\"TribeInfo의 _…를 읽어들이는데 실패했다.\"), on every checked build.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6703,
+      "name": "DropSetInfo::Lookup",
+      "kind": "function",
+      "found_by": "cdal",
+      "prototype": {"calling_convention": "win64", "return_type": "ptr", "arguments": [{"name": "manager", "type": "ptr"}, {"name": "row", "type": "u32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4014", "1.0.0.4090"]},
+      "description": "Returns the DropSetInfo row for a row number. RCX is the pointer stored at DropSetInfoManager::sInstance (3708), EDX the row number. Rows of this table are usually stored as a u16; zero-extend it, and 0xFFFF means none. The result is a borrowed pointer, or null when the table has no such row; the game's callers then use the table's empty row. The function takes a lock, can load a row that isn't in memory yet, and the game unloads rows it hasn't used for a while, so look the row up each time and don't keep the pointer. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Which threads may call it is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 4C 8B 05 ?? ?? ?? ?? 48 85 C0 4C 0F 45 C0 49 83 C0 18 C6 44 24 ?? 01 41 B9 01 00 00 00 48 8B D5",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the DropSetInfo table and a row number; the call is followed and the function's first bytes are checked."
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 48 8B 41 18 48 8B 38",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the DropSetInfo table and a row number; the call is followed and the function's first bytes are checked."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The call in this signature passes the pointer at DropSetInfoManager::sInstance (3708) in RCX and a row number in EDX. Second run: following the function's own calls three levels down reaches the loader that uses this table's failure messages (\"DropSetInfo의 _…를 읽어들이는데 실패했다.\"), on every checked build.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6704,
+      "name": "GimmickGroupInfo::Lookup",
+      "kind": "function",
+      "found_by": "cdal",
+      "prototype": {"calling_convention": "win64", "return_type": "ptr", "arguments": [{"name": "manager", "type": "ptr"}, {"name": "row", "type": "u32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4014", "1.0.0.4090"]},
+      "description": "Returns the GimmickGroupInfo row for a row number. RCX is the pointer stored at GimmickGroupInfoManager::sInstance (4269), EDX the row number. Rows of this table are usually stored as a u16; zero-extend it, and 0xFFFF means none. The result is a borrowed pointer, or null when the table has no such row; the game's callers then use the table's empty row. The function takes a lock, can load a row that isn't in memory yet, and the game unloads rows it hasn't used for a while, so look the row up each time and don't keep the pointer. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Which threads may call it is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 0F B6 41 23 3C 01 0F 85 ?? ?? ?? ?? 41 8B D5",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the GimmickGroupInfo table and a row number; the call is followed and the function's first bytes are checked."
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 80 79 1E 00 74 ?? 48 8B 07",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the GimmickGroupInfo table and a row number; the call is followed and the function's first bytes are checked."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The call in this signature passes the pointer at GimmickGroupInfoManager::sInstance (4269) in RCX and a row number in EDX. Second run: following the function's own calls three levels down reaches the loader that uses this table's failure messages (\"GimmickGroupInfo의 _…를 읽어들이는데 실패했다.\"), on every checked build.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6705,
+      "name": "LocalStringInfo::Lookup",
+      "kind": "function",
+      "found_by": "cdal",
+      "prototype": {"calling_convention": "win64", "return_type": "ptr", "arguments": [{"name": "manager", "type": "ptr"}, {"name": "row", "type": "u32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4014", "1.0.0.4090"]},
+      "description": "Returns the LocalStringInfo row for a row number. RCX is the pointer stored at LocalStringInfoManager::sInstance (4644), EDX the row number. Rows of this table are usually stored as a u16; zero-extend it, and 0xFFFF means none. The result is a borrowed pointer, or null when the table has no such row; the game's callers then use the table's empty row. The function takes a lock, can load a row that isn't in memory yet, and the game unloads rows it hasn't used for a while, so look the row up each time and don't keep the pointer. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Which threads may call it is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 48 8B 49 10 48 8B 01 33 D2 FF 50 08 4C 8B F8 48 89 B5",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the LocalStringInfo table and a row number; the call is followed and the function's first bytes are checked."
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 48 8B 49 10 48 8B 01 33 D2 FF 50 08 41 B1 06 41 B0 01 48 8B D0 48 8B CB E8 ?? ?? ?? ?? 48 8B 07",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the LocalStringInfo table and a row number; the call is followed and the function's first bytes are checked."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The call in this signature passes the pointer at LocalStringInfoManager::sInstance (4644) in RCX and a row number in EDX. Second run: following the function's own calls three levels down reaches the loader that uses this table's failure messages (\"LocalStringInfo의 _…를 읽어들이는데 실패했다.\"), on every checked build.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6706,
+      "name": "HousingObjectInfo::Lookup",
+      "kind": "function",
+      "found_by": "cdal",
+      "prototype": {"calling_convention": "win64", "return_type": "ptr", "arguments": [{"name": "manager", "type": "ptr"}, {"name": "row", "type": "u32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4014", "1.0.0.4090"]},
+      "description": "Returns the HousingObjectInfo row for a row number. RCX is the pointer stored at HousingObjectInfoManager::sInstance (4261), EDX the row number. Rows of this table are usually stored as a u16; zero-extend it, and 0xFFFF means none. The result is a borrowed pointer, or null when the table has no such row; the game's callers then use the table's empty row. The function takes a lock, can load a row that isn't in memory yet, and the game unloads rows it hasn't used for a while, so look the row up each time and don't keep the pointer. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Which threads may call it is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 48 8B 56 60",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the HousingObjectInfo table and a row number; the call is followed and the function's first bytes are checked."
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 15 ?? ?? ?? ?? 48 85 C0 48 0F 45 D0 0F B6 4A 09 83 E9 05 74 ?? 83 E9 01 74 ?? 83 E9 01 74 ?? 83 F9 05 75 ?? C5 FA 10 35",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the HousingObjectInfo table and a row number; the call is followed and the function's first bytes are checked."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The call in this signature passes the pointer at HousingObjectInfoManager::sInstance (4261) in RCX and a row number in EDX. Second run: following the function's own calls three levels down reaches the loader that uses this table's failure messages (\"HousingObjectInfo의 _…를 읽어들이는데 실패했다.\"), on every checked build.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6707,
+      "name": "UIMapTextureInfo::Lookup",
+      "kind": "function",
+      "found_by": "cdal",
+      "prototype": {"calling_convention": "win64", "return_type": "ptr", "arguments": [{"name": "manager", "type": "ptr"}, {"name": "row", "type": "u32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4014", "1.0.0.4090"]},
+      "description": "Returns the UIMapTextureInfo row for a row number. RCX is the pointer stored at UIMapTextureInfoManager::sInstance (3947), EDX the row number. Rows of this table are usually stored as a u16; zero-extend it, and 0xFFFF means none. The result is a borrowed pointer, or null when the table has no such row; the game's callers then use the table's empty row. The function takes a lock, can load a row that isn't in memory yet, and the game unloads rows it hasn't used for a while, so look the row up each time and don't keep the pointer. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Which threads may call it is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 80 79 22 00 0F 84 ?? ?? ?? ?? 66 44 89 A5 ?? ?? 00 00",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the UIMapTextureInfo table and a row number; the call is followed and the function's first bytes are checked."
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 15 ?? ?? ?? ?? 48 85 C0 48 0F 45 D0 0F B7 52 40",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the UIMapTextureInfo table and a row number; the call is followed and the function's first bytes are checked."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The call in this signature passes the pointer at UIMapTextureInfoManager::sInstance (3947) in RCX and a row number in EDX. Second run: following the function's own calls three levels down reaches the loader that uses this table's failure messages (\"UIMapTextureInfo의 _…를 읽어들이는데 실패했다.\"), on every checked build.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6708,
+      "name": "GamePlayTriggerInfo::Lookup",
+      "kind": "function",
+      "found_by": "cdal",
+      "prototype": {"calling_convention": "win64", "return_type": "ptr", "arguments": [{"name": "manager", "type": "ptr"}, {"name": "row", "type": "u32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4014", "1.0.0.4090"]},
+      "description": "Returns the GamePlayTriggerInfo row for a row number. RCX is the pointer stored at GamePlayTriggerInfoManager::sInstance (4256), EDX the row number. Rows of this table are usually stored as a u16; zero-extend it, and 0xFFFF means none. The result is a borrowed pointer, or null when the table has no such row; the game's callers then use the table's empty row. The function takes a lock, can load a row that isn't in memory yet, and the game unloads rows it hasn't used for a while, so look the row up each time and don't keep the pointer. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Which threads may call it is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 F6 41 18 80 74 ?? 48 8B 59 48 8B 41 50 48 69 C8 C8 00 00 00 48 03 CB 48 3B D9 74 ?? 66 0F 1F 44 00 00",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the GamePlayTriggerInfo table and a row number; the call is followed and the function's first bytes are checked."
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 4C 8B 05 ?? ?? ?? ?? 48 85 C0 4C 0F 45 C0 4C 8D 4D ?? 48 8B 4D ?? E8 ?? ?? ?? ?? 48 8B B5",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the GamePlayTriggerInfo table and a row number; the call is followed and the function's first bytes are checked."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The call in this signature passes the pointer at GamePlayTriggerInfoManager::sInstance (4256) in RCX and a row number in EDX. Second run: following the function's own calls three levels down reaches the loader that uses this table's failure messages (\"GamePlayTriggerInfo의 _…를 읽어들이는데 실패했다.\"), on every checked build.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6709,
+      "name": "FactionManagementInfo::Lookup",
+      "kind": "function",
+      "found_by": "cdal",
+      "prototype": {"calling_convention": "win64", "return_type": "ptr", "arguments": [{"name": "manager", "type": "ptr"}, {"name": "row", "type": "u32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4014", "1.0.0.4090"]},
+      "description": "Returns the FactionManagementInfo row for a row number. RCX is the pointer stored at FactionManagementInfoManager::sInstance (4262), EDX the row number. Rows of this table are usually stored as a u16; zero-extend it, and 0xFFFF means none. The result is a borrowed pointer, or null when the table has no such row; the game's callers then use the table's empty row. The function takes a lock, can load a row that isn't in memory yet, and the game unloads rows it hasn't used for a while, so look the row up each time and don't keep the pointer. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Which threads may call it is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 80 79 0B 00 74 ?? 48 8B 05 ?? ?? ?? ?? 48 8B 88 80 00 00 00 41 B0 01",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the FactionManagementInfo table and a row number; the call is followed and the function's first bytes are checked."
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 15 ?? ?? ?? ?? 48 85 C0 48 0F 45 D0 48 8B 92 50 01 00 00",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the FactionManagementInfo table and a row number; the call is followed and the function's first bytes are checked."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The call in this signature passes the pointer at FactionManagementInfoManager::sInstance (4262) in RCX and a row number in EDX. Second run: following the function's own calls three levels down reaches the loader that uses this table's failure messages (\"FactionManagementInfo의 _…를 읽어들이는데 실패했다.\"), on every checked build.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6710,
+      "name": "LevelGimmickSceneObjectInfo::Lookup",
+      "kind": "function",
+      "found_by": "cdal",
+      "prototype": {"calling_convention": "win64", "return_type": "ptr", "arguments": [{"name": "manager", "type": "ptr"}, {"name": "row", "type": "u32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4014", "1.0.0.4090"]},
+      "description": "Returns the LevelGimmickSceneObjectInfo row for a row number. RCX is the pointer stored at LevelGimmickSceneObjectInfoManager::sInstance (682), EDX the row number. Rows of this table are usually stored as a u16; zero-extend it, and 0xFFFF means none. The result is a borrowed pointer, or null when the table has no such row; the game's callers then use the table's empty row. The function takes a lock, can load a row that isn't in memory yet, and the game unloads rows it hasn't used for a while, so look the row up each time and don't keep the pointer. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Which threads may call it is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 F6 41 24 01 75 ?? 4C 8D 4B 08",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the LevelGimmickSceneObjectInfo table and a row number; the call is followed and the function's first bytes are checked."
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 48 89 4C 24 ?? 8B 41 58",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the LevelGimmickSceneObjectInfo table and a row number; the call is followed and the function's first bytes are checked."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The call in this signature passes the pointer at LevelGimmickSceneObjectInfoManager::sInstance (682) in RCX and a row number in EDX. Second run: following the function's own calls three levels down reaches the loader that uses this table's failure messages (\"LevelGimmickSceneObjectInfo의 _…를 읽어들이는데 실패했다.\"), on every checked build.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6711,
+      "name": "InventoryInfo::Lookup",
+      "kind": "function",
+      "found_by": "cdal",
+      "prototype": {"calling_convention": "win64", "return_type": "ptr", "arguments": [{"name": "manager", "type": "ptr"}, {"name": "row", "type": "u32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4014", "1.0.0.4090"]},
+      "description": "Returns the InventoryInfo row for a row number. RCX is the pointer stored at InventoryInfoManager::sInstance (110), EDX the row number. Rows of this table are usually stored as a u16; zero-extend it, and 0xFFFF means none. The result is a borrowed pointer, or null when the table has no such row; the game's callers then use the table's empty row. The function takes a lock, can load a row that isn't in memory yet, and the game unloads rows it hasn't used for a while, so look the row up each time and don't keep the pointer. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Which threads may call it is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 0F B7 01 66 89 47 FC",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the InventoryInfo table and a row number; the call is followed and the function's first bytes are checked."
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 15 ?? ?? ?? ?? 48 85 C0 48 0F 45 D0 0F B7 02 66 89 45 ?? 48 8D 45 ?? 48 89 44 24 ?? 48 8D 45 ?? 48 89 44 24 ?? 4C 8D 4D ?? 4C 8D 45 ?? 49 8B 4F 08",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the InventoryInfo table and a row number; the call is followed and the function's first bytes are checked."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The call in this signature passes the pointer at InventoryInfoManager::sInstance (110) in RCX and a row number in EDX. Second run: following the function's own calls three levels down reaches the loader that uses this table's failure messages (\"InventoryInfo의 _…를 읽어들이는데 실패했다.\"), on every checked build.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6712,
+      "name": "SpecialModeInfo::Lookup",
+      "kind": "function",
+      "found_by": "cdal",
+      "prototype": {"calling_convention": "win64", "return_type": "ptr", "arguments": [{"name": "manager", "type": "ptr"}, {"name": "row", "type": "u32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4014", "1.0.0.4090"]},
+      "description": "Returns the SpecialModeInfo row for a row number. RCX is the pointer stored at SpecialModeInfoManager::sInstance (4659), EDX the row number. Rows of this table are usually stored as a u16; zero-extend it, and 0xFFFF means none. The result is a borrowed pointer, or null when the table has no such row; the game's callers then use the table's empty row. The function takes a lock, can load a row that isn't in memory yet, and the game unloads rows it hasn't used for a while, so look the row up each time and don't keep the pointer. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Which threads may call it is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 66 39 59 16 74 ?? 48 83 C7 02 49 3B FF",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the SpecialModeInfo table and a row number; the call is followed and the function's first bytes are checked."
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 15 ?? ?? ?? ?? 48 85 C0 48 0F 45 D0 8B 12 49 8B CC E8 ?? ?? ?? ?? 0F B6 F0",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the SpecialModeInfo table and a row number; the call is followed and the function's first bytes are checked."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The call in this signature passes the pointer at SpecialModeInfoManager::sInstance (4659) in RCX and a row number in EDX. Second run: following the function's own calls three levels down reaches the loader that uses this table's failure messages (\"SpecialModeInfo의 _…를 읽어들이는데 실패했다.\"), on every checked build.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6713,
+      "name": "MultiChangeInfo::Lookup",
+      "kind": "function",
+      "found_by": "cdal",
+      "prototype": {"calling_convention": "win64", "return_type": "ptr", "arguments": [{"name": "manager", "type": "ptr"}, {"name": "row", "type": "u32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4014", "1.0.0.4090"]},
+      "description": "Returns the MultiChangeInfo row for a row number. RCX is the pointer stored at MultiChangeInfoManager::sInstance (3891), EDX the row number. Rows of this table are usually stored as a u16; zero-extend it, and 0xFFFF means none. The result is a borrowed pointer, or null when the table has no such row; the game's callers then use the table's empty row. The function takes a lock, can load a row that isn't in memory yet, and the game unloads rows it hasn't used for a while, so look the row up each time and don't keep the pointer. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Which threads may call it is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 44 3B 69 50",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the MultiChangeInfo table and a row number; the call is followed and the function's first bytes are checked."
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 8B 49 08",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the MultiChangeInfo table and a row number; the call is followed and the function's first bytes are checked."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The call in this signature passes the pointer at MultiChangeInfoManager::sInstance (3891) in RCX and a row number in EDX. Second run: following the function's own calls three levels down reaches the loader that uses this table's failure messages (\"MultiChangeInfo의 _…를 읽어들이는데 실패했다.\"), on every checked build.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6714,
+      "name": "ElementalMaterialInfo::Lookup",
+      "kind": "function",
+      "found_by": "cdal",
+      "prototype": {"calling_convention": "win64", "return_type": "ptr", "arguments": [{"name": "manager", "type": "ptr"}, {"name": "row", "type": "u32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4014", "1.0.0.4090"]},
+      "description": "Returns the ElementalMaterialInfo row for a row number. RCX is the pointer stored at ElementalMaterialInfoManager::sInstance (4260), EDX the row number. Rows of this table are usually stored as a u16; zero-extend it, and 0xFFFF means none. The result is a borrowed pointer, or null when the table has no such row; the game's callers then use the table's empty row. The function takes a lock, can load a row that isn't in memory yet, and the game unloads rows it hasn't used for a while, so look the row up each time and don't keep the pointer. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Which threads may call it is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 3B 19 74 ?? 4C 8B 0D",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the ElementalMaterialInfo table and a row number; the call is followed and the function's first bytes are checked."
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 80 79 0A 02 75 ?? 48 8B CF",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the ElementalMaterialInfo table and a row number; the call is followed and the function's first bytes are checked."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The call in this signature passes the pointer at ElementalMaterialInfoManager::sInstance (4260) in RCX and a row number in EDX. Second run: following the function's own calls three levels down reaches the loader that uses this table's failure messages (\"ElementalMaterialInfo의 _…를 읽어들이는데 실패했다.\"), on every checked build.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6715,
+      "name": "KnowledgeGroupInfo::Lookup",
+      "kind": "function",
+      "found_by": "cdal",
+      "prototype": {"calling_convention": "win64", "return_type": "ptr", "arguments": [{"name": "manager", "type": "ptr"}, {"name": "row", "type": "u32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4014", "1.0.0.4090"]},
+      "description": "Returns the KnowledgeGroupInfo row for a row number. RCX is the pointer stored at KnowledgeGroupInfoManager::sInstance (4270), EDX the row number. Rows of this table are usually stored as a u16; zero-extend it, and 0xFFFF means none. The result is a borrowed pointer, or null when the table has no such row; the game's callers then use the table's empty row. The function takes a lock, can load a row that isn't in memory yet, and the game unloads rows it hasn't used for a while, so look the row up each time and don't keep the pointer. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Which threads may call it is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 48 89 7D ?? 48 8D 44 24 ?? 48 89 45 ?? 48 8D 55",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the KnowledgeGroupInfo table and a row number; the call is followed and the function's first bytes are checked."
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 4C 8B 05 ?? ?? ?? ?? 48 85 C0 4C 0F 45 C0 49 8B 98 90 00 00 00",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the KnowledgeGroupInfo table and a row number; the call is followed and the function's first bytes are checked."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The call in this signature passes the pointer at KnowledgeGroupInfoManager::sInstance (4270) in RCX and a row number in EDX. Second run: following the function's own calls three levels down reaches the loader that uses this table's failure messages (\"KnowledgeGroupInfo의 _…를 읽어들이는데 실패했다.\"), on every checked build.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6716,
+      "name": "ContentsPhaseInfo::Lookup",
+      "kind": "function",
+      "found_by": "cdal",
+      "prototype": {"calling_convention": "win64", "return_type": "ptr", "arguments": [{"name": "manager", "type": "ptr"}, {"name": "row", "type": "u32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4014", "1.0.0.4090"]},
+      "description": "Returns the ContentsPhaseInfo row for a row number. RCX is the pointer stored at ContentsPhaseInfoManager::sInstance (4641), EDX the row number. Rows of this table are usually stored as a u16; zero-extend it, and 0xFFFF means none. The result is a borrowed pointer, or null when the table has no such row; the game's callers then use the table's empty row. The function takes a lock, can load a row that isn't in memory yet, and the game unloads rows it hasn't used for a while, so look the row up each time and don't keep the pointer. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Which threads may call it is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 15 ?? ?? ?? ?? 48 85 C0 48 0F 45 D0 48 8B 07 44 8B 48 04",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the ContentsPhaseInfo table and a row number; the call is followed and the function's first bytes are checked."
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 80 79 0E 00 74 ?? 33 C9",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the ContentsPhaseInfo table and a row number; the call is followed and the function's first bytes are checked."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The call in this signature passes the pointer at ContentsPhaseInfoManager::sInstance (4641) in RCX and a row number in EDX. Second run: following the function's own calls three levels down reaches the loader that uses this table's failure messages (\"ContentsPhaseInfo의 _…를 읽어들이는데 실패했다.\"), on every checked build.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6717,
+      "name": "EffectInfo::Lookup",
+      "kind": "function",
+      "found_by": "cdal",
+      "prototype": {"calling_convention": "win64", "return_type": "ptr", "arguments": [{"name": "manager", "type": "ptr"}, {"name": "row", "type": "u32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4014", "1.0.0.4090"]},
+      "description": "Returns the EffectInfo row for a row number. RCX is the pointer stored at EffectInfoManager::sInstance (4665), EDX the row number. Rows of this table are usually stored as a u16; zero-extend it, and 0xFFFF means none. The result is a borrowed pointer, or null when the table has no such row; the game's callers then use the table's empty row. The function takes a lock, can load a row that isn't in memory yet, and the game unloads rows it hasn't used for a while, so look the row up each time and don't keep the pointer. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Which threads may call it is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 BE FF FF FF FF 80 79 0B 01",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the EffectInfo table and a row number; the call is followed and the function's first bytes are checked."
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 8B 01 89 45 ?? 88 9D",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the EffectInfo table and a row number; the call is followed and the function's first bytes are checked."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The call in this signature passes the pointer at EffectInfoManager::sInstance (4665) in RCX and a row number in EDX. Second run: following the function's own calls three levels down reaches the loader that uses this table's failure messages (\"EffectInfo의 _…를 읽어들이는데 실패했다.\"), on every checked build.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6718,
+      "name": "BankInfo::Lookup",
+      "kind": "function",
+      "found_by": "cdal",
+      "prototype": {"calling_convention": "win64", "return_type": "ptr", "arguments": [{"name": "manager", "type": "ptr"}, {"name": "row", "type": "u32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4014", "1.0.0.4090"]},
+      "description": "Returns the BankInfo row for a row number. RCX is the pointer stored at BankInfoManager::sInstance (4279), EDX the row number. Rows of this table are usually stored as a u16; zero-extend it, and 0xFFFF means none. The result is a borrowed pointer, or null when the table has no such row; the game's callers then use the table's empty row. The function takes a lock, can load a row that isn't in memory yet, and the game unloads rows it hasn't used for a while, so look the row up each time and don't keep the pointer. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Which threads may call it is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 4C 8B 05 ?? ?? ?? ?? 48 85 C0 4C 0F 45 C0 4D 8B CF 48 8B CF E8 ?? ?? ?? ?? 89 2E",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the BankInfo table and a row number; the call is followed and the function's first bytes are checked."
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 48 8B 79 30 48 8B D6",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the BankInfo table and a row number; the call is followed and the function's first bytes are checked."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The call in this signature passes the pointer at BankInfoManager::sInstance (4279) in RCX and a row number in EDX. Second run: following the function's own calls three levels down reaches the loader that uses this table's failure messages (\"BankInfo의 _…를 읽어들이는데 실패했다.\"), on every checked build.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6719,
+      "name": "ItemUseInfo::Lookup",
+      "kind": "function",
+      "found_by": "cdal",
+      "prototype": {"calling_convention": "win64", "return_type": "ptr", "arguments": [{"name": "manager", "type": "ptr"}, {"name": "row", "type": "u32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4014", "1.0.0.4090"]},
+      "description": "Returns the ItemUseInfo row for a row number. RCX is the pointer stored at ItemUseInfoManager::sInstance (4273), EDX the row number. Rows of this table are usually stored as a u16; zero-extend it, and 0xFFFF means none. The result is a borrowed pointer, or null when the table has no such row; the game's callers then use the table's empty row. The function takes a lock, can load a row that isn't in memory yet, and the game unloads rows it hasn't used for a while, so look the row up each time and don't keep the pointer. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Which threads may call it is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 48 8B 71 10 48 8B 46 30",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the ItemUseInfo table and a row number; the call is followed and the function's first bytes are checked."
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 48 8B 41 10 48 89 85 ?? ?? ?? ?? 80 78 19 00",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the ItemUseInfo table and a row number; the call is followed and the function's first bytes are checked."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The call in this signature passes the pointer at ItemUseInfoManager::sInstance (4273) in RCX and a row number in EDX. Second run: following the function's own calls three levels down reaches the loader that uses this table's failure messages (\"ItemUseInfo의 _…를 읽어들이는데 실패했다.\"), on every checked build.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6720,
+      "name": "HouseInfo::Lookup",
+      "kind": "function",
+      "found_by": "cdal",
+      "prototype": {"calling_convention": "win64", "return_type": "ptr", "arguments": [{"name": "manager", "type": "ptr"}, {"name": "row", "type": "u32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4014", "1.0.0.4090"]},
+      "description": "Returns the HouseInfo row for a row number. RCX is the pointer stored at HouseInfoManager::sInstance (4645), EDX the row number. Rows of this table are usually stored as a u16; zero-extend it, and 0xFFFF means none. The result is a borrowed pointer, or null when the table has no such row; the game's callers then use the table's empty row. The function takes a lock, can load a row that isn't in memory yet, and the game unloads rows it hasn't used for a while, so look the row up each time and don't keep the pointer. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Which threads may call it is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 0F B6 41 09 3C 02 74 ?? 3C 01 75 ?? 32 C0",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the HouseInfo table and a row number; the call is followed and the function's first bytes are checked."
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 0F B6 41 09 3C 02 0F 84 ?? ?? ?? ?? 3C 01 0F 84 ?? ?? ?? ?? 4D 8B BD 90 00 00 00",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the HouseInfo table and a row number; the call is followed and the function's first bytes are checked."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The call in this signature passes the pointer at HouseInfoManager::sInstance (4645) in RCX and a row number in EDX. Second run: following the function's own calls three levels down reaches the loader that uses this table's failure messages (\"HouseInfo의 _…를 읽어들이는데 실패했다.\"), on every checked build.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6721,
+      "name": "MiniGameDataInfo::Lookup",
+      "kind": "function",
+      "found_by": "cdal",
+      "prototype": {"calling_convention": "win64", "return_type": "ptr", "arguments": [{"name": "manager", "type": "ptr"}, {"name": "row", "type": "u32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4014", "1.0.0.4090"]},
+      "description": "Returns the MiniGameDataInfo row for a row number. RCX is the pointer stored at MiniGameDataInfoManager::sInstance (4642), EDX the row number. Rows of this table are usually stored as a u16; zero-extend it, and 0xFFFF means none. The result is a borrowed pointer, or null when the table has no such row; the game's callers then use the table's empty row. The function takes a lock, can load a row that isn't in memory yet, and the game unloads rows it hasn't used for a while, so look the row up each time and don't keep the pointer. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Which threads may call it is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 4C 8B 05 ?? ?? ?? ?? 48 85 C0 4C 0F 45 C0 48 8D 44 24 ?? 48 89 44 24 ?? 48 8D 84 24 ?? ?? ?? ?? 48 89 44 24 ?? 48 8D 84 24",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the MiniGameDataInfo table and a row number; the call is followed and the function's first bytes are checked."
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 15 ?? ?? ?? ?? 48 85 C0 48 0F 45 D0 48 8B 4B 68 0F B6 52 0B 48 8B 89 C0 01 00 00 E8 ?? ?? ?? ?? 8B D6",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the MiniGameDataInfo table and a row number; the call is followed and the function's first bytes are checked."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The call in this signature passes the pointer at MiniGameDataInfoManager::sInstance (4642) in RCX and a row number in EDX. Second run: following the function's own calls three levels down reaches the loader that uses this table's failure messages (\"MiniGameDataInfo의 _…를 읽어들이는데 실패했다.\"), on every checked build.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6722,
+      "name": "TerrainRegionAutoSpawnInfo::Lookup",
+      "kind": "function",
+      "found_by": "cdal",
+      "prototype": {"calling_convention": "win64", "return_type": "ptr", "arguments": [{"name": "manager", "type": "ptr"}, {"name": "row", "type": "u32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4014", "1.0.0.4090"]},
+      "description": "Returns the TerrainRegionAutoSpawnInfo row for a row number. RCX is the pointer stored at TerrainRegionAutoSpawnInfoManager::sInstance (4669), EDX the row number. Rows of this table are usually stored as a u16; zero-extend it, and 0xFFFF means none. The result is a borrowed pointer, or null when the table has no such row; the game's callers then use the table's empty row. The function takes a lock, can load a row that isn't in memory yet, and the game unloads rows it hasn't used for a while, so look the row up each time and don't keep the pointer. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Which threads may call it is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 80 79 11 00 0F 85 ?? ?? ?? ?? 8B D3",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the TerrainRegionAutoSpawnInfo table and a row number; the call is followed and the function's first bytes are checked."
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 8B D3 F6 41 1C 20",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the TerrainRegionAutoSpawnInfo table and a row number; the call is followed and the function's first bytes are checked."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The call in this signature passes the pointer at TerrainRegionAutoSpawnInfoManager::sInstance (4669) in RCX and a row number in EDX. Second run: following the function's own calls three levels down reaches the loader that uses this table's failure messages (\"TerrainRegionAutoSpawnInfo의 _…를 읽어들이는데 실패했다.\"), on every checked build.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6723,
+      "name": "SkillTreeInfo::Lookup",
+      "kind": "function",
+      "found_by": "cdal",
+      "prototype": {"calling_convention": "win64", "return_type": "ptr", "arguments": [{"name": "manager", "type": "ptr"}, {"name": "row", "type": "u32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4014", "1.0.0.4090"]},
+      "description": "Returns the SkillTreeInfo row for a row number. RCX is the pointer stored at SkillTreeInfoManager::sInstance (3728), EDX the row number. Rows of this table are usually stored as a u16; zero-extend it, and 0xFFFF means none. The result is a borrowed pointer, or null when the table has no such row; the game's callers then use the table's empty row. The function takes a lock, can load a row that isn't in memory yet, and the game unloads rows it hasn't used for a while, so look the row up each time and don't keep the pointer. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Which threads may call it is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 48 8B 59 50 8B 41 58 48 69 F0 98 00 00 00",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the SkillTreeInfo table and a row number; the call is followed and the function's first bytes are checked."
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 4C 8B BD ?? ?? ?? ?? 45 0F B7 87 C8 00 00 00",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the SkillTreeInfo table and a row number; the call is followed and the function's first bytes are checked."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The call in this signature passes the pointer at SkillTreeInfoManager::sInstance (3728) in RCX and a row number in EDX. Second run: following the function's own calls three levels down reaches the loader that uses this table's failure messages (\"SkillTreeInfo의 _…를 읽어들이는데 실패했다.\"), on every checked build.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6724,
+      "name": "SkillTreeGroupInfo::Lookup",
+      "kind": "function",
+      "found_by": "cdal",
+      "prototype": {"calling_convention": "win64", "return_type": "ptr", "arguments": [{"name": "manager", "type": "ptr"}, {"name": "row", "type": "u32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4014", "1.0.0.4090"]},
+      "description": "Returns the SkillTreeGroupInfo row for a row number. RCX is the pointer stored at SkillTreeGroupInfoManager::sInstance (4685), EDX the row number. Rows of this table are usually stored as a u16; zero-extend it, and 0xFFFF means none. The result is a borrowed pointer, or null when the table has no such row; the game's callers then use the table's empty row. The function takes a lock, can load a row that isn't in memory yet, and the game unloads rows it hasn't used for a while, so look the row up each time and don't keep the pointer. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Which threads may call it is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 66 44 39 61 0C",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the SkillTreeGroupInfo table and a row number; the call is followed and the function's first bytes are checked."
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 83 79 18 00 0F 84 ?? ?? ?? ?? 8B D3",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the SkillTreeGroupInfo table and a row number; the call is followed and the function's first bytes are checked."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The call in this signature passes the pointer at SkillTreeGroupInfoManager::sInstance (4685) in RCX and a row number in EDX. Second run: following the function's own calls three levels down reaches the loader that uses this table's failure messages (\"SkillTreeGroupInfo의 _…를 읽어들이는데 실패했다.\"), on every checked build.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6725,
+      "name": "SkillGroupInfo::Lookup",
+      "kind": "function",
+      "found_by": "cdal",
+      "prototype": {"calling_convention": "win64", "return_type": "ptr", "arguments": [{"name": "manager", "type": "ptr"}, {"name": "row", "type": "u32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4014", "1.0.0.4090"]},
+      "description": "Returns the SkillGroupInfo row for a row number. RCX is the pointer stored at SkillGroupInfoManager::sInstance (4259), EDX the row number. Rows of this table are usually stored as a u16; zero-extend it, and 0xFFFF means none. The result is a borrowed pointer, or null when the table has no such row; the game's callers then use the table's empty row. The function takes a lock, can load a row that isn't in memory yet, and the game unloads rows it hasn't used for a while, so look the row up each time and don't keep the pointer. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Which threads may call it is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 4C 8B 05 ?? ?? ?? ?? 48 85 C0 4C 0F 45 C0 41 8B C4 8B 57 30",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the SkillGroupInfo table and a row number; the call is followed and the function's first bytes are checked."
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 4C 8B 05 ?? ?? ?? ?? 48 85 C0 4C 0F 45 C0 41 8B C7",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the SkillGroupInfo table and a row number; the call is followed and the function's first bytes are checked."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The call in this signature passes the pointer at SkillGroupInfoManager::sInstance (4259) in RCX and a row number in EDX. Second run: following the function's own calls three levels down reaches the loader that uses this table's failure messages (\"SkillGroupInfo의 _…를 읽어들이는데 실패했다.\"), on every checked build.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6726,
+      "name": "QuestGroupInfo::Lookup",
+      "kind": "function",
+      "found_by": "cdal",
+      "prototype": {"calling_convention": "win64", "return_type": "ptr", "arguments": [{"name": "manager", "type": "ptr"}, {"name": "row", "type": "u32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4014", "1.0.0.4090"]},
+      "description": "Returns the QuestGroupInfo row for a row number. RCX is the pointer stored at QuestGroupInfoManager::sInstance (4271), EDX the row number. Rows of this table are usually stored as a u16; zero-extend it, and 0xFFFF means none. The result is a borrowed pointer, or null when the table has no such row; the game's callers then use the table's empty row. The function takes a lock, can load a row that isn't in memory yet, and the game unloads rows it hasn't used for a while, so look the row up each time and don't keep the pointer. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Which threads may call it is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 4C 8B 71 60 8B 41 68 4D 8D 24 86",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the QuestGroupInfo table and a row number; the call is followed and the function's first bytes are checked."
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 66 39 69 10 74",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the QuestGroupInfo table and a row number; the call is followed and the function's first bytes are checked."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The call in this signature passes the pointer at QuestGroupInfoManager::sInstance (4271) in RCX and a row number in EDX. Second run: following the function's own calls three levels down reaches the loader that uses this table's failure messages (\"QuestGroupInfo의 _…를 읽어들이는데 실패했다.\"), on every checked build.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6727,
+      "name": "QuestGaugeInfo::Lookup",
+      "kind": "function",
+      "found_by": "cdal",
+      "prototype": {"calling_convention": "win64", "return_type": "ptr", "arguments": [{"name": "manager", "type": "ptr"}, {"name": "row", "type": "u32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4014", "1.0.0.4090"]},
+      "description": "Returns the QuestGaugeInfo row for a row number. RCX is the pointer stored at QuestGaugeInfo::sInstance (1894), EDX the row number. Rows of this table are usually stored as a u16; zero-extend it, and 0xFFFF means none. The result is a borrowed pointer, or null when the table has no such row; the game's callers then use the table's empty row. The function takes a lock, can load a row that isn't in memory yet, and the game unloads rows it hasn't used for a while, so look the row up each time and don't keep the pointer. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Which threads may call it is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 4C 8B 0D ?? ?? ?? ?? 48 85 C0 4C 0F 45 C8 44 39 AE A4 00 00 00",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the QuestGaugeInfo table and a row number; the call is followed and the function's first bytes are checked."
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 80 79 7C 01 75 ?? 0F B7 03",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the QuestGaugeInfo table and a row number; the call is followed and the function's first bytes are checked."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The call in this signature passes the pointer at QuestGaugeInfo::sInstance (1894) in RCX and a row number in EDX. Second run: following the function's own calls three levels down reaches the loader that uses this table's failure messages (\"QuestGaugeInfo의 _…를 읽어들이는데 실패했다.\"), on every checked build.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6728,
+      "name": "CharacterGroupInfo::Lookup",
+      "kind": "function",
+      "found_by": "cdal",
+      "prototype": {"calling_convention": "win64", "return_type": "ptr", "arguments": [{"name": "manager", "type": "ptr"}, {"name": "row", "type": "u32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4014", "1.0.0.4090"]},
+      "description": "Returns the CharacterGroupInfo row for a row number. RCX is the pointer stored at CharacterGroupInfoManager::sInstance (4670), EDX the row number. Rows of this table are usually stored as a u16; zero-extend it, and 0xFFFF means none. The result is a borrowed pointer, or null when the table has no such row; the game's callers then use the table's empty row. The function takes a lock, can load a row that isn't in memory yet, and the game unloads rows it hasn't used for a while, so look the row up each time and don't keep the pointer. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Which threads may call it is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 66 44 39 31 74 ?? FF C7 3B BD",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the CharacterGroupInfo table and a row number; the call is followed and the function's first bytes are checked."
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 66 39 19",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the CharacterGroupInfo table and a row number; the call is followed and the function's first bytes are checked."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The call in this signature passes the pointer at CharacterGroupInfoManager::sInstance (4670) in RCX and a row number in EDX. Second run: following the function's own calls three levels down reaches the loader that uses this table's failure messages (\"CharacterGroupInfo의 _…를 읽어들이는데 실패했다.\"), on every checked build.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6729,
+      "name": "MercenaryGroupInfo::Lookup",
+      "kind": "function",
+      "found_by": "cdal",
+      "prototype": {"calling_convention": "win64", "return_type": "ptr", "arguments": [{"name": "manager", "type": "ptr"}, {"name": "row", "type": "u32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4014", "1.0.0.4090"]},
+      "description": "Returns the MercenaryGroupInfo row for a row number. RCX is the pointer stored at MercenaryGroupInfoManager::sInstance (4274), EDX the row number. Rows of this table are usually stored as a u16; zero-extend it, and 0xFFFF means none. The result is a borrowed pointer, or null when the table has no such row; the game's callers then use the table's empty row. The function takes a lock, can load a row that isn't in memory yet, and the game unloads rows it hasn't used for a while, so look the row up each time and don't keep the pointer. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Which threads may call it is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 0F B7 D3 40 38 79 40 49 8B 4E 68",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the MercenaryGroupInfo table and a row number; the call is followed and the function's first bytes are checked."
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 0F B7 D3 40 38 79 40 74",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the MercenaryGroupInfo table and a row number; the call is followed and the function's first bytes are checked."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The call in this signature passes the pointer at MercenaryGroupInfoManager::sInstance (4274) in RCX and a row number in EDX. Second run: following the function's own calls three levels down reaches the loader that uses this table's failure messages (\"MercenaryGroupInfo의 _…를 읽어들이는데 실패했다.\"), on every checked build.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6730,
+      "name": "JobInfo::Lookup",
+      "kind": "function",
+      "found_by": "cdal",
+      "prototype": {"calling_convention": "win64", "return_type": "ptr", "arguments": [{"name": "manager", "type": "ptr"}, {"name": "row", "type": "u32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4014", "1.0.0.4090"]},
+      "description": "Returns the JobInfo row for a row number. RCX is the pointer stored at JobInfoManager::sInstance (4640), EDX the row number. Rows of this table are usually stored as a u16; zero-extend it, and 0xFFFF means none. The result is a borrowed pointer, or null when the table has no such row; the game's callers then use the table's empty row. The function takes a lock, can load a row that isn't in memory yet, and the game unloads rows it hasn't used for a while, so look the row up each time and don't keep the pointer. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Which threads may call it is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 1D ?? ?? ?? ?? 48 85 C0 48 0F 45 D8 48 8B 47 08 48 8B 50 68",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the JobInfo table and a row number; the call is followed and the function's first bytes are checked."
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 15 ?? ?? ?? ?? 48 85 C0 48 0F 45 D0 48 89 6F 18",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the JobInfo table and a row number; the call is followed and the function's first bytes are checked."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The call in this signature passes the pointer at JobInfoManager::sInstance (4640) in RCX and a row number in EDX. Second run: following the function's own calls three levels down reaches the loader that uses this table's failure messages (\"JobInfo의 _…를 읽어들이는데 실패했다.\"), on every checked build.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6731,
+      "name": "WantedInfo::Lookup",
+      "kind": "function",
+      "found_by": "cdal",
+      "prototype": {"calling_convention": "win64", "return_type": "ptr", "arguments": [{"name": "manager", "type": "ptr"}, {"name": "row", "type": "u32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4014", "1.0.0.4090"]},
+      "description": "Returns the WantedInfo row for a row number. RCX is the pointer stored at WantedInfoManager::sInstance (3651), EDX the row number. Rows of this table are usually stored as a u16; zero-extend it, and 0xFFFF means none. The result is a borrowed pointer, or null when the table has no such row; the game's callers then use the table's empty row. The function takes a lock, can load a row that isn't in memory yet, and the game unloads rows it hasn't used for a while, so look the row up each time and don't keep the pointer. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Which threads may call it is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 0F B6 01 48 C1 E0 04",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the WantedInfo table and a row number; the call is followed and the function's first bytes are checked."
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 0F B6 49 01",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the WantedInfo table and a row number; the call is followed and the function's first bytes are checked."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The call in this signature passes the pointer at WantedInfoManager::sInstance (3651) in RCX and a row number in EDX. Second run: following the function's own calls three levels down reaches the loader that uses this table's failure messages (\"WantedInfo의 _…를 읽어들이는데 실패했다.\"), on every checked build.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6732,
+      "name": "FieldLevelNameTableInfo::Lookup",
+      "kind": "function",
+      "found_by": "cdal",
+      "prototype": {"calling_convention": "win64", "return_type": "ptr", "arguments": [{"name": "manager", "type": "ptr"}, {"name": "row", "type": "u32"}], "stack_argument_count": 0, "return_register": "RAX", "checked_builds": ["1.0.0.3999", "1.0.0.4014", "1.0.0.4090"]},
+      "description": "Returns the FieldLevelNameTableInfo row for a row number. RCX is the pointer stored at FieldLevelNameTableInfo::sInstance (1225), EDX the row number. Rows of this table are usually stored as a u16; zero-extend it, and 0xFFFF means none. The result is a borrowed pointer, or null when the table has no such row; the game's callers then use the table's empty row. The function takes a lock, can load a row that isn't in memory yet, and the game unloads rows it hasn't used for a while, so look the row up each time and don't keep the pointer. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Which threads may call it is not established.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 4C 8B 05 ?? ?? ?? ?? 48 85 C0 4C 0F 45 C0 4D 8B 40 10 4D 8B 00 48 8D 55 ?? 48 8B CB E8 ?? ?? ?? ?? 8B 00",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the FieldLevelNameTableInfo table and a row number; the call is followed and the function's first bytes are checked."
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 4C 8B 05 ?? ?? ?? ?? 48 85 C0 4C 0F 45 C0 4D 8B 40 10 4D 8B 00 48 8D 94 24 ?? ?? ?? ?? 48 8B CB E8 ?? ?? ?? ?? 8B 18 85 DB 0F 44 1D",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone. A caller that passes the FieldLevelNameTableInfo table and a row number; the call is followed and the function's first bytes are checked."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The call in this signature passes the pointer at FieldLevelNameTableInfo::sInstance (1225) in RCX and a row number in EDX. Second run: following the function's own calls three levels down reaches the loader that uses this table's failure messages (\"FieldLevelNameTableInfo의 _…를 읽어들이는데 실패했다.\"), on every checked build.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
           "cdal disasm",
           "capstone"
         ]

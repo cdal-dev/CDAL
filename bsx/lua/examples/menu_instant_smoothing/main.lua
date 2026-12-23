@@ -8,16 +8,23 @@ local offset, why = cdal.value("UiControlManager::SmoothedMenuTimeScale")
 if offset == nil then return log("off: " .. tostring(why)) end
 local field = string.format("[rbx+0x%X].f32", offset)
 
+-- The game changed this code in 1.0.0.3999, and the new place has its own ID. script.json
+-- lists both, and the host asks only for the one this game build has.
+local site = "FrameTimer::MenuTimeScaleReturn"
+if not cdal.address(site) then site = "FrameTimer::MenuTimeScaleSample" end
+
 -- The rule starts off, so it cannot run between installation and our toggle.
--- It runs before the checked instruction; XMM0 is the just-returned speed and
--- RBX is the current UI owner. The host checks the destination before writing.
+-- Both places are right after the game's call for the wanted speed: XMM0 is that
+-- speed and RBX is the current UI owner. Only the instructions that follow differ.
+-- The host checks the destination before writing.
 local expect_forms = {
-    "C5 78 28 C0 C5 FA 10 B3 ?? ?? 03 00 C5 F8 2E C6",               -- vmovaps form
-    "C5 F8 28 F8 C5 FA 10 B3 ?? ?? 03 00 C4 41 18 57 E4 C5 F8 2E C6", -- VEX form
+    "C5 78 28 C0 C5 FA 10 B3 ?? ?? 03 00 C4 41 18 57 E4 C5 F8 2E C6", -- FrameTimer::MenuTimeScaleReturn
+    "C5 F8 28 F8 C5 FA 10 B3 ?? ?? 03 00 C4 41 18 57 E4 C5 F8 2E C6", -- FrameTimer::MenuTimeScaleSample on game 2.06
+    "C5 78 28 C0 C5 FA 10 B3 ?? ?? 03 00 C5 F8 2E C6",               -- FrameTimer::MenuTimeScaleSample before that
 }
 local rule
 for _, expected in ipairs(expect_forms) do
-    rule, why = cdal.rule("FrameTimer::MenuTimeScaleSample", {
+    rule, why = cdal.rule(site, {
         expect = expected,
         enabled = false,
         set = { {field, "set", "xmm0.f32"} },

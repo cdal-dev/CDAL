@@ -664,6 +664,7 @@ void manifests(const fs::path& root) {
     CHECK(fake.logged("off: needs Missing::ID")); CHECK(fake.logged("off: needs plugin Absent"));
     CHECK(fake.logged("off: needs site pack pack.json")); CHECK(fake.logged("requirements met"));
     CHECK(fake.logged("off: needs site pack missing.pack")); CHECK(fake.logged("pack requirement met"));
+    CHECK(fake.logged("[future] disabled until reload; off: ")); CHECK(fake.logged("supports 1..10: update BSX"));
     for (const auto& bad : {R"({"name":"x","version":"1"} trailing)", R"({"name":"x","version":"1","needs_ids":"x"})",
         R"({"name":"x","version":"1","native":null})", R"({"name":"x","version":"1","unknown":[]})"}) {
         bool rejected = false; try { parse_manifest(bad); } catch (...) { rejected = true; } CHECK(rejected);

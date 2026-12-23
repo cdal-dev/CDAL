@@ -160,9 +160,14 @@ inline Runtime load(Version at_least, std::initializer_list<const char*> functio
             return detail::fail(r, Status::NotFound,
                                 "CDAL is not installed: there is no cdal.dll in the game folder.",
                                 wanted);
+        // For a damaged DLL, Windows would show its own error box and hold this thread until someone clicks it.
+        DWORD mode = 0;
+        const BOOL quiet = ::SetThreadErrorMode(::GetThreadErrorMode() | SEM_FAILCRITICALERRORS, &mode);
         m = ::LoadLibraryExW(r.path.c_str(), nullptr, LOAD_WITH_ALTERED_SEARCH_PATH);
+        const DWORD error = ::GetLastError();
+        if (quiet) ::SetThreadErrorMode(mode, nullptr);
         if (!m) {
-            r.win32_error = ::GetLastError();
+            r.win32_error = error;
             return detail::fail(r, Status::LoadFailed,
                                 "cdal.dll is in the game folder, but Windows could not load it (error " +
                                     std::to_string(r.win32_error) + ").",

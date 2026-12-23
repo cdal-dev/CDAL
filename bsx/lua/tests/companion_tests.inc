@@ -311,13 +311,19 @@ void support_distance_tests(const companions::Capture& fresh, const companions::
 
 void companion_build_tests() {
     using namespace companions;
-    for (const char* build : {"1.0.0.3999", "1.0.0.4014", "1.0.0.4090"}) CHECK(roster_checked(build));
+    // The client AI state still names its builds. The roster takes its offsets from IDs instead.
     for (const char* build : {"1.0.0.4014", "1.0.0.4090"}) CHECK(client_ai_checked(build));
-    CHECK(!client_ai_checked("1.0.0.3999"));
-    // The client AI fields sit behind the roster gate, and an unchecked build gets neither.
-    for (const char* build : {"1.0.0.3850", "1.0.0.4091", "1.0.0.40900", "1.0.0.409", ""})
-        CHECK(!roster_checked(build) && !client_ai_checked(build));
-    CHECK(!roster_checked(nullptr) && !client_ai_checked(nullptr));
+    for (const char* build : {"1.0.0.3999", "1.0.0.3850", "1.0.0.4091", "1.0.0.40900", "1.0.0.409", ""})
+        CHECK(!client_ai_checked(build));
+    CHECK(!client_ai_checked(nullptr));
+
+    static_assert(layout.valid());
+    const auto refused = [](auto change) { Layout l; change(l); return !l.valid(); };
+    CHECK(refused([](Layout& l) { l.owned = 0; }));
+    CHECK(refused([](Layout& l) { l.active = 0xbc; }));          // not where a pointer can be
+    CHECK(refused([](Layout& l) { l.number = 0x1000; }));
+    CHECK(refused([](Layout& l) { l.summon_tag += 2; }));        // the tag follows the six flags
+    CHECK(refused([](Layout& l) { l.party_stride = 0x18; }));    // a field outside its record
 }
 
 void companion_activity_tests() {
@@ -1156,34 +1162,34 @@ void companion_tests(const fs::path& root) {
     CalledKeys pending{};
     put(clan + 0xe8, Span{args, 2, 2});
     put(args, uint32_t{1}); put(args + 4, uint32_t{6});
-    CHECK(copy_clan(clan, 0xf2, s, read, nullptr, &pending));
+    CHECK(copy_clan(clan, layout, s, read, nullptr, &pending));
     CHECK(s.called_count == 2 && pending.known && pending.keys[0] == 1 && pending.keys[1] == 6);
     put(clan + 0xe8, Span{args, 33, 33});
-    CHECK(copy_clan(clan, 0xf2, s, read, nullptr, &pending) && !pending.known && s.called_count == 33);
+    CHECK(copy_clan(clan, layout, s, read, nullptr, &pending) && !pending.known && s.called_count == 33);
     put(clan + 0xe8, Span{UINTPTR_MAX - 3, 2, 2});
-    CHECK(copy_clan(clan, 0xf2, s, read, nullptr, &pending) && !pending.known);
+    CHECK(copy_clan(clan, layout, s, read, nullptr, &pending) && !pending.known);
     put(clan + 0xe8, Span{0, 0, 0});
-    CHECK(copy_clan(clan, 0xf2, s, read));
+    CHECK(copy_clan(clan, layout, s, read));
     auto& e = s.entries[0];
     CHECK(s.count == 1 && s.active_count == 1 && e.accompanying && !e.accompany_type);
     CHECK(e.occupation_mask == 2 && e.summon_tag == 21 && !e.eligible && !e.assignment_known);
     {
         OperationRows operations{};
         put(record + 0x56, uint16_t{0});
-        CHECK(copy_clan(clan, 0xf2, s, read, nullptr, nullptr, &operations));
+        CHECK(copy_clan(clan, layout, s, read, nullptr, nullptr, &operations));
         CHECK(operations.count == 1 && operations.at(0).known && operations.at(0).node == 0);
         CHECK(!operations.at(1).known && !operations.at(UINT32_MAX).known);
         put(record + 0x56, uint16_t{0xffff});
-        CHECK(copy_clan(clan, 0xf2, s, read, nullptr, nullptr, &operations));
+        CHECK(copy_clan(clan, layout, s, read, nullptr, nullptr, &operations));
         CHECK(operations.at(0).known && operations.at(0).node == UINT16_MAX);
-        CHECK(copy_clan(clan, 0xf2, s, [&](uintptr_t p, auto& v) {
+        CHECK(copy_clan(clan, layout, s, [&](uintptr_t p, auto& v) {
             return p != record + 0x56 && read(p,v);
         }, nullptr, nullptr, &operations) && !operations.at(0).known);
         unsigned spans = 0;
-        CHECK(!copy_clan(clan, 0xf2, s, [&](uintptr_t p, auto& v) {
+        CHECK(!copy_clan(clan, layout, s, [&](uintptr_t p, auto& v) {
             return (p != clan + 0x18 || ++spans == 1) && read(p,v);
         }, nullptr, nullptr, &operations) && !operations.at(0).known);
-        CHECK(copy_clan(clan, 0xf2, s, read));
+        CHECK(copy_clan(clan, layout, s, read));
     }
     {
         SupportHires support{};
@@ -1221,28 +1227,76 @@ void companion_tests(const fs::path& root) {
         CHECK(support.known && support.count == 2 && support.numbers[1] == hire - 1);
         s.count = 1;
     }
+    {
+        // The offsets come from IDs, so a later build may have every field somewhere else.
+        Layout moved{};
+        for (auto* offset : {&moved.owned, &moved.support, &moved.active, &moved.called}) *offset += 8;
+        moved.row = 0x30; moved.number = 0x38; moved.actor_key = 0x60; moved.operation_node = 0x66;
+        moved.occupation = 0xfc; moved.summon_tag = 0x102;
+        moved.party_actor = 0x14; moved.party_type = 2; moved.party_number = 8; moved.party_fixed = 0x18;
+        moved.party_stride = 0x28;
+        CHECK(moved.valid());
+        std::map<uintptr_t, uint8_t> bytes;
+        const auto set = [&](uintptr_t p, auto v) {
+            uint8_t raw[sizeof v];
+            std::memcpy(raw, &v, sizeof v);
+            for (size_t i = 0; i < sizeof v; ++i) bytes[p + i] = raw[i];
+        };
+        const auto peek = [&](uintptr_t p, auto& v) {
+            uint8_t raw[sizeof v]{};
+            for (size_t i = 0; i < sizeof v; ++i) if (const auto b = bytes.find(p + i); b != bytes.end()) raw[i] = b->second;
+            std::memcpy(&v, raw, sizeof v);
+            return true;
+        };
+        constexpr uintptr_t c = 0x10000, list = 0x20000, one = 0x30000, party = 0x40000, calls = 0x50000, helpers = 0x60000;
+        set(c + moved.owned, Span{list, 1, 1}); set(list, one);
+        set(c + moved.active, Span{party, 1, 1});
+        set(c + moved.called, Span{calls, 1, 1}); set(calls, uint32_t{77});
+        set(c + moved.support, Span{helpers, 1, 1}); set(helpers, uint64_t{hire});
+        set(one + moved.row, uint16_t{642}); set(one + moved.number, uint64_t{hire});
+        set(one + moved.actor_key, uint32_t{88}); set(one + moved.operation_node, uint16_t{9});
+        set(one + moved.occupation + 1, uint8_t{1}); set(one + moved.summon_tag, uint16_t{21});
+        set(party, uint16_t{642}); set(party + moved.party_actor, uint32_t{88});
+        set(party + moved.party_type, uint8_t{3}); set(party + moved.party_number, uint64_t{hire});
+        set(party + moved.party_fixed, uint8_t{1});
+        Snapshot r{};
+        r.owner_key = 44;
+        CalledKeys keys{};
+        OperationRows nodes{};
+        SupportHires helpers_read{};
+        CHECK(copy_clan(c, moved, r, peek, nullptr, &keys, &nodes));
+        const auto& m = r.entries[0];
+        CHECK(r.count == 1 && m.mercenary_no == hire && m.character_row == 642 && m.actor_key == 88);
+        CHECK(m.occupation_mask == 2 && m.summon_tag == 21 && m.accompanying == 1);
+        CHECK(m.active_actor_key == 88 && m.accompany_type == 3 && m.fixed == 1);
+        CHECK(keys.known && keys.keys[0] == 77 && nodes.at(0).known && nodes.at(0).node == 9);
+        copy_support(c, r, helpers_read, peek, moved);
+        CHECK(helpers_read.known && helpers_read.count == 1 && helpers_read.numbers[0] == hire);
+        // With the offsets of another build the copy refuses instead of making up a roster.
+        CHECK(!copy_clan(c, layout, r, peek) || !r.count);
+    }
     CHECK(!select(s, {hire,88,44,642}) && !select(s, {hire,99,77,642}));
     CHECK(!select(s, {hire,88,77,12}) && !select(s, {hire - 1,88,77,642}));
     CHECK(select(s, {hire,88,77,642}) && e.actor_verified);
     put(active + 0x10, UINT64_MAX);
-    CHECK(copy_clan(clan, 0xf2, s, read) && !e.membership_known);
+    CHECK(copy_clan(clan, layout, s, read) && !e.membership_known);
     put(active + 0x10, hire);
     put(active + 4, uint32_t{100});
-    CHECK(!copy_clan(clan, 0xf2, s, read));
+    CHECK(!copy_clan(clan, layout, s, read));
     put(clan + 0xb8, Span{active,33,33});
-    CHECK(!copy_clan(clan, 0xf2, s, read));
+    CHECK(!copy_clan(clan, layout, s, read));
     put(clan + 0xb8, Span{active,0,1});
     put(clan + 0x18, Span{owned,2,2});
     put(owned + 8, record);
-    CHECK(!copy_clan(clan, 0xf2, s, read));
+    CHECK(!copy_clan(clan, layout, s, read));
     put(clan + 0x18, Span{owned,1,1});
     int passes = 0;
-    CHECK(!copy_clan(clan, 0xf2, s, [&](uintptr_t p, auto& v) {
+    CHECK(!copy_clan(clan, layout, s, [&](uintptr_t p, auto& v) {
         if (p == clan + 0x18 && ++passes == 2) put(p, Span{owned,0,1});
         return read(p,v);
     }));
     put(clan + 0x18, Span{owned,1,1});
-    CHECK(copy_clan(clan, 0xf2, s, read) && !e.accompanying && e.membership_known);
+    CHECK(copy_clan(clan, layout, s, read) && !e.accompanying && e.membership_known);
     CHECK(select(s, {hire,88,77,642}));
     Session session;
     unsigned submitted = 0;

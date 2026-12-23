@@ -436,7 +436,7 @@ template<class Read>
 bool copy_arguments(CaptureRecord& record, uintptr_t span, Read read) noexcept {
     auto& e = record.call;
     const bool add = record.kind == CaptureKind::Add;
-    const uintptr_t stride = add ? layout::member_stride : sizeof(uint16_t);
+    const uintptr_t stride = add ? layout.party_stride : sizeof(uint16_t);
     uintptr_t base = 0;
     if (!span || span > UINTPTR_MAX - 12 || !read(span, base) || !read(span + 8, e.count) ||
         e.count > BSX_COMPANIONS_ACTIVE_MAX || (e.count && (!base || base > UINTPTR_MAX - stride * e.count)))

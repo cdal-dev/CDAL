@@ -99,6 +99,7 @@
         else if (p.type === "leave") dragging = false;
         else if (p.type === "drop") {
           dragging = false;
+          if (!store.ready) return;
           if (store.playerView) {
             await store.openScriptDrop(p.paths);
             return;
@@ -118,6 +119,7 @@
   // Ctrl+1 to Ctrl+5 (Ctrl+3 in basic mode): the steps. Ctrl+K: search the IDs. Ctrl+L: the Live log.
   // Ctrl+- / Ctrl+= / Ctrl+0: UI zoom.
   function keys(e: KeyboardEvent) {
+    if (!store.ready) return;
     if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
     if (e.key === "-" || e.key === "_") {
       e.preventDefault();
@@ -161,7 +163,9 @@
   {/if}
 {/if}
 
-{#if store.playerView}
+{#if !store.ready && inTauri}
+  <!-- Nothing yet: the saved settings are being read, which takes a moment. -->
+{:else if store.playerView}
 <div class="player-shell">
   <header class="topbar">
     <nav class="top-nav" aria-label={t("Main navigation")}>

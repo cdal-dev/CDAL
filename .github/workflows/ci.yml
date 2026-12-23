@@ -124,7 +124,7 @@ jobs:
           $env:CL = "/FS"
           cmake --build build --config Release --parallel -- /p:UseMultiToolTask=true /p:EnforceProcessCountAcrossBuilds=true
       # Side by side; the CMake files say which tests run alone or never together (docs/maintainers/MAINTAINING.md).
-      - run: ctest --test-dir build -C Release --output-on-failure --parallel 8
+      - run: ctest --test-dir build -C Release --output-on-failure --timeout 300 --parallel 8
         if: steps.scope.outputs.native == 'true'
       - name: Note which files passed
         # Last on purpose: "Already tested?" reads it after the merge.
@@ -206,7 +206,7 @@ jobs:
             -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined" \
             -DCMAKE_SHARED_LINKER_FLAGS="-fsanitize=address,undefined"
       - run: cmake --build build --parallel
-      - run: ctest --test-dir build --output-on-failure
+      - run: ctest --test-dir build --output-on-failure --timeout 300
 
   windows:
     name: Windows MSVC
@@ -222,7 +222,7 @@ jobs:
           python-version: "3.12"
       - run: cmake -S . -B build -A x64
       - run: cmake --build build --config Release --parallel
-      - run: ctest --test-dir build -C Release --output-on-failure
+      - run: ctest --test-dir build -C Release --output-on-failure --timeout 300
       - uses: actions/upload-artifact@v4
         continue-on-error: true  # artifact storage quota is account-wide; don't fail the build on it
         with:

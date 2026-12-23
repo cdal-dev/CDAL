@@ -1,0 +1,174 @@
+{
+  "symbols": [
+    {
+      "id": 7040,
+      "name": "pa::gameClientScript::RVOScript::vftable",
+      "kind": "vtable",
+      "found_by": "cdal",
+      "description": "The class with which the game's characters step around each other (RVO is the usual short name for this kind of avoidance). Slot 1 is RVOScript::BuildInput, slot 2 RVOScript::Evaluate. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/research/CROWD_AVOIDANCE.md.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "rtti .?AVRVOScript@gameClientScript@pa@@",
+          "ops": [],
+          "source": "CDAL, from the game's code alone. The class's RTTI name."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "RTTI: the vtable whose type name is .?AVRVOScript@gameClientScript@pa@@. Second run: the one object of the class, at RVOScript::sInstance, gets this vtable where the game makes it.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 7041,
+      "name": "RVOScript::sInstance",
+      "kind": "data",
+      "found_by": "cdal",
+      "description": "The address of the pointer to the game's one crowd avoidance object (pa::gameClientScript::RVOScript::vftable). Null until the game has made it. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/research/CROWD_AVOIDANCE.md.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? 48 8B 11 4C 8B 52 08 48 8B 00",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone. RVOScript::EvaluateForActor loads it before it calls slot 1."
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? 48 8B 01 4C 8B 50 08 48 8B 85",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone. The path movement of characters (NPCMovement_Path) loads it before it calls slot 1."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "RVOScript::EvaluateForActor loads the object from here and calls its slots 1 and 2. Second run: NPCMovement_Path slot 11 does the same with the same address.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 7042,
+      "name": "RVOScript::BuildInput",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Slot 1 of the crowd avoidance object. Collects what is around an actor for RVOScript::Evaluate: RCX is the object, RDX a large structure it fills, R8 the actor, R9 a pointer to floats, and there is a fifth argument. The structure's layout and the arguments' lifetimes are not established, so treat it as an address to observe. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/research/CROWD_AVOIDANCE.md.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "rtti .?AVRVOScript@gameClientScript@pa@@",
+          "ops": [
+            "ptr 8",
+            "expect 4C 89 4C 24 ?? 4C 89 44 24 ?? 48 89 54 24 ?? 48 89 4C 24 ?? 56 57 48 81 EC"
+          ],
+          "source": "CDAL, from the game's code alone. Slot 1 of the class's vtable."
+        },
+        {
+          "pattern": "4C 89 4C 24 ?? 4C 89 44 24 ?? 48 89 54 24 ?? 48 89 4C 24 ?? 56 57 48 81 EC ?? ?? ?? ?? 48 8D 8C 24 ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 94 24",
+          "ops": [],
+          "source": "CDAL, from the game's code alone. The function's own first bytes."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Slot 1 (+8) of the RTTI vtable. Second run: both users of the object call slot 1 first and hand the structure it filled to slot 2.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 7043,
+      "name": "RVOScript::Evaluate",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Slot 2 of the crowd avoidance object. Decides whether an actor's way is free: RCX is the object, RDX the actor, R8 the structure RVOScript::BuildInput filled, R9 a flag byte that keeps the result from being written to the actor, and the fifth argument a result structure. AL is 0 when nothing is in the way, 1 or 4 when there is nothing to do (too far, or standing still), and 2 or 3 when a neighbour blocks the way at two levels; the nearest one is copied to the result. The structures' layouts are not established, so treat it as an address to observe. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/research/CROWD_AVOIDANCE.md.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "rtti .?AVRVOScript@gameClientScript@pa@@",
+          "ops": [
+            "ptr 0x10",
+            "expect 44 88 4C 24 ?? 4C 89 44 24 ?? 48 89 54 24 ?? 48 89 4C 24 ??"
+          ],
+          "source": "CDAL, from the game's code alone. Slot 2 of the class's vtable."
+        },
+        {
+          "pattern": "44 88 4C 24 ?? 4C 89 44 24 ?? 48 89 54 24 ?? 48 89 4C 24 ?? B8 78 4E 00 00",
+          "ops": [],
+          "source": "CDAL, from the game's code alone. The function's own first bytes."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Slot 2 (+0x10) of the RTTI vtable. Second run: both users of the object call slot 2 right after slot 1 and compare AL with 2 and 3.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 7044,
+      "name": "RVOScript::EvaluateForActor",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Asks the crowd avoidance object about one actor without changing it: runs RVOScript::BuildInput and RVOScript::Evaluate with the flag that keeps the result off the actor. RCX is an actor component (its actor is at +8), RDX points to a byte and R8 to a u32 that it writes from the result. AL is nonzero when the way is free. What the u32 names is not established. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. It has no caller by direct call; it is reached through a table. See docs/research/CROWD_AVOIDANCE.md.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "4C 8B DC 49 89 5B 10 49 89 73 18 57 48 81 EC ?? ?? ?? ?? C4 C1 78 29 73 E8 49 8B F8",
+          "ops": [],
+          "source": "CDAL, from the game's code alone. The function's own first bytes."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The only function outside NPCMovement_Path that uses RVOScript::sInstance; it calls slot 1, then slot 2 with the flag set to 1. Second run: it returns whether the status is neither 2 nor 3.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    }
+  ]
+}

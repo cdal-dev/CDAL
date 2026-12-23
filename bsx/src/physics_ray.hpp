@@ -21,8 +21,9 @@ namespace bsx::physics_ray {
 
 constexpr std::uintptr_t kOffWorldPhysicsManager = 0xD8u;
 constexpr std::uintptr_t kOffPhysicsManagerContext = 0x10u;
-// The game's layer Query_TerrainIgnoreSmallObject. It hits the ground and rocks. Query_Terrain (0x55) misses the
-// ground on 1.0.0.4090 and hits the invisible walls between the game's 160 m physics cells instead.
+// The game's layer numbers move with an update. 0x56 is Query_Terrain on 1.0.0.4090 and
+// Query_TerrainIgnoreSmallObject on 1.0.0.3850: both hit the ground and rocks. 0x55 is Query_Terrain on 3850, but on
+// 4090 it is Query_LoadingFenceBarrier, the invisible walls between the game's 160 m physics cells.
 constexpr std::uint32_t kDefaultLayer = 0x56u;
 constexpr std::uint32_t kLayerCount = 0x200u;
 constexpr float kMaxLength = 1000.0f;

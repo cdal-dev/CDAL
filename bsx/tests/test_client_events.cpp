@@ -5,7 +5,9 @@
 #include <algorithm>
 #include <atomic>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
+#include <exception>
 #include <fstream>
 #include <iterator>
 #include <thread>
@@ -67,10 +69,22 @@ bool feature(const char* owner, cdal_feature_info& out) {
     }
     return false;
 }
+// This test has ended twice on Windows without a word (December 2026). An exception nobody caught does that.
+[[noreturn]] void report_exception() {
+    const char* what = "no C++ exception";
+    std::exception_ptr error = std::current_exception();
+    try {
+        if (error) std::rethrow_exception(error);
+    } catch (const std::exception& e) { what = e.what(); }
+    catch (...) { what = "not a std::exception"; }
+    std::fprintf(stderr, "ended early: %s\n", what);
+    std::_Exit(3);
+}
 }  // namespace
 
 int main(int argc, char** argv) {
-    if (argc != 4) return 2;
+    std::set_terminate(report_exception);
+    if (argc != 4) { std::fprintf(stderr, "needs 3 folders\n"); return 2; }
     const std::filesystem::path mods = argv[1], plugins = argv[2], scratch = argv[3];
     std::filesystem::create_directories(scratch);
     const Mod a(mods / "mod_a.asi"), b(mods / "mod_b.asi");

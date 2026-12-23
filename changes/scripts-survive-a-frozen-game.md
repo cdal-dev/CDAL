@@ -1,3 +1,0 @@
-- **BSX Lua** no longer switches a script off because the game froze ([PF-824](../docs/pitfalls/entries/PF-824-a-frozen-game-switched-scripts-off.md)). When the PC ran short of memory or another program held the processor, whichever script was running went off with `callback time limit exceeded` until a reload.
-  - Only the script's own processor time counts now. An endless loop still stops after `TimeBudgetMs`.
-  - A long wait gives a warning in `bsx.log`. A script that waits more than 500 ms three times in 10 seconds is still switched off.

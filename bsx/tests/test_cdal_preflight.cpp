@@ -60,6 +60,30 @@ int main(int argc, char** argv) {
         CHECK(res.error.find("missing cdal_init") != std::string::npos);
     }
 
+    // 3b. A damaged cdal.dll is reported and shows no Windows error box, which would hold this test (PF-832b).
+    {
+        const fs::path damaged = scratch / "damaged" / "cdal.dll";
+        fs::create_directories(damaged.parent_path(), ec);
+        {
+            std::ofstream out(damaged, std::ios::binary);
+            out << "MZ, but not a DLL";
+        }
+        ::SetThreadErrorMode(SEM_NOGPFAULTERRORBOX, nullptr);
+        const auto res = bsx::preflight::check_cdal_at_path(damaged, "0.4.0", false);
+        CHECK(!res.ok);
+        CHECK(res.error.find("could not load cdal.dll (win32 error ") != std::string::npos);
+        CHECK(::GetThreadErrorMode() == SEM_NOGPFAULTERRORBOX);
+
+        const HMODULE old = bsx::load_library_quiet(old_cdal.c_str(), LOAD_WITH_ALTERED_SEARCH_PATH);
+        CHECK(old != nullptr);
+        const auto mode_at_load = reinterpret_cast<unsigned (*)()>(
+            reinterpret_cast<void*>(::GetProcAddress(old, "stub_mode_at_load")));
+        CHECK(mode_at_load && (mode_at_load() & SEM_FAILCRITICALERRORS));
+        CHECK(::GetThreadErrorMode() == SEM_NOGPFAULTERRORBOX);
+        ::FreeLibrary(old);
+        ::SetThreadErrorMode(0, nullptr);
+    }
+
     // 4. Current cdal.dll passes preflight.
     {
         const auto res = bsx::preflight::check_cdal_at_path(real_cdal, "0.4.0", false);

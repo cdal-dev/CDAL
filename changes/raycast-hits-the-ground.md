@@ -1,4 +1,0 @@
-- **BSX Lua** `game.world.raycast()`, `raycast_segment()` and `raycast_dir()` hit the ground ([PF-821](../docs/pitfalls/entries/PF-821-raycast-missed-the-ground.md)). They used a game layer that missed it and often ended on an invisible wall far away.
-  - The default layer is now `0x56`. A script that passes a layer still gets that one. The new default skips small objects and characters.
-  - `raycast()` returns the nearer of the ground and the first collision shape.
-  - The `raycast_projectiles` and `spellcraft_recipes` examples use the default layer.

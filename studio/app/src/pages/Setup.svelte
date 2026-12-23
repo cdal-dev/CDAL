@@ -26,10 +26,7 @@
 
   async function chooseGame() {
     const f = await pickFolder(t("Choose the game's bin64 folder (it has CrimsonDesert.exe)"), store.game);
-    if (!f) return;
-    store.settings.game = f;
-    await store.saveSettings();
-    await store.runDoctor();
+    if (f) await store.useGame(f);
   }
   async function chooseSdk() {
     const f = await pickFolder(t("Choose the unzipped CDAL SDK folder"), store.settings.sdk);

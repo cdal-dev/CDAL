@@ -61,7 +61,7 @@
       "name": "FrameTimer::MenuTimeScaleSample",
       "kind": "code",
       "found_by": "cdal",
-      "description": "Checked offline on 2976/3392/3424/3446/3460. Instruction immediately after FrameTimer::Update's second direct call to UiControlManager::GetMenuTimeScale: vmovaps xmm8,xmm0. XMM0 low float is the second aggregate sample; RBX is its borrowed UI list owner, RDI the frame owner, XMM10 low float the raw timer delta, XMM12 low float 1.0. A previous independent call has already selected XMM7 and R15B for later scale publication. The next instruction reads SmoothedMenuTimeScale into XMM6; native interpolation and stores follow. This site is reached only after the native flow/enable gate. It carries no selected control or controlled-player identity. Preserve the complete context; changing XMM0 alone does not update the earlier sample or remove smoothing, and is not a safe one-site pause/run implementation. Observation witness, not a callable entry; see docs/research/MENU_PAUSE.md. On 1.0.0.3840 the instruction is vmovaps xmm7,xmm0 (the second aggregate sample moved from XMM8 to XMM7); the next instruction still reads SmoothedMenuTimeScale into XMM6; the 1.0 constant is now XMM9 and the raw delta XMM11. Mid hooks that read XMM8 must read XMM7 on this build. changed meaning on 1.0.0.3999: at 0xC8A9EB the instruction now writes the second sample to xmm8 (vmovaps xmm8, xmm0) and 1.0 constant moved to xmm10, not xmm7/xmm9 from 1.0.0.3850",
+      "description": "Checked offline on 2976/3392/3424/3446/3460. Instruction immediately after FrameTimer::Update's second direct call to UiControlManager::GetMenuTimeScale: vmovaps xmm8,xmm0. XMM0 low float is the second aggregate sample; RBX is its borrowed UI list owner, RDI the frame owner, XMM10 low float the raw timer delta, XMM12 low float 1.0. A previous independent call has already selected XMM7 and R15B for later scale publication. The next instruction reads SmoothedMenuTimeScale into XMM6; native interpolation and stores follow. This site is reached only after the native flow/enable gate. It carries no selected control or controlled-player identity. Preserve the complete context; changing XMM0 alone does not update the earlier sample or remove smoothing, and is not a safe one-site pause/run implementation. Observation witness, not a callable entry; see docs/research/MENU_PAUSE.md. On 1.0.0.3840 the instruction is vmovaps xmm7,xmm0 (the second aggregate sample moved from XMM8 to XMM7); the next instruction still reads SmoothedMenuTimeScale into XMM6; the 1.0 constant is now XMM9 and the raw delta XMM11. Mid hooks that read XMM8 must read XMM7 on this build. changed meaning on 1.0.0.3999: at 0xC8A9EB the instruction now writes the second sample to xmm8 (vmovaps xmm8, xmm0) and 1.0 constant moved to xmm10, not xmm7/xmm9 from 1.0.0.3850. From 1.0.0.3999 on, use FrameTimer::MenuTimeScaleReturn (6993).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
         {
@@ -102,7 +102,7 @@
       "name": "FrameTimer::ApplyMenuTimeScale",
       "kind": "code",
       "found_by": "cdal",
-      "description": "Checked offline on 2976/3392/3424/3446/3460. vsubss xmm0,xmm6,xmm12 after native menu interpolation, epsilon snap and small-value threshold. XMM6 low float is the effective menu multiplier; XMM8 is the second unsmoothed aggregate target, XMM12 is 1.0, RBX is the UI list owner and RDI the frame owner. Both equal-target and interpolation branches meet here. The following near-one comparison may skip multiplication of GameDelta; native gameplay scaling, timer modes and later overrides remain downstream. XMM7/R15B retain an independently sampled scale path and are not recomputed here. No selected-control provenance or player equality survives in this context. Replacing XMM6 alone cannot establish consistent instant pause or preserve independent UI contributions. Preserve all registers/flags/memory in an observer; no prototype or safe policy is implied. See docs/research/MENU_PAUSE.md. On 1.0.0.3840 the instruction is vsubss xmm0,xmm6,xmm9 (1.0 constant now in XMM9, target sample in XMM7). changed meaning on 1.0.0.3999: at 0xC8AA65 the instruction now subtracts xmm10 as the 1.0 constant (vsubss xmm0, xmm6, xmm10), not xmm9 from 1.0.0.3850 (and target sample moved to xmm8)",
+      "description": "Checked offline on 2976/3392/3424/3446/3460. vsubss xmm0,xmm6,xmm12 after native menu interpolation, epsilon snap and small-value threshold. XMM6 low float is the effective menu multiplier; XMM8 is the second unsmoothed aggregate target, XMM12 is 1.0, RBX is the UI list owner and RDI the frame owner. Both equal-target and interpolation branches meet here. The following near-one comparison may skip multiplication of GameDelta; native gameplay scaling, timer modes and later overrides remain downstream. XMM7/R15B retain an independently sampled scale path and are not recomputed here. No selected-control provenance or player equality survives in this context. Replacing XMM6 alone cannot establish consistent instant pause or preserve independent UI contributions. Preserve all registers/flags/memory in an observer; no prototype or safe policy is implied. See docs/research/MENU_PAUSE.md. On 1.0.0.3840 the instruction is vsubss xmm0,xmm6,xmm9 (1.0 constant now in XMM9, target sample in XMM7). changed meaning on 1.0.0.3999: at 0xC8AA65 the instruction now subtracts xmm10 as the 1.0 constant (vsubss xmm0, xmm6, xmm10), not xmm9 from 1.0.0.3850 (and target sample moved to xmm8). From 1.0.0.3999 on, use FrameTimer::MenuTimeScaleResult (6994).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
         {
@@ -317,6 +317,80 @@
           "1.0.0.3732"
         ],
         "agreed_runs": 2
+      }
+    },
+    {
+      "id": 6993,
+      "name": "FrameTimer::MenuTimeScaleReturn",
+      "kind": "code",
+      "found_by": "cdal",
+      "description": "Inside FrameTimer::Update, right after the call that returns the menu's wanted time scale. At this instruction XMM0 is the wanted scale (1 when no menu slows the game), RBX the UI list owner and RDI the frame timer's owner. The game loads UiControlManager::SmoothedMenuTimeScale (710) right after this and moves it towards the wanted scale, so writing XMM0 to that field here makes a menu's slowdown instant. Unlike FrameTimer::MenuTimeScaleSample (711), which it replaces from 1.0.0.3999 on, it promises nothing about the register the game copies the value to: that one changed between builds. Preserve every register and flag. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/research/MENU_PAUSE.md.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 18 48 8B CB E8 ?? ?? ?? ?? C5 ?? 28 ?? C5 FA 10 B3 ?? ?? 03 00",
+          "ops": [
+            "add 0xB"
+          ],
+          "source": "CDAL, from the game's code alone. The call and the two instructions after it, with the copy's register left open."
+        },
+        {
+          "pattern": "48 8B CB E8 ?? ?? ?? ?? C5 78 28 C0 C5 FA 10 B3 ?? ?? ?? ?? C4 41 18 57 E4 C5 F8 2E C6",
+          "ops": [
+            "add 8"
+          ],
+          "source": "CDAL, from the game's code alone. The same place with the comparison that follows it."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The only place in the frame timer's update that takes a float from a call with the UI list owner in RCX, copies it and then loads the smoothed menu scale (710) from the same owner. Second run: read forward from FrameTimer::Update to the load of 710.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6994,
+      "name": "FrameTimer::MenuTimeScaleResult",
+      "kind": "code",
+      "found_by": "cdal",
+      "description": "Inside FrameTimer::Update, where the smoothed menu time scale is ready and the game is about to compare it with 1. XMM6 is the menu multiplier the game applies, RBX the UI list owner and RDI the frame timer's owner. Both ways through the code before it, scale already reached or still moving, meet here. It replaces FrameTimer::ApplyMenuTimeScale (712) from 1.0.0.3999 on and promises nothing about the registers that hold the constant 1 and the wanted scale, because those changed between builds. The game takes a second sample on another path, so changing XMM6 alone doesn't pause everything. Preserve every register and flag. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. See docs/research/MENU_PAUSE.md.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "C5 EA C2 05 ?? ?? ?? ?? 01 C4 C3 69 4A ?? 00 C4 C1 4A 5C ?? C5 78 2F ?? 72 ?? C5 F8 2F 05",
+          "ops": [
+            "add 0xF"
+          ],
+          "source": "CDAL, from the game's code alone. The small-value check in front of it, then the instruction itself."
+        },
+        {
+          "pattern": "C4 C1 4A 5C C2 C5 78 2F ?? 72 ?? C5 F8 2F 05 ?? ?? ?? ?? 0F 83",
+          "ops": [],
+          "source": "CDAL, from the game's code alone. The instruction and the comparisons after it."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "In the frame timer's update, the subtraction right after the only place that sets the smoothed menu scale to 0 when it is very small. Second run: the jump taken when the scale is already reached (right after the load of 710) lands on the same instruction.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
       }
     }
   ]

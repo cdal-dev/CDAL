@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(CDAL VERSION 0.10.0 DESCRIPTION "Crimson Desert Address Library" LANGUAGES C CXX)
+project(CDAL VERSION 0.11.0 DESCRIPTION "Crimson Desert Address Library" LANGUAGES C CXX)
 
 option(CDAL_BUILD_RUNTIME "Build the shared runtime (cdal.dll)" ON)
 option(CDAL_BUILD_TOOLS "Build cdal-resolve (every platform), and cdal-dump, CDAL.Resolver.asi and the example plugin (Windows only)" ON)
@@ -313,6 +313,7 @@ if(CDAL_BUILD_TESTS)
         cdal_fake_dll(other FAKE_NOT_CDAL)
         foreach(case none damaged new old ancient other function loaded)
             add_test(NAME loader_${case} COMMAND cdal_loader_tests ${case} ${CDAL_LOADER_DIR})
+            set_tests_properties(loader_${case} PROPERTIES TIMEOUT 60)
         endforeach()
     endif()
 

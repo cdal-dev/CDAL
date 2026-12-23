@@ -5,9 +5,12 @@ accepted contact. Use it to compare short paths along a route. The
 [standalone C++ example](../../examples/capsule_sweep_probe/README.md)
 measures clearance without steering or moving an actor.
 
-This is an experimental call into the game. CDAL resolves the functions, but
-several layout fields still have no IDs. The probe checks `cdal::build()`
-before using those fields. See [the tested layout and observations](../pitfalls/README.md#pf-194-a-capsule-hit-led-to-a-scene-node)
+This is an experimental call into the game. CDAL resolves the functions. The
+probe still has the field offsets and layer numbers of the builds it was tried
+on in its code, so it checks `cdal::build()` before using them. In your own
+mod take them from CDAL: `ShapeQuery::`, `QueryShape::` and `QueryHit::` in
+[ids.md](../reference/ids.md) are the fields, `PhysicsLayer::QueryTerrain`
+and its neighbours the layers. See [the tested layout and observations](../pitfalls/README.md#pf-194-a-capsule-hit-led-to-a-scene-node)
 before adapting it to another build. Resolving the same IDs alone is insufficient.
 
 ## Try a path
@@ -49,12 +52,59 @@ space between them. One straight sweep cannot cover a rotating wagon.
    live world's cast slot matches `PhysicsQuery::WorldCastShape` (1200).
 3. Call `PhysicsQuery::ShapeBufferQuery` (2299) with the context, aligned
    descriptor, mode 0, borrowed output handle and `1.0f`. Use one fresh
-   `Output` per call. Other collectors can grow the array using the game
-   heap. Never pass them this one-slot buffer.
+   `Output` per call. The other modes can return more than one hit: use
+   the list from [the next section](#every-body-on-the-path) for them.
 4. Require one same-thread world dispatch, an intact buffer and a return
    value matching the count. The optional `PhysicsQuery::HitToRecord` (5915)
    hook reads the type only for this output slot. Drop the whole batch on
    error. Never keep a borrowed pointer or body token across frames.
+
+## Every body on the path
+
+The closest hit on `All` is nearly always your own body, horse or team. The
+game's query can leave out bodies, but its list has eight places and a rider
+with a horse already takes most of them. Two sweeps along the same path need
+no such list:
+
+- **Walls, ground and fixed things:** the closest hit on `Terrain`. That
+  layer doesn't hit you or your horse.
+- **People and animals:** mode 3 on `Character`. It returns every body on the
+  path in one call, closest first, so you skip your own in your code.
+
+```cpp
+// Inside Frame, on the game thread. crowd.inl has the whole test.
+Descriptor solid = path, people = path;
+solid.layer = terrain;
+people.layer = onlyCharacter;
+const Record* wall = query("solid", solid);
+Sweep s;
+if (wall && everyBody(*this, people, s)) {
+    if (blocked(wall->result)) slowDownBefore(wall->hit.distance);
+    if (const Body* next = s.first(Sweep::Want::Actor)) slowDownBefore(next->distance);
+}
+```
+
+In a [busy town](../pitfalls/entries/PF-834b-eight-places-are-not-enough-in-a-city.md)
+the pair nearly always found the same first obstacle as mode 3 on `All`, in
+less than half the time. It can miss a slight overlap with something fixed, or
+a small object. Use `All` when you need those too, but expect many hits: your
+own body alone can give 28 of them, and a wall adds dozens.
+
+- The list has room for 256 hits. Its records must start right behind its
+  16-byte header, as in [`HitList`](../../examples/capsule_sweep_probe/probe.hpp).
+  When a list is too short, the game moves it to its own heap and frees any
+  records that are not in that place.
+- Set the count to 0 before every call, because the game appends.
+- One body can come back twice, when two parts of it are on the path.
+- Compare actor keys to find your own bodies. A hit without a key still
+  blocks the path: that is the ground, a wall or something `identify` can't
+  name.
+- When you ride, your origin is about 1.5 m above your horse's. Start the path
+  at the horse's origin, or it passes above the people.
+
+For people who walk across the road, `snapshot_actors` from
+[`BSX.World/1`](../../bsx/README.md#world-reads-and-bsxworld1) says who is near
+and which way they face. Take their speed from two frames.
 
 ## Interpret the result
 
@@ -74,8 +124,11 @@ still overlap.
 ## Separate collisions from actor identity
 
 Try `Terrain` (`0x56`) and `Character` (`0x46`) separately. Compare `All`
-(`0x3F`) on the same line. These are individual query values. A horse was
-missed by `TerrainAndOtherCharacter` (`0x59`) while mounted. Even
+(`0x3F`) on the same line. These are individual query values, and they
+belong to the game build the example accepts. A game update can move them
+all. An old number then hits something else, without an error.
+
+A horse was missed by `TerrainAndOtherCharacter` (`0x59`) while mounted. Even
 `All_excludeCharacter` (`0x42`) returned a player-owned collision.
 Layer names alone cannot separate all static and dynamic obstacles.
 

@@ -17,7 +17,7 @@ from pathlib import Path
 
 from . import bsx_doctor, sourcedb
 from .bsx_events import (CUTSCENE_HANDLE, CUTSCENE_OWNER_PATH, DEFINITION_NAME, DEFINITION_NAME_206,
-                         DEFINITION_ROWS, DEFINITION_ROWS_205)
+                         DEFINITION_ROWS, DEFINITION_ROWS_205, MENU_SCALE_RETURN, MENU_SCALE_SAMPLE)
 
 
 def _ids(text: str) -> tuple[str, ...]:
@@ -1366,6 +1366,9 @@ def missing_ids(names: list[str], catalog: dict, values) -> list[str]:
         missing.remove(DEFINITION_NAME)
     if CUTSCENE_HANDLE in missing and all(n in catalog and catalog[n].id in values for n in CUTSCENE_OWNER_PATH):
         missing.remove(CUTSCENE_HANDLE)
+    if MENU_SCALE_SAMPLE in names and MENU_SCALE_RETURN in names:  # either one will do
+        spare = MENU_SCALE_SAMPLE if MENU_SCALE_SAMPLE in missing else MENU_SCALE_RETURN
+        missing = [n for n in missing if n != spare]
     return missing
 
 

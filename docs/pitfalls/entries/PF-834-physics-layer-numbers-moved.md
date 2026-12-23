@@ -1,0 +1,12 @@
+# PF-834: The game's physics layer numbers moved by one
+
+- **Status:** open
+- **Kind:** contract
+- **Reported:** 2026-12-23, while the capsule sweeps of public issue 50 were compared between two game builds.
+- **Builds:** 1.0.0.3850 and 1.0.0.4090 were read. 1.0.0.4014 has the 4090 number for `Query_All`.
+- **IDs:** 2299, 5916, 6970
+- **What broke:** Code that names a physics layer by number asks for another layer after the update and gets no error. BSX's old default for rays, `0x55`, missed the ground on 1.0.0.4090 ([PF-821](PF-821-raycast-missed-the-ground.md)). A capsule sweep written for 1.0.0.4090 gets the wrong hits on 1.0.0.3850.
+- **Root cause:** The game registers its layers by name and number, one after the other. 1.0.0.4090 has a new layer, `GravityTrigger`, at `0x3E`, before the first query. The layers below it kept their numbers, and all queries from `Query_All` on are one higher. On 1.0.0.3850 / 1.0.0.4090: All `0x3E` / `0x3F`, All_excludeCharacter `0x41` / `0x42`, LoadingBarrier `0x42` / `0x43`, LandscapeCategory `0x43` / `0x44`, Character `0x45` / `0x46`, LoadingFenceBarrier `0x54` / `0x55`, Terrain `0x55` / `0x56`, TerrainIgnoreSmallObject `0x56` / `0x57`, TerrainForVehicle `0x57` / `0x58`, TerrainAndOtherCharacter `0x58` / `0x59`. Read offline from the registration function in both executables.
+- **Fix or workaround:** Mods: leave the layer out in BSX, or take its number from CDAL. IDs 6960 to 6992 (`PhysicsLayer::QueryTerrain` and others, from 1.0.0.3999 on) are read from the game's registration function on each build. Still to do in BSX, which doesn't use these IDs yet: its default `0x56` means `Query_Terrain` on 1.0.0.4090. That one hits the ground, but by its mask on 1.0.0.3850 it also takes small objects and dead bodies, which `0x57` leaves out. The blood code's second try, `0x43`, is a loading barrier there and can't find the ground. The camp check in `bsx/lua/companion_camp.hpp` starts with `0x55`, which is a barrier too.
+- **Check that catches it now:** For code that uses the IDs, patch day finds the new numbers. Nothing checks a number written in code, such as BSX's own.
+- **Lessons:** A number from the game's own list is a value of one build, like an address. Give it an ID, or read it by its name. When a layer hits something odd after an update, compare the list of names first: the invisible walls in PF-821 were the loading barriers, and their name says so.

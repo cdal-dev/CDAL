@@ -153,7 +153,7 @@ public:
                     if (m.lua_api > max_api)
                         bad("script needs Lua API " + std::to_string(m.lua_api) +
                             ", this BSX.Lua.dll supports 1.." + std::to_string(max_api) +
-                            ". Check the installed Lua host and script versions.");
+                            ": update BSX, or check lua_api in script.json");
                 }
                 else if (key == "changes") {
                     space();

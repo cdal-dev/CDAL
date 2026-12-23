@@ -1,0 +1,1489 @@
+{
+  "symbols": [
+    {
+      "id": 6960,
+      "name": "PhysicsLayer::QueryAll",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "The number of the game's physics query layer `Query_All`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. Everything a query can hit. It is also the first query layer: the game sets bit 30 of the filter and subtracts this number for every layer from here on. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 62 on 1.0.0.3576 and is 63 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "str Query_All",
+          "ops": [
+            "add 7",
+            "expect BA ?? ?? 00 00 48 8D 0D ?? ?? ?? ?? E8",
+            "read u32 1"
+          ],
+          "index": 0,
+          "source": "CDAL, from the game's code alone. The function that registers every layer name with its number."
+        },
+        {
+          "pattern": "str Query_All",
+          "ops": [
+            "add -7",
+            "expect C7 45 ?? ?? ?? 00 00 4C 8D 0D",
+            "read u32 3"
+          ],
+          "index": 1,
+          "source": "CDAL, from the game's code alone. The table the game builds from the same names, which stores the number next to the name."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_All\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6961,
+      "name": "PhysicsLayer::QueryAllExcludeCharacter",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "The number of the game's physics query layer `Query_All_excludeCharacter`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. Everything except characters. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 65 on 1.0.0.3576 and is 66 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "str Query_All_excludeCharacter",
+          "ops": [
+            "add 7",
+            "expect BA ?? ?? 00 00 48 8D 0D ?? ?? ?? ?? E8",
+            "read u32 1"
+          ],
+          "index": 0,
+          "source": "CDAL, from the game's code alone. The function that registers every layer name with its number."
+        },
+        {
+          "pattern": "str Query_All_excludeCharacter",
+          "ops": [
+            "add -7",
+            "expect C7 45 ?? ?? ?? 00 00 4C 8D 0D",
+            "read u32 3"
+          ],
+          "index": 1,
+          "source": "CDAL, from the game's code alone. The table the game builds from the same names, which stores the number next to the name."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_All_excludeCharacter\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6962,
+      "name": "PhysicsLayer::QueryLoadingBarrier",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "The number of the game's physics query layer `Query_LoadingBarrier`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. The barriers around parts of the world that are not loaded. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 66 on 1.0.0.3576 and is 67 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "str Query_LoadingBarrier",
+          "ops": [
+            "add 7",
+            "expect BA ?? ?? 00 00 48 8D 0D ?? ?? ?? ?? E8",
+            "read u32 1"
+          ],
+          "index": 0,
+          "source": "CDAL, from the game's code alone. The function that registers every layer name with its number."
+        },
+        {
+          "pattern": "str Query_LoadingBarrier",
+          "ops": [
+            "add -7",
+            "expect C7 45 ?? ?? ?? 00 00 4C 8D 0D",
+            "read u32 3"
+          ],
+          "index": 1,
+          "source": "CDAL, from the game's code alone. The table the game builds from the same names, which stores the number next to the name."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_LoadingBarrier\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6963,
+      "name": "PhysicsLayer::QueryLandscapeCategory",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "The number of the game's physics query layer `Query_LandscapeCategory`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. Landscape. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 67 on 1.0.0.3576 and is 68 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "str Query_LandscapeCategory",
+          "ops": [
+            "add 7",
+            "expect BA ?? ?? 00 00 48 8D 0D ?? ?? ?? ?? E8",
+            "read u32 1"
+          ],
+          "index": 0,
+          "source": "CDAL, from the game's code alone. The function that registers every layer name with its number."
+        },
+        {
+          "pattern": "str Query_LandscapeCategory",
+          "ops": [
+            "add -7",
+            "expect C7 45 ?? ?? ?? 00 00 4C 8D 0D",
+            "read u32 3"
+          ],
+          "index": 1,
+          "source": "CDAL, from the game's code alone. The table the game builds from the same names, which stores the number next to the name."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_LandscapeCategory\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6964,
+      "name": "PhysicsLayer::QueryDynamicObject",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "The number of the game's physics query layer `Query_DynamicObject`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. Objects that move. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 68 on 1.0.0.3576 and is 69 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "str Query_DynamicObject",
+          "ops": [
+            "add 7",
+            "expect BA ?? ?? 00 00 48 8D 0D ?? ?? ?? ?? E8",
+            "read u32 1"
+          ],
+          "index": 0,
+          "source": "CDAL, from the game's code alone. The function that registers every layer name with its number."
+        },
+        {
+          "pattern": "str Query_DynamicObject",
+          "ops": [
+            "add -7",
+            "expect C7 45 ?? ?? ?? 00 00 4C 8D 0D",
+            "read u32 3"
+          ],
+          "index": 1,
+          "source": "CDAL, from the game's code alone. The table the game builds from the same names, which stores the number next to the name."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_DynamicObject\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6965,
+      "name": "PhysicsLayer::QueryCharacter",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "The number of the game's physics query layer `Query_Character`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. Characters. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 69 on 1.0.0.3576 and is 70 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "str Query_Character",
+          "ops": [
+            "add 7",
+            "expect BA ?? ?? 00 00 48 8D 0D ?? ?? ?? ?? E8",
+            "read u32 1"
+          ],
+          "index": 0,
+          "source": "CDAL, from the game's code alone. The function that registers every layer name with its number."
+        },
+        {
+          "pattern": "str Query_Character",
+          "ops": [
+            "add -7",
+            "expect C7 45 ?? ?? ?? 00 00 4C 8D 0D",
+            "read u32 3"
+          ],
+          "index": 1,
+          "source": "CDAL, from the game's code alone. The table the game builds from the same names, which stores the number next to the name."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_Character\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6966,
+      "name": "PhysicsLayer::QueryBlockProxyCharacter",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "The number of the game's physics query layer `Query_BlockProxyCharacter`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. What blocks a character's proxy shape. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 70 on 1.0.0.3576 and is 71 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "str Query_BlockProxyCharacter",
+          "ops": [
+            "add 7",
+            "expect BA ?? ?? 00 00 48 8D 0D ?? ?? ?? ?? E8",
+            "read u32 1"
+          ],
+          "index": 0,
+          "source": "CDAL, from the game's code alone. The function that registers every layer name with its number."
+        },
+        {
+          "pattern": "str Query_BlockProxyCharacter",
+          "ops": [
+            "add -7",
+            "expect C7 45 ?? ?? ?? 00 00 4C 8D 0D",
+            "read u32 3"
+          ],
+          "index": 1,
+          "source": "CDAL, from the game's code alone. The table the game builds from the same names, which stores the number next to the name."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_BlockProxyCharacter\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6967,
+      "name": "PhysicsLayer::QueryProjectileCollideObject",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "The number of the game's physics query layer `Query_ProjectileCollideObject`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. What a projectile collides with. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 74 on 1.0.0.3576 and is 75 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "str Query_ProjectileCollideObject",
+          "ops": [
+            "add 7",
+            "expect BA ?? ?? 00 00 48 8D 0D ?? ?? ?? ?? E8",
+            "read u32 1"
+          ],
+          "index": 0,
+          "source": "CDAL, from the game's code alone. The function that registers every layer name with its number."
+        },
+        {
+          "pattern": "str Query_ProjectileCollideObject",
+          "ops": [
+            "add -7",
+            "expect C7 45 ?? ?? ?? 00 00 4C 8D 0D",
+            "read u32 3"
+          ],
+          "index": 1,
+          "source": "CDAL, from the game's code alone. The table the game builds from the same names, which stores the number next to the name."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_ProjectileCollideObject\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6968,
+      "name": "PhysicsLayer::QueryCrossHairTarget",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "The number of the game's physics query layer `Query_CrossHairTarget`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. What the crosshair can point at. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 77 on 1.0.0.3576 and is 78 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "str Query_CrossHairTarget",
+          "ops": [
+            "add 7",
+            "expect BA ?? ?? 00 00 48 8D 0D ?? ?? ?? ?? E8",
+            "read u32 1"
+          ],
+          "index": 0,
+          "source": "CDAL, from the game's code alone. The function that registers every layer name with its number."
+        },
+        {
+          "pattern": "str Query_CrossHairTarget",
+          "ops": [
+            "add -7",
+            "expect C7 45 ?? ?? ?? 00 00 4C 8D 0D",
+            "read u32 3"
+          ],
+          "index": 1,
+          "source": "CDAL, from the game's code alone. The table the game builds from the same names, which stores the number next to the name."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_CrossHairTarget\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6969,
+      "name": "PhysicsLayer::QueryLoadingFenceBarrier",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "The number of the game's physics query layer `Query_LoadingFenceBarrier`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. The invisible walls between parts of the world that load separately. In game on 1.0.0.4090 a ray on it went through the ground and hit those walls (PF-821); it has the number Query_Terrain had on 1.0.0.3576. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 84 on 1.0.0.3576 and is 85 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "str Query_LoadingFenceBarrier",
+          "ops": [
+            "add 7",
+            "expect BA ?? ?? 00 00 48 8D 0D ?? ?? ?? ?? E8",
+            "read u32 1"
+          ],
+          "index": 0,
+          "source": "CDAL, from the game's code alone. The function that registers every layer name with its number."
+        },
+        {
+          "pattern": "str Query_LoadingFenceBarrier",
+          "ops": [
+            "add -7",
+            "expect C7 45 ?? ?? ?? 00 00 4C 8D 0D",
+            "read u32 3"
+          ],
+          "index": 1,
+          "source": "CDAL, from the game's code alone. The table the game builds from the same names, which stores the number next to the name."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_LoadingFenceBarrier\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6970,
+      "name": "PhysicsLayer::QueryTerrain",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "The number of the game's physics query layer `Query_Terrain`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. Ground, rock and buildings: the layer for a ray that should stop at the world. BSX's raycast uses its number. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 85 on 1.0.0.3576 and is 86 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "str Query_Terrain",
+          "ops": [
+            "add 7",
+            "expect BA ?? ?? 00 00 48 8D 0D ?? ?? ?? ?? E8",
+            "read u32 1"
+          ],
+          "index": 0,
+          "source": "CDAL, from the game's code alone. The function that registers every layer name with its number."
+        },
+        {
+          "pattern": "str Query_Terrain",
+          "ops": [
+            "add -7",
+            "expect C7 45 ?? ?? ?? 00 00 4C 8D 0D",
+            "read u32 3"
+          ],
+          "index": 1,
+          "source": "CDAL, from the game's code alone. The table the game builds from the same names, which stores the number next to the name."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_Terrain\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6971,
+      "name": "PhysicsLayer::QueryTerrainIgnoreSmallObject",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "The number of the game's physics query layer `Query_TerrainIgnoreSmallObject`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. Like Query_Terrain without small objects. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 86 on 1.0.0.3576 and is 87 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "str Query_TerrainIgnoreSmallObject",
+          "ops": [
+            "add 7",
+            "expect BA ?? ?? 00 00 48 8D 0D ?? ?? ?? ?? E8",
+            "read u32 1"
+          ],
+          "index": 0,
+          "source": "CDAL, from the game's code alone. The function that registers every layer name with its number."
+        },
+        {
+          "pattern": "str Query_TerrainIgnoreSmallObject",
+          "ops": [
+            "add -7",
+            "expect C7 45 ?? ?? ?? 00 00 4C 8D 0D",
+            "read u32 3"
+          ],
+          "index": 1,
+          "source": "CDAL, from the game's code alone. The table the game builds from the same names, which stores the number next to the name."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_TerrainIgnoreSmallObject\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6972,
+      "name": "PhysicsLayer::QueryTerrainForVehicle",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "The number of the game's physics query layer `Query_TerrainForVehicle`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. The world as a mount or vehicle meets it. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 87 on 1.0.0.3576 and is 88 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "str Query_TerrainForVehicle",
+          "ops": [
+            "add 7",
+            "expect BA ?? ?? 00 00 48 8D 0D ?? ?? ?? ?? E8",
+            "read u32 1"
+          ],
+          "index": 0,
+          "source": "CDAL, from the game's code alone. The function that registers every layer name with its number."
+        },
+        {
+          "pattern": "str Query_TerrainForVehicle",
+          "ops": [
+            "add -7",
+            "expect C7 45 ?? ?? ?? 00 00 4C 8D 0D",
+            "read u32 3"
+          ],
+          "index": 1,
+          "source": "CDAL, from the game's code alone. The table the game builds from the same names, which stores the number next to the name."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_TerrainForVehicle\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6973,
+      "name": "PhysicsLayer::QueryTerrainAndOtherCharacter",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "The number of the game's physics query layer `Query_TerrainAndOtherCharacter`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. The world and other characters. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 88 on 1.0.0.3576 and is 89 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "str Query_TerrainAndOtherCharacter",
+          "ops": [
+            "add 7",
+            "expect BA ?? ?? 00 00 48 8D 0D ?? ?? ?? ?? E8",
+            "read u32 1"
+          ],
+          "index": 0,
+          "source": "CDAL, from the game's code alone. The function that registers every layer name with its number."
+        },
+        {
+          "pattern": "str Query_TerrainAndOtherCharacter",
+          "ops": [
+            "add -7",
+            "expect C7 45 ?? ?? ?? 00 00 4C 8D 0D",
+            "read u32 3"
+          ],
+          "index": 1,
+          "source": "CDAL, from the game's code alone. The table the game builds from the same names, which stores the number next to the name."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_TerrainAndOtherCharacter\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6974,
+      "name": "PhysicsLayer::QueryTerrainAndAllBarrier",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "The number of the game's physics query layer `Query_TerrainAndAllBarrier`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. The world and every barrier. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 90 on 1.0.0.3576 and is 91 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "str Query_TerrainAndAllBarrier",
+          "ops": [
+            "add 7",
+            "expect BA ?? ?? 00 00 48 8D 0D ?? ?? ?? ?? E8",
+            "read u32 1"
+          ],
+          "index": 0,
+          "source": "CDAL, from the game's code alone. The function that registers every layer name with its number."
+        },
+        {
+          "pattern": "str Query_TerrainAndAllBarrier",
+          "ops": [
+            "add -7",
+            "expect C7 45 ?? ?? ?? 00 00 4C 8D 0D",
+            "read u32 3"
+          ],
+          "index": 1,
+          "source": "CDAL, from the game's code alone. The table the game builds from the same names, which stores the number next to the name."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_TerrainAndAllBarrier\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6975,
+      "name": "PhysicsLayer::QueryTerrainWithWater",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "The number of the game's physics query layer `Query_TerrainWithWater`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. The world and water. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 94 on 1.0.0.3576 and is 95 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "str Query_TerrainWithWater",
+          "ops": [
+            "add 7",
+            "expect BA ?? ?? 00 00 48 8D 0D ?? ?? ?? ?? E8",
+            "read u32 1"
+          ],
+          "index": 0,
+          "source": "CDAL, from the game's code alone. The function that registers every layer name with its number."
+        },
+        {
+          "pattern": "str Query_TerrainWithWater",
+          "ops": [
+            "add -7",
+            "expect C7 45 ?? ?? ?? 00 00 4C 8D 0D",
+            "read u32 3"
+          ],
+          "index": 1,
+          "source": "CDAL, from the game's code alone. The table the game builds from the same names, which stores the number next to the name."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_TerrainWithWater\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6976,
+      "name": "PhysicsLayer::QueryTerrainForGroundCheck",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "The number of the game's physics query layer `Query_TerrainForGroundCheck`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. The world as the game's ground check meets it. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 93 on 1.0.0.3576 and is 94 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "str Query_TerrainForGroundCheck",
+          "ops": [
+            "add 7",
+            "expect BA ?? ?? 00 00 48 8D 0D ?? ?? ?? ?? E8",
+            "read u32 1"
+          ],
+          "index": 0,
+          "source": "CDAL, from the game's code alone. The function that registers every layer name with its number."
+        },
+        {
+          "pattern": "str Query_TerrainForGroundCheck",
+          "ops": [
+            "add -7",
+            "expect C7 45 ?? ?? ?? 00 00 4C 8D 0D",
+            "read u32 3"
+          ],
+          "index": 1,
+          "source": "CDAL, from the game's code alone. The table the game builds from the same names, which stores the number next to the name."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_TerrainForGroundCheck\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6977,
+      "name": "PhysicsLayer::QueryTerrainForHousing",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "The number of the game's physics query layer `Query_TerrainForHousing`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. The world as placing housing objects meets it. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 98 on 1.0.0.3576 and is 99 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "str Query_TerrainForHousing",
+          "ops": [
+            "add 7",
+            "expect BA ?? ?? 00 00 48 8D 0D ?? ?? ?? ?? E8",
+            "read u32 1"
+          ],
+          "index": 0,
+          "source": "CDAL, from the game's code alone. The function that registers every layer name with its number."
+        },
+        {
+          "pattern": "str Query_TerrainForHousing",
+          "ops": [
+            "add -7",
+            "expect C7 45 ?? ?? ?? 00 00 4C 8D 0D",
+            "read u32 3"
+          ],
+          "index": 1,
+          "source": "CDAL, from the game's code alone. The table the game builds from the same names, which stores the number next to the name."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_TerrainForHousing\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6978,
+      "name": "PhysicsLayer::QueryTerrainWithPushableDynamicObject",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "The number of the game's physics query layer `Query_TerrainWithPushableDynamicObject`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. The world and objects that can be pushed. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 96 on 1.0.0.3576 and is 97 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "str Query_TerrainWithPushableDynamicObject",
+          "ops": [
+            "add 7",
+            "expect BA ?? ?? 00 00 48 8D 0D ?? ?? ?? ?? E8",
+            "read u32 1"
+          ],
+          "index": 0,
+          "source": "CDAL, from the game's code alone. The function that registers every layer name with its number."
+        },
+        {
+          "pattern": "str Query_TerrainWithPushableDynamicObject",
+          "ops": [
+            "add -7",
+            "expect C7 45 ?? ?? ?? 00 00 4C 8D 0D",
+            "read u32 3"
+          ],
+          "index": 1,
+          "source": "CDAL, from the game's code alone. The table the game builds from the same names, which stores the number next to the name."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_TerrainWithPushableDynamicObject\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6979,
+      "name": "PhysicsLayer::QueryDoorObject",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "The number of the game's physics query layer `Query_DoorObject`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. Doors. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 101 on 1.0.0.3576 and is 102 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "str Query_DoorObject",
+          "ops": [
+            "add 7",
+            "expect BA ?? ?? 00 00 48 8D 0D ?? ?? ?? ?? E8",
+            "read u32 1"
+          ],
+          "index": 0,
+          "source": "CDAL, from the game's code alone. The function that registers every layer name with its number."
+        },
+        {
+          "pattern": "str Query_DoorObject",
+          "ops": [
+            "add -7",
+            "expect C7 45 ?? ?? ?? 00 00 4C 8D 0D",
+            "read u32 3"
+          ],
+          "index": 1,
+          "source": "CDAL, from the game's code alone. The table the game builds from the same names, which stores the number next to the name."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_DoorObject\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6980,
+      "name": "PhysicsLayer::QueryWater",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "The number of the game's physics query layer `Query_Water`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. Water. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 102 on 1.0.0.3576 and is 103 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "str Query_Water",
+          "ops": [
+            "add 7",
+            "expect BA ?? ?? 00 00 48 8D 0D ?? ?? ?? ?? E8",
+            "read u32 1"
+          ],
+          "index": 0,
+          "source": "CDAL, from the game's code alone. The function that registers every layer name with its number."
+        },
+        {
+          "pattern": "str Query_Water",
+          "ops": [
+            "add -7",
+            "expect C7 45 ?? ?? ?? 00 00 4C 8D 0D",
+            "read u32 3"
+          ],
+          "index": 1,
+          "source": "CDAL, from the game's code alone. The table the game builds from the same names, which stores the number next to the name."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_Water\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6981,
+      "name": "PhysicsLayer::QueryWaterWithWave",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "The number of the game's physics query layer `Query_WaterWithWave`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. Water with its waves. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 103 on 1.0.0.3576 and is 104 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "str Query_WaterWithWave",
+          "ops": [
+            "add 7",
+            "expect BA ?? ?? 00 00 48 8D 0D ?? ?? ?? ?? E8",
+            "read u32 1"
+          ],
+          "index": 0,
+          "source": "CDAL, from the game's code alone. The function that registers every layer name with its number."
+        },
+        {
+          "pattern": "str Query_WaterWithWave",
+          "ops": [
+            "add -7",
+            "expect C7 45 ?? ?? ?? 00 00 4C 8D 0D",
+            "read u32 3"
+          ],
+          "index": 1,
+          "source": "CDAL, from the game's code alone. The table the game builds from the same names, which stores the number next to the name."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_WaterWithWave\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6982,
+      "name": "PhysicsLayer::QueryNavigationGround",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "The number of the game's physics query layer `Query_NavigationGround`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. Ground for navigation. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 104 on 1.0.0.3576 and is 105 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "str Query_NavigationGround",
+          "ops": [
+            "add 7",
+            "expect BA ?? ?? 00 00 48 8D 0D ?? ?? ?? ?? E8",
+            "read u32 1"
+          ],
+          "index": 0,
+          "source": "CDAL, from the game's code alone. The function that registers every layer name with its number."
+        },
+        {
+          "pattern": "str Query_NavigationGround",
+          "ops": [
+            "add -7",
+            "expect C7 45 ?? ?? ?? 00 00 4C 8D 0D",
+            "read u32 3"
+          ],
+          "index": 1,
+          "source": "CDAL, from the game's code alone. The table the game builds from the same names, which stores the number next to the name."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_NavigationGround\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6983,
+      "name": "PhysicsLayer::QueryNavigationWater",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "The number of the game's physics query layer `Query_NavigationWater`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. Water for navigation. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 105 on 1.0.0.3576 and is 106 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "str Query_NavigationWater",
+          "ops": [
+            "add 7",
+            "expect BA ?? ?? 00 00 48 8D 0D ?? ?? ?? ?? E8",
+            "read u32 1"
+          ],
+          "index": 0,
+          "source": "CDAL, from the game's code alone. The function that registers every layer name with its number."
+        },
+        {
+          "pattern": "str Query_NavigationWater",
+          "ops": [
+            "add -7",
+            "expect C7 45 ?? ?? ?? 00 00 4C 8D 0D",
+            "read u32 3"
+          ],
+          "index": 1,
+          "source": "CDAL, from the game's code alone. The table the game builds from the same names, which stores the number next to the name."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_NavigationWater\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6984,
+      "name": "PhysicsLayer::QueryCameraBlock",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "The number of the game's physics query layer `Query_CameraBlock`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. What blocks the camera. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 107 on 1.0.0.3576 and is 108 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "str Query_CameraBlock",
+          "ops": [
+            "add 7",
+            "expect BA ?? ?? 00 00 48 8D 0D ?? ?? ?? ?? E8",
+            "read u32 1"
+          ],
+          "index": 0,
+          "source": "CDAL, from the game's code alone. The function that registers every layer name with its number."
+        },
+        {
+          "pattern": "str Query_CameraBlock",
+          "ops": [
+            "add -7",
+            "expect C7 45 ?? ?? ?? 00 00 4C 8D 0D",
+            "read u32 3"
+          ],
+          "index": 1,
+          "source": "CDAL, from the game's code alone. The table the game builds from the same names, which stores the number next to the name."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_CameraBlock\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6985,
+      "name": "PhysicsLayer::QueryCameraBlockInPhotoMode",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "The number of the game's physics query layer `Query_CameraBlockInPhotoMode`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. What blocks the camera in photo mode. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 108 on 1.0.0.3576 and is 109 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "str Query_CameraBlockInPhotoMode",
+          "ops": [
+            "add 7",
+            "expect BA ?? ?? 00 00 48 8D 0D ?? ?? ?? ?? E8",
+            "read u32 1"
+          ],
+          "index": 0,
+          "source": "CDAL, from the game's code alone. The function that registers every layer name with its number."
+        },
+        {
+          "pattern": "str Query_CameraBlockInPhotoMode",
+          "ops": [
+            "add -7",
+            "expect C7 45 ?? ?? ?? 00 00 4C 8D 0D",
+            "read u32 3"
+          ],
+          "index": 1,
+          "source": "CDAL, from the game's code alone. The table the game builds from the same names, which stores the number next to the name."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_CameraBlockInPhotoMode\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6986,
+      "name": "PhysicsLayer::QueryAttackableFindActor",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "The number of the game's physics query layer `Query_AttackableFindActor`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. Actors that can be attacked. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 109 on 1.0.0.3576 and is 110 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "str Query_AttackableFindActor",
+          "ops": [
+            "add 7",
+            "expect BA ?? ?? 00 00 48 8D 0D ?? ?? ?? ?? E8",
+            "read u32 1"
+          ],
+          "index": 0,
+          "source": "CDAL, from the game's code alone. The function that registers every layer name with its number."
+        },
+        {
+          "pattern": "str Query_AttackableFindActor",
+          "ops": [
+            "add -7",
+            "expect C7 45 ?? ?? ?? 00 00 4C 8D 0D",
+            "read u32 3"
+          ],
+          "index": 1,
+          "source": "CDAL, from the game's code alone. The table the game builds from the same names, which stores the number next to the name."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_AttackableFindActor\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6987,
+      "name": "PhysicsLayer::QueryAttackableFindGimmick",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "The number of the game's physics query layer `Query_AttackableFindGimmick`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. Gimmicks that can be attacked. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 110 on 1.0.0.3576 and is 111 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "str Query_AttackableFindGimmick",
+          "ops": [
+            "add 7",
+            "expect BA ?? ?? 00 00 48 8D 0D ?? ?? ?? ?? E8",
+            "read u32 1"
+          ],
+          "index": 0,
+          "source": "CDAL, from the game's code alone. The function that registers every layer name with its number."
+        },
+        {
+          "pattern": "str Query_AttackableFindGimmick",
+          "ops": [
+            "add -7",
+            "expect C7 45 ?? ?? ?? 00 00 4C 8D 0D",
+            "read u32 3"
+          ],
+          "index": 1,
+          "source": "CDAL, from the game's code alone. The table the game builds from the same names, which stores the number next to the name."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_AttackableFindGimmick\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6988,
+      "name": "PhysicsLayer::QueryRagdoll",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "The number of the game's physics query layer `Query_Ragdoll`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. Ragdolls. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 111 on 1.0.0.3576 and is 112 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "str Query_Ragdoll",
+          "ops": [
+            "add 7",
+            "expect BA ?? ?? 00 00 48 8D 0D ?? ?? ?? ?? E8",
+            "read u32 1"
+          ],
+          "index": 0,
+          "source": "CDAL, from the game's code alone. The function that registers every layer name with its number."
+        },
+        {
+          "pattern": "str Query_Ragdoll",
+          "ops": [
+            "add -7",
+            "expect C7 45 ?? ?? ?? 00 00 4C 8D 0D",
+            "read u32 3"
+          ],
+          "index": 1,
+          "source": "CDAL, from the game's code alone. The table the game builds from the same names, which stores the number next to the name."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_Ragdoll\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6989,
+      "name": "PhysicsLayer::QueryRemoteCatchTarget",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "The number of the game's physics query layer `Query_RemoteCatchTarget`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. What can be caught from a distance. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 112 on 1.0.0.3576 and is 113 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "str Query_RemoteCatchTarget",
+          "ops": [
+            "add 7",
+            "expect BA ?? ?? 00 00 48 8D 0D ?? ?? ?? ?? E8",
+            "read u32 1"
+          ],
+          "index": 0,
+          "source": "CDAL, from the game's code alone. The function that registers every layer name with its number."
+        },
+        {
+          "pattern": "str Query_RemoteCatchTarget",
+          "ops": [
+            "add -7",
+            "expect C7 45 ?? ?? ?? 00 00 4C 8D 0D",
+            "read u32 3"
+          ],
+          "index": 1,
+          "source": "CDAL, from the game's code alone. The table the game builds from the same names, which stores the number next to the name."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_RemoteCatchTarget\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6990,
+      "name": "PhysicsLayer::QueryFindClimbTarget",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "The number of the game's physics query layer `Query_FindClimbTarget`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. What can be climbed. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 114 on 1.0.0.3576 and is 115 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "str Query_FindClimbTarget",
+          "ops": [
+            "add 7",
+            "expect BA ?? ?? 00 00 48 8D 0D ?? ?? ?? ?? E8",
+            "read u32 1"
+          ],
+          "index": 0,
+          "source": "CDAL, from the game's code alone. The function that registers every layer name with its number."
+        },
+        {
+          "pattern": "str Query_FindClimbTarget",
+          "ops": [
+            "add -7",
+            "expect C7 45 ?? ?? ?? 00 00 4C 8D 0D",
+            "read u32 3"
+          ],
+          "index": 1,
+          "source": "CDAL, from the game's code alone. The table the game builds from the same names, which stores the number next to the name."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_FindClimbTarget\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6991,
+      "name": "PhysicsLayer::QueryFindSafeActorPosition",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "The number of the game's physics query layer `Query_FindSafeActorPosition`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. What counts when the game looks for a safe place for an actor. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one was 128 on 1.0.0.3576 and is 129 on 1.0.0.4090. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "str Query_FindSafeActorPosition",
+          "ops": [
+            "add 7",
+            "expect BA ?? ?? 00 00 48 8D 0D ?? ?? ?? ?? E8",
+            "read u32 1"
+          ],
+          "index": 0,
+          "source": "CDAL, from the game's code alone. The function that registers every layer name with its number."
+        },
+        {
+          "pattern": "str Query_FindSafeActorPosition",
+          "ops": [
+            "add -7",
+            "expect C7 45 ?? ?? ?? 00 00 4C 8D 0D",
+            "read u32 3"
+          ],
+          "index": 1,
+          "source": "CDAL, from the game's code alone. The table the game builds from the same names, which stores the number next to the name."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_FindSafeActorPosition\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6992,
+      "name": "PhysicsLayer::QueryOnPhysicsPlatform",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "The number of the game's physics query layer `Query_OnPhysicsPlatform`, for the layer of a ray or shape query (ShapeQuery::Layer, and +8 of the descriptor PhysicsQuery::RunQueryFromDescriptor, 5914, takes). A constant, not a member offset. What counts as a physics platform an actor can stand on. What it covers is taken from its name unless said otherwise. The game numbers its layers by order, so a new layer moves the numbers after it: this one does not exist on 1.0.0.3576. A wrong number gives other hits and no error, so take it from this ID. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "str Query_OnPhysicsPlatform",
+          "ops": [
+            "add 7",
+            "expect BA ?? ?? 00 00 48 8D 0D ?? ?? ?? ?? E8",
+            "read u32 1"
+          ],
+          "index": 0,
+          "source": "CDAL, from the game's code alone. The function that registers every layer name with its number."
+        },
+        {
+          "pattern": "str Query_OnPhysicsPlatform",
+          "ops": [
+            "add -7",
+            "expect C7 45 ?? ?? ?? 00 00 4C 8D 0D",
+            "read u32 3"
+          ],
+          "index": 1,
+          "source": "CDAL, from the game's code alone. The table the game builds from the same names, which stores the number next to the name."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Scripted blind run from the name alone: the game registers its layers one by one, passing the string \"Query_OnPhysicsPlatform\" and the number to the same function; the signature reads that number. Second run: a second place that stores the number in front of the same string gives the same one.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    }
+  ]
+}

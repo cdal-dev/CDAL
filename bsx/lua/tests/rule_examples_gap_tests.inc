@@ -809,6 +809,19 @@ void menu_instant_smoothing_example(const fs::path& root) {
     latest.game.offsets["UiControlManager::SmoothedMenuTimeScale"] = 0x3A4;
     latest.start();
     CHECK(latest.fake.logged("menu_instant_smoothing: on") && latest.game.live() == 1);
+    // From game 2.07 (1.0.0.3999) on the place has a new ID, and the old one has no value.
+    gap::Run moved(root / "game_207", "menu_instant_smoothing", "[MenuInstantSmoothing]\nEnabled=1\n");
+    moved.game.bytes["FrameTimer::MenuTimeScaleReturn"] =
+        hex_bytes("C5 78 28 C0 C5 FA 10 B3 80 13 03 00 C4 41 18 57 E4 C5 F8 2E C6");
+    moved.game.offsets["UiControlManager::SmoothedMenuTimeScale"] = 0x31380;
+    moved.start(true);
+    CHECK(moved.fake.logged("menu_instant_smoothing: on") && moved.game.live() == 1);
+    CHECK(moved.game.installed[0].name == "FrameTimer::MenuTimeScaleReturn");
+    // A build with neither names the new ID, the one to look for.
+    gap::Run neither(root / "neither", "menu_instant_smoothing");
+    neither.game.offsets["UiControlManager::SmoothedMenuTimeScale"] = 0x31380;
+    neither.start(true, false);
+    CHECK(neither.fake.logged("needs FrameTimer::MenuTimeScaleReturn") && neither.game.installed.empty());
 }
 
 void slow_motion_ramp_example(const fs::path& root) {
