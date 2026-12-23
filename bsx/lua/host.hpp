@@ -13,6 +13,7 @@
 #include <filesystem>
 #include <memory>
 #include <map>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -656,6 +657,8 @@ struct UiStateSnapshot {
     bool menu_open = false;
     float menu_time_scale = 1.0f;
     uint32_t active_control_count = 0;
+    std::optional<bool> photo_mode;  // empty: not known yet, or can't be read on this game build
+    std::optional<bool> hud_hidden;
 };
 
 struct AudioCatalogEntry {

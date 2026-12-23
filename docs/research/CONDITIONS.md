@@ -123,7 +123,7 @@ All use RTTI signatures (the class name and slot), checked by disassembly on 1.0
 | 3263 | `ConditionData_CheckUnknownMeditationKnowledge::Evaluate` | `CheckUnknownMeditationKnowledge()`: an extra check on 3576 only |
 | 3264 | `ConditionData_GetMercenaryHiredCount::Evaluate` | `GetMercenaryHiredCount(CharacterKey) <op> n`: inline count |
 | 3265 | `ConditionData_CheckNotPlayableState::Evaluate` | `CheckNotPlayableState()`: inline flag byte; never returns 2 |
-| 3266 | `ConditionData_CheckLookAtSunDirection::Evaluate` | `CheckLookAtSunDirection()`: its test is a virtual call |
+| 3266 | `ConditionData_CheckLookAtSunDirection::Evaluate` | `CheckLookAtSunDirection()`: its test is a virtual call that takes the angle between the camera's forward direction and `SceneConstants::SunDirection` (6685), or the moon's (6686) when the moon is the main light |
 | 3267 | `ConditionData_IsEnableFriendly::Evaluate` | `IsEnableFriendly()`: inline, a CharacterInfo byte |
 | 3268 | `ConditionData_IsMagnetEnabled::Evaluate` | `IsMagnetEnabled()`: inline flag bits; never returns 2 |
 | 3269 | `ConditionData_HasBagDocking::Evaluate` | `HasBagDocking()`: inline list scan; never returns 2 |

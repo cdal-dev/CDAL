@@ -22164,7 +22164,7 @@
     "6678": {
       "name": "MapDestination::Position",
       "kind": "offset"
-      },
+    },
     "6679": {
       "name": "Appearance::RemoveVisualEquipItem",
       "kind": "function"
@@ -22184,6 +22184,18 @@
     "6683": {
       "name": "PackFileResourceMap::EnumeratePaths",
       "kind": "function"
+    },
+    "6684": {
+      "name": "RenderManager::SceneConstants",
+      "kind": "offset"
+    },
+    "6685": {
+      "name": "SceneConstants::SunDirection",
+      "kind": "offset"
+    },
+    "6686": {
+      "name": "SceneConstants::MoonDirection",
+      "kind": "offset"
     }
   }
 }

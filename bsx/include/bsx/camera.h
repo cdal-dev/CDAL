@@ -10,7 +10,7 @@ extern "C" {
 #endif
 
 #define BSX_CAMERA_SERVICE_V1 "BSX.Camera/1"
-#define BSX_CAMERA_VERSION 1u
+#define BSX_CAMERA_VERSION 2u /* 2 adds get_view */
 #define BSX_CAMERA_MAX_OWNER 64u
 
 /* Opaque nonzero lease token returned by acquire(); 0 is invalid. */
@@ -59,6 +59,31 @@ typedef struct bsx_camera_pose_v1 {
     float proj_y;           /* |mat2[5]| from ComposeCamera when HAS_PROJ is set */
     uint64_t sequence;      /* monotonic counter incremented on each observed write */
 } bsx_camera_pose_v1;
+
+enum bsx_camera_view_flags {
+    BSX_CAMERA_VIEW_VALID = 1u << 0,          /* view holds the current view matrix */
+    BSX_CAMERA_VIEW_HAS_PROJ = 1u << 1,       /* proj was built in the same camera update as view */
+    BSX_CAMERA_VIEW_PERSPECTIVE = 1u << 2,    /* proj is a perspective matrix; near_plane is set */
+    BSX_CAMERA_VIEW_REVERSED_DEPTH = 1u << 3, /* depth 1 is the near plane and 0 is far away */
+    BSX_CAMERA_VIEW_INFINITE_FAR = 1u << 4    /* no far plane; far_plane is 0 */
+};
+
+/* The main camera's matrices, copied as the game wrote them (after any BSX camera override).
+ * 16 floats, one row after the other, for row vectors: clip = (x, y, z, 1) * view * proj. An HLSL shader that
+ * reads them from a constant buffer with mul(vector, matrix) needs them declared row_major.
+ * view maps world positions to camera space. World coordinates are large, so for small details close to the
+ * camera subtract bsx_camera_pose_v1.position first and use only the rotation part of view.
+ * proj has the camera's field of view, aspect and near plane. BSX doesn't know whether the renderer adds its
+ * sub-pixel jitter for upscaling afterwards. */
+typedef struct bsx_camera_view_v1 {
+    uint32_t struct_size;   /* caller sets sizeof(bsx_camera_view_v1) */
+    uint32_t flags;         /* bsx_camera_view_flags bitmask */
+    float view[16];
+    float proj[16];
+    float near_plane;       /* read out of proj, in metres; 0 without PERSPECTIVE */
+    float far_plane;        /* 0 without PERSPECTIVE or with INFINITE_FAR */
+    uint64_t sequence;      /* same counter as bsx_camera_pose_v1.sequence: equal means the same update */
+} bsx_camera_view_v1;
 
 typedef struct bsx_camera_player_pose_v1 {
     uint32_t struct_size;   /* caller sets sizeof(bsx_camera_player_pose_v1) */
@@ -189,6 +214,14 @@ typedef struct bsx_camera_service_v1 {
                                   float viewport_width, float viewport_height,
                                   float out_xy_depth[3],
                                   char* err_out, size_t err_cap);
+
+    /* Version 2. Reads the full view and projection matrices of the main camera in one consistent copy.
+     * Safe to call without acquiring ownership. BSX_E_UNAVAILABLE until the game has drawn a camera, and
+     * without HAS_PROJ when only the view could be read. The game may be preparing the next frame while the
+     * GPU still draws the last one, so a renderer that needs an exact match keeps the last few copies and
+     * picks one by sequence. */
+    bsx_result (*get_view)(void* context, bsx_camera_view_v1* out,
+                           char* err_out, size_t err_cap);
 } bsx_camera_service_v1;
 
 #ifdef __cplusplus

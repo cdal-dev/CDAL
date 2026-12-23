@@ -282,7 +282,7 @@ void fixture() {
     playerSnapshot.position[1] = 0;
     playerSnapshot.position[2] = 3;
     service.api_version = 1;
-    service.struct_size = sizeof(World);
+    service.struct_size = offsetof(World, raycast);  // BSX before the raycast was added
     service.snapshot_player_state = [](void*, Player* p, char*, size_t) {
         *p = playerSnapshot;
         return BSX_OK;

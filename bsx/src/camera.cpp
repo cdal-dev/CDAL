@@ -31,6 +31,7 @@ constexpr double kDegToRad = kPi / 180.0;
 
 thread_local bool t_compose_wrote_mat = false;
 thread_local float t_compose_mat[16]{};
+thread_local bool t_compose_wrote_pose = false;  // a pose was written since the compose call began
 
 void write_err(char* err_out, std::size_t err_cap, std::string_view msg) noexcept {
     if (!err_out || !err_cap) return;
@@ -131,6 +132,30 @@ void CameraFreeCamAim::apply(float* matrix, float sign, float* forward, float* r
     }
 }
 
+ProjectionDepth read_projection_depth(const float proj[16]) noexcept {
+    ProjectionDepth out;
+    // Row vectors: depth = (z * m[10] + m[14]) / (z * m[11]), with m[11] = 1 or -1 for a perspective matrix.
+    const double m10 = proj[10], m11 = proj[11], m14 = proj[14];
+    if (std::fabs(std::fabs(m11) - 1.0) > 1e-3 || std::fabs(proj[15]) > 1e-3 || !std::isfinite(m10) ||
+        !std::isfinite(m14) || std::fabs(m14) < 1e-9)
+        return out;
+    // The distance where depth has this value; infinity when no distance reaches it.
+    const auto distance = [&](double depth) {
+        const double d = depth * m11 - m10;
+        const double at = std::fabs(d) < 1e-9 ? HUGE_VAL : m14 / d * m11;
+        return at < 0.0 ? HUGE_VAL : at;  // rounding of an infinite far plane can put it behind the camera
+    };
+    const double at0 = distance(0.0), at1 = distance(1.0);
+    const double near_plane = (std::min)(at0, at1), far_plane = (std::max)(at0, at1);
+    if (!(near_plane > 0.0) || !std::isfinite(near_plane) || near_plane == far_plane) return out;
+    out.perspective = true;
+    out.reversed = at1 < at0;
+    out.infinite_far = !std::isfinite(far_plane);
+    out.near_plane = static_cast<float>(near_plane);
+    out.far_plane = out.infinite_far ? 0.0f : static_cast<float>(far_plane);
+    return out;
+}
+
 bool build_camera_basis(const float forward[3], const float up_opt[3],
                         float out_fwd[3], float out_right[3], float out_up[3]) noexcept {
     if (!normalize3_strict(forward, out_fwd)) return false;
@@ -186,6 +211,7 @@ CameraManager::CameraManager(CameraBackend backend) : backend_(std::move(backend
     service_.set_roll = &CameraManager::api_set_roll;
     service_.reset_roll = &CameraManager::api_reset_roll;
     service_.world_to_screen = &CameraManager::api_world_to_screen;
+    service_.get_view = &CameraManager::api_get_view;
 
     host_service_.struct_size = sizeof(bsx_camera_host_service_v1);
     host_service_.api_version = BSX_CAMERA_HOST_VERSION;
@@ -495,9 +521,28 @@ bool CameraManager::read_pose_seqlock(bsx_camera_pose_v1& out) const noexcept {
     return false;
 }
 
+bool CameraManager::read_view_seqlock(bsx_camera_view_v1& out) const noexcept {
+    for (int attempt = 0; attempt < 8; ++attempt) {
+        const std::uint64_t seq = pose_seq_.load(std::memory_order_acquire);
+        if (seq & 1u) continue;
+        if (!pose_valid_.load(std::memory_order_acquire)) return false;
+        for (int i = 0; i < 16; ++i) {
+            out.view[i] = pose_view_[i].load(std::memory_order_relaxed);
+            out.proj[i] = pose_proj_[i].load(std::memory_order_relaxed);
+        }
+        out.flags = BSX_CAMERA_VIEW_VALID;
+        if (pose_has_full_proj_.load(std::memory_order_relaxed)) out.flags |= BSX_CAMERA_VIEW_HAS_PROJ;
+        out.sequence = pose_write_count_.load(std::memory_order_relaxed);
+        std::atomic_thread_fence(std::memory_order_acquire);
+        if (pose_seq_.load(std::memory_order_acquire) == seq) return true;
+    }
+    return false;
+}
+
 void CameraManager::write_pose_seqlock(const float wpos[3], const float fwd[3],
                                        const float right[3], const float up[3],
-                                       float roll_deg) noexcept {
+                                       float roll_deg, const float view[16]) noexcept {
+    const bool has_proj = next_proj_ready_.exchange(false, std::memory_order_acq_rel);
     const std::uint64_t seq = pose_seq_.load(std::memory_order_relaxed);
     pose_seq_.store(seq + 1u, std::memory_order_release);
     pose_x_.store(wpos[0], std::memory_order_relaxed);
@@ -513,6 +558,11 @@ void CameraManager::write_pose_seqlock(const float wpos[3], const float fwd[3],
     pose_up_y_.store(up[1], std::memory_order_relaxed);
     pose_up_z_.store(up[2], std::memory_order_relaxed);
     pose_roll_.store(roll_deg, std::memory_order_relaxed);
+    for (int i = 0; i < 16; ++i) {
+        pose_view_[i].store(view[i], std::memory_order_relaxed);
+        pose_proj_[i].store(has_proj ? next_proj_[i].load(std::memory_order_relaxed) : 0.0f, std::memory_order_relaxed);
+    }
+    pose_has_full_proj_.store(has_proj, std::memory_order_relaxed);
     pose_write_count_.fetch_add(1u, std::memory_order_relaxed);
     pose_valid_.store(true, std::memory_order_release);
     pose_seq_.store(seq + 2u, std::memory_order_release);
@@ -694,10 +744,12 @@ void CameraManager::on_write_camera_pose(float mat[16], float wpos[3],
         t_compose_wrote_mat = true;
     }
 
-    write_pose_seqlock(wpos, fwd, right, up, roll_deg);
+    write_pose_seqlock(wpos, fwd, right, up, roll_deg, mat);
+    t_compose_wrote_pose = true;
 }
 
 void CameraManager::on_compose_camera_pre(bool is_main_vr, std::uintptr_t composed_cam) noexcept {
+    t_compose_wrote_pose = false;
     t_compose_wrote_mat = false;
     if (is_main_vr && composed_cam != 0) {
         main_camera_ptr_.store(composed_cam, std::memory_order_release);
@@ -786,6 +838,35 @@ void CameraManager::on_compose_camera_post_observe(float live_fov,
     }
 }
 
+void CameraManager::on_main_projection(const float proj[16]) noexcept {
+    for (int i = 0; i < 16; ++i) {
+        if (!std::isfinite(proj[i])) return;
+    }
+    if (!t_compose_wrote_pose) {  // the pose write comes after the compose call
+        for (int i = 0; i < 16; ++i) next_proj_[i].store(proj[i], std::memory_order_relaxed);
+        next_proj_ready_.store(true, std::memory_order_release);
+        return;
+    }
+    // The pose was written inside the compose call: complete the copy it published.
+    const std::uint64_t seq = pose_seq_.load(std::memory_order_relaxed);
+    pose_seq_.store(seq + 1u, std::memory_order_release);
+    for (int i = 0; i < 16; ++i) pose_proj_[i].store(proj[i], std::memory_order_relaxed);
+    pose_has_full_proj_.store(true, std::memory_order_relaxed);
+    pose_seq_.store(seq + 2u, std::memory_order_release);
+    t_compose_wrote_pose = false;
+}
+
+void CameraManager::on_main_camera_kind(bool known, bool photo) noexcept {
+    photo_camera_.store(photo, std::memory_order_relaxed);
+    camera_kind_known_.store(known, std::memory_order_release);
+}
+
+bool CameraManager::photo_mode(bool& out) const noexcept {
+    if (!camera_kind_known_.load(std::memory_order_acquire)) return false;
+    out = photo_camera_.load(std::memory_order_relaxed);
+    return true;
+}
+
 bool CameraManager::on_get_camera_transform(std::uintptr_t cam,
                                             float& out_x, float& out_y, float& out_z) const noexcept {
     if (!cam || !transform_override_active_.load(std::memory_order_acquire)) return false;
@@ -846,6 +927,35 @@ bsx_result CameraManager::get_pose(bsx_camera_pose_v1* out, char* err_out, std::
     if (!read_pose_seqlock(snap)) {
         write_err(err_out, err_cap, "camera pose not yet observed");
         return BSX_E_UNAVAILABLE;
+    }
+    *out = snap;
+    return BSX_OK;
+}
+
+bsx_result CameraManager::get_view(bsx_camera_view_v1* out, char* err_out, std::size_t err_cap) {
+    clear_err(err_out, err_cap);
+    if (!out || out->struct_size < sizeof(bsx_camera_view_v1)) {
+        write_err(err_out, err_cap, "invalid out pointer or struct_size");
+        return BSX_E_ARGS;
+    }
+    std::string err;
+    if (!ensure_hooks_ready(false, err)) {
+        write_err(err_out, err_cap, err);
+        return BSX_E_UNAVAILABLE;
+    }
+    bsx_camera_view_v1 snap{};
+    snap.struct_size = out->struct_size;
+    if (!read_view_seqlock(snap)) {
+        write_err(err_out, err_cap, "camera pose not yet observed");
+        return BSX_E_UNAVAILABLE;
+    }
+    if (snap.flags & BSX_CAMERA_VIEW_HAS_PROJ) {
+        const ProjectionDepth depth = read_projection_depth(snap.proj);
+        if (depth.perspective) snap.flags |= BSX_CAMERA_VIEW_PERSPECTIVE;
+        if (depth.reversed) snap.flags |= BSX_CAMERA_VIEW_REVERSED_DEPTH;
+        if (depth.infinite_far) snap.flags |= BSX_CAMERA_VIEW_INFINITE_FAR;
+        snap.near_plane = depth.near_plane;
+        snap.far_plane = depth.far_plane;
     }
     *out = snap;
     return BSX_OK;
@@ -1620,6 +1730,8 @@ void CameraManager::host_reset_observer() noexcept {
     pose_proj_x_.store(0.0f, std::memory_order_relaxed);
     pose_proj_y_.store(0.0f, std::memory_order_relaxed);
     pose_fov_.store(0.0f, std::memory_order_relaxed);
+    next_proj_ready_.store(false, std::memory_order_release);
+    camera_kind_known_.store(false, std::memory_order_release);
 }
 
 // ---------------------------------------------------------------------------
@@ -1633,6 +1745,10 @@ std::uint8_t CameraManager::api_is_available(void* ctx, char* err_out, std::size
 bsx_result CameraManager::api_get_pose(void* ctx, bsx_camera_pose_v1* out,
                                        char* err_out, std::size_t err_cap) {
     return ctx ? static_cast<CameraManager*>(ctx)->get_pose(out, err_out, err_cap) : BSX_E_ARGS;
+}
+
+bsx_result CameraManager::api_get_view(void* ctx, bsx_camera_view_v1* out, char* err_out, std::size_t err_cap) {
+    return ctx ? static_cast<CameraManager*>(ctx)->get_view(out, err_out, err_cap) : BSX_E_ARGS;
 }
 
 bsx_result CameraManager::api_get_player_pose(void* ctx, bsx_camera_player_pose_v1* out,

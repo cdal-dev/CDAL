@@ -227,7 +227,7 @@ void ensure_panel_and_services() {
     (void)sync_locale();
     if (!g_world) {
         const auto* w = static_cast<const bsx_world_service_v1*>(g_bsx->get_service(BSX_WORLD_SERVICE_V1));
-        if (w && w->struct_size >= sizeof(*w) && w->api_version >= 1) g_world = w;
+        if (BSX_WORLD_HAS(w, queue_stat_add)) g_world = w;
     }
     if (!g_ui) {
         const auto* u = static_cast<const bsx_overlay_ui_service_v1*>(g_bsx->get_service(BSX_OVERLAY_UI_SERVICE_V1));

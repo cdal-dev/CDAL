@@ -16,8 +16,8 @@
 //   StatChange=1 ; the before-call stat observation, installed only when a plugin subscribes; 0 keeps it off
 //   StatChangePlayerOnly=0 ; 1 emits only for the controlled actor's stat container
 //   WorldReady=1 ; the API-3 world readiness preview (no replay); 0 keeps it off
-//   WorldReads=1 ; player, actor, weather and stat reads through BSX.World/1; the actor list hook is placed
-//              ; when a plugin asks for the service; needs WorldReady=1; 0 keeps the reads off
+//   WorldReads=1 ; player, actor, weather and stat reads and raycasts through BSX.World/1; the actor list hook
+//              ; is placed when a plugin asks for the service; needs WorldReady=1; 0 keeps them off
 //   CoSave=0 ; per-save plugin/Lua data; also requires WorldReady=1
 //   CombatEvents=1 ; queued API-3 hit/death/revive observations, installed only when a plugin
 //              ; subscribes; 0 keeps them off

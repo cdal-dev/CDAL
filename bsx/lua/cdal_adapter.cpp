@@ -25,8 +25,10 @@
 #include "photo_pose_runtime.hpp"
 #include "text_override_runtime.hpp"
 #include <bsx/camera.h>
+#include <bsx/world.h>
 #include "../src/actor_snapshot.hpp"
 #include "../src/camera_host_abi.h"
+#include "../src/physics_ray.hpp"
 #include <cdal/cdal.h>
 #include <cdal/ids.hpp>
 #include "companion_activity.hpp"
@@ -66,7 +68,6 @@
 
 namespace bsx::lua {
 namespace {
-namespace ui_state_observer { void reset() noexcept; }
 namespace audio_api { void reset() noexcept; }
 void report_cdal_feature_ids(const char* owner, const char* feature, bool on, const char* reason,
                              const uint32_t* ids, uint32_t id_count) noexcept {
@@ -12688,7 +12689,6 @@ void reset_server_queue(void*) {
     state.client_player_char_ctrl.store(0, std::memory_order_release);
     state.player_actor_key.store(0, std::memory_order_release);
     state.player_physics_body.store(0, std::memory_order_release);
-    ui_state_observer::reset();
     audio_api::reset();
     {
         SrwExclusiveGuard guard(state.aux_lock);
@@ -19050,16 +19050,11 @@ bool set_switch(void*, std::string_view group, std::string_view switch_name, uin
 
 namespace raycast_3d {
 
-constexpr std::uintptr_t kOffWorldPhysicsManager = 0xD8u;
-constexpr std::uintptr_t kOffPhysicsManagerContext = 0x10u;
-// The game's layer Query_TerrainIgnoreSmallObject. It hits the ground and rocks. Query_Terrain (0x55) misses the
-// ground on 1.0.0.4090 and hits the invisible walls between the game's 160 m physics cells instead.
-constexpr uint32_t kDefaultRaycastLayer = 0x56u;
-constexpr uint32_t kMaxRaycastLayer = 0x200u;
+namespace ray = ::bsx::physics_ray;
 
+// What it takes to name the actor a ray hit; the ray itself is in physics_ray.hpp.
 struct RaycastAddrsPod {
-    std::uintptr_t addr_world_global = 0;
-    std::uintptr_t addr_collect_hits = 0;
+    ray::Addresses query;
     std::uintptr_t off_world_actor_mgr = 0;
     std::uintptr_t addr_find_scope = 0;
     std::uintptr_t addr_release_scope = 0;
@@ -19068,14 +19063,6 @@ struct RaycastAddrsPod {
     std::uintptr_t vt_client_child = 0;
 };
 
-struct HitRecordArray {
-    uint8_t* data = nullptr;
-    uint32_t count = 0;
-    uint32_t capacity = 0;
-    uint64_t alloc_ctx = 0;
-};
-static_assert(sizeof(HitRecordArray) == 24, "HitRecordArray size mismatch");
-
 struct State {
     std::mutex mutex;
     bool resolved = false;
@@ -19083,10 +19070,6 @@ struct State {
 };
 
 State g_raycast;
-
-constexpr bool is_canon_aligned8(std::uintptr_t p) noexcept {
-    return p >= 0x10000ULL && p < 0x00007FFFFFFFFFFFULL && (p & 7ULL) == 0ULL;
-}
 
 void resolve_addrs_locked() {
     if (g_raycast.resolved) return;
@@ -19099,8 +19082,7 @@ void resolve_addrs_locked() {
         if (cdal_build_supports(id, 0) && cdal_value(id, &v) == CDAL_OK && v <= 0x10000ULL)
             out = static_cast<std::uintptr_t>(v);
     };
-    check_addr(cdal::ids::WorldSystem::sInstance, g_raycast.addrs.addr_world_global);
-    check_addr(cdal::ids::PhysicsQuery::CollectHitsByMode, g_raycast.addrs.addr_collect_hits);
+    g_raycast.addrs.query = ray::resolve();
     check_off(cdal::ids::WorldSystem::ActorManager, g_raycast.addrs.off_world_actor_mgr);
     check_addr(cdal::ids::ClientActorManager::FindActorScope, g_raycast.addrs.addr_find_scope);
     check_addr(cdal::ids::ClientActorScope::Release, g_raycast.addrs.addr_release_scope);
@@ -19113,7 +19095,7 @@ bool seh_validate_actor_key(const RaycastAddrsPod& addrs, std::uintptr_t world,
                             std::uintptr_t actor_cand, uint32_t cand_key,
                             uint32_t& out_key) noexcept {
     out_key = 0;
-    if (!is_canon_aligned8(world) || !is_canon_aligned8(actor_cand) || cand_key == 0u ||
+    if (!ray::is_object(world) || !ray::is_object(actor_cand) || cand_key == 0u ||
         !addrs.off_world_actor_mgr || !addrs.addr_find_scope || !addrs.addr_release_scope) {
         return false;
     }
@@ -19121,7 +19103,7 @@ bool seh_validate_actor_key(const RaycastAddrsPod& addrs, std::uintptr_t world,
     bool acquired = false;
     __try {
         const std::uintptr_t actor_mgr = *reinterpret_cast<const std::uintptr_t*>(world + addrs.off_world_actor_mgr);
-        if (!is_canon_aligned8(actor_mgr)) return false;
+        if (!ray::is_object(actor_mgr)) return false;
         using FindScopeFn = void* (*)(void*, uint64_t*, uint32_t);
         using ReleaseScopeFn = void (*)(uint64_t*);
         reinterpret_cast<FindScopeFn>(addrs.addr_find_scope)(
@@ -19157,11 +19139,11 @@ bool seh_extract_raycast_actor(const RaycastAddrsPod& addrs,
     if (!hit_ptr || addrs.off_actor_key == 0u) return false;
     __try {
         const std::uintptr_t p50 = *reinterpret_cast<const std::uintptr_t*>(hit_ptr + 0x50u);
-        if (!is_canon_aligned8(p50)) return false;
+        if (!ray::is_object(p50)) return false;
         const std::uintptr_t p20 = *reinterpret_cast<const std::uintptr_t*>(p50 + 0x20u);
-        if (!is_canon_aligned8(p20)) return false;
+        if (!ray::is_object(p20)) return false;
         const std::uintptr_t p08 = *reinterpret_cast<const std::uintptr_t*>(p20 + 0x08u);
-        if (!is_canon_aligned8(p08) || p08 < 0x28u) return false;
+        if (!ray::is_object(p08) || p08 < 0x28u) return false;
         const std::uintptr_t cand = p08 - 0x28u;
         const std::uintptr_t vt = *reinterpret_cast<const std::uintptr_t*>(cand);
         if (vt == 0u || (vt != addrs.vt_client_normal && vt != addrs.vt_client_child)) return false;
@@ -19175,110 +19157,6 @@ bool seh_extract_raycast_actor(const RaycastAddrsPod& addrs,
         out_key = 0;
         return false;
     }
-}
-
-bool seh_query_raycast_segment(const RaycastAddrsPod& addrs,
-                               float x1, float y1, float z1,
-                               float x2, float y2, float z2,
-                               uint32_t layer,
-                               RaycastSegmentResult& out,
-                               uint8_t& out_err_code) noexcept {
-    out = RaycastSegmentResult{};
-    out_err_code = 0;
-    if (!addrs.addr_world_global || !addrs.addr_collect_hits) {
-        out_err_code = 1;
-        return false;
-    }
-    std::uintptr_t world = 0;
-    std::uintptr_t actor_cand = 0;
-    uint32_t cand_key = 0;
-    alignas(16) uint8_t hit_buf[0x58]{};
-    const uint8_t* hit_ptr = nullptr;
-    __try {
-        world = *reinterpret_cast<const std::uintptr_t*>(addrs.addr_world_global);
-        if (!is_canon_aligned8(world)) {
-            out_err_code = 1;
-            return false;
-        }
-        const std::uintptr_t phys_mgr = *reinterpret_cast<const std::uintptr_t*>(world + kOffWorldPhysicsManager);
-        if (!is_canon_aligned8(phys_mgr)) {
-            out_err_code = 1;
-            return false;
-        }
-        const std::uintptr_t phys_ctx = *reinterpret_cast<const std::uintptr_t*>(phys_mgr + kOffPhysicsManagerContext);
-        if (!is_canon_aligned8(phys_ctx)) {
-            out_err_code = 1;
-            return false;
-        }
-
-        alignas(16) uint8_t desc[0x44]{};
-        desc[0x00u] = 0u;
-        desc[0x01u] = 0u;
-        desc[0x02u] = 1u;
-        *reinterpret_cast<uint32_t*>(desc + 0x08u) = layer;
-        *reinterpret_cast<float*>(desc + 0x28u) = x1;
-        *reinterpret_cast<float*>(desc + 0x2Cu) = y1;
-        *reinterpret_cast<float*>(desc + 0x30u) = z1;
-        *reinterpret_cast<float*>(desc + 0x34u) = x2;
-        *reinterpret_cast<float*>(desc + 0x38u) = y2;
-        *reinterpret_cast<float*>(desc + 0x3Cu) = z2;
-
-        *reinterpret_cast<float*>(hit_buf + 0x00u) = 1.0f;
-        HitRecordArray arr{hit_buf, 0u, 1u, 0ull};
-        void* handle[2]{&arr, nullptr};
-
-        using CollectHitsFn = uint8_t (*)(void* phys_ctx, const void* qdesc, uint8_t mode, void** out_handle);
-        const uint8_t any_hit = reinterpret_cast<CollectHitsFn>(addrs.addr_collect_hits)(
-            reinterpret_cast<void*>(phys_ctx), desc, 0u, handle);
-
-        if (!any_hit || arr.count == 0u || !arr.data) {
-            out = RaycastSegmentResult{};
-            return true;
-        }
-        const std::uintptr_t data_addr = reinterpret_cast<std::uintptr_t>(arr.data);
-        if (data_addr < 0x10000ULL || data_addr >= 0x00007FFFFFFFFFFFULL) {
-            out_err_code = 2;
-            return false;
-        }
-        hit_ptr = arr.data;
-        const float fraction = *reinterpret_cast<const float*>(hit_ptr + 0x00u);
-        const float distance = *reinterpret_cast<const float*>(hit_ptr + 0x04u);
-        const float hx = *reinterpret_cast<const float*>(hit_ptr + 0x08u);
-        const float hy = *reinterpret_cast<const float*>(hit_ptr + 0x0Cu);
-        const float hz = *reinterpret_cast<const float*>(hit_ptr + 0x10u);
-        const float nx = *reinterpret_cast<const float*>(hit_ptr + 0x24u);
-        const float ny = *reinterpret_cast<const float*>(hit_ptr + 0x28u);
-        const float nz = *reinterpret_cast<const float*>(hit_ptr + 0x2Cu);
-        if (!std::isfinite(fraction) || !std::isfinite(distance) ||
-            !std::isfinite(hx) || !std::isfinite(hy) || !std::isfinite(hz) ||
-            !std::isfinite(nx) || !std::isfinite(ny) || !std::isfinite(nz)) {
-            out_err_code = 3;
-            return false;
-        }
-
-        out.hit = true;
-        out.x = hx;
-        out.y = hy;
-        out.z = hz;
-        out.nx = nx;
-        out.ny = ny;
-        out.nz = nz;
-        out.distance = distance;
-        out.fraction = fraction;
-        out.actor_key = 0u;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
-        out = RaycastSegmentResult{};
-        out_err_code = 2;
-        return false;
-    }
-
-    if (out.hit && hit_ptr != nullptr && seh_extract_raycast_actor(addrs, hit_ptr, actor_cand, cand_key)) {
-        uint32_t validated = 0u;
-        if (seh_validate_actor_key(addrs, world, actor_cand, cand_key, validated)) {
-            out.actor_key = validated;
-        }
-    }
-    return true;
 }
 
 bool query_raycast_segment(void*, float x1, float y1, float z1,
@@ -19301,22 +19179,22 @@ bool query_raycast_segment(void*, float x1, float y1, float z1,
     const float dy = y2 - y1;
     const float dz = z2 - z1;
     const float seg_len = std::sqrt(dx * dx + dy * dy + dz * dz);
-    if (!std::isfinite(seg_len) || seg_len <= 1e-4f) {
+    if (!std::isfinite(seg_len) || seg_len <= ray::kMinLength) {
         error = "raycast segment length must exceed 1e-4";
         return false;
     }
     float ex = x2, ey = y2, ez = z2;
-    if (seg_len > 1000.0f) {
-        const float scale = 1000.0f / seg_len;
+    if (seg_len > ray::kMaxLength) {
+        const float scale = ray::kMaxLength / seg_len;
         ex = x1 + dx * scale;
         ey = y1 + dy * scale;
         ez = z1 + dz * scale;
     }
-    if (layer_mask >= kMaxRaycastLayer) {
+    if (layer_mask >= ray::kLayerCount) {
         error = "raycast layer_mask must be < 0x200";
         return false;
     }
-    const uint32_t layer = (layer_mask == 0u) ? kDefaultRaycastLayer : layer_mask;
+    const uint32_t layer = (layer_mask == 0u) ? ray::kDefaultLayer : layer_mask;
 
     RaycastAddrsPod addrs{};
     {
@@ -19324,18 +19202,31 @@ bool query_raycast_segment(void*, float x1, float y1, float z1,
         resolve_addrs_locked();
         addrs = g_raycast.addrs;
     }
-    if (!addrs.addr_world_global || !addrs.addr_collect_hits) {
+    if (!addrs.query.ready()) {
         error = "3D raycast CDAL IDs unavailable on this build";
         return false;
     }
-    uint8_t err_code = 0u;
-    if (!seh_query_raycast_segment(addrs, x1, y1, z1, ex, ey, ez, layer, out, err_code)) {
-        switch (err_code) {
-        case 1: error = "physics world context unavailable"; break;
-        case 3: error = "raycast returned non-finite hit data"; break;
-        default: error = "native physics raycast fault"; break;
-        }
+    const float start[3]{x1, y1, z1}, end[3]{ex, ey, ez};
+    ray::Hit hit;
+    if (const auto result = ray::cast(addrs.query, start, end, layer, hit); result != ray::Result::Ok) {
+        error = ray::reason(result);
         return false;
+    }
+    if (!hit.hit) return true;
+    out.hit = true;
+    out.x = hit.position[0];
+    out.y = hit.position[1];
+    out.z = hit.position[2];
+    out.nx = hit.normal[0];
+    out.ny = hit.normal[1];
+    out.nz = hit.normal[2];
+    out.distance = hit.distance;
+    out.fraction = hit.fraction;
+    std::uintptr_t actor = 0;
+    uint32_t key = 0, validated = 0;
+    if (seh_extract_raycast_actor(addrs, hit.record, actor, key) &&
+        seh_validate_actor_key(addrs, hit.world, actor, key, validated)) {
+        out.actor_key = validated;
     }
     return true;
 }
@@ -19344,205 +19235,37 @@ bool query_raycast_segment(void*, float x1, float y1, float z1,
 #endif
 namespace ui_state_observer {
 #ifdef CDAL_HAS_HOOKS
-struct UiSamplePod {
-    bool world_map_open = false;
-    bool main_menu_open = false;
-    bool menu_open = false;
-    float menu_time_scale = 1.0f;
-    uint32_t active_control_count = 0;
-};
-
-struct State {
-    SRWLOCK init_lock = SRWLOCK_INIT;
-    bool hook_attempted = false;
-    bool hook_ready = false;
-    std::string hook_err;
-    cdal::hooks::MidHook* hook = nullptr;
-    std::uintptr_t off_desc_link = 0;
-    std::uintptr_t off_req_scale = 0;
-    std::uintptr_t off_state = 0;
-    std::uintptr_t off_script = 0;
-    std::uintptr_t vt_world_map = 0;
-    std::uintptr_t vt_main_menu = 0;
-    std::atomic<bool> observed{false};
-    std::atomic<bool> world_map_open{false};
-    std::atomic<bool> main_menu_open{false};
-    std::atomic<bool> menu_open{false};
-    std::atomic<float> menu_time_scale{1.0f};
-    std::atomic<uint32_t> active_control_count{0};
-} g_ui_state;
-
-void reset() noexcept {
-    g_ui_state.observed.store(false, std::memory_order_release);
-    g_ui_state.world_map_open.store(false, std::memory_order_release);
-    g_ui_state.main_menu_open.store(false, std::memory_order_release);
-    g_ui_state.menu_open.store(false, std::memory_order_release);
-    g_ui_state.menu_time_scale.store(1.0f, std::memory_order_relaxed);
-    g_ui_state.active_control_count.store(0u, std::memory_order_release);
-}
-
-bool seh_sample_ui_controls(std::uintptr_t mgr,
-                            std::uintptr_t off_desc_link,
-                            std::uintptr_t off_req_scale,
-                            std::uintptr_t off_state,
-                            std::uintptr_t off_script,
-                            std::uintptr_t vt_world_map,
-                            std::uintptr_t vt_main_menu,
-                            UiSamplePod& out) noexcept {
-    out = UiSamplePod{};
-    if (mgr < 0x10000u || !off_desc_link || !off_req_scale || !off_state || !off_script) return false;
-    __try {
-        const std::uintptr_t list_hdr = *reinterpret_cast<const std::uintptr_t*>(mgr + 0x38u);
-        if (list_hdr < 0x10000u) return false;
-        const std::uintptr_t arr = *reinterpret_cast<const std::uintptr_t*>(list_hdr);
-        const uint32_t count = *reinterpret_cast<const uint32_t*>(list_hdr + 8u);
-        if (count == 0u) return true;
-        if (arr < 0x10000u) return false;
-        const uint32_t capped = count > 256u ? 256u : count;
-        for (uint32_t i = 0; i < capped; ++i) {
-            const std::uintptr_t ctrl = reinterpret_cast<const std::uintptr_t*>(arr)[i];
-            if (ctrl < 0x10000u) continue;
-            const std::uintptr_t link = *reinterpret_cast<const std::uintptr_t*>(ctrl + 0xA0u);
-            if (link < 0x10000u) continue;
-            const std::uintptr_t desc = *reinterpret_cast<const std::uintptr_t*>(link + off_desc_link);
-            if (desc < 0x10000u) continue;
-            const uint8_t st = *reinterpret_cast<const uint8_t*>(desc + off_state);
-            if (st != 0u && st != 1u) continue;
-            ++out.active_control_count;
-            const float req = *reinterpret_cast<const float*>(desc + off_req_scale);
-            if (req == req && req >= 0.0f && req < 0.999f) {
-                out.menu_open = true;
-                if (req < out.menu_time_scale) out.menu_time_scale = req;
-            }
-            const std::uintptr_t script = *reinterpret_cast<const std::uintptr_t*>(desc + off_script);
-            if (script >= 0x10000u) {
-                const std::uintptr_t vt = *reinterpret_cast<const std::uintptr_t*>(script);
-                if (vt_world_map && vt == vt_world_map) {
-                    out.world_map_open = true;
-                    out.menu_open = true;
-                }
-                if (vt_main_menu && vt == vt_main_menu) {
-                    out.main_menu_open = true;
-                    out.menu_open = true;
-                }
-            }
-        }
-        return true;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
-        return false;
-    }
-}
-
-bool ensure_hook(std::string& error) {
-    SrwExclusiveGuard guard(g_ui_state.init_lock);
-    if (g_ui_state.hook_attempted) {
-        const bool ok = g_ui_state.hook_ready;
-        error = g_ui_state.hook_err;
-        return ok;
-    }
-    g_ui_state.hook_attempted = true;
-    auto req_off = [&](uint32_t id, std::uintptr_t& dst) -> bool {
-        uint64_t v = 0;
-        if (!cdal_build_supports(id, 0) || cdal_value(id, &v) != CDAL_OK || v > 0x2000u) return false;
-        dst = static_cast<std::uintptr_t>(v);
-        return true;
-    };
-    if (!cdal_build_supports(cdal::ids::UiControlManager::GetMenuTimeScale, 0) ||
-        !req_off(cdal::ids::UiControl::DescriptorLink, g_ui_state.off_desc_link) ||
-        !req_off(cdal::ids::UiControlDescriptor::RequestedTimeScale, g_ui_state.off_req_scale)) {
-        g_ui_state.hook_err = "UiControlManager UI state CDAL IDs unavailable on this build";
-        error = g_ui_state.hook_err;
-        return false;
-    }
-    if (cdal_build_supports(cdal::ids::pa::uiCommonScript::UIGamePlayControlRootWorldMap::vftable, 0)) {
-        g_ui_state.vt_world_map = cdal_address(cdal::ids::pa::uiCommonScript::UIGamePlayControlRootWorldMap::vftable);
-    }
-    if (cdal_build_supports(cdal::ids::pa::uiCommonScript::UIGamePlayControl_Root_MainMenu::vftable, 0)) {
-        g_ui_state.vt_main_menu = cdal_address(cdal::ids::pa::uiCommonScript::UIGamePlayControl_Root_MainMenu::vftable);
-    }
-    const auto addr = cdal_address(cdal::ids::UiControlManager::GetMenuTimeScale);
-    if (!addr) {
-        g_ui_state.hook_err = "UiControlManager::GetMenuTimeScale unresolved";
-        error = g_ui_state.hook_err;
-        return false;
-    }
-    std::string why;
-    const auto orig = cdal::hooks::read_original(addr, 176, nullptr, &why);
-    if (orig.size() < 120) {
-        g_ui_state.hook_err = why.empty() ? "UiControlManager::GetMenuTimeScale read_original failed" : why;
-        error = g_ui_state.hook_err;
-        return false;
-    }
-    // Parse descriptor active-state offset (`0F B6 ?? disp32` -> movzx r32, byte ptr [reg + disp32], excluding rm==4 SIB)
-    // and script pointer offset (`48 8B ?? disp32` -> mov r64, qword ptr [reg + disp32], excluding rm==4 SIB).
-    std::uintptr_t off_state = 0, off_script = 0;
-    for (std::size_t i = 0; i + 7 <= orig.size(); ++i) {
-        if (!off_state && orig[i] == 0x0F && orig[i + 1] == 0xB6 &&
-            (orig[i + 2] & 0xC0u) == 0x80u && (orig[i + 2] & 7u) != 4u) {
-            uint32_t d = 0;
-            std::memcpy(&d, &orig[i + 3], 4);
-            if (d >= 0x100u && d < 0x1000u) off_state = d;
-        }
-        if (off_state && !off_script && orig[i] == 0x48 && orig[i + 1] == 0x8B &&
-            (orig[i + 2] & 0xC0u) == 0x80u && (orig[i + 2] & 7u) != 4u) {
-            uint32_t d = 0;
-            std::memcpy(&d, &orig[i + 3], 4);
-            if (d >= 0x80u && d < off_state) off_script = d;
-        }
-    }
-    if (!off_state || !off_script) {
-        g_ui_state.hook_err = "UiControlManager::GetMenuTimeScale descriptor layout unrecognized";
-        error = g_ui_state.hook_err;
-        return false;
-    }
-    g_ui_state.off_state = off_state;
-    g_ui_state.off_script = off_script;
-
-    std::string h_err;
-    auto hook = cdal::hooks::MidHook::create(
-        cdal::ids::UiControlManager::GetMenuTimeScale,
-        [](cdal_context& ctx) {
-            UiSamplePod sample{};
-            if (seh_sample_ui_controls(ctx.rcx,
-                                       g_ui_state.off_desc_link,
-                                       g_ui_state.off_req_scale,
-                                       g_ui_state.off_state,
-                                       g_ui_state.off_script,
-                                       g_ui_state.vt_world_map,
-                                       g_ui_state.vt_main_menu,
-                                       sample)) {
-                g_ui_state.world_map_open.store(sample.world_map_open, std::memory_order_release);
-                g_ui_state.main_menu_open.store(sample.main_menu_open, std::memory_order_release);
-                g_ui_state.menu_open.store(sample.menu_open, std::memory_order_release);
-                g_ui_state.menu_time_scale.store(sample.menu_time_scale, std::memory_order_relaxed);
-                g_ui_state.active_control_count.store(sample.active_control_count, std::memory_order_release);
-                g_ui_state.observed.store(true, std::memory_order_release);
-            }
-        },
-        {"BSX.Lua.UiState", 0}, &h_err);
-    if (!hook) {
-        g_ui_state.hook_err = h_err.empty() ? "failed installing UI state MidHook" : h_err;
-        error = g_ui_state.hook_err;
-        return false;
-    }
-    g_ui_state.hook = new cdal::hooks::MidHook(std::move(hook));
-    g_ui_state.hook_ready = true;
-    return true;
-}
-
+// BSX.asi watches the game's UI, so scripts and C++ mods see the same state from one hook.
 bool read_ui_state(void*, UiStateSnapshot& out, std::string& error) {
     out = UiStateSnapshot{};
-    if (!ensure_hook(error)) return false;
-    out.available = g_ui_state.observed.load(std::memory_order_acquire);
-    out.world_map_open = g_ui_state.world_map_open.load(std::memory_order_acquire);
-    out.main_menu_open = g_ui_state.main_menu_open.load(std::memory_order_acquire);
-    out.menu_open = g_ui_state.menu_open.load(std::memory_order_acquire);
-    out.menu_time_scale = g_ui_state.menu_time_scale.load(std::memory_order_relaxed);
-    out.active_control_count = g_ui_state.active_control_count.load(std::memory_order_acquire);
+    bsx_interface api{};
+    {
+        SrwExclusiveGuard guard(server_queue::state.cam_obs_lock);
+        if (server_queue::state.core_api_bound) api = server_queue::state.core_api;
+    }
+    const auto* world = api.get_service ? static_cast<const bsx_world_service_v1*>(api.get_service(BSX_WORLD_SERVICE_V1))
+                                        : nullptr;
+    if (!BSX_WORLD_HAS(world, read_ui_state)) {
+        error = "game.ui.state needs the BSX.asi from the same release as this BSX.Lua";
+        return false;
+    }
+    bsx_world_ui_state_v1 ui{};
+    ui.struct_size = sizeof ui;
+    char why[256]{};
+    if (world->read_ui_state(world->context, &ui, why, sizeof why) != BSX_OK) {
+        error = why;
+        return false;
+    }
+    out.available = ui.has_ui != 0;
+    out.world_map_open = ui.world_map_open != 0;
+    out.main_menu_open = ui.main_menu_open != 0;
+    out.menu_open = ui.menu_open != 0;
+    out.menu_time_scale = ui.menu_time_scale;
+    out.active_control_count = ui.active_control_count;
+    if (ui.has_photo_mode) out.photo_mode = ui.photo_mode != 0;
+    if (ui.has_hud) out.hud_hidden = ui.hud_hidden != 0;
     return true;
 }
-#else
-void reset() noexcept {}
 #endif
 } // namespace ui_state_observer
 }
@@ -19846,8 +19569,7 @@ Requirements cdal_requirements(const bsx_interface* api) {
         hud_runtime::reset();
         server_queue::hud_shown();
         blood_physics_runtime::reset();
-        ui_state_observer::reset();
-        audio_api::reset();
+            audio_api::reset();
         server_queue::reset_camera_pose_observer();
         photo_pose_runtime::reset_overrides(false);
         server_queue::release_photo_speed();

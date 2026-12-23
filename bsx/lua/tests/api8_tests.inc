@@ -144,6 +144,7 @@ void api8_tests(const fs::path& root) {
             -- UI State & Audio Catalog / Observed Events
             local ust = game.ui.state()
             assert(ust and ust.available and not ust.world_map_open and not ust.menu_open)
+            assert(ust.photo_mode == true and ust.hud_hidden == nil)
             local ps = game.player_state()
             assert(ps and ps.world_map_open == false and ps.menu_open == false)
             local av = game.audio.available()
@@ -335,7 +336,7 @@ void api8_tests(const fs::path& root) {
         out = {{1001u, "Play_Magic_Fire_Cast", 100ULL, 2u}}; return true;
     };
     req.read_ui_state = [](void*, UiStateSnapshot& out, std::string&) {
-        out = {true, false, false, false, 1.0f, 1u}; return true;
+        out = {true, false, false, false, 1.0f, 1u, true, std::nullopt}; return true;
     };
     req.audio_post = [](void*, std::string_view, uint32_t, bool, uint64_t, uint32_t& pid, std::string&) { pid = 99u; return true; };
     req.audio_stop = [](void*, bool, uint32_t, std::string&) { return true; };
@@ -508,7 +509,7 @@ void api8_tests(const fs::path& root) {
         };
         dreq.read_ui_state = [](void* p, UiStateSnapshot& out, std::string&) -> bool {
             const auto& m = *static_cast<DpsMock*>(p);
-            out = {true, m.map_open, false, m.menu_open, m.menu_open ? 0.0f : 1.0f, 1u};
+            out = {true, m.map_open, false, m.menu_open, m.menu_open ? 0.0f : 1.0f, 1u, std::nullopt, std::nullopt};
             return true;
         };
         Host dhost(dfake.api, d_root, dreq, configured_limits(dfake.api));

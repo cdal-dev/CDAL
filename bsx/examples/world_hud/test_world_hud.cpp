@@ -107,9 +107,9 @@ bsx_result fk_queue_stat_add(void*, uint32_t sid, int64_t delta, char*, size_t) 
 }
 
 bsx_world_service_v1 fake_world{
-    sizeof(bsx_world_service_v1), 1, nullptr,
+    offsetof(bsx_world_service_v1, raycast), 1, nullptr,  // BSX before the raycast was added
     fk_player_state, nullptr, nullptr, fk_read_stat, fk_queue_stat_add,
-    nullptr, nullptr, nullptr, nullptr, nullptr, nullptr
+    nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr
 };
 
 uint64_t fk_locale_revision(void*) { return fake_locale_rev; }

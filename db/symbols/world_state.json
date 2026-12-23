@@ -1538,6 +1538,117 @@
         ],
         "agreed_runs": 2
       }
+    },
+    {
+      "id": 6684,
+      "name": "RenderManager::SceneConstants",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Pointer to the block of per-frame scene values, in the object WorldSystem::RenderManager (331) points to. The render thread's update writes the screen sizes and the sun and moon directions (6685, 6686) into it. Guard each pointer; the block isn't there before a world is drawn. The name is CDAL's own, not the game's. Read from the game's code on 1.0.0.4014 and 1.0.0.4090; followed in game on 1.0.0.4090.",
+      "seen_in": "1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 83 EC 38 48 8B 15 ?? ?? ?? ?? C5 ?? 57 ED 48 8B 42 18 48 8B 48 50 48 8B 82 ?? ?? ?? ?? C5 FB 10 81 ?? ?? ?? ?? 48 8B 80 ?? ?? ?? ?? 44 8B 81 ?? ?? ?? ?? C5 FB 11 44 24 ?? 48 8D 88 ?? ?? ?? ?? C5 FA 10 41 04 C5 F8 2F C5 77 ?? 48 05 ?? ?? ?? ??",
+          "ops": [
+            "read u32 41"
+          ],
+          "source": "CDAL, from the game's code alone. The check behind the game's CheckLookAtSunDirection() condition."
+        },
+        {
+          "pattern": "48 8B 05 ?? ?? ?? ?? 48 8B 88 ?? ?? ?? ?? 48 8B 81 ?? ?? ?? ?? C5 FA 10 80 ?? ?? ?? ?? C5 F8 2F C7 77 ?? 48 8D 88 ?? ?? ?? ?? C5 F8 2F 80 ?? ?? ?? ?? 76 ?? 48 8D 88 ?? ?? ?? ??",
+          "ops": [
+            "read u32 17"
+          ],
+          "source": "CDAL, from the game's code alone. The gimmick target that takes the sun's direction as its aim, a second reader of the same fields."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "ConditionData_CheckLookAtSunDirection::Evaluate (3266) calls slot 40 (+0x140) of the actor component with index 0x2D. That function loads this pointer from [[1]+331] and reads the light directions through it. A second run started from the code that writes the fields once per frame and from its other readers and gave the same offsets.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "capstone",
+          "cdal xrefs"
+        ]
+      }
+    },
+    {
+      "id": 6685,
+      "name": "SceneConstants::SunDirection",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Three floats: the unit direction from the world to the sun, in world axes with Y up, so Y is above 0 while the sun is above the horizon. The game lights the scene with the sun while its Y is above 0 or above the moon's, else with the moon (6686). Light travels the opposite way: negate it for a light vector. Written once per frame. Reach it through RenderManager::SceneConstants (6684). Read from the game's code on 1.0.0.4014 and 1.0.0.4090; in game on 1.0.0.4090 it matched the sun in the picture.",
+      "seen_in": "1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 83 EC 38 48 8B 15 ?? ?? ?? ?? C5 ?? 57 ED 48 8B 42 18 48 8B 48 50 48 8B 82 ?? ?? ?? ?? C5 FB 10 81 ?? ?? ?? ?? 48 8B 80 ?? ?? ?? ?? 44 8B 81 ?? ?? ?? ?? C5 FB 11 44 24 ?? 48 8D 88 ?? ?? ?? ?? C5 FA 10 41 04 C5 F8 2F C5 77 ?? 48 05 ?? ?? ?? ??",
+          "ops": [
+            "read u32 61"
+          ],
+          "source": "CDAL, from the game's code alone. The check behind the game's CheckLookAtSunDirection() condition."
+        },
+        {
+          "pattern": "48 8B 05 ?? ?? ?? ?? 48 8B 88 ?? ?? ?? ?? 48 8B 81 ?? ?? ?? ?? C5 FA 10 80 ?? ?? ?? ?? C5 F8 2F C7 77 ?? 48 8D 88 ?? ?? ?? ?? C5 F8 2F 80 ?? ?? ?? ?? 76 ?? 48 8D 88 ?? ?? ?? ??",
+          "ops": [
+            "read u32 55"
+          ],
+          "source": "CDAL, from the game's code alone. The gimmick target that takes the sun's direction as its aim, a second reader of the same fields."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "ConditionData_CheckLookAtSunDirection::Evaluate (3266) calls slot 40 (+0x140) of the actor component with index 0x2D. That function takes the angle between the camera's forward vector and this vector, and compares it with a limit in degrees. A second run started from the code that writes the fields once per frame and from its other readers and gave the same offsets.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "capstone",
+          "cdal xrefs"
+        ]
+      }
+    },
+    {
+      "id": 6686,
+      "name": "SceneConstants::MoonDirection",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Three floats like SceneConstants::SunDirection (6685), for the moon. The game takes it as the scene's main light when the sun is below the horizon and the moon is at least as high. Reach it through RenderManager::SceneConstants (6684). Read from the game's code on 1.0.0.4014 and 1.0.0.4090; seen in game on 1.0.0.4090 only by day, below the horizon.",
+      "seen_in": "1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 83 EC 38 48 8B 15 ?? ?? ?? ?? C5 ?? 57 ED 48 8B 42 18 48 8B 48 50 48 8B 82 ?? ?? ?? ?? C5 FB 10 81 ?? ?? ?? ?? 48 8B 80 ?? ?? ?? ?? 44 8B 81 ?? ?? ?? ?? C5 FB 11 44 24 ?? 48 8D 88 ?? ?? ?? ?? C5 FA 10 41 04 C5 F8 2F C5 77 ?? 48 05 ?? ?? ?? ??",
+          "ops": [
+            "read u32 78"
+          ],
+          "source": "CDAL, from the game's code alone. The check behind the game's CheckLookAtSunDirection() condition."
+        },
+        {
+          "pattern": "48 8B 05 ?? ?? ?? ?? 48 8B 88 ?? ?? ?? ?? 48 8B 81 ?? ?? ?? ?? C5 FA 10 80 ?? ?? ?? ?? C5 F8 2F C7 77 ?? 48 8D 88 ?? ?? ?? ?? C5 F8 2F 80 ?? ?? ?? ?? 76 ?? 48 8D 88 ?? ?? ?? ??",
+          "ops": [
+            "read u32 38"
+          ],
+          "source": "CDAL, from the game's code alone. The gimmick target that takes the sun's direction as its aim, a second reader of the same fields."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "ConditionData_CheckLookAtSunDirection::Evaluate (3266) calls slot 40 (+0x140) of the actor component with index 0x2D. That function uses this vector instead of the sun's when the sun's Y is neither above 0 nor above this one's. A second run started from the code that writes the fields once per frame and from its other readers and gave the same offsets.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "capstone",
+          "cdal xrefs"
+        ]
+      }
     }
   ]
 }

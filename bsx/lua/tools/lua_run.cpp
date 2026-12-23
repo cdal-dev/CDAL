@@ -323,7 +323,7 @@ struct MockWorld {
     int32_t groggy_stacks = 0;
     std::vector<uint64_t> audio_objects{100ULL, 200ULL};
     uint32_t next_audio_playing_id = 1u;
-    bsx::lua::UiStateSnapshot ui_state{true, false, false, false, 1.0f, 1u};
+    bsx::lua::UiStateSnapshot ui_state{true, false, false, false, 1.0f, 1u, false, false};
     std::vector<bsx::lua::AudioCatalogEntry> audio_catalog{
         {1001u, "Play_Magic_Fire_Cast"},
         {1002u, "Play_Magic_Fire_Impact"},

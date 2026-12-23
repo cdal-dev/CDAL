@@ -144,7 +144,7 @@ int main(int argc, char** argv) {
         CHECK(bus && bus->struct_size == sizeof(*bus) && bus->api_version == BSX_LUA_BUS_V1_VERSION);
         // BSX owns BSX.World/1 and passes the commands on to the table the real DLL registered.
         const auto* world = static_cast<const bsx_world_service_v1*>(loader.get_public_service(BSX_WORLD_SERVICE_V1));
-        CHECK(world && world->struct_size == sizeof(*world) && world->api_version == 1);
+        CHECK(world && world->struct_size == sizeof(*world) && world->api_version == BSX_WORLD_VERSION);
         char world_reason[256]{};
         CHECK(world->queue_stat_add(world->context, 0, 1, world_reason, sizeof world_reason) == BSX_E_UNAVAILABLE);
         CHECK(std::string(world_reason) == "BSX.World/1 server commands require [Lua] ServerCommands=1");

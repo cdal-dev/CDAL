@@ -2815,6 +2815,7 @@
 ---| '"RenderDevice::Present"'
 ---| '"RenderDevice::SetResolutionScale"'
 ---| '"RenderDevice::UpdateAntiLag"'
+---| '"RenderManager::SceneConstants"'
 ---| '"RenderManager::WeatherState"'
 ---| '"RenderResource::Release"'
 ---| '"RenderScale::Apply"'
@@ -2942,6 +2943,8 @@
 ---| '"SaveRequest::ValidateCurrentPlayerSlot_SlotRangeCheck"'
 ---| '"SaveRequest::WriteSlotGuarded"'
 ---| '"SaveSerializer::SerializeAndCommit"'
+---| '"SceneConstants::MoonDirection"'
+---| '"SceneConstants::SunDirection"'
 ---| '"SceneNode::GetMeshComponent"'
 ---| '"SceneObject::FindByKey128"'
 ---| '"SceneObject::LocalTransform"'
@@ -8317,6 +8320,7 @@ local ids = {
     ["RenderDevice::Present"] = "RenderDevice::Present",
     ["RenderDevice::SetResolutionScale"] = "RenderDevice::SetResolutionScale",
     ["RenderDevice::UpdateAntiLag"] = "RenderDevice::UpdateAntiLag",
+    ["RenderManager::SceneConstants"] = "RenderManager::SceneConstants",
     ["RenderManager::WeatherState"] = "RenderManager::WeatherState",
     ["RenderResource::Release"] = "RenderResource::Release",
     ["RenderScale::Apply"] = "RenderScale::Apply",
@@ -8444,6 +8448,8 @@ local ids = {
     ["SaveRequest::ValidateCurrentPlayerSlot_SlotRangeCheck"] = "SaveRequest::ValidateCurrentPlayerSlot_SlotRangeCheck",
     ["SaveRequest::WriteSlotGuarded"] = "SaveRequest::WriteSlotGuarded",
     ["SaveSerializer::SerializeAndCommit"] = "SaveSerializer::SerializeAndCommit",
+    ["SceneConstants::MoonDirection"] = "SceneConstants::MoonDirection",
+    ["SceneConstants::SunDirection"] = "SceneConstants::SunDirection",
     ["SceneNode::GetMeshComponent"] = "SceneNode::GetMeshComponent",
     ["SceneObject::FindByKey128"] = "SceneObject::FindByKey128",
     ["SceneObject::LocalTransform"] = "SceneObject::LocalTransform",

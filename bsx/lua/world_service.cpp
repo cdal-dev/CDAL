@@ -3,6 +3,7 @@
 #include <windows.h>
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstring>
 
 namespace bsx::lua {
@@ -65,7 +66,8 @@ void Runtime::init_world_service() {
     companions_api = make_companions_api(this);
     companions_v2_api = make_companions_v2_api(this);
     companions_v3_api = make_companions_v3_api(this);
-    world_api.struct_size = sizeof(bsx_world_service_v1);
+    // The first version of the table: its commands are all BSX.Lua has. raycast and read_ui_state are BSX.asi's own.
+    world_api.struct_size = offsetof(bsx_world_service_v1, raycast);
     world_api.api_version = 1;
     world_api.context = this;
 

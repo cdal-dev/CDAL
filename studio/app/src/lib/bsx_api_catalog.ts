@@ -11238,7 +11238,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "name": "game.ui.state",
       "category": "game.ui",
       "detail": "() -> BsxUiState?, string?",
-      "doc": "Read live UI screen state (World Map open, Main Menu open, active menu/pause scale) via UiControlManager::GetMenuTimeScale. Safe, Lua API 8+.",
+      "doc": "Read live UI screen state (World Map open, Main Menu open, active menu/pause scale, photo mode, hidden HUD). Safe, Lua API 8+.",
       "insert": "game.ui.state()",
       "tier": "safe",
       "luaApi": "Lua API 8+",

@@ -403,7 +403,7 @@ void frame(Q now,Q sequence=0) {
         const auto world=static_cast<const bsx_world_service_v1*>(host->get_service(BSX_WORLD_SERVICE_V1));
         bsx_world_player_state_v1 p{}; p.struct_size=sizeof(p);
         char reason[160]{};
-        if (!world || world->api_version<1 || world->struct_size<sizeof(*world) ||
+        if (!BSX_WORLD_HAS(world, snapshot_player_state) || world->api_version<1 ||
             world->snapshot_player_state(world->context,&p,reason,sizeof(reason))!=BSX_OK ||
             !safeWorld(p,a.key) || p.controlled_actor!=a.primary) {
             note("World guard key=%u row=%u/%u dead=%u/%u cutscene=%u/%u movie=%u battle=%u/%u %s",

@@ -295,6 +295,31 @@ position writes, a scene-transform override or a renderer matrix replacement
 for a verified native mode. Keep native ownership, streaming, input capture,
 cutscene arbitration and teardown intact.
 
+## The main update, photo mode and the sun (2026-12-23)
+
+Read offline from 1.0.0.4090, with the same functions compared on 1.0.0.4014. RVAs are 4090's.
+
+Seen in game on 1.0.0.4090 (2026-12-23, two runs, 928 readings, FSR on): photo mode was found on and off twice, the view
+matrix and the projection put the character where the picture shows them, with the zoom and in photo mode too, and the sun
+stood where 6685 says. The projection never had a sub-pixel offset (`m[8]` and `m[9]` were 0). The moon was below the
+horizon and wasn't compared.
+
+- **Order in one main update (`3DD95D0`):** ComposeCamera (`3DD9840`), then an optional correction of the projection in
+  place (`3DD93D0`, behind two config switches at `708BBC8` and `708BC18`, using camera `+118` to `+120`), then the camera's
+  world position, the pose writer (virtual `+280` here, `+270` on older builds) and last the projection writer
+  (virtual `+58`). The projection the game stores is therefore the matrix as it stands when the pose is written.
+- **Camera list:** ComposeCamera blends the records at renderer `+1B8` (count `+1C0`). A record starts with a reference
+  `28` bytes into its camera. The camera ComposeCamera gets in R9 is the destination, a generic one.
+- **Photo mode:** the photo camera (class of 3984) exists from game start. Entering photo mode (`1379D10`) puts it in that
+  list through `C5D2B0` and `3DDB1C0`; leaving it (`1379E50`) takes it out through `C5D620`. No other caller passes the
+  photo camera's index.
+- **Sun and moon:** `[[1] + 331] + 6684` is a block of per-frame scene values, with the unit vectors to the sun at 6685 and
+  to the moon at 6686. `ConditionData_CheckLookAtSunDirection` (3266) reaches them through virtual `+140` of an actor
+  component and compares the camera's forward direction with the sun if its Y is above 0 or above the moon's, else with
+  the moon. The gimmick target `SunDirection` (`1514540`) reads the same field. The code that computes the vectors is
+  protected and was left alone. Two more vectors at `+2C0` and `+2D0` are not identified, and the light's colour and
+  strength were not found.
+
 ## Remaining evidence and live acceptance
 
 The offline completion prerequisite is restoration of the same 3424 image (or

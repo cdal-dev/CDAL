@@ -41,6 +41,20 @@ struct WorldView {
     float weather_wind_direction = 0.0f, weather_wind_speed = 0.0f;
 };
 
+// What the game's UI showed when BSX last looked. The UI hook writes it, any thread reads it.
+struct UiWatch {
+    std::atomic<bool> seen{false};
+    std::atomic<bool> menu_open{false}, world_map_open{false}, main_menu_open{false};
+    std::atomic<float> menu_time_scale{1.0f};
+    std::atomic<std::uint32_t> active_control_count{0};
+    std::atomic<bool> hud_known{false}, hud_hidden{false};
+
+    void reset() noexcept {
+        seen.store(false, std::memory_order_release);
+        hud_known.store(false, std::memory_order_release);
+    }
+};
+
 struct WorldBackend {
     // [BSX] WorldReads. Off: every read is refused, and nothing is hooked.
     bool enabled = true;
@@ -53,6 +67,16 @@ struct WorldBackend {
     // Both run on the game thread. False with a reason when the game can't be read right now.
     std::function<bool(std::uint32_t max_actors, bool environment, WorldView& out, std::string& err)> snapshot;
     std::function<bool(std::uintptr_t actor, std::uint32_t stat_id, bsx_world_stat_v1& out, std::string& err)> read_stat;
+    // The first thing between two points, on the game thread. False with a reason when the game can't be asked.
+    std::function<bool(const float start[3], const float end[3], std::uint32_t layer, bsx_world_ray_hit_v1& out,
+                       std::string& err)> raycast;
+    // Places the UI hook that fills `watch`. Returns "" or why it couldn't. Called once, on the game thread.
+    std::function<std::string(UiWatch& watch)> install_ui;
+    // On the game thread, with a world ready and the actor list hook placed. False when it can't be read right now.
+    std::function<bool(bool& in_cutscene)> cutscene;
+    // The game's camera: asks for it to be watched, and says whether the photo mode camera is in use (any thread).
+    std::function<void()> watch_camera;
+    std::function<bool(bool& photo)> photo_mode;
     std::function<void(std::uint32_t event)> request_lifecycle_event;
     std::function<void(bsx_log_level, const std::string&)> log;
 };
@@ -80,7 +104,8 @@ public:
 
 private:
     static std::uint32_t current_thread_id() noexcept;
-    bool gate_read(std::string& reason);
+    bool gate_read(std::string& reason, bool needs_actor_list = true);
+    void on_frame_ui();
     bool ensure_installed(std::string& reason);
     void request_lifecycle_events_once();
     bsx_result snapshot_player_state(bsx_world_player_state_v1* out, char* err_out, std::size_t err_cap);
@@ -89,6 +114,9 @@ private:
     bsx_result snapshot_weather(bsx_world_weather_v1* out, char* err_out, std::size_t err_cap);
     bsx_result read_stat(std::uint64_t actor, std::uint32_t stat_id, bsx_world_stat_v1* out,
                          char* err_out, std::size_t err_cap);
+    bsx_result raycast(const float start[3], const float end[3], std::uint32_t layer, bsx_world_ray_hit_v1* out,
+                       char* err_out, std::size_t err_cap);
+    bsx_result read_ui_state(bsx_world_ui_state_v1* out, char* err_out, std::size_t err_cap);
     // Calls one queue_* function of the provider, or says why there is none.
     template <class Member, class... Args>
     bsx_result forward(Member member, char* err_out, std::size_t err_cap, Args... args);
@@ -107,6 +135,13 @@ private:
     std::atomic<bool> world_ready_{false};
     std::atomic<std::uint32_t> movie_depth_{0};
     std::atomic<bool> has_battle_{false}, in_battle_{false};
+
+    // UI state. The hook is placed on the first FRAME after somebody asked, once.
+    UiWatch ui_watch_{};
+    std::atomic<bool> ui_wanted_{false}, ui_attempted_{false};
+    std::mutex ui_error_mutex_;
+    std::string ui_error_;
+    std::atomic<bool> cutscene_known_{false}, in_cutscene_{false};
 
     std::mutex provider_mutex_;
     bsx_plugin* provider_plugin_ = nullptr;

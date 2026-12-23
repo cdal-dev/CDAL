@@ -3,6 +3,8 @@
 #include "../src/loader.hpp"
 #include "../src/world.hpp"
 
+#include <cmath>
+#include <cstddef>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
@@ -107,7 +109,8 @@ int test_gates_and_install() {
     FakeGame game;
     bsx::WorldManager world(game.backend());
     Reader r{world.service()};
-    CHECK(r.s->struct_size == sizeof(bsx_world_service_v1) && r.s->api_version == 1);
+    CHECK(r.s->struct_size == sizeof(bsx_world_service_v1) && r.s->api_version == BSX_WORLD_VERSION);
+    CHECK(BSX_WORLD_HAS(r.s, raycast) && BSX_WORLD_HAS(r.s, read_ui_state));
 
     // Nobody asked: a frame hooks nothing and asks for no events.
     world.on_event(BSX_EVENT_FRAME, nullptr);
@@ -285,11 +288,163 @@ int test_reads() {
     return 0;
 }
 
+int test_raycast() {
+    FakeGame game;
+    int casts = 0;
+    std::uint32_t layer = 0;
+    std::string ray_error;
+    auto backend = game.backend();
+    backend.raycast = [&](const float start[3], const float end[3], std::uint32_t l, bsx_world_ray_hit_v1& out,
+                          std::string& err) {
+        ++casts;
+        layer = l;
+        if (!ray_error.empty()) { err = ray_error; return false; }
+        if (end[1] > start[1]) return true;  // nothing above
+        out.hit = 1;
+        out.position[1] = 7.0f;
+        out.normal[1] = 1.0f;
+        out.distance = start[1] - 7.0f;
+        out.fraction = out.distance / (start[1] - end[1]);
+        return true;
+    };
+    game.install_error = "no hook here";  // a ray doesn't need the actor list
+    bsx::WorldManager world(std::move(backend));
+    const auto* s = world.service();
+    char err[256]{};
+    const float eye[3]{10, 9, 20}, down[3]{10, 5, 20}, up[3]{10, 11, 20}, far_away[3]{10, 9, 1021};
+    bsx_world_ray_hit_v1 hit{};
+    hit.struct_size = sizeof hit;
+    const auto cast = [&](const float* from, const float* to, std::uint32_t l = 0) {
+        return s->raycast(s->context, from, to, l, &hit, err, sizeof err);
+    };
+    world.on_event(BSX_EVENT_FRAME, nullptr);
+    CHECK(cast(eye, down) == BSX_E_UNAVAILABLE && std::strstr(err, "world is not ready") && casts == 0);
+    world.on_event(BSX_EVENT_WORLD_READY, nullptr);
+    CHECK(cast(eye, down, 0x37) == BSX_OK && !err[0] && casts == 1 && layer == 0x37);
+    CHECK(hit.hit == 1 && hit.position[1] == 7.0f && hit.normal[1] == 1.0f && hit.distance == 2.0f &&
+          hit.fraction == 0.5f && hit.struct_size == sizeof hit);
+    CHECK(cast(eye, up) == BSX_OK && hit.hit == 0 && hit.distance == 0.0f && layer == 0);
+
+    // Bad arguments never reach the game.
+    casts = 0;
+    const float bad[3]{NAN, 0, 0};
+    CHECK(cast(nullptr, down) == BSX_E_ARGS && cast(eye, nullptr) == BSX_E_ARGS && cast(eye, eye) == BSX_E_ARGS);
+    CHECK(cast(eye, bad) == BSX_E_ARGS && cast(eye, far_away) == BSX_E_ARGS && std::strstr(err, "1000 metres"));
+    CHECK(cast(eye, down, 0x200) == BSX_E_ARGS && std::strstr(err, "layer"));
+    CHECK(s->raycast(s->context, eye, down, 0, nullptr, err, sizeof err) == BSX_E_ARGS);
+    hit.struct_size = 4;
+    CHECK(cast(eye, down) == BSX_E_ARGS && casts == 0);
+    hit.struct_size = sizeof hit;
+
+    bsx_result other = BSX_OK;
+    std::thread([&] { other = s->raycast(s->context, eye, down, 0, &hit, nullptr, 0); }).join();
+    CHECK(other == BSX_E_UNAVAILABLE && casts == 0);
+    ray_error = "physics world context unavailable";
+    CHECK(cast(eye, down) == BSX_E_UNAVAILABLE && ray_error == err);
+    return 0;
+}
+
+int test_ui_state() {
+    FakeGame game;
+    bsx::UiWatch* watch = nullptr;
+    int ui_installs = 0, camera_asks = 0;
+    bool can_cutscene = true, in_cutscene = true, knows_photo = false, photo = true;
+    std::string ui_error;
+    const auto make = [&] {
+        auto backend = game.backend();
+        backend.install_ui = [&](bsx::UiWatch& w) { ++ui_installs; watch = &w; return ui_error; };
+        backend.watch_camera = [&] { ++camera_asks; };
+        backend.photo_mode = [&](bool& out) { out = photo; return knows_photo; };
+        backend.cutscene = [&](bool& out) { out = in_cutscene; return can_cutscene; };
+        return backend;
+    };
+    char err[256]{};
+    bsx_world_ui_state_v1 ui{};
+    {
+        bsx::WorldManager world(make());
+        const auto* s = world.service();
+        const auto read = [&] {
+            ui = {};
+            ui.struct_size = sizeof ui;
+            return s->read_ui_state(s->context, &ui, err, sizeof err);
+        };
+        // Nobody asked: nothing is hooked, also when other parts of the service are in use.
+        world.note_service_queried();
+        world.on_event(BSX_EVENT_FRAME, nullptr);
+        CHECK(ui_installs == 0 && camera_asks == 0);
+        CHECK(s->read_ui_state(s->context, &ui, err, sizeof err) == BSX_E_ARGS);
+        game.gate = "not checked";
+        CHECK(read() == BSX_E_UNAVAILABLE && std::strstr(err, "not checked"));
+        game.gate.clear();
+
+        // The first call only asks. Nothing is known, and no field claims to be.
+        CHECK(read() == BSX_OK && ui_installs == 0);
+        CHECK(!ui.has_ui && !ui.has_cutscene && !ui.has_photo_mode && !ui.has_hud && !ui.world_ready && ui.menu_time_scale == 1.0f);
+        world.on_event(BSX_EVENT_FRAME, nullptr);
+        world.on_event(BSX_EVENT_FRAME, nullptr);
+        CHECK(ui_installs == 1 && camera_asks == 1 && watch);
+
+        // In the title screen the menus can be read, a cutscene can't.
+        watch->menu_open = watch->main_menu_open = true;
+        watch->menu_time_scale = 0.0f;
+        watch->active_control_count = 12;
+        watch->seen = true;
+        CHECK(read() == BSX_OK && ui.has_ui && ui.menu_open && ui.main_menu_open && !ui.world_map_open);
+        CHECK(ui.menu_time_scale == 0.0f && ui.active_control_count == 12 && !ui.has_cutscene && !ui.has_hud);
+
+        world.on_event(BSX_EVENT_WORLD_READY, nullptr);
+        world.on_event(BSX_EVENT_FRAME, nullptr);
+        watch->hud_hidden = watch->hud_known = true;
+        knows_photo = true;
+        world.on_event(BSX_EVENT_MOVIE, nullptr);
+        // Any thread may read.
+        bsx_result other = BSX_E_ARGS;
+        std::thread([&] { other = read(); }).join();
+        CHECK(other == BSX_OK && ui.world_ready && ui.has_cutscene && ui.in_cutscene && ui.in_movie);
+        CHECK(ui.has_photo_mode && ui.photo_mode && ui.has_hud && ui.hud_hidden && ui.struct_size == sizeof ui);
+        world.on_event(BSX_EVENT_MOVIE_AFTER, nullptr);
+        in_cutscene = photo = false;
+        world.on_event(BSX_EVENT_FRAME, nullptr);
+        CHECK(read() == BSX_OK && ui.has_cutscene && !ui.in_cutscene && !ui.in_movie && ui.has_photo_mode && !ui.photo_mode);
+        can_cutscene = false;
+        world.on_event(BSX_EVENT_FRAME, nullptr);
+        CHECK(read() == BSX_OK && !ui.has_cutscene);
+
+        // A load forgets what the old world showed.
+        world.on_event(BSX_EVENT_LOAD_REQUEST, nullptr);
+        CHECK(read() == BSX_OK && !ui.has_ui && !ui.has_hud && !ui.has_cutscene && !ui.world_ready);
+        CHECK(ui_installs == 1);
+    }
+    // WorldReads=0 keeps the actor list hook away; the menus still work. A UI that can't be read says why.
+    game.installs = 0;
+    ui_installs = 0;
+    can_cutscene = true;
+    auto backend = make();
+    backend.enabled = false;
+    bsx::WorldManager world(std::move(backend));
+    const auto* s = world.service();
+    ui.struct_size = sizeof ui;
+    CHECK(s->read_ui_state(s->context, &ui, err, sizeof err) == BSX_OK);
+    world.on_event(BSX_EVENT_WORLD_READY, nullptr);
+    world.on_event(BSX_EVENT_FRAME, nullptr);
+    CHECK(ui_installs == 1 && game.installs == 0);
+    CHECK(s->read_ui_state(s->context, &ui, err, sizeof err) == BSX_OK && !ui.has_cutscene);
+
+    ui_error = "the game's UI has no address on this game build";
+    bsx::WorldManager broken(make());
+    s = broken.service();
+    CHECK(s->read_ui_state(s->context, &ui, err, sizeof err) == BSX_OK);
+    broken.on_event(BSX_EVENT_FRAME, nullptr);
+    CHECK(s->read_ui_state(s->context, &ui, err, sizeof err) == BSX_E_UNAVAILABLE && ui_error == err);
+    CHECK(!game.logs.empty() && game.logs.back().find(ui_error) != std::string::npos);
+    return 0;
+}
+
 struct Commands {
     bsx_world_service_v1 table{};
     std::string last;
     Commands() {
-        table.struct_size = sizeof table;
+        table.struct_size = offsetof(bsx_world_service_v1, raycast);  // what BSX.Lua registers, in every release
         table.api_version = 1;
         table.context = this;
         table.queue_stat_add = [](void* c, std::uint32_t id, std::int64_t delta, char*, std::size_t) {
@@ -400,7 +555,7 @@ int main(int argc, char** argv) {
     if (argc != 2) return 2;
     const fs::path scratch = argv[1];
     fs::remove_all(scratch);
-    if (test_gates_and_install() || test_refusals() || test_reads() || test_commands(scratch)) return 1;
+    if (test_gates_and_install() || test_refusals() || test_reads() || test_raycast() || test_ui_state() || test_commands(scratch)) return 1;
     std::puts("BSX world service tests passed");
     return 0;
 }

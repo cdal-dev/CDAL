@@ -38,6 +38,7 @@ Start with the folder for what you want to do. Every guide is linked from this p
 13. [Test local clearance with capsule sweeps](guides/CAPSULE_SWEEPS.md) and interpret contacts and actor matches.
 14. [Change game files from several mods](guides/BSX_RESOURCE_PROVIDER.md): register replaced or added files with BSX, the order between mods and the conflict report.
 15. [Game classes with named fields](guides/GAME_TYPES.md): read actors, stats, items and the camera in C++ without writing offsets.
+16. [Draw your own 3D model in the game world](guides/DRAW_IN_WORLD.md): camera matrices, the direction of the sun, raycasts for shadows, and when to hide it.
 
 BSX plugins and Lua scripts have their own guides: [BSX](../bsx/README.md), [your first BSX plugin](../bsx/FIRST_PLUGIN.md), [testing a plugin without the game](../bsx/PLUGIN_TESTS.md), [native hot reload](../bsx/examples/reload_starter/README.md), [World HUD Live](../bsx/examples/world_hud_live/README.md), [BSX Lua](../bsx/lua/README.md), [API 10 abilities](guides/BSX_ABILITIES.md) and [your first Lua mod](../bsx/lua/FIRST_MOD.md).
 

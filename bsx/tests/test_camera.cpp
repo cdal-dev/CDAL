@@ -8,8 +8,10 @@
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
+#include <map>
 #include <string>
 #include <thread>
+#include <type_traits>
 #include <vector>
 
 namespace fs = std::filesystem;
@@ -129,6 +131,136 @@ int test_observers_first(const fs::path& root) {
     return 0;
 }
 
+// A perspective projection for row vectors, as the game's own projection code lays it out.
+void make_projection(float m[16], float x, float y, float m10, float m14, float w = 1.0f) {
+    std::memset(m, 0, 16 * sizeof(float));
+    m[0] = x;
+    m[5] = y;
+    m[10] = m10;
+    m[11] = w;
+    m[14] = m14;
+}
+
+int test_projection_depth() {
+    float m[16];
+    // Depth 0 at 0.1 m, 1 at 1000 m.
+    make_projection(m, 1.0f, 1.8f, 1000.0f / 999.9f, -100.0f / 999.9f);
+    auto d = bsx::read_projection_depth(m);
+    CHECK(d.perspective && !d.reversed && !d.infinite_far && nearf(d.near_plane, 0.1f, 1e-4f) &&
+          nearf(d.far_plane, 1000.0f, 1.0f));
+    // The same planes the other way round.
+    make_projection(m, 1.0f, 1.8f, -0.1f / 999.9f, 100.0f / 999.9f);
+    d = bsx::read_projection_depth(m);
+    CHECK(d.perspective && d.reversed && !d.infinite_far && nearf(d.near_plane, 0.1f, 1e-4f) &&
+          nearf(d.far_plane, 1000.0f, 1.0f));
+    // Reversed without a far plane, also with a rounding error and with a camera that looks along -Z.
+    for (const float rounding : {0.0f, 1e-8f}) {
+        make_projection(m, 1.0f, 1.8f, rounding, 0.05f);
+        d = bsx::read_projection_depth(m);
+        CHECK(d.perspective && d.reversed && d.infinite_far && nearf(d.near_plane, 0.05f) && d.far_plane == 0.0f);
+    }
+    make_projection(m, 1.0f, 1.8f, 0.0f, 0.05f, -1.0f);
+    d = bsx::read_projection_depth(m);
+    CHECK(d.perspective && d.reversed && d.infinite_far && nearf(d.near_plane, 0.05f));
+    // Orthographic, empty and unreadable matrices say nothing about depth.
+    make_projection(m, 1.0f, 1.0f, 0.001f, 0.0f, 0.0f);
+    m[15] = 1.0f;
+    CHECK(!bsx::read_projection_depth(m).perspective);
+    std::memset(m, 0, sizeof m);
+    CHECK(!bsx::read_projection_depth(m).perspective);
+    make_projection(m, 1.0f, 1.8f, NAN, 0.05f);
+    CHECK(!bsx::read_projection_depth(m).perspective);
+    return 0;
+}
+
+// get_view pairs the matrices of one camera update, whichever the game writes first.
+int test_view_matrices() {
+    bsx::CameraBackend backend;
+    backend.require_world_ready = false;
+    backend.install_hooks = [](bool) { return std::string{}; };
+    backend.has_pose_hook = [] { return true; };
+    bsx::CameraManager mgr(backend);
+    const auto* cam = mgr.service();
+    bsx_frame_event frame{sizeof frame, 1};
+    mgr.note_service_queried();
+    mgr.on_event(BSX_EVENT_FRAME, &frame);
+    char err[256]{};
+    bsx_camera_view_v1 v{};
+    CHECK(cam->get_view(cam->context, &v, err, sizeof err) == BSX_E_ARGS);
+    v.struct_size = sizeof v;
+    CHECK(cam->get_view(cam->context, nullptr, err, sizeof err) == BSX_E_ARGS);
+    CHECK(cam->get_view(nullptr, &v, err, sizeof err) == BSX_E_ARGS);
+    CHECK(cam->get_view(cam->context, &v, err, sizeof err) == BSX_E_UNAVAILABLE && std::strstr(err, "not yet observed"));
+
+    const float pos[3] = {-12000.0f, 850.0f, 3400.0f};
+    float mat[16], proj[16];
+    std::int32_t cell[3]{};
+    float local[3]{};
+    bool moved = false, changed = false;
+    bsx::CameraManager::ComposePostResult post{};
+    const auto write_pose = [&](float yaw) {
+        float at[3] = {pos[0], pos[1], pos[2]};
+        make_native_view_mat(mat, pos, yaw);
+        mgr.on_write_camera_pose(mat, at, true, cell, true, local, moved, changed);
+    };
+
+    // Compose first, then the pose write.
+    make_projection(proj, 1.1f, 1.9f, 0.0f, 0.05f);
+    mgr.on_compose_camera_pre(true, 0x1000);
+    mgr.on_compose_camera_post_begin(true, post);
+    mgr.on_main_projection(proj);
+    write_pose(0.4f);
+    CHECK(cam->get_view(cam->context, &v, err, sizeof err) == BSX_OK && err[0] == '\0');
+    CHECK(v.flags == (BSX_CAMERA_VIEW_VALID | BSX_CAMERA_VIEW_HAS_PROJ | BSX_CAMERA_VIEW_PERSPECTIVE |
+                      BSX_CAMERA_VIEW_REVERSED_DEPTH | BSX_CAMERA_VIEW_INFINITE_FAR));
+    CHECK(std::memcmp(v.view, mat, sizeof mat) == 0 && std::memcmp(v.proj, proj, sizeof proj) == 0);
+    CHECK(nearf(v.near_plane, 0.05f) && v.far_plane == 0.0f && v.struct_size == sizeof v);
+    bsx_camera_pose_v1 pose{sizeof pose};
+    CHECK(cam->get_pose(cam->context, &pose, err, sizeof err) == BSX_OK && pose.sequence == v.sequence);
+    const auto first = v.sequence;
+
+    // A pose without a projection of its own doesn't show the old one.
+    mgr.on_compose_camera_pre(true, 0x1000);
+    mgr.on_compose_camera_post_begin(true, post);
+    write_pose(0.5f);
+    CHECK(cam->get_view(cam->context, &v, err, sizeof err) == BSX_OK);
+    CHECK(v.flags == BSX_CAMERA_VIEW_VALID && v.sequence == first + 1 && v.proj[0] == 0.0f && v.near_plane == 0.0f);
+
+    // The pose write inside the compose call.
+    proj[0] = 1.3f;
+    mgr.on_compose_camera_pre(true, 0x1000);
+    write_pose(0.6f);
+    mgr.on_compose_camera_post_begin(true, post);
+    mgr.on_main_projection(proj);
+    CHECK(cam->get_view(cam->context, &v, err, sizeof err) == BSX_OK);
+    CHECK((v.flags & BSX_CAMERA_VIEW_HAS_PROJ) && nearf(v.proj[0], 1.3f) && v.sequence == first + 2);
+    // The game adjusts the projection after the compose call: the matrix read just before the pose counts.
+    mgr.on_compose_camera_pre(true, 0x1000);
+    mgr.on_main_projection(proj);
+    proj[0] = 1.4f;
+    mgr.on_main_projection(proj);
+    write_pose(0.65f);
+    CHECK(cam->get_view(cam->context, &v, err, sizeof err) == BSX_OK && nearf(v.proj[0], 1.4f));
+    // An unreadable projection is not published.
+    proj[3] = INFINITY;
+    mgr.on_compose_camera_pre(true, 0x1000);
+    mgr.on_main_projection(proj);
+    write_pose(0.7f);
+    CHECK(cam->get_view(cam->context, &v, err, sizeof err) == BSX_OK && !(v.flags & BSX_CAMERA_VIEW_HAS_PROJ));
+
+    // The photo mode camera, and a world change that forgets both.
+    bool photo = false;
+    CHECK(!mgr.photo_mode(photo));
+    mgr.on_main_camera_kind(true, true);
+    CHECK(mgr.photo_mode(photo) && photo);
+    mgr.on_main_camera_kind(true, false);
+    CHECK(mgr.photo_mode(photo) && !photo);
+    mgr.on_event(BSX_EVENT_TITLE_SCREEN, nullptr);
+    CHECK(!mgr.photo_mode(photo));
+    CHECK(cam->get_view(cam->context, &v, err, sizeof err) == BSX_E_UNAVAILABLE);
+    return 0;
+}
+
 // The game's instructions around the fields that have no offset ID, read from 1.0.0.4090 (the same
 // on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4084).
 int test_layout_witnesses() {
@@ -149,13 +281,37 @@ int test_layout_witnesses() {
         compose.insert(compose.end(), store.begin(), store.end());
     }
     CHECK(depth_of_field(compose));
+
+    // The list of cameras the game blends, and the photo mode camera in it.
+    Bytes list{0x8B, 0x91, 0xC0, 1, 0, 0, 0x4C, 0x8D, 0xB9, 0xB8, 1, 0, 0};
+    CHECK(!camera_list(list));
+    list.insert(list.end(), {0x48, 0x8D, 0x4A, 0xD8});
+    CHECK(camera_list(list) && !camera_list({}));
+    std::map<std::uintptr_t, std::uintptr_t> memory{
+        {0x1000 + 0x1C0, 3}, {0x1000 + 0x1B8, 0x2000}, {0x2000, 0x3000}, {0x2008, 0x3100}, {0x2010, 0x3200},
+        {0x3000, 0x4028},    {0x4000, 0xAAAA},         {0x3100, 0},      {0x3200, 0x5028}, {0x5000, 0xBBBB}};
+    const auto read = [&](std::uintptr_t at, auto& out) {
+        const auto it = memory.find(at);
+        if (it == memory.end()) return false;
+        out = static_cast<std::remove_reference_t<decltype(out)>>(it->second);
+        return true;
+    };
+    bool found = false;
+    CHECK(find_camera(read, 0x1000, 0xBBBB, found) && found);
+    CHECK(find_camera(read, 0x1000, 0xCCCC, found) && !found);
+    memory[0x1000 + 0x1C0] = 1;
+    CHECK(find_camera(read, 0x1000, 0xBBBB, found) && !found);
+    memory[0x1000 + 0x1C0] = 4;  // a record that can't be read
+    CHECK(!find_camera(read, 0x1000, 0xBBBB, found));
+    memory[0x1000 + 0x1C0] = 65;
+    CHECK(!find_camera(read, 0x1000, 0xBBBB, found));
     return 0;
 }
 
 int main(int argc, char** argv) {
     try {
         CHECK(argc >= 2);
-        if (test_layout_witnesses()) return 1;
+        if (test_layout_witnesses() || test_projection_depth() || test_view_matrices()) return 1;
         const fs::path root = fs::path(argv[1]);
         std::error_code ec;
         fs::remove_all(root, ec);

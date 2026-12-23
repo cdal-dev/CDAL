@@ -5548,5 +5548,8 @@
 #define CDAL_ID_pa_ResourceLoadWorker_Package_ReadRaw 6681u /* function */
 #define CDAL_ID_pa_ResourceLoadWorker_Package_OpenPackageFile 6682u /* function */
 #define CDAL_ID_PackFileResourceMap_EnumeratePaths 6683u /* function */
+#define CDAL_ID_RenderManager_SceneConstants 6684u /* offset */
+#define CDAL_ID_SceneConstants_SunDirection 6685u /* offset */
+#define CDAL_ID_SceneConstants_MoonDirection 6686u /* offset */
 
 #endif /* CDAL_IDS_H */

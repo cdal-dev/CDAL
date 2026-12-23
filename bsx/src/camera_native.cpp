@@ -133,6 +133,7 @@ struct NativeCameraState {
 
     // Resolved game addresses and offsets.
     std::uintptr_t addr_view_renderer = 0;
+    std::uintptr_t vt_photo_camera = 0;
     std::uintptr_t addr_world_global = 0;
     std::uintptr_t off_world_actor_mgr = 0;
     std::uintptr_t off_mgr_controlled = 0;
@@ -161,6 +162,7 @@ struct NativeCameraState {
     std::atomic<bool> has_compose_hook_flag{false};
     std::atomic<bool> has_fov_hook_flag{false};
     std::atomic<bool> dof_layout_ok{false};
+    std::atomic<bool> camera_list_ok{false};
 
     // Why a part of the camera service is off; empty when it works. Written under init_mutex.
     std::string rotation_error = "not installed yet";
@@ -386,6 +388,7 @@ void load_player_offsets_locked() {
         }
     };
     opt_addr(cdal::ids::ViewRenderer::sInstance, g_cam.addr_view_renderer);
+    opt_addr(cdal::ids::pa::PhotoCamera::vftable, g_cam.vt_photo_camera);
     opt_addr(cdal::ids::WorldSystem::sInstance, g_cam.addr_world_global);
     opt_off(cdal::ids::WorldSystem::ActorManager, g_cam.off_world_actor_mgr);
     opt_off(cdal::ids::ClientActorManager::ControlledActor, g_cam.off_mgr_controlled);
@@ -514,6 +517,9 @@ void step_free_cam_keys_native(const float fwd[3], const float right[3], float s
 // Native CDAL detours
 // ---------------------------------------------------------------------------
 
+// The projection matrix of the main view's last compose call, until its pose is written.
+thread_local const void* t_main_projection = nullptr;
+
 void __cdecl write_camera_pose_detour(void* vr, float* rot_mat4x4, float* world_pos,
                                       float* origin_pos, float* pos5, float* rel_pos, float* arg7) {
     auto* orig = (g_cam.write_pose_hook && g_cam.write_pose_hook->original())
@@ -547,6 +553,13 @@ void __cdecl write_camera_pose_detour(void* vr, float* rot_mat4x4, float* world_
         return;
     }
 
+    // The game may still adjust the projection between the compose call and this one. Both come from
+    // one function of the game, so its matrix is still there.
+    if (const void* late = std::exchange(t_main_projection, nullptr)) {
+        float proj[16]{};
+        if (seh_copy(proj, late, sizeof proj)) mgr->on_main_projection(proj);
+    }
+
     bool update_cell_local = false;
     bool modified_mat = false;
     mgr->on_write_camera_pose(mat, wpos, have_cell, cell, have_clocal, clocal,
@@ -571,7 +584,18 @@ void __cdecl compose_camera_detour(void* vr, void* mat1, void* mat2, void* compo
     }
     auto* mgr = g_cam.mgr.load(std::memory_order_acquire);
     if (mgr) {
+        t_main_projection = nullptr;
         mgr->on_compose_camera_pre(is_main_vr, reinterpret_cast<std::uintptr_t>(composed_cam));
+        if (is_main_vr) {
+            bool photo = false;
+            const bool known = g_cam.camera_list_ok.load(std::memory_order_acquire) && g_cam.vt_photo_camera != 0 &&
+                               camera_witness::find_camera(
+                                   [](std::uintptr_t at, auto& out) {
+                                       return seh_copy(&out, reinterpret_cast<const void*>(at), sizeof out);
+                                   },
+                                   reinterpret_cast<std::uintptr_t>(vr), g_cam.vt_photo_camera, photo);
+            mgr->on_main_camera_kind(known, photo);
+        }
     }
     if (g_cam.compose_hook && g_cam.compose_hook->original()) {
         g_cam.compose_hook->original()(vr, mat1, mat2, composed_cam);
@@ -596,6 +620,14 @@ void __cdecl compose_camera_detour(void* vr, void* mat1, void* mat2, void* compo
                              post.dof_override_active, post.dof_enabled,
                              post.dof_focus, post.dof_focal, post.dof_aperture, post.dof_bokeh,
                              fov, dof_valid, use_dof, focus, focal, aperture, bokeh);
+
+    if (is_main_vr) {
+        float proj[16]{};
+        if (mat2 && seh_copy(proj, mat2, sizeof proj)) {
+            mgr->on_main_projection(proj);
+            t_main_projection = mat2;
+        }
+    }
 
     bool has_proj = false;
     float proj_x = 0.0f, proj_y = 0.0f;
@@ -775,8 +807,9 @@ std::string install_native_hooks(bool full_mutators) {
         why.clear();
         if (starts_with(cdal::ids::ViewRenderer::ComposeCamera, {0x48, 0x8B, 0xC4, 0x4C, 0x89, 0x40, 0x18}, why)) {
             std::string layout;
-            const bool dof = camera_witness::depth_of_field(
-                game_code(cdal::ids::ViewRenderer::ComposeCamera, camera_witness::compose_span, layout));
+            const auto compose = game_code(cdal::ids::ViewRenderer::ComposeCamera, camera_witness::compose_span, layout);
+            g_cam.camera_list_ok.store(camera_witness::camera_list(compose), std::memory_order_release);
+            const bool dof = camera_witness::depth_of_field(compose);
             if (!dof && layout.empty()) layout = "the depth-of-field fields moved on this build";
             g_cam.dof_error = dof ? std::string{} : layout;
             g_cam.dof_layout_ok.store(dof, std::memory_order_release);

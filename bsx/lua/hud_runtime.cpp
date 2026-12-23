@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #include "hud_runtime.hpp"
 #include "hud_views.hpp"
+#include "../src/ui_controls.hpp"
 #include <cdal/cdal.h>
 #include <cdal/ids.hpp>
 #ifdef CDAL_HAS_HOOKS
@@ -26,9 +27,12 @@ namespace bsx::lua::hud_runtime {
 #ifdef CDAL_HAS_HOOKS
 namespace {
 
-constexpr bool is_canon_ptr(std::uintptr_t p) noexcept {
-    return p >= 0x10000ULL && p < 0x00007FFFFFFFFFFFULL;
-}
+using ui_controls::FindByNameFn;
+using ui_controls::is_canon_ptr;
+using ui_controls::seh_call_find;
+using ui_controls::seh_has_class;
+using ui_controls::seh_read_style_holder;
+using ui_controls::seh_read_u32;
 
 constexpr std::size_t kMaxSeenElements = 2048u;
 constexpr std::size_t kMaxHudQueue = 1024u;
@@ -43,7 +47,6 @@ public:
     SrwExclusiveGuard& operator=(const SrwExclusiveGuard&) = delete;
 };
 
-using FindByNameFn = void*(__fastcall*)(void* mgr, const char* name);
 using InternFn = uint32_t*(__fastcall*)(uint32_t* out_id, const char* text, uint32_t a3, uint32_t a4);
 using AddAndRefreshFn = void(__fastcall*)(void* style_holder, const uint32_t* id_ptr);
 using ClassRemoveFn = int32_t(__fastcall*)(void* class_list, const uint32_t* id_ptr);
@@ -120,16 +123,6 @@ struct HudRuntimeState {
 HudRuntimeState g_hud;
 thread_local bool tl_in_hud_drain = false;
 
-bool seh_read_u32(std::uintptr_t addr, uint32_t& out) noexcept {
-    if (!is_canon_ptr(addr)) return false;
-    __try {
-        out = *reinterpret_cast<const volatile uint32_t*>(addr);
-        return true;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
-        return false;
-    }
-}
-
 bool seh_copy_cstr(const char* src, char* dst, std::size_t cap) noexcept {
     if (!src || !dst || cap < 2) return false;
     const auto p = reinterpret_cast<std::uintptr_t>(src);
@@ -145,45 +138,6 @@ bool seh_copy_cstr(const char* src, char* dst, std::size_t cap) noexcept {
         return true;
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         dst[0] = '\0';
-        return false;
-    }
-}
-
-bool seh_call_find(FindByNameFn fn, void* mgr, const char* name, void*& out_ctrl) noexcept {
-    out_ctrl = nullptr;
-    if (!fn || !mgr || !name || !*name) return false;
-    __try {
-        out_ctrl = fn(mgr, name);
-        return true;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
-        out_ctrl = nullptr;
-        return false;
-    }
-}
-
-bool seh_read_style_holder(void* ctrl, void*& out_holder) noexcept {
-    out_holder = nullptr;
-    const auto p = reinterpret_cast<std::uintptr_t>(ctrl);
-    if (!is_canon_ptr(p)) return false;
-    __try {
-        std::uintptr_t elem = p;
-        const auto a0 = reinterpret_cast<std::uintptr_t>(*reinterpret_cast<void* const*>(elem + 0xA0u));
-        if (is_canon_ptr(a0) && *reinterpret_cast<void* const*>(a0 + 8u) != nullptr) {
-            const auto desc = reinterpret_cast<std::uintptr_t>(*reinterpret_cast<void* const*>(a0 + 0x28u));
-            if (!is_canon_ptr(desc)) return false;
-            elem = reinterpret_cast<std::uintptr_t>(*reinterpret_cast<void* const*>(desc + 0x120u));
-            if (!is_canon_ptr(elem)) return false;
-            const auto ea0 = reinterpret_cast<std::uintptr_t>(*reinterpret_cast<void* const*>(elem + 0xA0u));
-            if (is_canon_ptr(ea0) && *reinterpret_cast<void* const*>(ea0 + 8u) != nullptr) return false;
-        }
-        const auto holder = *reinterpret_cast<void* const*>(elem + 0x20u);
-        const auto hp = reinterpret_cast<std::uintptr_t>(holder);
-        if (!is_canon_ptr(hp)) return false;
-        if (*reinterpret_cast<void* const*>(hp) != reinterpret_cast<void*>(elem)) return false;
-        out_holder = holder;
-        return true;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
-        out_holder = nullptr;
         return false;
     }
 }
@@ -242,25 +196,6 @@ bool seh_remove_and_refresh(std::uintptr_t fn_remove, std::uintptr_t fn_refresh,
         if (res >= 0) {
             reinterpret_cast<RefreshClassStyleFn>(fn_refresh)(holder);
         }
-        return true;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
-        return false;
-    }
-}
-
-// The class list is {u32* items at +0, u32 count at +8} (ID 2899).
-bool seh_has_class(void* holder, uint32_t class_id, bool& out) noexcept {
-    out = false;
-    if (!holder || class_id == 0u) return false;
-    __try {
-        const auto list = *reinterpret_cast<const std::uintptr_t*>(reinterpret_cast<std::uintptr_t>(holder) + 8u);
-        if (list == 0u) return true;
-        if (!is_canon_ptr(list)) return false;
-        const uint32_t count = *reinterpret_cast<const uint32_t*>(list + 8u);
-        if (count == 0u) return true;
-        const auto items = *reinterpret_cast<const std::uintptr_t*>(list);
-        if (!is_canon_ptr(items) || count > 4096u) return false;
-        for (uint32_t i = 0; i < count && !out; ++i) out = reinterpret_cast<const uint32_t*>(items)[i] == class_id;
         return true;
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         return false;

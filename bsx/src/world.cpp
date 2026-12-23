@@ -2,6 +2,8 @@
 #include "world.hpp"
 
 #include <algorithm>
+#include <cmath>
+#include <cstddef>
 #include <cstring>
 #include <string_view>
 #include <utility>
@@ -51,7 +53,7 @@ std::uint32_t WorldManager::current_thread_id() noexcept {
 
 WorldManager::WorldManager(WorldBackend backend) : backend_(std::move(backend)) {
     service_.struct_size = sizeof(service_);
-    service_.api_version = 1;
+    service_.api_version = BSX_WORLD_VERSION;
     service_.context = this;
     service_.snapshot_player_state = [](void* ctx, bsx_world_player_state_v1* out, char* err, std::size_t cap) {
         return ctx ? self(ctx)->snapshot_player_state(out, err, cap) : BSX_E_ARGS;
@@ -95,6 +97,13 @@ WorldManager::WorldManager(WorldBackend backend) : backend_(std::move(backend)) 
                                  char* err, std::size_t cap) {
         return ctx ? self(ctx)->forward(&S::queue_teleport, err, cap, x, y, z, has_yaw, yaw_deg) : BSX_E_ARGS;
     };
+    service_.raycast = [](void* ctx, const float start[3], const float end[3], std::uint32_t layer,
+                          bsx_world_ray_hit_v1* out, char* err, std::size_t cap) {
+        return ctx ? self(ctx)->raycast(start, end, layer, out, err, cap) : BSX_E_ARGS;
+    };
+    service_.read_ui_state = [](void* ctx, bsx_world_ui_state_v1* out, char* err, std::size_t cap) {
+        return ctx ? self(ctx)->read_ui_state(out, err, cap) : BSX_E_ARGS;
+    };
 }
 
 void WorldManager::set_backend(WorldBackend backend) {
@@ -103,6 +112,10 @@ void WorldManager::set_backend(WorldBackend backend) {
     installed_.store(false, std::memory_order_release);
     install_failed_.store(false, std::memory_order_release);
     install_error_.clear();
+    ui_attempted_.store(false, std::memory_order_release);
+    ui_watch_.reset();
+    std::lock_guard<std::mutex> ui_lock(ui_error_mutex_);
+    ui_error_.clear();
 }
 
 void WorldManager::request_lifecycle_events_once() {
@@ -134,7 +147,7 @@ bool WorldManager::ensure_installed(std::string& reason) {
     return false;
 }
 
-bool WorldManager::gate_read(std::string& reason) {
+bool WorldManager::gate_read(std::string& reason, bool needs_actor_list) {
     if (!backend_.enabled) {
         reason = "BSX.World/1 reads are off: [BSX] WorldReads=0 in bsx.ini";
         return false;
@@ -158,7 +171,29 @@ bool WorldManager::gate_read(std::string& reason) {
         reason = "world is not ready";
         return false;
     }
-    return ensure_installed(reason);
+    return !needs_actor_list || ensure_installed(reason);
+}
+
+// Once per frame after somebody asked for the UI state: places the UI hook and keeps the cutscene flag fresh.
+void WorldManager::on_frame_ui() {
+    if (!ui_wanted_.load(std::memory_order_acquire)) return;
+    if (backend_.build_gate && !backend_.build_gate().empty()) return;
+    request_lifecycle_events_once();
+    if (!ui_attempted_.exchange(true, std::memory_order_acq_rel)) {
+        std::string error = backend_.install_ui ? backend_.install_ui(ui_watch_) : "this BSX can't read the game's UI";
+        if (backend_.watch_camera) backend_.watch_camera();
+        if (!error.empty()) {
+            if (backend_.log) backend_.log(BSX_LOG_WARN, "BSX.World/1: the open menus can't be read: " + error);
+            std::lock_guard<std::mutex> lock(ui_error_mutex_);
+            ui_error_ = std::move(error);
+        }
+    }
+    bool cutscene = false;
+    std::string ignored;
+    const bool known = backend_.enabled && backend_.world_ready_events && world_ready_.load(std::memory_order_acquire) &&
+                       backend_.cutscene && ensure_installed(ignored) && backend_.cutscene(cutscene);
+    in_cutscene_.store(cutscene, std::memory_order_relaxed);
+    cutscene_known_.store(known, std::memory_order_release);
 }
 
 void WorldManager::on_event(std::uint32_t event, const void* data) {
@@ -166,6 +201,7 @@ void WorldManager::on_event(std::uint32_t event, const void* data) {
     case BSX_EVENT_FRAME: {
         std::uint32_t unset = 0;
         game_thread_id_.compare_exchange_strong(unset, current_thread_id(), std::memory_order_acq_rel);
+        on_frame_ui();
         if (!arm_requested_.load(std::memory_order_acquire) || installed_.load(std::memory_order_acquire) ||
             install_failed_.load(std::memory_order_acquire))
             return;
@@ -195,6 +231,8 @@ void WorldManager::on_event(std::uint32_t event, const void* data) {
         movie_depth_.store(0, std::memory_order_relaxed);
         has_battle_.store(false, std::memory_order_relaxed);
         in_battle_.store(false, std::memory_order_relaxed);
+        cutscene_known_.store(false, std::memory_order_release);
+        ui_watch_.reset();
         return;
     case BSX_EVENT_MOVIE:
         movie_depth_.fetch_add(1, std::memory_order_relaxed);
@@ -346,8 +384,75 @@ bsx_result WorldManager::read_stat(std::uint64_t actor, std::uint32_t stat_id, b
     return BSX_OK;
 }
 
+bsx_result WorldManager::raycast(const float start[3], const float end[3], std::uint32_t layer,
+                                 bsx_world_ray_hit_v1* out, char* err_out, std::size_t err_cap) {
+    write_err(err_out, err_cap, {});
+    if (!start || !end || !out || out->struct_size < sizeof(*out))
+        return refuse(BSX_E_ARGS, err_out, err_cap, "invalid start, end or out pointer, or struct_size");
+    if (layer >= 0x200u) return refuse(BSX_E_ARGS, err_out, err_cap, "layer must be below 0x200");
+    float square = 0.0f;
+    for (int i = 0; i < 3; ++i) square += (end[i] - start[i]) * (end[i] - start[i]);
+    const float length = std::sqrt(square);
+    if (!std::isfinite(length) || length < 1e-4f || length > BSX_WORLD_RAY_MAX_LENGTH)
+        return refuse(BSX_E_ARGS, err_out, err_cap, "start and end must be finite and 0.0001 to 1000 metres apart");
+    std::string reason;
+    if (!gate_read(reason, false)) return refuse(BSX_E_UNAVAILABLE, err_out, err_cap, reason);
+    bsx_world_ray_hit_v1 hit{};
+    if (!backend_.raycast || !backend_.raycast(start, end, layer, hit, reason))
+        return refuse(BSX_E_UNAVAILABLE, err_out, err_cap, reason.empty() ? "the game's physics can't be asked" : reason);
+    hit.struct_size = out->struct_size;
+    *out = hit;
+    return BSX_OK;
+}
+
+bsx_result WorldManager::read_ui_state(bsx_world_ui_state_v1* out, char* err_out, std::size_t err_cap) {
+    write_err(err_out, err_cap, {});
+    if (!out || out->struct_size < sizeof(*out))
+        return refuse(BSX_E_ARGS, err_out, err_cap, "invalid out pointer or struct_size");
+    if (backend_.build_gate) {
+        const std::string reason = backend_.build_gate();
+        if (!reason.empty()) return refuse(BSX_E_UNAVAILABLE, err_out, err_cap, reason);
+    }
+    if (!ui_wanted_.exchange(true, std::memory_order_acq_rel)) request_lifecycle_events_once();
+    {
+        std::lock_guard<std::mutex> lock(ui_error_mutex_);
+        if (!ui_error_.empty()) return refuse(BSX_E_UNAVAILABLE, err_out, err_cap, ui_error_);
+    }
+    const std::uint32_t size = out->struct_size;
+    *out = {};
+    out->struct_size = size;
+    out->menu_time_scale = 1.0f;
+    if (ui_watch_.seen.load(std::memory_order_acquire)) {
+        out->has_ui = 1;
+        out->menu_open = ui_watch_.menu_open.load(std::memory_order_relaxed);
+        out->world_map_open = ui_watch_.world_map_open.load(std::memory_order_relaxed);
+        out->main_menu_open = ui_watch_.main_menu_open.load(std::memory_order_relaxed);
+        out->menu_time_scale = ui_watch_.menu_time_scale.load(std::memory_order_relaxed);
+        out->active_control_count = ui_watch_.active_control_count.load(std::memory_order_relaxed);
+    }
+    if (ui_watch_.hud_known.load(std::memory_order_acquire)) {
+        out->has_hud = 1;
+        out->hud_hidden = ui_watch_.hud_hidden.load(std::memory_order_relaxed);
+    }
+    out->world_ready = world_ready_.load(std::memory_order_acquire);
+    out->in_movie = movie_depth_.load(std::memory_order_acquire) > 0;
+    if (cutscene_known_.load(std::memory_order_acquire)) {
+        out->has_cutscene = 1;
+        out->in_cutscene = in_cutscene_.load(std::memory_order_relaxed);
+    }
+    bool photo = false;
+    if (backend_.photo_mode && backend_.photo_mode(photo)) {
+        out->has_photo_mode = 1;
+        out->photo_mode = photo;
+    }
+    return BSX_OK;
+}
+
 bsx_result WorldManager::set_command_provider(bsx_plugin* plugin, bsx_world_service_v1* provider) {
-    if (!plugin || !provider || provider->struct_size < sizeof(*provider) || provider->api_version < 1) return BSX_E_ARGS;
+    // Only the commands are used, so the size of the table's first version is enough.
+    if (!plugin || !provider || provider->struct_size < offsetof(bsx_world_service_v1, raycast) ||
+        provider->api_version < 1)
+        return BSX_E_ARGS;
     std::lock_guard<std::mutex> lock(provider_mutex_);
     if (provider_plugin_ && provider_plugin_ != plugin) return BSX_E_ARGS;
     provider_plugin_ = plugin;

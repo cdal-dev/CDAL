@@ -323,8 +323,7 @@ void reason(Request& q, const char* why) {
 #include "study.inl"
 void perform(Request& q) {
     const World* service = q.service;
-    if (!service || service->struct_size < sizeof(World) || service->api_version < 1 ||
-        !service->snapshot_player_state)
+    if (!BSX_WORLD_HAS(service, snapshot_player_state) || !BSX_WORLD_HAS(service, snapshot_actors))
         return reason(q, "BSX.World/1 unavailable");
     Player p{};
     p.struct_size = sizeof(p);

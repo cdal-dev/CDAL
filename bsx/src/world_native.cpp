@@ -5,6 +5,9 @@
 
 #if defined(_WIN32) && defined(CDAL_HAS_HOOKS)
 #include "actor_snapshot.hpp"
+#include "camera.hpp"
+#include "physics_ray.hpp"
+#include "ui_controls.hpp"
 
 #include <cdal/hooks.hpp>
 
@@ -16,8 +19,21 @@ struct NativeWorld {
     game::Layout layout;
     game::Capture capture;
     cdal::hooks::MidHook* list_hook = nullptr;  // process lifetime, like every BSX hook
+
+    bool ray_resolved = false;  // game thread only
+    physics_ray::Addresses ray;
+
+    UiWatch* ui = nullptr;
+    ui_controls::ScreenLayout screens;
+    ui_controls::FindByNameFn find_by_name = nullptr;
+    std::uintptr_t hidden_class = 0;  // where the game keeps the number of its class for a hidden view
+    std::uint64_t hud_checked_at = 0;
+    cdal::hooks::MidHook* ui_hook = nullptr;
 };
 NativeWorld g_world;
+
+// How often the HUD views are looked up by name. The rest of the UI state is read every time the game asks for it.
+constexpr std::uint64_t kHudCheckMs = 100;
 
 void report_feature(bool on, const std::string& reason, const std::vector<std::uint32_t>& ids) noexcept {
     // Through GetProcAddress: a cdal.dll from before feature reports has no such export.
@@ -165,6 +181,119 @@ bool read_stat(std::uintptr_t actor, std::uint32_t stat_id, bsx_world_stat_v1& o
     return true;
 }
 
+bool raycast(const float start[3], const float end[3], std::uint32_t layer, bsx_world_ray_hit_v1& out,
+             std::string& error) {
+    if (!g_world.ray_resolved) {
+        g_world.ray = physics_ray::resolve();
+        g_world.ray_resolved = true;
+    }
+    if (!g_world.ray.ready()) {
+        error = "the physics query has no address on this game build";
+        return false;
+    }
+    physics_ray::Hit hit;
+    const auto result = physics_ray::cast(g_world.ray, start, end, layer ? layer : physics_ray::kDefaultLayer, hit);
+    if (result != physics_ray::Result::Ok) {
+        error = physics_ray::reason(result);
+        return false;
+    }
+    out.hit = hit.hit;
+    if (!hit.hit) return true;
+    std::copy(std::begin(hit.position), std::end(hit.position), out.position);
+    std::copy(std::begin(hit.normal), std::end(hit.normal), out.normal);
+    out.distance = hit.distance;
+    out.fraction = hit.fraction;
+    return true;
+}
+
+bool read_cutscene(bool& in_cutscene) {
+    auto& c = g_world.capture;
+    ::AcquireSRWLockShared(&c.lock);
+    const std::uintptr_t manager = c.latest.sequence ? c.latest.manager : 0;
+    const std::uint32_t key = c.latest.controlled_key;
+    const std::uint64_t tick = c.latest.tick_ms;
+    ::ReleaseSRWLockShared(&c.lock);
+    if (!manager || !key || ::GetTickCount64() - tick > game::stale_snapshot_ms ||
+        !game::live_manager_matches(g_world.layout, manager))
+        return false;
+    std::uint64_t handle = 0;
+    if (!game::seh_probe_cutscene(g_world.layout, manager, key, handle)) return false;
+    in_cutscene = (handle & 0x1FFFFFFFull) != 0;
+    return true;
+}
+
+// The minimap and the health bar carry the game's hidden class. The game puts it there itself
+// to hide a view, and so does BSX.Lua when a script hides the HUD. Behind the map or a menu they do not both have it. Unknown until the game has made both views.
+bool read_hud_hidden(void* manager, bool& hidden) noexcept {
+    std::uint32_t class_id = 0;
+    if (!g_world.find_by_name || !ui_controls::seh_read_u32(g_world.hidden_class, class_id) || !class_id) return false;
+    hidden = true;
+    for (const char* name : {"MinimapView", "StatusGaugeView"}) {
+        void* view = nullptr;
+        void* holder = nullptr;
+        bool has = false;
+        if (!ui_controls::seh_call_find(g_world.find_by_name, manager, name, view) || !view ||
+            !ui_controls::seh_read_style_holder(view, holder) || !ui_controls::seh_has_class(holder, class_id, has))
+            return false;
+        hidden = hidden && has;
+    }
+    return true;
+}
+
+// The game is about to ask its open screens how fast time should run. RCX is the UI control manager.
+void menu_time_scale_read(cdal_context& ctx) {
+    auto& ui = *g_world.ui;
+    ui_controls::Screens screens;
+    if (!ui_controls::seh_sample_screens(static_cast<std::uintptr_t>(ctx.rcx), g_world.screens, screens)) return;
+    ui.menu_open.store(screens.menu_open, std::memory_order_relaxed);
+    ui.world_map_open.store(screens.world_map_open, std::memory_order_relaxed);
+    ui.main_menu_open.store(screens.main_menu_open, std::memory_order_relaxed);
+    ui.menu_time_scale.store(screens.menu_time_scale, std::memory_order_relaxed);
+    ui.active_control_count.store(screens.active_control_count, std::memory_order_relaxed);
+    ui.seen.store(true, std::memory_order_release);
+
+    const std::uint64_t now = ::GetTickCount64();
+    if (now - g_world.hud_checked_at < kHudCheckMs) return;
+    g_world.hud_checked_at = now;
+    bool hidden = false;
+    const bool known = read_hud_hidden(reinterpret_cast<void*>(ctx.rcx), hidden);
+    ui.hud_hidden.store(hidden, std::memory_order_relaxed);
+    ui.hud_known.store(known, std::memory_order_release);
+}
+
+std::string install_ui(UiWatch& watch) {
+    namespace ids = cdal::ids;
+    const auto address = [](std::uint32_t id) -> std::uintptr_t {
+        return cdal_build_supports(id, 0) ? cdal_address(id) : 0;
+    };
+    const auto offset = [](std::uint32_t id, std::uintptr_t& out) {
+        std::uint64_t value = 0;
+        if (!cdal_build_supports(id, 0) || cdal_value(id, &value) != CDAL_OK || value > 0x2000u) return false;
+        out = static_cast<std::uintptr_t>(value);
+        return true;
+    };
+    auto& at = g_world.screens;
+    const auto time_scale = address(ids::UiControlManager::GetMenuTimeScale);
+    if (!time_scale || !offset(ids::UiControl::DescriptorLink, at.off_desc_link) ||
+        !offset(ids::UiControlDescriptor::RequestedTimeScale, at.off_req_scale))
+        return "the game's UI has no address on this game build";
+    std::string why;
+    const auto code = cdal::hooks::read_original(time_scale, 176, nullptr, &why);
+    if (code.size() < 120) return why.empty() ? "the code of UiControlManager::GetMenuTimeScale can't be read" : why;
+    if (!ui_controls::parse_descriptor_offsets(code, at))
+        return "UiControlManager::GetMenuTimeScale has another shape on this game build";
+    at.vt_world_map = address(ids::pa::uiCommonScript::UIGamePlayControlRootWorldMap::vftable);
+    at.vt_main_menu = address(ids::pa::uiCommonScript::UIGamePlayControl_Root_MainMenu::vftable);
+    g_world.find_by_name = reinterpret_cast<ui_controls::FindByNameFn>(address(ids::UiControlManager::FindByName));
+    g_world.hidden_class = address(ids::pa::IndexedStringA::Global_CppNone);
+    g_world.ui = &watch;
+    auto hook = cdal::hooks::MidHook::create(ids::UiControlManager::GetMenuTimeScale, menu_time_scale_read,
+                                             {"BSX.World", 0}, &why);
+    if (!hook) return why.empty() ? "the UI hook could not be placed" : why;
+    g_world.ui_hook = new cdal::hooks::MidHook(std::move(hook));
+    return {};
+}
+
 }  // namespace
 
 void attach_native_world(Loader& loader, bool enabled, bool world_ready_events,
@@ -176,6 +305,14 @@ void attach_native_world(Loader& loader, bool enabled, bool world_ready_events,
     backend.install = install;
     backend.snapshot = snapshot;
     backend.read_stat = read_stat;
+    backend.raycast = raycast;
+    backend.cutscene = read_cutscene;
+    backend.install_ui = install_ui;
+    backend.watch_camera = [&loader] { if (auto* camera = loader.camera()) camera->note_service_queried(); };
+    backend.photo_mode = [&loader](bool& photo) {
+        const auto* camera = loader.camera();
+        return camera && camera->photo_mode(photo);
+    };
     loader.set_world_backend(std::move(backend));
 }
 

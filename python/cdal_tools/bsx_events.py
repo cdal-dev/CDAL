@@ -308,6 +308,17 @@ OPTIONAL_IDS = {
         'Inventory::GetWeightLevel',
         'UiPhaseManager::OwnerRoot',
     ), "an optional field of a player or actor snapshot; the other world reads work without it"),
+    'PhysicsQuery::CollectHitsByMode': "only BSX.World/1 raycast calls it; the call says so and the other reads work without it",
+    'pa::PhotoCamera::vftable': "only the photo_mode field of the UI state needs it; the field says when it isn't known",
+    **dict.fromkeys((
+        'UiControl::DescriptorLink',
+        'UiControlDescriptor::RequestedTimeScale',
+        'UiControlManager::FindByName',
+        'UiControlManager::GetMenuTimeScale',
+        'pa::IndexedStringA::Global_CppNone',
+        'pa::uiCommonScript::UIGamePlayControlRootWorldMap::vftable',
+        'pa::uiCommonScript::UIGamePlayControl_Root_MainMenu::vftable',
+    ), "only BSX.World/1 read_ui_state needs it; its has_ flags say what isn't known"),
 }
 
 

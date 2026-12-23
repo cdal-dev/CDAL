@@ -49,6 +49,16 @@ struct CameraFreeCamAim {
 bool build_camera_basis(const float forward[3], const float up_opt[3],
                         float out_fwd[3], float out_right[3], float out_up[3]) noexcept;
 
+// What a projection matrix for row vectors says about depth.
+struct ProjectionDepth {
+    bool perspective = false;
+    bool reversed = false;      // depth 1 is near
+    bool infinite_far = false;
+    float near_plane = 0.0f;
+    float far_plane = 0.0f;
+};
+ProjectionDepth read_projection_depth(const float proj[16]) noexcept;
+
 struct CameraBackend {
     // Returns "" when allowed, or a refusal reason (for example unchecked build gate).
     std::function<std::string()> build_gate;
@@ -110,6 +120,11 @@ public:
                               bool& out_update_cell_local,
                               bool& out_modified_mat) noexcept;
     void on_compose_camera_pre(bool is_main_vr, std::uintptr_t composed_cam) noexcept;
+    // The main camera's whole projection matrix; the pose write that follows publishes it with the view matrix.
+    void on_main_projection(const float proj[16]) noexcept;
+    // Whether the main view is using the photo mode camera. `known` is false when that can't be told.
+    void on_main_camera_kind(bool known, bool photo) noexcept;
+    bool photo_mode(bool& out) const noexcept;
     struct ComposePostResult {
         bool sync_mat1_full = false;
         float mat1_full[16]{};
@@ -138,6 +153,7 @@ public:
     // Public C ABI operations.
     std::uint8_t is_available(char* err_out, std::size_t err_cap);
     bsx_result get_pose(bsx_camera_pose_v1* out, char* err_out, std::size_t err_cap);
+    bsx_result get_view(bsx_camera_view_v1* out, char* err_out, std::size_t err_cap);
     bsx_result get_player_pose(bsx_camera_player_pose_v1* out, char* err_out, std::size_t err_cap);
     bsx_result get_owner(bsx_camera_owner_v1* out);
     bsx_result acquire(bsx_plugin* owner_plugin, const char* owner_label, std::uint32_t flags,
@@ -197,9 +213,10 @@ private:
     void clear_lease_locked(std::string& out_released_owner, const char* reason_tag,
                             std::string& out_log_msg);
     bool read_pose_seqlock(bsx_camera_pose_v1& out) const noexcept;
+    bool read_view_seqlock(bsx_camera_view_v1& out) const noexcept;
     void write_pose_seqlock(const float wpos[3], const float fwd[3],
                             const float right[3], const float up[3],
-                            float roll_deg) noexcept;
+                            float roll_deg, const float view[16]) noexcept;
     void emit_log(bsx_log_level level, const std::string& msg) const;
 
     // Static C ABI trampolines.
@@ -229,6 +246,8 @@ private:
     static bsx_result api_world_to_screen(void* ctx, const float world_pos[3],
                                           float viewport_width, float viewport_height,
                                           float out_xy_depth[3], char* err_out, std::size_t err_cap);
+
+    static bsx_result api_get_view(void* ctx, bsx_camera_view_v1* out, char* err_out, std::size_t err_cap);
 
     static bsx_result api_host_ensure_hooks(void* ctx, std::uint8_t full_mutators,
                                             char* err_out, std::size_t err_cap);
@@ -356,6 +375,16 @@ private:
     std::atomic<float> pose_roll_{0.0f};
     std::atomic<bool> pose_has_proj_{false};
     std::atomic<float> pose_proj_x_{0.0f}, pose_proj_y_{0.0f};
+    std::atomic<float> pose_view_[16]{};
+    std::atomic<float> pose_proj_[16]{};
+    std::atomic<bool> pose_has_full_proj_{false};
+
+    // Written by the compose hook, taken by the pose write of the same camera update.
+    std::atomic<float> next_proj_[16]{};
+    std::atomic<bool> next_proj_ready_{false};
+
+    std::atomic<bool> camera_kind_known_{false};
+    std::atomic<bool> photo_camera_{false};
 };
 
 }  // namespace bsx

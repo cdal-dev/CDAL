@@ -7,7 +7,9 @@ void world_service_test(const fs::path&) {
         CHECK(host.start());
         fake.frame(1);
         const auto* ws = host.world_service();
-        CHECK(ws && ws->struct_size >= sizeof(*ws) && ws->api_version == 1);
+        // Only the first version of the table: nobody may think it has the functions BSX.asi added.
+        CHECK(ws && ws->struct_size == offsetof(bsx_world_service_v1, raycast) && ws->api_version == 1);
+        CHECK(BSX_WORLD_HAS(ws, queue_teleport) && !BSX_WORLD_HAS(ws, raycast) && !BSX_WORLD_HAS(ws, read_ui_state));
 
         char err[256]{};
         const auto moved = [&](bsx_result result) {

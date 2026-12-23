@@ -2094,6 +2094,8 @@ function cdal.clock_rate(factor) end
 ---@field menu_open boolean
 ---@field menu_time_scale number
 ---@field active_control_count integer
+---@field photo_mode? boolean the photo mode camera is in use; nil while unknown
+---@field hud_hidden? boolean the minimap and the health bar are both hidden; opening the map or a menu doesn't set it; nil while unknown
 
 ---@class BsxAudioAvailability
 ---@field available boolean
@@ -3595,7 +3597,7 @@ function game.appearance.customization() end
 ---@return string? reason
 function game.ui.observed_panels() end
 
----Read live UI screen state (World Map open, Main Menu open, active menu/pause scale) via UiControlManager::GetMenuTimeScale. Safe, Lua API 8+.
+---Read live UI screen state (World Map open, Main Menu open, active menu/pause scale, photo mode, hidden HUD). Safe, Lua API 8+.
 ---@return BsxUiState? state
 ---@return string? reason
 function game.ui.state() end

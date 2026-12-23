@@ -7,6 +7,7 @@
 #include <cdal/ids.h>
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdio>
 
 namespace {
@@ -96,7 +97,8 @@ void ensure_services() {
     if (!g_bsx || !g_bsx->get_service) return;
     if (!g_world) {
         const auto* w = static_cast<const bsx_world_service_v1*>(g_bsx->get_service(BSX_WORLD_SERVICE_V1));
-        if (w && w->struct_size >= sizeof(*w) && w->api_version >= 1) g_world = w;
+        // Functions added to the service later don't matter here.
+        if (w && w->struct_size > offsetof(bsx_world_service_v1, queue_stat_add)) g_world = w;
     }
     if (!g_ui) {
         const auto* u = static_cast<const bsx_overlay_ui_service_v1*>(g_bsx->get_service(BSX_OVERLAY_UI_SERVICE_V1));

@@ -2784,6 +2784,8 @@ int ui_state(lua_State* L) {
     lua_pushboolean(L, st.menu_open ? 1 : 0); lua_setfield(L, -2, "menu_open");
     number_field(L, "menu_time_scale", static_cast<double>(st.menu_time_scale));
     number_field(L, "active_control_count", static_cast<double>(st.active_control_count));
+    if (st.photo_mode) { lua_pushboolean(L, *st.photo_mode ? 1 : 0); lua_setfield(L, -2, "photo_mode"); }
+    if (st.hud_hidden) { lua_pushboolean(L, *st.hud_hidden ? 1 : 0); lua_setfield(L, -2, "hud_hidden"); }
     return 1;
 }
 int ui_letterbox(lua_State* L) {

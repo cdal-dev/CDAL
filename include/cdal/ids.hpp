@@ -8889,6 +8889,8 @@ namespace RenderDevice {
     inline constexpr std::uint32_t UpdateAntiLag = 6639;
 }  // namespace RenderDevice
 namespace RenderManager {
+    // offset: Pointer to the block of per-frame scene values, in the object WorldSystem::RenderManager (331) points to. The render thread's update writes the screen sizes and the sun and moon directions (6685, 6686) into it. Guard each pointer; the block isn't there before a world is drawn. The name is CDAL's own, not the game's. Read from the game's code on 1.0.0.4014 and 1.0.0.4090; followed in game on 1.0.0.4090.
+    inline constexpr std::uint32_t SceneConstants = 6684;
     // offset: Checked by offline disassembly on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game verification. Byte offset of the weather-state pointer in the render/environment manager: 0xF68 on 2976, 0xF70 later. The checked WorldSystem::RenderManager consumer passes that pointer as rcx to Weather::GetDustIntensity. This object also owns the rain/snow getters; it is not WeatherController::SetTriggerOverride's controller. Guard all pointers; the getters are not null-safe. On 1.0.0.3840 the weather-state pointer is at +0xF48 (was +0xF70): both signatures still find the dust-getter caller and the desert-dust update, which load [manager+0xF48] into RCX for the getter. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.
     inline constexpr std::uint32_t WeatherState = 332;
 }  // namespace RenderManager
@@ -9246,6 +9248,12 @@ namespace SaveSerializer {
     // function: Checked offline on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game validation. u32* fn(serializer RCX, u32* result RDX, store R8, const char* slotName R9); four arguments, no incoming stack arguments. Walks native serialization providers, selects save or lobby by serializer state, stages a file and calls SaveDataStore::CommitRecord. Returns result; zero is the caller-tested success value. Requires live provider objects, native allocator/TLS and caller-owned save transaction. Mutates record/provider buffers; it is a partition commit, not necessarily the final save.save/lobby.save pair. Observe only; no scripted native call.
     inline constexpr std::uint32_t SerializeAndCommit = 366;
 }  // namespace SaveSerializer
+namespace SceneConstants {
+    // offset: Three floats like SceneConstants::SunDirection (6685), for the moon. The game takes it as the scene's main light when the sun is below the horizon and the moon is at least as high. Reach it through RenderManager::SceneConstants (6684). Read from the game's code on 1.0.0.4014 and 1.0.0.4090; seen in game on 1.0.0.4090 only by day, below the horizon.
+    inline constexpr std::uint32_t MoonDirection = 6686;
+    // offset: Three floats: the unit direction from the world to the sun, in world axes with Y up, so Y is above 0 while the sun is above the horizon. The game lights the scene with the sun while its Y is above 0 or above the moon's, else with the moon (6686). Light travels the opposite way: negate it for a light vector. Written once per frame. Reach it through RenderManager::SceneConstants (6684). Read from the game's code on 1.0.0.4014 and 1.0.0.4090; in game on 1.0.0.4090 it matched the sun in the picture.
+    inline constexpr std::uint32_t SunDirection = 6685;
+}  // namespace SceneConstants
 namespace SceneNode {
     // function: Looks up the MeshComponent attached to a SceneNode by scanning [scene_node+0x200] (count [scene_node+0x208]) against MeshComponent ReflectMeta. ABI: void* __fastcall(void* scene_node_rcx). Returns MeshComponent* or nullptr. On a BreakableSceneObject, derive scene_node from node_ref = *(void**)(bso + 0x58): if node_ref != nullptr && *(uint8_t*)(node_ref + 0x15) == 0, scene_node = (char*)node_ref - 0x28. Checked offline by disassembly on 1.0.0.3850 (2026-12-05); not checked in game.
     inline constexpr std::uint32_t GetMeshComponent = 6273;

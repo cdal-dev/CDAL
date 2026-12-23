@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #pragma once
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <iterator>
 #include <vector>
 
-// The camera hooks write a few game fields that have no offset ID. The game's own instructions
+// The camera hooks use a few game fields that have no offset ID. The game's own instructions
 // that use those fields are the proof that they are still where the hooks expect them: no
-// instruction, no write.
+// instruction, no access.
 namespace bsx::camera_witness {
 using Bytes = std::vector<std::uint8_t>;
 
@@ -40,5 +41,32 @@ inline bool depth_of_field(const Bytes& code) {
                            aperture[] = {0x89, 0x83, 0xAC, 0, 0, 0}, bokeh[] = {0x89, 0x83, 0xB0, 0, 0, 0};
     return has(code, fov) && has(code, use) && has(code, focus) && has(code, focal) && has(code, aperture) &&
            has(code, bokeh);
+}
+
+// ComposeCamera walks the cameras it blends: a list at [renderer+0x1B8] with its count at +0x1C0.
+// Each record starts with a reference that sits 0x28 bytes into its camera.
+inline bool camera_list(const Bytes& code) {
+    constexpr std::uint8_t count[] = {0x8B, 0x91, 0xC0, 0x01, 0, 0}, list[] = {0x4C, 0x8D, 0xB9, 0xB8, 0x01, 0, 0},
+                           camera[] = {0x48, 0x8D, 0x4A, 0xD8};
+    return has(code, count) && has(code, list) && has(code, camera);
+}
+
+// Looks for a camera of one class in that list. False when the list can't be read. `read(address, out)` copies a
+// value and returns false for memory it can't read.
+template <typename Read>
+bool find_camera(Read&& read, std::uintptr_t renderer, std::uintptr_t vtable, bool& found) {
+    std::uint32_t count = 0;
+    std::uintptr_t list = 0;
+    found = false;
+    if (!read(renderer + 0x1C0, count) || count > 64) return false;
+    if (count != 0 && !read(renderer + 0x1B8, list)) return false;
+    for (std::uint32_t i = 0; i < count; ++i) {
+        std::uintptr_t record = 0, camera = 0, table = 0;
+        if (!read(list + i * sizeof record, record) || !read(record, camera)) return false;
+        if (camera == 0) continue;  // a camera that is gone
+        if (!read(camera - 0x28, table)) return false;
+        if (table == vtable) found = true;
+    }
+    return true;
 }
 }  // namespace bsx::camera_witness

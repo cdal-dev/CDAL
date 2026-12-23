@@ -24,12 +24,12 @@ Lua API 10 scripts can read the fields of actors, components and data rows by na
 |---|---|
 | `include/bsx/bsx.h` | The C ABI between BSX and plugins. |
 | `include/bsx/ui.h` | Opt-in `"BSX.Overlay.UI/1"` retained panel/widget C ABI exposed by `BSX.Overlay.dll`. |
-| `include/bsx/world.h` | Opt-in `"BSX.World/1"` C ABI for player, actor, weather and stat reads, built into `BSX.asi`. Its server commands need `BSX.Lua.dll`. |
+| `include/bsx/world.h` | Opt-in `"BSX.World/1"` C ABI for player, actor, weather and stat reads, raycasts and the UI state, built into `BSX.asi`. Its server commands need `BSX.Lua.dll`. |
 | `include/bsx/companions.h` | Experimental [BSX.Companions/1 snapshots, BSX.Companions/2 status and BSX.Companions/3 live inspection](lua/README.md#companion-roster) from BSX.Lua. Lua adds optional logging of interaction checks and quick slot flags. Commands run in mock world only. |
 | `include/bsx/lua_service.h` | Public `BSX.Lua.*` and `BSX.Overlay.State/1..2` / `BSX.ExternalMenu.State/1` C ABI (`lua/service.h` forwards to it). |
 | `include/bsx/external_menu.h` | Built-in `"BSX.ExternalMenu.Host/1"` C ABI for drainable `"BSX.ExternalMenu.State/1"` registration. |
 | `include/bsx/locale.h` | Built-in `"BSX.Locale/1"` (public read-only) and `"BSX.Locale.Control/1"` (BSX-plugin-only) C ABI for game language detection and override. |
-| `include/bsx/camera.h` | Built-in `"BSX.Camera/1"` public C ABI for camera pose, controlled-player pose, exclusive camera leases, direct pose/FOV/roll control, and Lua Free Cam conflict arbitration (zero `BSX.Lua.dll` dependency). |
+| `include/bsx/camera.h` | Built-in `"BSX.Camera/1"` public C ABI for the camera pose and its view and projection matrices, controlled-player pose, exclusive camera leases, direct pose/FOV/roll control, and Lua Free Cam conflict arbitration (zero `BSX.Lua.dll` dependency). |
 | `include/bsx/events.h` | Built-in `"BSX.Events/1"` public C ABI: [game events for standalone `.asi` mods](EVENTS.md#events-for-standalone-asi-mods). |
 | `include/bsx/control.h` | Built-in `"BSX.Control/1"` public C ABI: [one owner at a time for the game's speed, pause, player input and HUD](#one-owner-at-a-time-bsxcontrol1). |
 | `include/bsx/settings.h` | `BSX_PLUGIN_SETTINGS` and the built-in `"BSX.Settings/1"` C ABI: [settings a plugin describes once](#settings-for-c-and-c-plugins). |
@@ -68,7 +68,7 @@ bin64/
                         ModEvents=0 refuses game events to standalone .asi mods (default 1)
                         CombatEvents=0 keeps hit/death/revive off (default 1: on when a plugin asks)
                         WorldReady=0 keeps WORLD_READY off (default 1: on when a plugin asks)
-                        WorldReads=0 keeps BSX.World/1 reads off (default 1: on when a plugin asks)
+                        WorldReads=0 keeps BSX.World/1 reads and raycasts off (default 1: on when a plugin asks)
                         SplitActorWorldReady=1 allows verified split control after switches (default 0)
                         CoSaveTrace=1 logs load and queue checks when CoSave is enabled (default 0)
                         Language=auto follows the game's language, or set one of the 15 codes (ENG..ARA)
@@ -460,22 +460,26 @@ The [overlay guide](overlay/README.md) also documents `get_service("BSX.Overlay.
 `BSX.asi` exposes `"BSX.World/1"` (`bsx_world_service_v1` in [`include/bsx/world.h`](include/bsx/world.h)) for BSX plugins (`bsx->get_service`) and standalone `.asi` mods (`bsx_get_service`). The reads work without `BSX.Lua.dll`.
 
 - **Reads:** `snapshot_player_state`, `snapshot_actors`, `snapshot_weather` and `read_stat` return copies. Check each `has_` flag before you use the value beside it.
-- **When they work:** on the game thread (`FRAME`), after `WORLD_READY`, on a game build BSX accepts. Otherwise the call returns `BSX_E_UNAVAILABLE` and writes the reason into `err_out`.
+- **Raycast:** `raycast(start, end, layer)` gives the first point the game's physics finds between two world positions up to 1,000 m apart: position, surface normal and distance. `BSX_WORLD_RAY_LAYER_DEFAULT` hits the ground, rocks and houses, and skips characters, foliage and small objects. A ray doesn't say what it hit.
+- **UI state:** `read_ui_state` says whether a menu, the world map or the main menu is open, and whether a cutscene, a movie, photo mode or a hidden HUD is on. It works on any thread and before a world is loaded. The first call only starts the watching, so the `has_` flags are 0 until the next frames. `hud_hidden` says whether the HUD was switched off. Opening the map or a menu doesn't set it: look at `menu_open` for that. `main_menu_open` is also 1 on the map and the inventory page.
+- **When the reads and raycasts work:** on the game thread (`FRAME`), after `WORLD_READY`, on a game build BSX accepts. Otherwise the call returns `BSX_E_UNAVAILABLE` and writes the reason into `err_out`.
 - **Ask early:** get the service when your plugin loads. BSX hooks the game's actor list on the next `FRAME`, under the CDAL owner `BSX.World`. If nobody asks, nothing is hooked. A mod that first asks inside a loaded world may have to wait for the next load.
-- **Switches:** `[BSX] WorldReads=0` in `BSX/bsx.ini` keeps the reads off. They also need `WorldReady=1`, the default. `[Lua] SnapshotProvider` is for Lua scripts only.
+- **Switches:** `[BSX] WorldReads=0` in `BSX/bsx.ini` keeps the reads and raycasts off. They also need `WorldReady=1`, the default. `read_ui_state` stays on without both, but then doesn't know about cutscenes. `[Lua] SnapshotProvider` is for Lua scripts only.
 - **Commands:** the `queue_*` functions need `BSX.Lua.dll` with `[Lua] ServerCommands=1`. Without it they return `BSX_E_UNAVAILABLE` with that reason.
+- **Newer functions:** check `BSX_WORLD_HAS(service, raycast)` before you call `raycast`, and the same for `read_ui_state`. Use it for every function: a check of `struct_size >= sizeof(bsx_world_service_v1)` refuses every BSX older than your header.
 - **Older BSX:** up to 0.8.0, `BSX.Lua.dll` provides the whole service, and `get_service` returns null without it. Install `BSX.asi` and `BSX.Lua.dll` from the same release.
 
 ## Camera control and `BSX.Camera/1`
 
 `BSX.asi` exposes `"BSX.Camera/1"` (`bsx_camera_service_v1` in [`include/bsx/camera.h`](include/bsx/camera.h)) directly for native C/C++ BSX plugins (`bsx->get_service`) and standalone `.asi` mods (`bsx_get_service`), with zero dependency on `BSX.Lua.dll`.
 
-- **Read-only queries:** `is_available`, `get_pose` (world position, forward/right/up vectors, FOV, roll, and projection diagonals), `get_player_pose` (controlled character world position, yaw, and horizontal facing vector without loading `BSX.Lua.dll`), `get_owner`, and `world_to_screen`.
+- **Read-only queries:** `is_available`, `get_pose` (world position, forward/right/up vectors, FOV, roll, and projection diagonals), `get_player_pose` (controlled character world position, yaw, and horizontal facing vector without loading `BSX.Lua.dll`), `get_view` (the full view and projection matrices of one camera update, with the near plane and the depth direction), `get_owner`, and `world_to_screen`.
 - **Exclusive ownership and conflict detection:** `acquire(context, plugin, owner_label, flags, &lease, err, err_cap)`, `release`, `is_active`, and `set_flags`. Only one native plugin or Lua Free Cam session can own the camera at a time; a competing caller gets `BSX_E_BUSY` with the active owner's name in `err`.
 - **Direct pose, framing, and suppression:** `set_pose(position, forward, up_opt)`, `look_at(position_opt, target, up_opt)`, `set_fov` / `reset_fov`, and `set_roll` / `reset_roll`. Built-in Free Cam keyboard/mouse movement bindings stay off by default so editors can implement custom controls; pass `BSX_CAMERA_FLAG_FREE_CAM_CONTROLS` to opt in. Pass `BSX_CAMERA_FLAG_SUPPRESS_ROTATION` to suppress native third-person camera rotation while the lease is active, and `BSX_CAMERA_FLAG_SUPPRESS_INPUT` to block player movement and action input. If a flag can't work (a game update moved something, or another mod's hook is in the way), `acquire` and `set_flags` return `BSX_E_UNAVAILABLE` with the reason and change nothing: ask again without the flag, or tell the player. Overrides apply inside the render/view camera pass (`WriteCameraPose` / `ComposeCamera`), so camera positioning keeps working while gameplay is paused through the fixed-step override.
 - **Thread safety and lazy hooks:** Every function in `"BSX.Camera/1"` is safe to call from UI, render, or worker threads. Game hooks install lazily on the `FRAME` thread under CDAL owner `"BSX.Camera"`: a lookup places only the two that read the camera, and `is_available`, `acquire` or an override places the ones that change it. `bsx.log` names each hook that couldn't be placed and what stops working. All are subject to exact-build and `bsx_checked` / `[BSX] UncheckedBuild=1` gates. Sessions that never query or use the camera install zero camera hooks.
 - **Automatic restoration:** Active leases release automatically and restore the game camera on live `SAVE_LOAD` (replayed `SAVE_LOAD` events are ignored), `LOAD_REQUEST`, `TITLE_SCREEN`, plugin unload or loader shutdown, and recoverable faults inside BSX plugin callbacks.
 - **Coexistence with BSX Lua:** When `BSX.Lua.dll` is installed, Lua `game.camera.*` and Free Cam (including Crimson Frame) route onto the same core via the internal BSX-plugin-only `"BSX.Camera.Host/1"` service (hidden from `bsx_get_service`), sharing one hook chain and one ownership lock without duplicate camera hooks.
+- **Drawing your own model:** [this guide](../docs/guides/DRAW_IN_WORLD.md) puts the matrices, the sun direction, raycasts and the UI state together.
 
 ## One owner at a time: `BSX.Control/1`
 
