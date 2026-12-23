@@ -160,6 +160,7 @@ struct Script {
     bool memory_failed = false;
     std::atomic<bool> expired{false};
     double last_ms = 0;
+    Clock::time_point stalls[2]{};  // the last two callbacks that waited over the wall cap
     struct Callback { uint64_t id = 0; uint32_t event = 0; int ref = LUA_NOREF; bool active = false; };
     struct Timer { uint64_t id = 0; Clock::time_point due; int ref = LUA_NOREF; int64_t repeat_ms = 0; };
     uint64_t running_timer_id = 0;
@@ -295,7 +296,7 @@ public:
         std::chrono::milliseconds budget{50};
         Clock::time_point started{};
         Clock::time_point deadline{};
-        Clock::time_point hard_deadline{};
+        Clock::time_point hard_deadline{};  // later than this is a long wait, unless the script used its CPU time
         uint64_t start_cpu_ns = 0;
         Clock::duration cpu_slack{};     // age of the reused CPU sample
         Clock::duration host_elapsed{};  // taken off the script's own time
@@ -315,6 +316,7 @@ public:
         uint64_t cpu_ns = 0;      // read only when the callback went over its budget
         bool timed_out = false;
         bool host_limit = false;
+        bool stalled = false;     // over the wall cap, but the script hardly ran: the thread was waiting
     };
     // Host-call time one callback may add up, its longest single call left out.
     static constexpr std::chrono::milliseconds host_call_limit{3000};

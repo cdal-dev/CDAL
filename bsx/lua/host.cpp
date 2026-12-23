@@ -287,17 +287,18 @@ bool copy_event(uint32_t type, const void* data, Event& e) {
 }
 }
 
+static constexpr uint64_t cpu_unknown = UINT64_MAX;
 static uint64_t query_thread_cpu_ns(void* raw_handle) noexcept {
 #ifdef _WIN32
-    if (!raw_handle) return 0;
+    if (!raw_handle) return cpu_unknown;
     FILETIME c{}, e{}, k{}, u{};
-    if (!GetThreadTimes(static_cast<HANDLE>(raw_handle), &c, &e, &k, &u)) return 0;
+    if (!GetThreadTimes(static_cast<HANDLE>(raw_handle), &c, &e, &k, &u)) return cpu_unknown;
     const uint64_t kt = (static_cast<uint64_t>(k.dwHighDateTime) << 32) | k.dwLowDateTime;
     const uint64_t ut = (static_cast<uint64_t>(u.dwHighDateTime) << 32) | u.dwLowDateTime;
     return (kt + ut) * 100ULL;
 #else
     (void)raw_handle;
-    return 0;
+    return cpu_unknown;
 #endif
 }
 
@@ -387,9 +388,10 @@ Watchdog::Saved Watchdog::swap(Script& next, std::chrono::milliseconds duration)
 // The script's own CPU time in this callback, as a lower bound: time that may
 // belong to an earlier callback or to a host call is taken off in full.
 uint64_t Watchdog::script_cpu_locked() const noexcept {
-    if (!lua_thread_) return static_cast<uint64_t>(
-        std::chrono::duration_cast<std::chrono::nanoseconds>(run_.budget).count());
     const uint64_t used = query_thread_cpu_ns(lua_thread_);
+    // Without CPU time the clock on the wall has to do: this is asked only over the budget.
+    if (used == cpu_unknown || run_.start_cpu_ns == cpu_unknown) return static_cast<uint64_t>(
+        std::chrono::duration_cast<std::chrono::nanoseconds>(run_.budget).count());
     const uint64_t skip = run_.start_cpu_ns + static_cast<uint64_t>(
         std::chrono::duration_cast<std::chrono::nanoseconds>(run_.cpu_slack + run_.host_elapsed).count());
     return used > skip ? used - skip : 0ULL;
@@ -402,13 +404,15 @@ void Watchdog::expire_locked() noexcept {
 void Watchdog::check_locked(Clock::time_point now) noexcept {
     const auto budget_ns = static_cast<uint64_t>(
         std::chrono::duration_cast<std::chrono::nanoseconds>(run_.budget).count());
-    const uint64_t cpu_used = now >= run_.hard_deadline ? budget_ns : script_cpu_locked();
+    // Only CPU time counts, however late it is: a thread that gets no processor time, waits for memory from disk or
+    // is suspended with the game isn't the script's doing. restore() reports the wait, and waited_too_often decides.
+    const uint64_t cpu_used = script_cpu_locked();
     if (cpu_used >= budget_ns) { expire_locked(); return; }
     const auto rem = (std::max)(
         std::chrono::milliseconds(5),
         std::chrono::duration_cast<std::chrono::milliseconds>(
             std::chrono::nanoseconds(budget_ns - cpu_used) + std::chrono::nanoseconds(999999)));
-    run_.deadline = (std::min)(now + rem, run_.hard_deadline);
+    run_.deadline = now + rem;
 }
 // Time the script did not run itself: a host call, or another script it called.
 void Watchdog::exclude_locked(Clock::duration delta) noexcept {
@@ -426,12 +430,13 @@ Watchdog::Usage Watchdog::restore(const Saved& prev, bool failed) {
         out.host = run_.host_elapsed;
         out.host_limit = run_.host_limit;
         const auto script_time = out.wall > out.host ? out.wall - out.host : Clock::duration::zero();
-        out.timed_out = active_->expired || script_time > preemption_wall_cap(run_.budget);
+        out.timed_out = active_->expired;
         if (out.timed_out || script_time > run_.budget) {
             out.cpu_ns = script_cpu_locked();
             if (out.cpu_ns >= static_cast<uint64_t>(
                     std::chrono::duration_cast<std::chrono::nanoseconds>(run_.budget).count()))
                 out.timed_out = true;
+            out.stalled = !out.timed_out && now > run_.hard_deadline;
         }
         lua_sethook(active_->L, nullptr, 0, 0);
     }
@@ -859,6 +864,7 @@ void report_script_feature(const Script& s, bool on, const std::string& reason) 
 }
 // Logs where the time went and returns the reason that switches the script off.
 std::string log_time_limit(const Script& s, const Watchdog::Usage& usage) {
+    if (usage.stalled) return "callbacks waited too long, 3 times in 10 seconds";
     const auto ms = [](Clock::duration d) {
         return std::to_string(std::chrono::duration<double, std::milli>(d).count());
     };
@@ -871,6 +877,22 @@ std::string log_time_limit(const Script& s, const Watchdog::Usage& usage) {
         "ms host_cap=" + std::to_string(Watchdog::host_call_limit.count()) + "ms)");
     return usage.host_limit ? "callback time limit exceeded in host calls (move them out of the loop)"
                             : "callback time limit exceeded";
+}
+// A frozen game or a PC out of memory stops whichever script is running, so one long wait is no reason to switch it
+// off. A script that waits again and again holds the game itself: off at the third wait in 10 seconds.
+bool waited_too_often(Script& s, const Watchdog::Usage& usage) {
+    if (!usage.stalled) return false;
+    const auto now = Clock::now();
+    const bool often = s.stalls[0] != Clock::time_point{} && now - s.stalls[0] < std::chrono::seconds(10);
+    s.stalls[0] = s.stalls[1];
+    s.stalls[1] = now;
+    const auto ms = [](Clock::duration d) {
+        return std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(d).count());
+    };
+    s.owner.log(BSX_LOG_WARN, "[" + s.folder + "] a callback waited " + ms(usage.wall - usage.host) + " ms and used " +
+        std::to_string(usage.cpu_ns / 1000000u) + " ms of processor time: the game or the PC was held up. " +
+        (often ? "Third time in 10 seconds." : "The script stays on."));
+    return often;
 }
 } // namespace
 bool Script::call(int ref, const Event* event, bool keep_ref) {
@@ -903,7 +925,7 @@ bool Script::call(int ref, const Event* event, bool keep_ref) {
     // A script cannot swallow a native fault with pcall/coroutine.resume. Close
     // only here, after returning across the LuaJIT boundary, never inside a binding.
     if (!native_failure.empty()) { off(native_failure); return false; }
-    if (usage.timed_out) {
+    if (usage.timed_out || waited_too_often(*this, usage)) {
         off(log_time_limit(*this, usage)); return false;
     }
     if (memory_failed || result == LUA_ERRMEM) { off("memory cap reached"); return false; }
@@ -948,7 +970,7 @@ bool Script::run_protected(lua_CFunction body, void* user, std::string* error_ou
         return false;
     };
     if (!native_failure.empty()) return fail(native_failure);
-    if (usage.timed_out) {
+    if (usage.timed_out || waited_too_often(*this, usage)) {
         return fail(log_time_limit(*this, usage));
     }
     if (memory_failed || result == LUA_ERRMEM) return fail("memory cap reached");

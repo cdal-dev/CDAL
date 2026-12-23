@@ -198,7 +198,8 @@ If `luac` is on PATH, the command uses `luac -p`. Its Lua version may differ fro
 | `X not listed in script.json needs_ids` | Add X to `needs_ids`, or run `lua-check --fix-ids`. |
 | An error with a file and line | Fix that line and save; hot reload restarts the script. |
 | `pattern too slow for this subject` | Shorten the text or use fewer `*`, `+`, `-` and `?` in the pattern, or use `string.find(text, part, 1, true)` ([limits](README.md#sandbox-policy-and-resource-limits)). |
-| `callback time limit exceeded` | A callback ran out of its 50 ms CPU budget or hit the preemption wall cap. Gate `frame` work on `world_ready`, use `os.clock()` instead of per-frame `bsx.system.info()`, and see [Avoiding callback timeouts and catalog limits](README.md#avoiding-callback-timeouts-and-catalog-limits). |
+| `callback time limit exceeded` | A callback used more than its 50 ms of processor time. Gate `frame` work on `world_ready`, use `os.clock()` instead of per-frame `bsx.system.info()`, and see [Avoiding callback timeouts and catalog limits](README.md#avoiding-callback-timeouts-and-catalog-limits). |
+| `callbacks waited too long, 3 times in 10 seconds` | The script's callbacks were stuck for more than 500 ms three times in 10 seconds. One such wait only gives a warning: the game or the PC was held up. If other scripts have the same warnings, look at the PC first (memory, other programs). |
 | `callback time limit exceeded in host calls` | One callback spent more than 3 seconds in `bsx` and `game` calls, usually in a loop. Call them once and keep the result. |
 | `i18n catalog limit exceeded` | Move `bsx.i18n.load()` out of `language_changed` callbacks to module top level ([Avoiding callback timeouts and catalog limits](README.md#avoiding-callback-timeouts-and-catalog-limits)). |
 | `read-only: changes not allowed` | The player hasn't approved the script yet (step 12). |

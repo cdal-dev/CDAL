@@ -251,11 +251,24 @@ struct HostTestAccess {
             host.impl_->watchdog.arm(*s, std::chrono::milliseconds(50));
             std::this_thread::sleep_for(std::chrono::milliseconds(85));
             const bool survived_short_stall = !s->expired && (lua_gethook(s->L) == nullptr);
+            // Over the 500 ms wall cap without using the processor: still not the script's doing.
             std::this_thread::sleep_for(std::chrono::milliseconds(480));
-            const bool tripped_hard_cap = s->expired && (lua_gethook(s->L) != nullptr);
+            const bool survived_long_stall = !s->expired && (lua_gethook(s->L) == nullptr);
             host.impl_->watchdog.disarm();
-            s->expired = false;
-            return survived_short_stall && tripped_hard_cap;
+            return survived_short_stall && survived_long_stall;
+        }
+        return false;
+    }
+    // Runs a callback that waits for `ms` in native code without telling the watchdog. True if the script stays on.
+    static bool wait_in_callback(Host& host, std::string_view folder, int ms) {
+        for (const auto& s : host.impl_->scripts) {
+            if (s->folder != folder || !s->L) continue;
+            lua_pushinteger(s->L, ms);
+            lua_pushcclosure(s->L, [](lua_State* L) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(lua_tointeger(L, lua_upvalueindex(1))));
+                return 0;
+            }, 1);
+            return s->call(luaL_ref(s->L, LUA_REGISTRYINDEX), nullptr) && s->state == "on";
         }
         return false;
     }
@@ -605,6 +618,11 @@ void timeout(const fs::path& root, bool jit) {
         for (int i = 0; i < 300; ++i) f.send(BSX_EVENT_SAVE_LOADED, &ev);
         f.frame(2);
         CHECK(f.logged("clean_event_ran"));
+        // One long wait keeps the script on, and so do two. The third in 10 seconds switches it off.
+        CHECK(HostTestAccess::wait_in_callback(h, "clean", 700) && f.logged("The script stays on."));
+        CHECK(HostTestAccess::wait_in_callback(h, "clean", 520));
+        CHECK(!f.logged("Third time") && !HostTestAccess::wait_in_callback(h, "clean", 520));
+        CHECK(f.logged("Third time in 10 seconds.") && f.logged("callbacks waited too long"));
     }
 }
 void isolation(const fs::path& root) {
