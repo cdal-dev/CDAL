@@ -756,6 +756,32 @@ def transition_lines(transitions) -> list[str]:
     ] + [""]
 
 
+NAMED_BUILD = re.compile(r'"(1\.0\.0\.\d{4,5})"')
+
+
+def named_build_gates(repo: Path, build: str) -> list[str]:
+    """BSX source lines that name game builds but not this one: the feature behind such a line stays off on the
+    new build however many IDs resolve, until somebody has compared its layout and added the build (PF-829)."""
+    out = []
+    for folder in ("bsx/src", "bsx/lua", "bsx/overlay"):
+        for path in sorted((Path(repo) / folder).glob("*")):
+            if path.suffix not in (".cpp", ".hpp", ".inc"):
+                continue
+            for n, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+                named = NAMED_BUILD.findall(line.split("//")[0])
+                if named and build not in named:
+                    out.append(f"`{folder}/{path.name}:{n}` ({', '.join(sorted(set(named)))})")
+    return out
+
+
+def build_gate_lines(gates) -> list[str]:
+    if not gates:
+        return []
+    return ["### BSX features that only run on named builds", "",
+            "Off on this build even when every ID resolves. Compare the layout behind each one, then add the "
+            "build (docs/maintainers/MAINTAINING.md):", ""] + [f"- {g}" for g in gates] + [""]
+
+
 def wave1_blockers(analysis: dict | None, previous_resolved: int, resolved: int, verified: bool | None,
                    verify_failed: str | None, has_gh: bool, enrolled_broken: list[str] | None = None,
                    stale_tools: list[str] | None = None) -> list[str]:
@@ -895,7 +921,8 @@ def _queue_rows(queue: list[dict], limit: int) -> list[str]:
 
 def wave1_body(build: str, analysis: dict | None, resolved: int, previous_resolved: int, source: str,
                check_line: str, lua_note: str, blockers: list[str], auto_merge: bool, issue: int | None,
-               report_name: str, transitions=(), enrolled_pitfalls=(), steam_build: str | None = None) -> str:
+               report_name: str, transitions=(), enrolled_pitfalls=(), steam_build: str | None = None,
+               build_gates=()) -> str:
     """The build pull request's description: what the build keeps, what is quarantined by tier, and whether it
     may merge by itself. The whole report stays in dumps\\report-<build>.md."""
     from . import pitfalls
@@ -917,6 +944,7 @@ def wave1_body(build: str, analysis: dict | None, resolved: int, previous_resolv
            f"(tier 1), **{t[2]}** research only (tier 2)", "", check_line, "", lua_note, ""]
     out += transition_lines(transitions)
     out += pitfalls.summary_lines(list(enrolled_pitfalls))
+    out += build_gate_lines(build_gates)
     if blockers:
         out += [("**Not merging by itself:** " if auto_merge else "**`-AutoMerge` would not merge this:** ")
                 + "; ".join(blockers) + ".", ""]
@@ -1771,7 +1799,8 @@ class Run:
         report_name = f"report-{build}.md"
         issue = None if o.no_pull_request else self.issue(slug)
         body = wave1_body(build, analysis, stored, prev_resolved, source, check_line, lua_note, blockers,
-                          o.auto_merge, issue, report_name, transitions, ep, steam_build=self.steam_build)
+                          o.auto_merge, issue, report_name, transitions, ep, steam_build=self.steam_build,
+                          build_gates=named_build_gates(wt, build))
         if o.rehearse:
             copy = self.dumps / f"rehearsal-{build}.md"
             copy.write_text(full_text, encoding="utf-8")

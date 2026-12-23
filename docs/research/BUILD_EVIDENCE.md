@@ -260,3 +260,14 @@ The old 115/139/170/171 contracts are incompatible with their later replacements
 3. **`6322` (`LoadingManager::QueueRequestOut`)** takes `RCX`, `u32* RDX` and `const Request* R8`, has no stack argument, writes `*RDX` on both exits and returns `RDX`. Its 421 instructions are the same on all four builds once addresses are masked.
 4. **Result:** `41` and `6322` are in the `checked_ids` of the four builds, which turns on `SAVE_LOAD_AFTER` and `LOAD_REQUEST_AFTER`.
 5. **Camera service:** the camera instructions in `1209`, `2239`, `2242` and `3357` that BSX relies on are the same on the four builds.
+
+## Builds 4014 to 4090: companion reads
+
+**Checked offline on 2026-12-23** in the executables of `1.0.0.4014`, `1.0.0.4084` and `1.0.0.4090`, matched to the database by hash. The fields are those of the [companion map](COMPANIONS.md#what-identifies-a-hire), which have no IDs of their own.
+
+1. **IDs:** every ID the companion reads require has a stored value on `1.0.0.4090`, and every stored offset is the same as on `1.0.0.4014`.
+2. **Functions behind the fields:** `304`, `305`, `319`, `440`, `732`, `1107`, `2764`, `3470`, `3474`, `3477`, `3478`, `3479`, `3628`, `3633`, `3634`, `3636`, `4098`, `4246`, `4810`, `5437`, `5450`, `5451`, `6206`, `6214`, `6278` and `6288` have the same instructions on all three builds once addresses are masked. Of the 218 functions they call directly, 207 are the same too. The other 11 differ only in constants the protector rewrites on every build, or in switch table addresses.
+3. **Class tables:** the client and server clan (`63`, `6062`), client AI (`6285`), client actor (`6`, `307`) and both party tables have the same number of slots. Every slot does the same thing once the protector's constants are worked out. The one real change below them is a thread-local offset in a function that slot 54 of `6285` calls (`0x4434` to `0x4430`), which no companion read uses.
+4. **AI chart:** the game update changed `aichart.pai` (SHA-256 `c816b373...` on `1.0.0.4090`). Profile `0xa17a8f3e` is still there, and all ten package and state pairs that `companion_activity.hpp` labels exist in it with the names they had on `1.0.0.4014`. Program and node numbers moved, so a check that uses those numbers needs new ones. The companion reads use none of them.
+5. **Result:** the roster, support, operation, formation and client AI reads accept `1.0.0.4090`. The call trace and the private walking trial were not reviewed for it and still refuse.
+6. **In the game, 2026-12-23:** the roster, support registration, formation and `get` by number and actor key matched three saves, also after one was loaded over another. In the camp, client AI was read for 26 of 29 loaded hires, all with the expected profile, and the state keys changed as they went to sleep. The labelled states were not seen that night.

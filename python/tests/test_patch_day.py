@@ -273,6 +273,24 @@ def test_the_build_body_is_compact_tiered_and_closes_the_issue():
     assert "`-AutoMerge` would not merge this:** CI." in blocked and "Closes" not in blocked and "Steam build" not in blocked
 
 
+def test_the_build_pull_request_lists_bsx_features_tied_to_named_builds(tmp_path):
+    lua = tmp_path / "bsx" / "lua"
+    lua.mkdir(parents=True)
+    (lua / "reader.hpp").write_text('// "1.0.0.1111" in a comment\n'
+                                    'return checked(build, {"1.0.0.3999", "1.0.0.4014"});\n'
+                                    'return checked(build, {"1.0.0.4014", "1.0.0.4090"});\n', encoding="utf-8")
+    (lua / "tests").mkdir()
+    (lua / "tests" / "reader_test.cpp").write_text('CHECK(ok("1.0.0.3999"));\n', encoding="utf-8")
+    gates = pd.named_build_gates(tmp_path, "1.0.0.4090")
+    assert gates == ["`bsx/lua/reader.hpp:2` (1.0.0.3999, 1.0.0.4014)"]
+    assert len(pd.named_build_gates(tmp_path, "1.0.0.4200")) == 2
+    body = pd.wave1_body("1.0.0.4090", _analysis(), 4100, 4899, "the exe on disk", "", "", [], False, None, "r.md",
+                         build_gates=gates)
+    assert "### BSX features that only run on named builds" in body and gates[0] in body
+    assert "named builds" not in pd.wave1_body("1.0.0.4090", _analysis(), 4100, 4899, "the exe on disk", "", "", [],
+                                               False, None, "r.md")
+
+
 def test_the_repair_pull_request():
     q = [{"tier": 0}, {"tier": 1}, {"tier": 1}, {"tier": 2}]
     assert pd.wave2_title("1.0.0.3840", q) == \

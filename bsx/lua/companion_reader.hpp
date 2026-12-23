@@ -2,6 +2,8 @@
 #pragma once
 #include <bsx/companions.h>
 #include <cstdint>
+#include <cstring>
+#include <initializer_list>
 
 namespace bsx::lua::companions {
 using Snapshot = bsx_companion_snapshot_v1;
@@ -15,6 +17,20 @@ inline const Entry* find(const Snapshot& s, uint64_t number) noexcept {
     for (uint32_t i = 0; i < s.count; ++i)
         if (s.entries[i].mercenary_no == number) return &s.entries[i];
     return nullptr;
+}
+
+// The game builds whose companion code was compared with the layouts below.
+// An ID resolving on a new build says nothing about the fields behind it, so
+// add a build only after that comparison (docs/agents/MAINTAINER_NOTES.md).
+inline bool checked_build(const char* build, std::initializer_list<const char*> list) noexcept {
+    if (build) for (const auto* known : list) if (!std::strcmp(build, known)) return true;
+    return false;
+}
+inline bool roster_checked(const char* build) noexcept {
+    return checked_build(build, {"1.0.0.3999", "1.0.0.4014", "1.0.0.4090"});
+}
+inline bool client_ai_checked(const char* build) noexcept {
+    return checked_build(build, {"1.0.0.4014", "1.0.0.4090"});
 }
 
 // Everything below runs under an existing owner scope and try-read lock.

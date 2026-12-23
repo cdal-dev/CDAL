@@ -309,6 +309,17 @@ void support_distance_tests(const companions::Capture& fresh, const companions::
     }
 }
 
+void companion_build_tests() {
+    using namespace companions;
+    for (const char* build : {"1.0.0.3999", "1.0.0.4014", "1.0.0.4090"}) CHECK(roster_checked(build));
+    for (const char* build : {"1.0.0.4014", "1.0.0.4090"}) CHECK(client_ai_checked(build));
+    CHECK(!client_ai_checked("1.0.0.3999"));
+    // The client AI fields sit behind the roster gate, and an unchecked build gets neither.
+    for (const char* build : {"1.0.0.3850", "1.0.0.4091", "1.0.0.40900", "1.0.0.409", ""})
+        CHECK(!roster_checked(build) && !client_ai_checked(build));
+    CHECK(!roster_checked(nullptr) && !client_ai_checked(nullptr));
+}
+
 void companion_activity_tests() {
     using namespace companions::activity;
     static_assert(sizeof(bsx_companion_inspection_v3) == 104);
@@ -411,6 +422,7 @@ void companion_trace_setting_tests(const fs::path& root) {
 
 void companion_tests(const fs::path& root) {
     companion_trace_setting_tests(root);
+    companion_build_tests();
     companion_activity_tests();
     using namespace companions;
     support_walk_tests();

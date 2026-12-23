@@ -29,7 +29,7 @@ CompanionLayout verify_companion_layout() {
     };
     char missing[1024]{};
     const auto* name = cdal_build_name();
-    if (!name || (std::strcmp(name, "1.0.0.4014") && std::strcmp(name, "1.0.0.3999")))
+    if (!companions::roster_checked(name))
         return refuse("companion layout not checked for this build");
     if (cdal_require(ids, count, missing, sizeof missing) != CDAL_OK)
         return refuse(std::string(name) + ": " + (missing[0] ? missing : cdal_last_error()));
@@ -86,7 +86,7 @@ companions::activity::AiLayout verify_companion_ai() {
     constexpr auto count = static_cast<uint32_t>(std::size(ids));
     char why[512]{};
     const auto* name = cdal_build_name();
-    bool ok = name && !std::strcmp(name, "1.0.0.4014") && cdal_require(ids, count, why, sizeof why) == CDAL_OK;
+    bool ok = companions::client_ai_checked(name) && cdal_require(ids, count, why, sizeof why) == CDAL_OK;
     for (auto id : ids) ok = ok && cdal_build_supports(id, 0);
     uint64_t offset = 0;
     companions::activity::AiLayout spec{};

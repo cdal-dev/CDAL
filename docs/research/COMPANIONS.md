@@ -4,7 +4,7 @@
 
 ## What identifies a hire
 
-The client and server mercenary clan components use these separate arrays on 1.0.0.3999 and 1.0.0.4014. Offsets below are hexadecimal. Always verify the owner and copy the data under its read scope.
+The client and server mercenary clan components use these separate arrays on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090 ([how 4090 was compared](BUILD_EVIDENCE.md#builds-4014-to-4090-companion-reads)). Offsets below are hexadecimal. Always verify the owner and copy the data under its read scope.
 
 | Clan field | Element | Evidence |
 |---|---|---|
