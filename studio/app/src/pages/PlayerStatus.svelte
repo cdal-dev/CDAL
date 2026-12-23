@@ -38,6 +38,8 @@
   }
 
   const dataOnline = $derived.by((): string => {
+    // An older game version: its data is in the release with every version.
+    if (online?.data === "unlisted" && online.versions.some((v) => v.build === local?.game_build)) return t("Ready to install");
     switch (online?.data) {
       case "available": return t("Ready to install");
       case "checking": return t("Being checked after the game update");

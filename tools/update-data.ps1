@@ -6,9 +6,10 @@
     Players run it by double-clicking "Update CDAL.cmd" in bin64\CDAL. It:
     1. finds the game (next to this script, or through Steam) and reads CrimsonDesert.exe's version;
     2. asks GitHub for CDAL's data release for that version (data-<version>), or the newest one if
-       the version is unlisted. A version on the Hub waits for its own verified release. The data
-       covers the newest game version and the two before it, and
-       the databases of older versions are removed from bin64\CDAL (except the running game's own);
+       the version is unlisted. A version on the Hub waits for its own verified release. An older
+       version without a release of its own gets its data from the "Older game versions" release. The
+       data covers the newest game version and the two before it, and the databases of older versions
+       are removed from bin64\CDAL (except the installed game's own, and those added with -DataFor);
     3. stops if that data is already installed;
     4. downloads CDAL-data-<version>.zip, checks its SHA-256 against the one GitHub lists for it,
        checks that it holds only CDAL's data files, and copies them into bin64\CDAL;
@@ -48,6 +49,8 @@
 .EXAMPLE
     .\update-data.ps1 -Yes -AddBsx       # install CDAL and BSX from the newest release when they aren't installed
 .EXAMPLE
+    .\update-data.ps1 -DataFor 1.0.0.3663  # also add the data for another game version, before switching to it
+.EXAMPLE
     .\update-data.ps1 -Install           # turn on automatic updates (-Uninstall turns them off)
 .EXAMPLE
     .\update-data.ps1 -UninstallCdal     # remove CDAL and BSX, after a question (-Yes skips it)
@@ -71,6 +74,7 @@ param(
     [switch]$UninstallCdal,          # remove CDAL and BSX; scripts, settings, other mods and the ASI loader stay
     [switch]$UninstallBsx,           # remove only BSX; CDAL, its data and automatic updates stay too
     [switch]$DeleteUserFiles,        # with either: also delete BSX\scripts and the BSX settings (-UninstallCdal: CDAL's too)
+    [string]$DataFor,                # only add the data for this game version, for example 1.0.0.3663; it stays until you uninstall
     [switch]$Progress                # also print "CDAL-PROGRESS {json}" lines for a program that runs this tool
 )
 $ErrorActionPreference = "Stop"
@@ -358,7 +362,7 @@ function Get-FilesBelow([string]$rel) {
 function Get-InstalledFiles([bool]$userFiles, [bool]$bsxOnly) {
     $cdalFiles = @('cdal-*.cdal', 'ids.lua', 'known-problems.txt', 'release.txt', 'LICENSE', 'LICENSE-MIT-LEGACY.txt', 'THIRD_PARTY_NOTICES.md',
                    'Update CDAL.cmd', 'Keep CDAL updated.cmd', 'Collect report.cmd', '*.cmd.new', 'update-data.ps1', 'cdal-diagnostics.ps1',
-                   'data-release.json', 'bsx-release.json', 'auto-update.json', 'auto-update.log', 'hooks.log', 'hooks.old.log',
+                   'data-release.json', 'older-data.json', 'bsx-release.json', 'auto-update.json', 'auto-update.log', 'hooks.log', 'hooks.old.log',
                    'session.json', 'session-prev.json', 'crash-*.txt', 'hang-*.txt', 'exit-*.txt', 'hook-times.txt')
     $bsxFiles = @('Approve BSX scripts.cmd', 'Approve BSX scripts.cmd.new', 'approve-bsx-scripts-linux',
                   'bsx-approve.ps1', 'Approve_BSX_scripts.sh', 'bsx-approve.py', 'LICENSE', 'THIRD_PARTY_NOTICES.md',
@@ -578,6 +582,10 @@ if ($UninstallCdal -or $UninstallBsx) {
     Wait-Close
     exit 0
 }
+if ($DataFor) {
+    if ($DataFor -notmatch '^\d+(\.\d+){3}$') { Stop-Tool "-DataFor needs a game version such as 1.0.0.3663. Nothing was changed." "bad-options" }
+    if ($Quiet -or $Check -or $Yes -or $AddBsx -or $Force) { Stop-Tool "-DataFor can't be combined with -Quiet, -Check, -Yes, -AddBsx or -Force." "bad-options" }
+}
 if ($DeleteUserFiles) { Stop-Tool "-DeleteUserFiles works only with -UninstallCdal or -UninstallBsx. Nothing was changed." "bad-options" }
 
 Say ""
@@ -608,6 +616,80 @@ if ($null -eq $releases) {
     Stop-Tool ("GitHub didn't return the CDAL releases (it may have rate-limited this IP, or $Repo is unreachable). " +
                "Try again later, or install the GitHub CLI (https://cli.github.com) and run 'gh auth login' once.")
 }
+# A release zip from GitHub, checked against its SHA-256 there. An entry that doesn't pass $ok (a script block
+# that gets the entry's path with forward slashes) is left out and listed in $script:leftOut, so a release can
+# add a helper file without stopping older copies of this tool. An unknown program, or a path that leaves the
+# folder, stops the tool.
+$script:leftOut = @()
+function Get-CheckedZip($asset, [string]$dir, [scriptblock]$ok) {
+    if (-not ("$($asset.digest)" -match '^sha256:([0-9a-f]{64})$')) { Stop-Tool "GitHub lists no SHA-256 for $($asset.name), so it can't be checked. Nothing was installed." }
+    $sha = $Matches[1]
+    $zip = Join-Path $dir $asset.name
+    Say "Downloading $($asset.name)..."
+    Send-Step "download" $asset.name
+    Save-Asset $asset.url $zip
+    if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLower() -ne $sha) {
+        Stop-Tool "$($asset.name) doesn't match its SHA-256 on GitHub. Nothing was installed; try again later." "bad-download"
+    }
+    $z = [IO.Compression.ZipFile]::OpenRead($zip)
+    try {
+        foreach ($e in @($z.Entries | Where-Object { $_.Name })) {
+            $n = $e.FullName.Replace("\", "/")
+            $unsafe = $n.Contains("..") -or $n.StartsWith("/") -or $n.Contains(":")
+            if (-not $unsafe -and (& $ok $n)) { continue }
+            if ($unsafe -or [IO.Path]::GetExtension($n).ToLower() -in @(".dll", ".asi", ".exe")) {
+                Stop-Tool "$($asset.name) holds a file this tool doesn't install ($n). Nothing was installed."
+            }
+            $script:leftOut += $n
+            Say "Left out $n from $($asset.name): this version of the tool doesn't know it. You don't need it to play." Yellow
+        }
+    } finally { $z.Dispose() }
+    return $zip
+}
+
+# The "Older game versions" release: one zip for every game version CDAL knows, under a tag of its own.
+$olderTag = "old-versions"
+$older = @($releases | Where-Object { -not $_.draft -and $_.tag_name -eq $olderTag })[0]
+function Get-OlderAsset([string]$version) { @($older.assets | Where-Object { $_.name -eq "CDAL-data-$version.zip" })[0] }
+
+# The versions added with -DataFor. Later data updates leave their files alone.
+$olderFile = Join-Path $cdalDir "older-data.json"
+$added = @()
+if (Test-Path -LiteralPath $olderFile) { try { $added = @((Get-Content -LiteralPath $olderFile -Raw | ConvertFrom-Json).versions | Where-Object { $_ }) } catch { } }
+
+# Another version than the installed one: add only its own database. The signatures and the installed game's data stay.
+# The installed version goes the usual way below.
+if ($DataFor -and $DataFor -ne $build) {
+    $asset = Get-OlderAsset $DataFor
+    if (-not $asset) { Stop-Tool "CDAL has no data to download for game version $DataFor. Nothing was changed." "no-data" }
+    if (Test-GameRunning) { Stop-Tool "Close the game first, then run this again." "game-running" }
+    $name = "cdal-$DataFor.cdal"
+    $dest = Join-Path $cdalDir $name
+    $tmp = Join-Path ([IO.Path]::GetTempPath()) ("cdal-data-" + [guid]::NewGuid().ToString("N"))
+    New-Item -ItemType Directory -Force $tmp, $cdalDir | Out-Null
+    try {
+        $zip = Get-CheckedZip $asset $tmp { param($n) $n -match '^CDAL/[^/]+$' -and [IO.Path]::GetExtension($n).ToLower() -in $allowed }
+        $file = Join-Path $tmp $name
+        $z = [IO.Compression.ZipFile]::OpenRead($zip)
+        try {
+            $entry = @($z.Entries | Where-Object { $_.FullName.Replace("\", "/") -eq "CDAL/$name" })[0]
+            if (-not $entry) { Stop-Tool "$($asset.name) holds no data for game version $DataFor. Nothing was installed." }
+            [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $file, $true)
+        } finally { $z.Dispose() }
+        Send-Step "install" "data"
+        if (-not (Test-Path -LiteralPath $dest) -or (Get-FileHash -LiteralPath $dest).Hash -ne (Get-FileHash -LiteralPath $file).Hash) {
+            Copy-Item -LiteralPath $file -Destination $dest -Force
+            $script:changed += "data"
+        }
+        @{ versions = @(@($added) + $DataFor | Select-Object -Unique) } | ConvertTo-Json | Set-Content -LiteralPath $olderFile -Encoding UTF8
+    } finally { Remove-Item -Recurse -Force -LiteralPath $tmp -ErrorAction SilentlyContinue }
+    Say ""
+    Say "The data for game version $DataFor is in $cdalDir. CDAL uses it when that version of the game runs." Green
+    Send-Result 0 $(if ($script:changed) { "done" } else { "up-to-date" })
+    Wait-Close
+    exit 0
+}
+
 $data = @($releases | Where-Object { -not $_.draft -and $_.tag_name -like "data-*" } | Sort-Object { [datetime]$_.published_at } -Descending)
 $records = @(Get-DeliveryStatus)
 $rel = $data | Where-Object { $_.tag_name -eq "data-$build" } | Select-Object -First 1
@@ -618,8 +700,9 @@ if (-not $rel -and $records.build -contains $build) {
     Skip-PendingData $build (Get-PatchState $build $records $null)
 }
 if (-not $data -and -not $script:pending) { Stop-Tool "There are no CDAL data releases yet." }
+if (-not $rel -and (Get-OlderAsset $build)) { $rel = $older; $covered = $true }
 if (-not $rel) { $rel = $data | Select-Object -First 1 }
-$target = if ($rel) { $rel.tag_name.Substring(5) }
+$target = if ($rel.tag_name -eq $olderTag) { $build } elseif ($rel) { $rel.tag_name.Substring(5) }
 # Tags outside the three refreshed releases retain their original data and GitHub SHA-256 check.
 $shipped = @($data | Where-Object { $_.tag_name -match '^data-([0-9]+\.){3}[0-9]+$' } |
              Sort-Object { [version]$_.tag_name.Substring(5) } -Descending | Select-Object -First 3)
@@ -713,9 +796,10 @@ if ($script:pending) {
             $names = @($files | ForEach-Object { $_.Name })
         } finally { $z.Dispose() }
         # Databases of game versions the data no longer carries (it holds the newest and the two before it).
-        # Kept: the running game's own file, and files cdal.dll wrote itself (header flag bit 1).
+        # Kept: the installed game's own file, versions added with -DataFor, and files cdal.dll wrote itself (header flag bit 1).
         foreach ($old in @(Get-ChildItem -LiteralPath $cdalDir -File -Filter "cdal-*.cdal")) {
-            if ($old.Name -notmatch '^cdal-\d+(\.\d+){3}\.cdal$' -or $names -contains $old.Name -or $old.Name -eq "cdal-$build.cdal") { continue }
+            if ($old.Name -notmatch '^cdal-\d+(\.\d+){3}\.cdal$' -or $names -contains $old.Name -or $old.Name -eq "cdal-$build.cdal" -or
+                $added -contains $old.BaseName.Substring(5)) { continue }
             $head = New-Object byte[] 8
             $fs = [IO.File]::OpenRead($old.FullName)
             try { $n = $fs.Read($head, 0, 8) } finally { $fs.Close() }
@@ -732,37 +816,6 @@ if ($script:pending) {
         if ($covered) { Say "CDAL now knows game version $build. Start the game as usual." Green }
         if ($covered) { Show-Notice "CDAL updated" "CDAL's data for game version $build is installed. Start the game as usual." }
     } finally { Remove-Item -Recurse -Force -LiteralPath $tmp -ErrorAction SilentlyContinue }
-}
-
-# A release zip from GitHub, checked against its SHA-256 there. An entry that doesn't pass $ok (a script block
-# that gets the entry's path with forward slashes) is left out and listed in $script:leftOut, so a release can
-# add a helper file without stopping older copies of this tool. An unknown program, or a path that leaves the
-# folder, stops the tool.
-$script:leftOut = @()
-function Get-CheckedZip($asset, [string]$dir, [scriptblock]$ok) {
-    if (-not ("$($asset.digest)" -match '^sha256:([0-9a-f]{64})$')) { Stop-Tool "GitHub lists no SHA-256 for $($asset.name), so it can't be checked. Nothing was installed." }
-    $sha = $Matches[1]
-    $zip = Join-Path $dir $asset.name
-    Say "Downloading $($asset.name)..."
-    Send-Step "download" $asset.name
-    Save-Asset $asset.url $zip
-    if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLower() -ne $sha) {
-        Stop-Tool "$($asset.name) doesn't match its SHA-256 on GitHub. Nothing was installed; try again later." "bad-download"
-    }
-    $z = [IO.Compression.ZipFile]::OpenRead($zip)
-    try {
-        foreach ($e in @($z.Entries | Where-Object { $_.Name })) {
-            $n = $e.FullName.Replace("\", "/")
-            $unsafe = $n.Contains("..") -or $n.StartsWith("/") -or $n.Contains(":")
-            if (-not $unsafe -and (& $ok $n)) { continue }
-            if ($unsafe -or [IO.Path]::GetExtension($n).ToLower() -in @(".dll", ".asi", ".exe")) {
-                Stop-Tool "$($asset.name) holds a file this tool doesn't install ($n). Nothing was installed."
-            }
-            $script:leftOut += $n
-            Say "Left out $n from $($asset.name): this version of the tool doesn't know it. You don't need it to play." Yellow
-        }
-    } finally { $z.Dispose() }
-    return $zip
 }
 
 # Which BSX files this tool last installed or confirmed, with their SHA-256. With it, a run that finds nothing

@@ -13,6 +13,9 @@ const DELIVERY: &str = "https://cdal-dev.github.io/status/delivery.json";
 /// The Hub's results for every enrolled mod, per game build. One file for everyone too.
 const HUB: &str = "https://cdal-dev.github.io/status/status.json";
 
+/// The release with the data for every game version (python/cdal_tools/old_versions.py).
+const OLDER: &str = "old-versions";
+
 /// The newest game run CDAL wrote down.
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct Run {
@@ -83,6 +86,8 @@ pub struct Local {
     pub cdal: Option<String>,
     /// CDAL's data for exactly this game build is installed.
     pub data_matches: bool,
+    /// The game builds CDAL's data is installed for.
+    pub data_builds: Vec<String>,
     pub bsx: bool,
     /// BSX.asi's own version, "0.7.2", when it has one.
     pub bsx_version: Option<String>,
@@ -100,6 +105,14 @@ pub struct Local {
     pub mods: Vec<MyMod>,
 }
 
+/// A game version whose data can be downloaded.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct DataVersion {
+    pub build: String,
+    /// The version players see ("2.07.03"), when the Hub knows it.
+    pub game_version: String,
+}
+
 /// What is out, from the Hub and GitHub.
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct Online {
@@ -107,6 +120,8 @@ pub struct Online {
     pub data: String,
     /// The newest CDAL release, "0.9.2".
     pub newest: Option<String>,
+    /// The game versions the "Older game versions" release has data for, newest first.
+    pub versions: Vec<DataVersion>,
     /// None when the Hub has no results for this build or couldn't be reached.
     pub hub: Option<Hub>,
     /// What couldn't be reached, in the user's language.
@@ -144,14 +159,17 @@ fn read_local(bin: &Path) -> Local {
     let exe = bin.join(doctor::EXE);
     let cdal = bin.join("cdal.dll");
     let plugins = bin.join("BSX").join("plugins");
-    let data_matches = pe::fingerprint(&exe).is_ok_and(|fp| {
-        std::fs::read_dir(bin.join("CDAL")).into_iter().flatten().flatten().any(|e| {
-            e.path().extension().is_some_and(|x| x == "cdal")
-                && doctor::read_cdal_header(&e.path()).is_some_and(|d| {
-                    d.has_values && !d.runtime_generated && (d.pe_timestamp, d.size_of_image) == (fp.pe_timestamp, fp.size_of_image)
-                })
-        })
-    });
+    let data: Vec<doctor::CdalData> = std::fs::read_dir(bin.join("CDAL"))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|x| x == "cdal"))
+        .filter_map(|p| doctor::read_cdal_header(&p))
+        .filter(|d| d.has_values && !d.runtime_generated)
+        .collect();
+    let data_matches = pe::fingerprint(&exe)
+        .is_ok_and(|fp| data.iter().any(|d| (d.pe_timestamp, d.size_of_image) == (fp.pe_timestamp, fp.size_of_image)));
     let bsx_path = bin.join("BSX.asi");
     let bsx = bsx_path.is_file();
     let overlay_on = || bsx_config::read(bin).settings.iter().any(|s| s.key == "Overlay.Enabled" && s.value == "1");
@@ -168,6 +186,7 @@ fn read_local(bin: &Path) -> Local {
         cdal_installed: cdal.is_file(),
         cdal: pe::file_version(&cdal).map(short).filter(|v| v != "0.0.0"),
         data_matches,
+        data_builds: data.into_iter().map(|d| d.build).collect(),
         bsx,
         bsx_version: bsx.then(|| pe::file_version(&bsx_path).map(short).filter(|v| v != "0.0.0")).flatten(),
         bsx_release: bsx_release(bin),
@@ -434,18 +453,40 @@ fn newest(releases: &[u8]) -> Option<String> {
         .map(|(_, v)| v)
 }
 
+/// The game versions in the "Older game versions" release, newest first. `hub` names the ones the Hub knows.
+fn versions(releases: &[u8], hub: Option<&[u8]>) -> Vec<DataVersion> {
+    let all: Vec<serde_json::Value> = serde_json::from_slice(releases).unwrap_or_default();
+    let hub: serde_json::Value = hub.and_then(|h| serde_json::from_slice(h).ok()).unwrap_or_default();
+    let name = |build: &str| {
+        let row = hub["game_builds"].as_array().and_then(|a| a.iter().find(|g| g["build"] == build));
+        row.and_then(|g| g["game_version"].as_str()).unwrap_or("").to_string()
+    };
+    let number = |b: &str| b.split('.').map(|p| p.parse::<u32>().ok()).collect::<Option<Vec<_>>>();
+    let mut found: Vec<(Vec<u32>, DataVersion)> = all
+        .iter()
+        .filter(|r| r["draft"] != true && r["tag_name"] == OLDER)
+        .filter_map(|r| r["assets"].as_array())
+        .flatten()
+        .filter_map(|a| a["name"].as_str()?.strip_prefix("CDAL-data-")?.strip_suffix(".zip"))
+        .filter_map(|b| Some((number(b)?, DataVersion { build: b.to_string(), game_version: name(b) })))
+        .collect();
+    found.sort_by(|a, b| b.0.cmp(&a.0));
+    found.into_iter().map(|(_, v)| v).collect()
+}
+
 /// Asks the Hub and GitHub. Both answer without a sign-in.
 pub fn read_online(build: Option<&str>) -> Online {
     let url = format!("https://api.github.com/repos/{}/releases?per_page=100", ids_update::REPO);
     let delivered = ids_update::fetch_bytes(DELIVERY, "application/json");
-    let results = build.and_then(|b| hub(&ids_update::fetch_bytes(HUB, "application/json").ok()?, b));
+    let results = ids_update::fetch_bytes(HUB, "application/json").ok();
     let releases = ids_update::fetch_bytes(&url, "application/vnd.github+json");
     Online {
         data: delivered
             .as_deref()
             .map_or_else(|_| "unknown".into(), |j| delivery(j, build, releases.as_deref().ok())),
         newest: releases.as_deref().ok().and_then(newest),
-        hub: results,
+        versions: releases.as_deref().map(|r| versions(r, results.as_deref())).unwrap_or_default(),
+        hub: build.and_then(|b| hub(results.as_deref()?, b)),
         error: delivered.err().or(releases.err()),
     }
 }
@@ -472,6 +513,10 @@ fn next(l: &Local, loader: &loader::Loader, online: Option<&Online>) -> Next {
         // Offline, trying the update is what finds out.
         match online.map(|o| o.data.as_str()) {
             None | Some("available" | "unknown") => Next::Update,
+            // An older game version: the updater gets its data from the "Older game versions" release.
+            Some("unlisted") if online.is_some_and(|o| o.versions.iter().any(|v| Some(&v.build) == l.game_build.as_ref())) => {
+                Next::Update
+            }
             Some(_) => Next::WaitForData,
         }
     }
@@ -554,6 +599,20 @@ mod tests {
         assert_eq!(delivery(j.as_bytes(), None, Some(rels.as_bytes())), "unknown");
         assert_eq!(newest(rels.as_bytes()).as_deref(), Some("0.10.0"));
         assert_eq!(newest(b"{}"), None);
+    }
+
+    #[test]
+    fn lists_the_game_versions_with_data() {
+        let rels = br#"[
+            {"tag_name":"data-1.0.0.9","assets":[{"name":"CDAL-data-1.0.0.9.zip"}]},
+            {"tag_name":"old-versions","assets":[{"name":"CDAL-data-1.0.0.99.zip"},{"name":"CDAL-data-1.0.0.100.zip"},
+                {"name":"notes.md"},{"name":"CDAL-data-x.zip"}]}]"#;
+        let hub = br#"{"game_builds":[{"build":"1.0.0.100","game_version":"2.01"}]}"#;
+        let row = |b: &str, v: &str| DataVersion { build: b.into(), game_version: v.into() };
+        assert_eq!(versions(rels, Some(hub)), [row("1.0.0.100", "2.01"), row("1.0.0.99", "")]);
+        assert_eq!(versions(rels, None), [row("1.0.0.100", ""), row("1.0.0.99", "")]);
+        assert_eq!(versions(br#"[{"tag_name":"old-versions","draft":true,"assets":[{"name":"CDAL-data-1.0.0.1.zip"}]}]"#, None), []);
+        assert_eq!(versions(b"<html>", None), []);
     }
 
     #[test]
@@ -662,7 +721,7 @@ mod tests {
         let off = loader::inspect(&bin);
         std::fs::remove_dir_all(&bin).ok();
 
-        let online = |data: &str, newest: &str| Online { data: data.into(), newest: Some(newest.into()), hub: None, error: None };
+        let online = |data: &str, newest: &str| Online { data: data.into(), newest: Some(newest.into()), versions: vec![], hub: None, error: None };
         let mut l = Local::default();
         assert_eq!(next(&l, &none, None), Next::Install);
         l.cdal_installed = true;
@@ -674,6 +733,14 @@ mod tests {
         assert_eq!(next(&l, &ok, Some(&online("available", "0.9.2"))), Next::Update);
         assert_eq!(next(&l, &ok, Some(&online("checking", "0.9.2"))), Next::WaitForData);
         assert_eq!(next(&l, &ok, Some(&online("checking", "0.9.3"))), Next::Update);
+        // An older game version: its data comes from the release with every version, once that has it.
+        l.game_build = Some("1.0.0.2".into());
+        let mut old = online("unlisted", "0.9.2");
+        assert_eq!(next(&l, &ok, Some(&old)), Next::WaitForData);
+        old.versions = vec![DataVersion { build: "1.0.0.2".into(), ..Default::default() }];
+        assert_eq!(next(&l, &ok, Some(&old)), Next::Update);
+        old.data = "checking".into();
+        assert_eq!(next(&l, &ok, Some(&old)), Next::WaitForData, "a version on the Hub waits for its own release");
         l.data_matches = true;
         assert_eq!(next(&l, &ok, Some(&online("available", "0.9.2"))), Next::Ready);
         assert_eq!(next(&l, &ok, Some(&online("available", "0.10.0"))), Next::Update);

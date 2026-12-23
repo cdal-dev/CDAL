@@ -1689,13 +1689,14 @@ async fn player_status(st: State<'_, AppState>, game: Option<String>, fresh: boo
     .await
 }
 
-#[derive(Debug, Clone, Copy, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 #[serde(tag = "kind", rename_all = "kebab-case")]
 enum PlayerAction {
     Install { bsx: bool },
     Repair { bsx: bool },
     Uninstall { bsx_only: bool, delete_user_files: bool },
     AutoUpdate { on: bool },
+    DataFor { build: String },
 }
 
 /// Keeps the window open while the game folder changes, also when the work ends in an error.
@@ -1730,6 +1731,7 @@ async fn player_run(
         PlayerAction::Repair { bsx } => installer::Action::Repair { bsx },
         PlayerAction::Uninstall { bsx_only, delete_user_files } => installer::Action::Uninstall { bsx_only, delete_user_files },
         PlayerAction::AutoUpdate { on } => installer::Action::AutoUpdate { on },
+        PlayerAction::DataFor { build } => installer::Action::DataFor { build },
     };
     let r = work(&st, "player_run", move || {
         let _changing = changing;

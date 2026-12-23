@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import (__version__, audit, binfmt, bsx_events, catalog, changes, compat, credits, docs_check, fixture, headergen,
-               layouts, mod_check, mods, overlay_i18n, pack, pe, pitfalls, port_scan, publish, request, rtti,
+               layouts, mod_check, mods, old_versions, overlay_i18n, pack, pe, pitfalls, port_scan, publish, request, rtti,
                site, sourcedb, sync_main)
 from .pattern import parse_ops, resolve_signature
 
@@ -203,6 +203,15 @@ def cmd_compile(args) -> int:
 def cmd_shipped_builds(args) -> int:
     for b in sourcedb.newest_builds(_db(args), sourcedb.SHIPPED_BUILDS):
         print(b.build)
+    return 0
+
+
+def cmd_old_versions(args) -> int:
+    db = _db(args)
+    if _fail_on_errors(db):
+        return 2
+    for p in old_versions.write(db, REPO, Path(args.out), args.source):
+        print(f"wrote {p} ({p.stat().st_size} bytes)")
     return 0
 
 
@@ -1963,6 +1972,11 @@ def main(argv: list[str] | None = None) -> int:
 
     p = sub.add_parser("shipped-builds", help="print the builds the player packages carry, newest first")
     p.set_defaults(fn=cmd_shipped_builds)
+
+    p = sub.add_parser("old-versions", help="write one data zip per known game version and the release text for them")
+    p.add_argument("-o", "--out", default=str(REPO / "dist" / "old-versions"), help="output folder (default: dist/old-versions/)")
+    p.add_argument("--source", default="", metavar="SHA", help="the commit to name in the release text")
+    p.set_defaults(fn=cmd_old_versions)
 
     p = sub.add_parser("fingerprint", help="print the PE fingerprint of an exe or dump")
     p.add_argument("image")

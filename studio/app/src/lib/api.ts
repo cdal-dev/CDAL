@@ -54,7 +54,10 @@ export interface HubMod {
 export interface PlayerStatus {
   local: {
     bin64: string; game_build: string | null; game_running: boolean; cdal_installed: boolean; cdal: string | null;
-    data_matches: boolean; bsx: boolean; bsx_version: string | null; bsx_release: string | null; bsx_lua: boolean;
+    data_matches: boolean;
+    /** The game builds CDAL's data is installed for. */
+    data_builds: string[];
+    bsx: boolean; bsx_version: string | null; bsx_release: string | null; bsx_lua: boolean;
     bsx_overlay_installed: boolean; bsx_overlay: boolean; has_collect_report: boolean; auto_update: boolean;
     last_run: { notes: number } | null;
     /** The player's own mods that use CDAL. */
@@ -63,6 +66,8 @@ export interface PlayerStatus {
   loader: { state: "working" | "switched-off" | "opti-scaler" | "missing"; files: string[]; version?: string | null; duplicate: boolean; can_install: boolean; detail: string; fix: string } | null;
   online: {
     data: string; newest: string | null; error: string | null;
+    /** The game versions with data to download, newest first. `game_version` is empty when the Hub doesn't know it. */
+    versions: { build: string; game_version: string }[];
     hub: { mods: HubMod[]; updating: boolean; ready: number; fixing: number; total: number; game_version: string; date: string } | null;
   } | null;
   next: "choose-game" | "install" | "install-loader" | "fix-loader" | "update" | "wait-for-data" | "ready";
@@ -123,7 +128,8 @@ export type PlayerAction =
   | { kind: "install"; bsx: boolean }
   | { kind: "repair"; bsx: boolean }
   | { kind: "uninstall"; bsx_only: boolean; delete_user_files: boolean }
-  | { kind: "auto-update"; on: boolean };
+  | { kind: "auto-update"; on: boolean }
+  | { kind: "data-for"; build: string };
 export interface PlayerStep { step: string; detail: string }
 /** How the updater ended (docs/maintainers/MAINTAINING.md, "Progress lines of the updater"). */
 export interface PlayerOutcome { code: number; status: string; reason: string; message: string; changed: string[]; kept: string[]; data_pending: string }

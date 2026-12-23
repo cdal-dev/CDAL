@@ -19,7 +19,7 @@ const PREFIX: &str = "CDAL-PROGRESS ";
 /// The format of the progress lines this reads.
 const FORMAT: u32 = 1;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Action {
     /// Only say whether something newer is out.
     Check,
@@ -31,12 +31,15 @@ pub enum Action {
     Uninstall { bsx_only: bool, delete_user_files: bool },
     /// The Windows task that keeps the game data current.
     AutoUpdate { on: bool },
+    /// Add the data for one game version, "1.0.0.3663", also when another version is installed.
+    DataFor { build: String },
 }
 
 impl Action {
-    fn args(self) -> Vec<&'static str> {
+    fn args(self) -> Vec<String> {
         let install = |bsx| if bsx { vec!["-Yes", "-AddBsx"] } else { vec!["-Yes"] };
-        match self {
+        let args = match self {
+            Action::DataFor { build } => return vec!["-DataFor".into(), build],
             Action::Check => vec!["-Check"],
             Action::Install { bsx } => install(bsx),
             Action::Repair { bsx } => [install(bsx), vec!["-Force"]].concat(),
@@ -49,7 +52,8 @@ impl Action {
             }
             Action::AutoUpdate { on: true } => vec!["-Install"],
             Action::AutoUpdate { on: false } => vec!["-Uninstall"],
-        }
+        };
+        args.into_iter().map(str::to_string).collect()
     }
 }
 
@@ -180,7 +184,7 @@ pub fn auto_update_on() -> bool {
 /// otherwise the one Studio carries, written to `dir`.
 fn script(bin64: &Path, dir: &Path) -> std::io::Result<PathBuf> {
     let own = bin64.join("CDAL").join("update-data.ps1");
-    let needs = ["CDAL-PROGRESS", "$AddBsx", "$UninstallCdal", "$UninstallBsx", "$DeleteUserFiles", "data_pending"];
+    let needs = ["CDAL-PROGRESS", "$AddBsx", "$UninstallCdal", "$UninstallBsx", "$DeleteUserFiles", "$DataFor", "data_pending"];
     if std::fs::read_to_string(&own).is_ok_and(|t| needs.iter().all(|n| t.contains(n))) {
         return Ok(own);
     }
@@ -295,12 +299,15 @@ mod tests {
     #[test]
     fn the_carried_updater_has_every_option_studio_uses() {
         let bsx = [true, false];
-        let all = [Action::Check, Action::AutoUpdate { on: true }, Action::AutoUpdate { on: false }]
+        let data_for = Action::DataFor { build: "1.0.0.1".into() };
+        assert_eq!(data_for.clone().args(), ["-DataFor", "1.0.0.1"]);
+        let all = [Action::Check, Action::AutoUpdate { on: true }, Action::AutoUpdate { on: false }, data_for]
             .into_iter()
             .chain(bsx.map(|bsx| Action::Install { bsx }))
             .chain(bsx.map(|bsx| Action::Repair { bsx }))
             .chain(bsx.map(|b| Action::Uninstall { bsx_only: b, delete_user_files: true }));
-        for a in all.flat_map(Action::args).chain(["-GameDir", "-NoPause", "-Progress"]) {
+        let always = ["-GameDir", "-NoPause", "-Progress"].map(str::to_string);
+        for a in all.flat_map(Action::args).chain(always).filter(|a| a.starts_with('-')) {
             assert!(BUNDLED.contains(&format!("${},", &a[1..])) || BUNDLED.contains(&format!("]${} ", &a[1..])), "{a}");
         }
     }
@@ -342,7 +349,7 @@ mod tests {
         assert_eq!(std::fs::read_to_string(script(&bin, &tmp).unwrap()).unwrap(), BUNDLED);
 
         // One that has it all is used as it is. This one says what it was given.
-        let fake = r#"param([string]$GameDir, [switch]$NoPause, [switch]$Progress, [switch]$Yes, [switch]$AddBsx, [switch]$UninstallCdal, [switch]$UninstallBsx, [switch]$DeleteUserFiles, [switch]$Check)
+        let fake = r#"param([string]$GameDir, [switch]$NoPause, [switch]$Progress, [switch]$Yes, [switch]$AddBsx, [switch]$UninstallCdal, [switch]$UninstallBsx, [switch]$DeleteUserFiles, [string]$DataFor, [switch]$Check)
 # data_pending
 if ($Check) { 'Something for people'; [Console]::Error.WriteLine('went wrong'); exit 1 }
 'CDAL-PROGRESS {"v":1,"event":"step","step":"check","detail":"x"}'

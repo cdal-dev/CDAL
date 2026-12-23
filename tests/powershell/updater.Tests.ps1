@@ -55,6 +55,10 @@ function New-Game([string]$name, [switch]$NoVersionBsx) {
             }
             [pscustomobject]@{ tag_name = 'data-1.0.0.1'; published_at = '2026-01-01'; body = ''; draft = $false; prerelease = $false
                                assets = @(Get-Asset 'CDAL-data-1.0.0.1.zip') }
+            if ($env:CDAL_TEST_OLDER) {   # the release with one zip per game version, published after all others
+                [pscustomobject]@{ tag_name = 'old-versions'; published_at = '2026-02-01'; body = ''; draft = $false; prerelease = $false
+                                   assets = @($env:CDAL_TEST_OLDER -split ',' | ForEach-Object { Get-Asset "CDAL-data-$_.zip" }) }
+            }
             [pscustomobject]@{ tag_name = 'TAG'; published_at = '2026-01-01'; body = ''; draft = $false; prerelease = $false
                                html_url = 'release page'; assets = @((Get-Asset 'CDAL-TAG.zip'), (Get-Asset 'CDAL-BSX-TAG.zip')) }
         }
@@ -348,6 +352,54 @@ try {
     }
     Write-Host 'PASS: automatic updates turn on in a folder with a space, and uninstalling removes only its own task'
 
+    # --- Data for older game versions
+    $g = New-Game 'older'
+    $c = "$g\bin64\CDAL"
+    $own = "$($v.FileMajorPart).$($v.FileMinorPart).$($v.FileBuildPart).$($v.FilePrivatePart)"
+    $header = [byte[]](0x43, 0x44, 0x41, 0x4C, 1, 0, 1, 0)   # a database with values, not written by cdal.dll
+    foreach ($n in '1.0.0.7', '1.0.0.8', $own) {
+        New-Zip "$g\CDAL-data-$n.zip" ([ordered]@{ 'CDAL/cdal-signatures.cdal' = (Bytes "with $n"); "CDAL/cdal-$n.cdal" = $header })
+    }
+    Run $g
+    Run $g @('-DataFor', '1.0.0.7')
+    Assert ($code -eq 3 -and $result.reason -eq 'no-data' -and -not (Test-Path "$c\cdal-1.0.0.7.cdal")) 'a version without data must be refused'
+    $env:CDAL_TEST_OLDER = '1.0.0.7,1.0.0.8'
+    Run $g @('-Force')
+    Assert ((Get-Content "$c\cdal-signatures.cdal" -Raw) -eq 'data') 'the release for older versions must not become the newest data'
+    Run $g @('-DataFor', '..\x')
+    Assert ($code -eq 3 -and $result.reason -eq 'bad-options') 'something other than a game version must be refused'
+    $env:CDAL_TEST_RUNNING = '1'
+    Run $g @('-DataFor', '1.0.0.7')
+    $env:CDAL_TEST_RUNNING = $null
+    Assert ($code -eq 3 -and $result.reason -eq 'game-running' -and -not (Test-Path "$c\cdal-1.0.0.7.cdal")) 'a running game must stop it'
+    $env:CDAL_TEST_BADHASH = '1'
+    Run $g @('-DataFor', '1.0.0.7')
+    $env:CDAL_TEST_BADHASH = $null
+    Assert ($code -eq 3 -and $result.reason -eq 'bad-download' -and -not (Test-Path "$c\cdal-1.0.0.7.cdal")) 'a damaged download must not be used'
+    Run $g @('-DataFor', '1.0.0.7')
+    Assert ($code -eq 0 -and "$($result.changed)" -eq 'data' -and (Test-Path "$c\cdal-1.0.0.7.cdal")) 'the chosen version is added'
+    Assert ((Get-Content "$c\cdal-signatures.cdal" -Raw) -eq 'data') 'adding a version must leave the signatures alone'
+    Run $g @('-DataFor', '1.0.0.7')
+    Assert ($code -eq 0 -and $result.status -eq 'up-to-date') 'adding it again changes nothing'
+    # A later data update removes versions it doesn't carry, but not one the player added.
+    [IO.File]::WriteAllBytes("$c\cdal-1.0.0.8.cdal", $header)
+    Run $g @('-Force')
+    Assert ((Test-Path "$c\cdal-1.0.0.7.cdal") -and -not (Test-Path "$c\cdal-1.0.0.8.cdal")) 'an update keeps only the version the player added'
+    # The installed game is an older version: its data comes by itself, but never while the Hub says it is on its way.
+    $env:CDAL_TEST_OLDER = "1.0.0.7,$own"
+    $env:CDAL_TEST_PENDING = 'checking'
+    Run $g
+    $env:CDAL_TEST_PENDING = $null
+    Assert ($result.data_pending -eq 'checking' -and -not (Test-Path "$c\cdal-$own.cdal")) 'a version on the Hub waits for its own release'
+    Run $g
+    Assert ($code -eq 0 -and "$($result.changed)" -eq 'data' -and (Test-Path "$c\cdal-$own.cdal") -and $text -notmatch 'unlisted') 'an older installed game gets its own data'
+    Run $g
+    Assert ($result.status -eq 'up-to-date' -and $text -notmatch 'Downloading') 'and only once'
+    $env:CDAL_TEST_OLDER = $null
+    Run $g @('-UninstallCdal', '-Yes')
+    Assert ($code -eq 0 -and -not (Test-Path $c)) 'uninstalling removes the added data and its list'
+    Write-Host 'PASS: data for older game versions'
+
     # A path with letters outside ASCII survives the progress lines.
     $g = New-Game ('J' + [char]0xE4 + 'ger ' + [char]0x30B2)
     Remove-Item -LiteralPath "$g\bin64\cdal.dll"
@@ -358,7 +410,7 @@ try {
     Assert (-not [regex]::IsMatch(($text -split "`n" | Where-Object { $_ -like 'CDAL-PROGRESS*' }) -join '', '[^\x20-\x7e\r]')) 'progress lines must be ASCII'
     Write-Host 'PASS: progress lines'
 } finally {
-    foreach ($n in 'CDAL_TEST_RUNNING', 'CDAL_TEST_BADHASH', 'CDAL_TEST_PENDING', 'CDAL_NO_NOTIFICATIONS') { [Environment]::SetEnvironmentVariable($n, $null) }
+    foreach ($n in 'CDAL_TEST_RUNNING', 'CDAL_TEST_BADHASH', 'CDAL_TEST_PENDING', 'CDAL_TEST_OLDER', 'CDAL_NO_NOTIFICATIONS') { [Environment]::SetEnvironmentVariable($n, $null) }
     Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
 }
 exit 0   # the last run above ends with an expected 3

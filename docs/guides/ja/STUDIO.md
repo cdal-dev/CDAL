@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ 5878e865 -->
+<!-- translated from STUDIO.md @ 2666cc2a -->
 # CDAL Companion（旧 CDAL Studio）
 
 > このページは自動翻訳です。[英語版](../STUDIO.md)が正となります。誤りは CDAL の Discord の #porting-help でお知らせください。リンク先のページは、日本語と書かれたもの以外は英語です。
@@ -51,7 +51,7 @@ CDAL Companion は既定でこの画面で開きます。上部バーの **MOD �
 - **状況**は `status.json` のライブ ID 進捗、CDAL/UAL リンク付きバージョン、**CDAL を使うあなたの MOD**（**BSX スクリプトをインストール…**、Changes 層 Lua 向け **確認** / **すべて許可**。Native 層は `Approve BSX scripts.cmd` で承認）、[**Modの設定**](../../../bsx/README.md#settings-for-c-and-c-plugins)、**登録済みの全 Mod** を表示します。**動作**は必要なアドレスが CDAL にある意味で、ゲーム内テストではありません。
 - **ファイル**は `bin64`（既定では Mod 関連ファイルのみ表示）を参照し、`.asi` Mod と BSX Lua スクリプトを一覧表示・インストール・削除でき、色分けされた `.lua`/`.json`/`.ini`/`.log` のプレビュー、エクスプローラー表示、**Lua Scripter** で直接開く機能があります。
 - **ヘルプ**はクイック修復（**CDAL を修復**、**状況を見る**、**確認**、**バグを報告**）、フォルダーショートカット、前回のプレイ診断を表示します。
-- **設定**には自動更新と既定でオフの BSX オーバーレイのスイッチ、**CDAL を修復**、**アンインストール**（BSX のみ、または CDAL と BSX。他の MOD とローダーは残ります）、言語、外観、**アプリログ**（**コピー**と**消去**）、**バグを報告**があります。
+- **設定**には自動更新と既定でオフの BSX オーバーレイのスイッチ、**別のゲームバージョン用のデータ**（[古いバージョン](GAME_UPDATES.md)を選んで**ダウンロード**）、**CDAL を修復**、**アンインストール**（BSX のみ、または CDAL と BSX。他の MOD とローダーは残ります）、言語、外観、**アプリログ**（**コピー**と**消去**）、**バグを報告**があります。
 
 プレイヤー画面のどこにでも BSX Lua の `.zip` またはスクリプトフォルダをドロップすると、内容を確認してインストール（更新時は `settings.ini` と `data/` を保持）し、Changes 層スクリプトはその場で許可できます。`.pak`/`.asi`/`.dll` ファイルは拒否されます。インストール、更新、アンインストールの前にゲームを終了してください。
 
@@ -281,6 +281,7 @@ Studio は、何が失敗したか、次に何をすればよいかを、それ�
 cdal-studio doctor                         find the game and check CDAL, its data, the ASI loader and BSX
 cdal-studio status                         インストール済みのもの、公開中のもの、次にすること
 cdal-studio install --bsx --loader         CDAL、BSX、ASI ローダーをインストールまたは更新（--bsx と --loader は任意）
+cdal-studio install --data-for 1.0.0.3663  別のゲームバージョンのデータを追加（一覧は status）
 cdal-studio uninstall --yes                CDAL と BSX を削除（スクリプト、設定、ほかの MOD、ローダーは残ります）
 cdal-studio uninstall --bsx-only --yes     BSX と Lua だけを削除（CDAL は残ります）
 cdal-studio ids apply stat delta           search the IDs; an ID number shows that ID in full

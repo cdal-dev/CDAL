@@ -20,6 +20,18 @@
     store.settings.language && LANGUAGES.includes(store.settings.language) ? store.settings.language : "",
   );
 
+  // CDAL's data for a chosen game version. "" is the installed one, or the newest when there is none for it.
+  let chosenVersion = $state("");
+  const installedVersion = $derived(playerLocal?.game_build ?? "");
+  const versions = $derived(store.player?.online?.versions ?? []);
+  const dataVersion = $derived(chosenVersion || (versions.some((v) => v.build === installedVersion) ? installedVersion : versions[0]?.build ?? ""));
+  const haveData = $derived(playerLocal?.data_builds ?? []);
+  function versionLabel(v: { build: string; game_version: string }): string {
+    const name = v.game_version ? `${v.game_version} (${v.build})` : v.build;
+    const notes = [v.build === installedVersion ? t("your game") : "", haveData.includes(v.build) ? t("data installed") : ""].filter(Boolean);
+    return notes.length ? `${name} - ${notes.join(", ")}` : name;
+  }
+
   let mcpCommand = $state("cdal-studio");
   onMount(() => {
     void api.bsxDesignerCli().then(path=>{if(path)mcpCommand=path;}).catch(()=>{});
@@ -230,6 +242,19 @@
                   <div class="muted small">{t("Optional. Install if a mod's page says it needs BSX or Lua.")}</div>
                 </div>
                 <button disabled={playerBlocked} onclick={() => store.runPlayerAction({ kind: "install", bsx: true }, t("BSX and Lua are installed."))}>{t("Install")}</button>
+              </div>
+            {/if}
+            {#if versions.length}
+              <div class="opt-row">
+                <div class="grow">
+                  <div class="opt-title">{t("Data for another game version")}</div>
+                  <div class="muted small">{t("Only if you play an older version of the game or switch between versions. CDAL uses the data that matches the game you start.")}</div>
+                  <select value={dataVersion} disabled={!!store.playerBusy} aria-label={t("Game version")} style="max-width:380px;margin-top:8px"
+                    onchange={(e) => (chosenVersion = (e.currentTarget as HTMLSelectElement).value)}>
+                    {#each versions as v (v.build)}<option value={v.build}>{versionLabel(v)}</option>{/each}
+                  </select>
+                </div>
+                <button disabled={playerBlocked} onclick={() => store.runPlayerAction({ kind: "data-for", build: dataVersion }, t("CDAL's data for game version {build} is installed.", { build: dataVersion }))}>{haveData.includes(dataVersion) ? t("Download again") : t("Download")}</button>
               </div>
             {/if}
             <div class="opt-row">

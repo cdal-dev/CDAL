@@ -22,6 +22,8 @@ Commands:
       --bsx                install BSX too
       --loader             also install Ultimate ASI Loader as winmm.dll, when the game has no ASI loader
       --repair             download the data again and put back missing or changed files
+      --data-for <build>   only add the data for this game version, such as 1.0.0.3663, before you switch to it
+                         (status lists them)
       --game <bin64>       the game folder, if Steam doesn't know it
   uninstall              Remove CDAL and BSX; the ASI loader, other mods, and your scripts and settings stay
       --yes                required: go ahead
@@ -132,6 +134,7 @@ impl Args {
         };
         let takes_value = [
             "--game",
+            "--data-for",
             "--sdk",
             "--kind",
             "--area",
@@ -265,6 +268,10 @@ fn print_status(s: &status::Status) {
     }
     if let Some(o) = &s.online {
         println!("Online     newest CDAL {}; data for this game build: {}", o.newest.as_deref().unwrap_or("unknown"), o.data);
+        if !o.versions.is_empty() {
+            let all: Vec<&str> = o.versions.iter().map(|v| v.build.as_str()).collect();
+            println!("           data to download (install --data-for): {}", all.join(", "));
+        }
         if let Some(e) = &o.error {
             println!("           {e}");
         }
@@ -320,6 +327,12 @@ fn run(a: &Args) -> Result<ExitCode, String> {
         }
         "install" => {
             let bin = game_to_change(a)?;
+            if let Some(build) = a.get("--data-for") {
+                if ["--bsx", "--loader", "--repair"].iter().any(|f| a.get(f).is_some()) {
+                    return Err("--data-for only adds data: use it without --bsx, --loader and --repair".into());
+                }
+                return run_updater(a, &bin, installer::Action::DataFor { build: build.to_string() });
+            }
             let bsx = a.get("--bsx").is_some();
             if a.get("--loader").is_some() {
                 eprintln!("{}", loader::install(&bin)?.detail);

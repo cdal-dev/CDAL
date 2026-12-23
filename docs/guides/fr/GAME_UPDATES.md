@@ -1,4 +1,4 @@
-<!-- translated from GAME_UPDATES.md @ f465c3f2 -->
+<!-- translated from GAME_UPDATES.md @ 9028d558 -->
 # Ce qui se passe quand le jeu est mis à jour
 
 > Cette page a été traduite automatiquement. La [version anglaise](../GAME_UPDATES.md) fait foi ; signalez une erreur dans #help sur le Discord de CDAL.
@@ -17,7 +17,7 @@ Les mods demandent à CDAL des ID permanents comme `WorldSystem::sInstance`. Une
 
 Pour sauter l’étape 3, double-cliquez une fois sur `Keep CDAL updated.cmd` dans `bin64\CDAL`. CDAL vérifie alors toutes les deux heures et installe les données de lui-même quand elles sortent, avec une notification Windows ([mises à jour automatiques](../QUICKSTART.md#automatic-updates)).
 
-Les données de CDAL couvrent la version du jeu la plus récente et les deux précédentes. Sur une version plus ancienne, vos mods tournent quand même : CDAL trouve les adresses par analyse, ce qui est plus lent au premier démarrage et peut désactiver quelques fonctions de plus. Mettez le jeu à jour pour retrouver des données exactes.
+Les données de CDAL couvrent la version du jeu la plus récente et les deux précédentes. Sur une version plus ancienne, vos mods tournent quand même : CDAL trouve les adresses par analyse, ce qui est plus lent au premier démarrage et peut désactiver quelques fonctions de plus. Mettez le jeu à jour pour retrouver des données exactes. Si vous restez sur une version plus ancienne, la publication [Older game versions](https://github.com/cdal-dev/CDAL/releases/tag/old-versions) contient des données exactes pour elle. À partir de CDAL 0.11, `Update CDAL.cmd` les installe tout seul, et CDAL Companion peut ajouter les données de n'importe quelle version dans **Paramètres**.
 
 Vous n’installez une version plus récente de CDAL que quand la page d’un mod le demande, par exemple « Requires CDAL 0.7 ». Quand il y en a une, `Update CDAL.cmd` demande s’il faut l’installer, et ne l’installe que si vous tapez `Y` ([comment](../QUICKSTART.md#installing-a-newer-cdal-release)).
 

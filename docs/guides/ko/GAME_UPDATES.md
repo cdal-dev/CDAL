@@ -1,4 +1,4 @@
-<!-- translated from GAME_UPDATES.md @ f465c3f2 -->
+<!-- translated from GAME_UPDATES.md @ 9028d558 -->
 # 게임이 업데이트되면 무슨 일이 일어나나요
 
 > 이 페이지는 자동 번역이에요. [영어 원문](../GAME_UPDATES.md)이 기준이에요. 오류는 CDAL Discord의 #help에 알려 주세요.
@@ -17,7 +17,7 @@
 
 3단계를 건너뛰려면 `bin64\CDAL`의 `Keep CDAL updated.cmd`를 한 번 더블클릭하세요. 그 뒤로 CDAL이 2시간마다 확인하고, 데이터가 나오면 자동으로 설치한 뒤 Windows 알림을 띄워요([자동 업데이트](../QUICKSTART.md#automatic-updates)).
 
-CDAL 데이터는 최신 게임 버전과 그 이전 두 버전을 대상으로 해요. 더 오래된 버전에서도 모드는 동작해요. CDAL이 스캔으로 주소를 찾기 때문에 첫 실행이 느려지고 꺼지는 기능이 조금 늘 수 있어요. 정확한 데이터로 돌아가려면 게임을 업데이트하세요.
+CDAL 데이터는 최신 게임 버전과 그 이전 두 버전을 대상으로 해요. 더 오래된 버전에서도 모드는 동작해요. CDAL이 스캔으로 주소를 찾기 때문에 첫 실행이 느려지고 꺼지는 기능이 조금 늘 수 있어요. 정확한 데이터로 돌아가려면 게임을 업데이트하세요. 이전 버전을 계속 쓴다면 [Older game versions](https://github.com/cdal-dev/CDAL/releases/tag/old-versions) 릴리스에 그 버전의 정확한 데이터가 있어요. CDAL 0.11부터는 `Update CDAL.cmd`가 알아서 설치하고, CDAL Companion의 **설정**에서 어떤 버전의 데이터든 추가할 수 있어요.
 
 새 CDAL 릴리스는 모드 페이지에서 요구할 때만 설치하세요(예: "Requires CDAL 0.7"). 새 릴리스가 있으면 `Update CDAL.cmd`가 설치할지 묻고, `Y`를 입력했을 때만 설치해요([방법](../QUICKSTART.md#installing-a-newer-cdal-release)).
 
