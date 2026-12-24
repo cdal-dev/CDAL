@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #pragma once
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -343,6 +344,59 @@ inline bool sprint_target_allowed(int32_t mode, uint32_t npc_key, uint32_t playe
     if (!npc_key || !player_key || npc_key == player_key) return false;
     return mode == 1 || (mode == 0 && has_aggro && has_aggro(npc_key, player_key));
 }
+
+// Petting, picking up an animal and starting a grab reach the client as confirmed hits, but take
+// no health. A hit is a wound only when the target loses health up to a second before the client
+// hears of the hit, or while the hit waits. The server usually takes the health first.
+constexpr uint64_t kHitDamageLookbackMs = 1000ULL;
+constexpr uint64_t kHitDamageWaitMs = 250ULL;
+
+enum class HitVerdict { wait, wound, no_damage };
+
+// health_lost_ms is the target's last health loss, 0 for none.
+constexpr HitVerdict judge_hit(uint64_t health_lost_ms, uint64_t hit_ms, uint64_t now_ms) noexcept {
+    if (health_lost_ms != 0ULL && health_lost_ms + kHitDamageLookbackMs >= hit_ms) return HitVerdict::wound;
+    return now_ms > hit_ms + kHitDamageWaitMs ? HitVerdict::no_damage : HitVerdict::wait;
+}
+
+// The last time each actor lost health. A full log forgets the actor whose loss is oldest.
+class HealthLossLog {
+public:
+    static constexpr std::size_t capacity = 64;
+
+    void record(uint32_t actor_key, uint64_t now_ms) noexcept {
+        if (actor_key == 0u) return;
+        Entry* slot = &entries_[0];
+        for (Entry& e : entries_) {
+            if (e.actor_key == actor_key) {
+                slot = &e;
+                break;
+            }
+            if (e.lost_ms < slot->lost_ms) slot = &e;
+        }
+        slot->actor_key = actor_key;
+        slot->lost_ms = now_ms;
+    }
+
+    uint64_t last(uint32_t actor_key) const noexcept {
+        if (actor_key == 0u) return 0ULL;
+        for (const Entry& e : entries_) {
+            if (e.actor_key == actor_key) return e.lost_ms;
+        }
+        return 0ULL;
+    }
+
+    void clear() noexcept {
+        for (Entry& e : entries_) e = Entry{};
+    }
+
+private:
+    struct Entry {
+        uint32_t actor_key = 0;
+        uint64_t lost_ms = 0;
+    };
+    Entry entries_[capacity]{};
+};
 }  // namespace detail
 
 bool set_ragdoll_tuning(const RagdollTuningSnapshot& in, std::string& error);

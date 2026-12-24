@@ -296,7 +296,7 @@ API 3 adds `BSX_EVENT_HIT=26`, `BSX_EVENT_DEATH=27` and `BSX_EVENT_REVIVE=28`. K
 
 | Event / payload | Client observation | Fields beyond `struct_size` |
 |---|---|---|
-| HIT / `bsx_hit_event` | ID 381 after normal chain return; a target-result observation, including paths that skip reaction | `attacker_key` (0 unknown), `target_key`, `skill_key` (definition, not weapon), `sequence`, `generation`, `producer_thread` |
+| HIT / `bsx_hit_event` | ID 381 after normal chain return; a target-result observation, including paths that skip reaction and hits without damage, such as petting an animal | `attacker_key` (0 unknown), `target_key`, `skill_key` (definition, not weapon), `sequence`, `generation`, `producer_thread` |
 | DEATH / `bsx_death_event` | ID 387 after zero native result and a sampled not-dead to dead transition | `actor_key`, `source_key` (raw notification key; 0 unknown), shared sequence/generation/thread fields |
 | REVIVE / `bsx_revive_event` | ID 391 after zero native result and a sampled dead to not-dead transition | `actor_key`, shared sequence/generation/thread fields |
 

@@ -46,6 +46,8 @@ For the void candidates below, inspected code/callers do not supply or consume a
 
 The rest of the record is build-dependent and opaque. In particular a float at `+28` participates in reaction processing; it is **not checked as damage**. Do not expose the raw structure as a stable Lua table or interpret descriptor masks as critical, blocked or parried. The handler looks up the source in a reference-owning client scope, applies actor-kind/validity gates and runs client reaction/presentation paths. It can return without applying a reaction, and has no success result.
 
+**Not proof of damage:** the player animations for petting dogs and horses and for picking up small animals carry an `AttackCatch` frame event, the one grabs use (read from the game's action charts, 24 Dec 2026). Their results can pass every hit check here while the target loses no health ([PF-842](../pitfalls/entries/PF-842-petting-a-dog-drew-blood.md)). For damage, watch the server's `StatusComponent::ApplyHpDelta` (385).
+
 **Inferred context/helper sketch:** client dispatch, a typed two-argument after detour for `on("hit", callback)`. Snapshot the stable keys/descriptor before the borrowed record expires, queue only after normal return, and call it a *target-result observation*. The required complete damage/weapon/flag semantics remain a release blocker. Calling it from a script would replay client effects without authoritative damage.
 
 ## 382: TrocTrPostProcessAttackResult_AttackTargetAck::Execute

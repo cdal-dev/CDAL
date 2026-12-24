@@ -102,6 +102,39 @@ void api9_tests(const fs::path& root) {
             head = next_head;
         }
     }
+    {
+        // Petting is a confirmed hit without damage: no blood, no flinch.
+        using blood_physics_runtime::detail::HealthLossLog;
+        using blood_physics_runtime::detail::HitVerdict;
+        using blood_physics_runtime::detail::judge_hit;
+        CHECK(judge_hit(0, 5000, 5000) == HitVerdict::wait);
+        CHECK(judge_hit(0, 5000, 5250) == HitVerdict::wait);
+        CHECK(judge_hit(0, 5000, 5251) == HitVerdict::no_damage);
+        CHECK(judge_hit(0, 100, 100) == HitVerdict::wait);  // just after the PC started
+        // The server takes the health before the client hears of the hit, or just after it.
+        CHECK(judge_hit(4990, 5000, 5000) == HitVerdict::wound);
+        CHECK(judge_hit(4000, 5000, 5000) == HitVerdict::wound);
+        CHECK(judge_hit(5100, 5000, 5116) == HitVerdict::wound);
+        // An older wound doesn't count for this hit.
+        CHECK(judge_hit(3999, 5000, 5000) == HitVerdict::wait);
+        CHECK(judge_hit(3999, 5000, 5300) == HitVerdict::no_damage);
+
+        HealthLossLog log;
+        CHECK(log.last(42) == 0 && log.last(0) == 0);
+        log.record(0, 10);
+        CHECK(log.last(0) == 0);
+        log.record(42, 10);
+        log.record(42, 20);
+        CHECK(log.last(42) == 20 && log.last(43) == 0);
+        // A full log forgets the actor whose loss is oldest, not the one it saw first.
+        for (uint32_t i = 1; i < HealthLossLog::capacity; ++i) log.record(1000 + i, 20 + i);
+        log.record(42, 500);
+        log.record(7, 501);
+        CHECK(log.last(42) == 500 && log.last(7) == 501);
+        CHECK(log.last(1001) == 0 && log.last(1002) == 22);
+        log.clear();
+        CHECK(log.last(42) == 0 && log.last(7) == 0);
+    }
 
     // 1. lua_api: 8 rejects API-9 functions on game.camera and game.input.
     const auto v8_dir = root / "v8_gate";

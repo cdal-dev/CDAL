@@ -2465,9 +2465,9 @@ function cdal.clock_rate(factor) end
 ---@field player_attacker_spatter? boolean # Project melee hit blood onto Kliff's body/armor via `AddSkinnedDecal` (`6280`).
 ---@field player_spatter_intensity? number # Finite `0.2..3.0` (size and opacity scale for attacker blood spatter on Kliff).
 ---@field player_blood_duration_sec? number # Finite `15.0..300.0` (fade duration in seconds for Kliff attacker blood spatter).
----@field spawn_hit_blood_pools? boolean # Spawn dedicated raycast floor and wall blood decals on melee hits (`BloodVfxPool`).
+---@field spawn_hit_blood_pools? boolean # Spawn dedicated raycast floor and wall blood decals on hits that take health, and on kills (`BloodVfxPool`).
 ---@field corpse_bleed_pools? boolean # Spawn slowly expanding blood pools beneath settled dead NPC pelvises.
----@field arterial_spray_bursts? boolean # Spawn directional arterial droplet sprays on melee hits and kills.
+---@field arterial_spray_bursts? boolean # Spawn directional arterial droplet sprays on hits that take health, and on kills.
 ---@field bloody_footprints? boolean # Leave fading bloody footprints when Kliff walks through fresh blood pools.
 ---@field max_spawned_blood_pools? integer # Integer `32..256` (dedicated `BloodVfxPool` FIFO ring buffer capacity, default `128`).
 ---@field spawned_blood_scale? number # Finite `0.15..2.5` (size multiplier for `BloodVfxPool` hit splatters, corpse pools, and sprays, default `1.0`).
@@ -2653,7 +2653,7 @@ function cdal.clock_rate(factor) end
 ---@field suppress_kill_slowmo? integer|'off'|'kills_only'|'all_combat' # Suppress hitstop slow-mo frame events (`0`/`"off"`, `1`/`"kills_only"`, `2`/`"all_combat"`).
 ---@field suppress_finisher_camera? integer|'off'|'kills_only'|'all_combat' # Suppress ActionChart finisher camera cuts (`0`/`"off"`, `1`/`"kills_only"`, `2`/`"all_combat"`).
 ---@field reduce_hit_reactions? integer|'off'|'reduce_pushback'|'suppress_all'|'full_strip'|'full_server_and_anim_strip' # Mask canned hit reactions on living NPCs (`0`..`3`).
----@field hit_flinch_enabled? boolean # Apply brief partial active-ragdoll flinches on non-lethal NPC hits (default `false`).
+---@field hit_flinch_enabled? boolean # Apply brief partial active-ragdoll flinches on non-lethal hits that take an NPC's health (default `false`).
 ---@field hit_flinch_preset? integer|'keyframed_no_bodies'|'keyframed'|'pulse'|'spring'|'dynamic'|'die'|'freezing'|'upper_additive_pulse'|'upper_body_spring'|'lower_body_spring'|'limbs_spring'|'hold_pelvis_spring'|'hold_limbs_spring'|'hold_hands_spring'|'hold_left_hand_spring'|'hold_right_hand_spring'|'hold_rope_grip_dynamic' # `PARagdollState` `0..16` (default `7` / `'upper_additive_pulse'`).
 ---@field hit_flinch_duration? number # Flinch auto-recovery seconds `0.05..3.0` (default `0.28`).
 ---@field hit_flinch_stiffness? number # Active-flinch motor stiffness `0.0..1.0` (default `0.45`).
@@ -5802,7 +5802,7 @@ function game.blood.set_player_spatter_intensity(scale) end
 ---@return string? reason
 function game.blood.set_player_blood_duration_sec(seconds) end
 
----Enable or disable spawning dedicated raycast floor and wall blood decals on melee hits (`BloodVfxPool`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---Enable or disable spawning dedicated raycast floor and wall blood decals on hits that take health, and on kills (`BloodVfxPool`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
 ---@param enabled boolean
 ---@return boolean? ok
 ---@return string? reason

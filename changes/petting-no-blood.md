@@ -1,0 +1,2 @@
+- **Havok Physics: animals no longer bleed when you pet them.** With blood on hits turned on (the Realistic Physics profile does that), petting a dog or a horse or picking up a small animal could draw blood or make it flinch, because the game sends those as hits too. BSX Lua now draws blood and plays flinches only when the target loses health ([guide](../bsx/lua/examples/havok_physics_ragdoll_blood/README.md#how-the-controls-interact)).
+  - The same goes for every script that uses `game.blood` or `hit_flinch`. Hits on dead bodies still bleed.

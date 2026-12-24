@@ -23116,7 +23116,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "name": "game.blood.set_spawn_hit_blood_pools",
       "category": "game.blood",
       "detail": "(enabled) -> boolean?, string?",
-      "doc": "Enable or disable spawning dedicated raycast floor and wall blood decals on melee hits (`BloodVfxPool`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "doc": "Enable or disable spawning dedicated raycast floor and wall blood decals on hits that take health, and on kills (`BloodVfxPool`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
       "insert": "game.blood.set_spawn_hit_blood_pools(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
@@ -32490,7 +32490,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         {
           "name": "spawn_hit_blood_pools?",
           "type": "boolean",
-          "doc": "Spawn dedicated raycast floor and wall blood decals on melee hits (`BloodVfxPool`)."
+          "doc": "Spawn dedicated raycast floor and wall blood decals on hits that take health, and on kills (`BloodVfxPool`)."
         },
         {
           "name": "corpse_bleed_pools?",
@@ -32500,7 +32500,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         {
           "name": "arterial_spray_bursts?",
           "type": "boolean",
-          "doc": "Spawn directional arterial droplet sprays on melee hits and kills."
+          "doc": "Spawn directional arterial droplet sprays on hits that take health, and on kills."
         },
         {
           "name": "bloody_footprints?",
@@ -33400,7 +33400,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         {
           "name": "hit_flinch_enabled?",
           "type": "boolean",
-          "doc": "Apply brief partial active-ragdoll flinches on non-lethal NPC hits (default `false`)."
+          "doc": "Apply brief partial active-ragdoll flinches on non-lethal hits that take an NPC's health (default `false`)."
         },
         {
           "name": "hit_flinch_preset?",

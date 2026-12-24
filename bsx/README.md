@@ -242,7 +242,7 @@ A plugin subscribes with `bsx->subscribe(bsx->self, event, callback, user)`. BSX
 | `BSX_EVENT_MOVIE_AFTER` (23, API 3) | `bsx_movie_after_event` (movie, copied path/truncation, bool result) | movie open returns | 58 |
 | `BSX_EVENT_BATTLE_STATE_AFTER` (24, API 3) | `bsx_battle_state_after_event` (HUD, requested bool) | void HUD setter returns | 80 |
 | `BSX_EVENT_KEY` (25, API 3) | `bsx_key_event` (virtual key, scan code, transition, repeat, modifiers, flags) | passive window observation, queued before FRAME subscribers; `Keys=1` (default) | 33 plus process-window attachment |
-| `BSX_EVENT_HIT` (26, API 3) | `bsx_hit_event` (attacker/target/skill keys, sequence, epoch, producer thread) | client target-result return, queued to FRAME; off with `CombatEvents=0` | 381/306/319 plus FRAME/lifecycle requirements |
+| `BSX_EVENT_HIT` (26, API 3) | `bsx_hit_event` (attacker/target/skill keys, sequence, epoch, producer thread) | client target-result return, queued to FRAME (petting an animal can send one, so it doesn't prove damage); off with `CombatEvents=0` | 381/306/319 plus FRAME/lifecycle requirements |
 | `BSX_EVENT_DEATH` (27, API 3) | `bsx_death_event` (actor/raw source keys, sequence, epoch, producer thread) | sampled death transition, queued to FRAME; off with `CombatEvents=0` | 387/391/306/317/319 plus FRAME/lifecycle requirements |
 | `BSX_EVENT_REVIVE` (28, API 3) | `bsx_revive_event` (actor key, sequence, epoch, producer thread) | sampled revive transition, queued to FRAME; off with `CombatEvents=0` | same paired transition requirements |
 

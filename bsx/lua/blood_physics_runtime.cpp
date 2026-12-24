@@ -309,6 +309,17 @@ struct RecentHitTargetEntry {
     uint64_t timestamp_ms = 0;
 };
 
+// A confirmed hit that waits for the target to lose health before it bleeds or flinches.
+struct DeferredHit {
+    std::uintptr_t target_actor = 0;
+    uint32_t target_key = 0;
+    bool flinch = false;  // false = blood
+    bool is_heavy = false;
+    float dir_x = 0.0f;
+    float dir_z = 1.0f;
+    uint64_t hit_ms = 0;
+};
+
 struct RecentDeathCompEntry {
     std::uintptr_t ragdoll_comp = 0;
     uint64_t timestamp_ms = 0;
@@ -943,6 +954,7 @@ struct RuntimeState {
     std::size_t recent_damage_cursor = 0;
     RecentHitTargetEntry recent_hit_targets[32]{};
     std::size_t recent_hit_target_cursor = 0;
+    detail::HealthLossLog health_losses;
     RecentDeathCompEntry frame0_death_dedup[32]{};
     std::size_t frame0_death_cursor = 0;
     RecentServerDeathEntry recent_server_deaths[32]{};
@@ -966,6 +978,11 @@ struct RuntimeState {
     std::mutex flinch_queue_mutex;
     std::vector<PendingFlinchJob> pending_flinches;
     std::atomic<uint32_t> pending_flinch_count{0};
+
+    std::atomic<bool> health_loss_observed{false};  // the ApplyHpDelta hook sees server health
+    std::mutex deferred_hit_mutex;
+    std::vector<DeferredHit> deferred_hits;
+    std::atomic<uint32_t> deferred_hit_count{0};
 
     // Smoothed player horizontal velocity for sprint-bump trips (updated on FRAME)
     bool has_prev_player_pos = false;
@@ -2537,6 +2554,42 @@ int64_t consume_recent_damage(uint32_t actor_key, uint64_t max_age_ms) noexcept 
         }
     }
     return 0;
+}
+
+void record_health_loss(uint32_t actor_key) noexcept {
+    const uint64_t now = steady_ms_now();
+    std::lock_guard<std::mutex> lk(g_bp.combat_track_mutex);
+    g_bp.health_losses.record(actor_key, now);
+}
+
+uint64_t last_health_loss_ms(uint32_t actor_key) noexcept {
+    std::lock_guard<std::mutex> lk(g_bp.combat_track_mutex);
+    return g_bp.health_losses.last(actor_key);
+}
+
+void defer_hit(const DeferredHit& hit) noexcept {
+    std::lock_guard<std::mutex> lk(g_bp.deferred_hit_mutex);
+    if (g_bp.deferred_hits.size() >= 64u) return;
+    g_bp.deferred_hits.push_back(hit);
+    g_bp.deferred_hit_count.store(static_cast<uint32_t>(g_bp.deferred_hits.size()),
+                                  std::memory_order_release);
+}
+
+void drop_deferred_flinches(uint32_t actor_key) noexcept {
+    if (g_bp.deferred_hit_count.load(std::memory_order_relaxed) == 0u) return;
+    std::lock_guard<std::mutex> lk(g_bp.deferred_hit_mutex);
+    g_bp.deferred_hits.erase(
+        std::remove_if(g_bp.deferred_hits.begin(), g_bp.deferred_hits.end(),
+                       [actor_key](const DeferredHit& h) { return h.flinch && h.target_key == actor_key; }),
+        g_bp.deferred_hits.end());
+    g_bp.deferred_hit_count.store(static_cast<uint32_t>(g_bp.deferred_hits.size()),
+                                  std::memory_order_release);
+}
+
+void clear_deferred_hits() noexcept {
+    std::lock_guard<std::mutex> lk(g_bp.deferred_hit_mutex);
+    g_bp.deferred_hits.clear();
+    g_bp.deferred_hit_count.store(0u, std::memory_order_release);
 }
 
 void record_frame0_death_comp(std::uintptr_t ragdoll_comp) noexcept {
@@ -9900,16 +9953,16 @@ uint8_t __fastcall detour_apply_hp_delta(std::uintptr_t stat_container, uint64_t
 
     std::uintptr_t actor = 0;
     uint32_t actor_key = 0;
+    bool is_npc = false;
     bool is_eligible_npc = false;
     bool was_dead = false;
     if (is_server && (requested_delta < 0 || f4 != 0u)) {
         if (seh_read_actor_from_comp(status_comp, actor) &&
             seh_read_actor_key(actor, g_bp.actor_offs.off_ak, actor_key)) {
             const uint32_t pkey = current_player_key();
-            if (actor_key != 0u && pkey != 0u && actor_key != pkey &&
-                !seh_is_actor_boss(status_comp, g_bp.addr_char_static_table, g_bp.fn_char_static_lookup)) {
-                is_eligible_npc = true;
-            }
+            is_npc = actor_key != 0u && pkey != 0u && actor_key != pkey;
+            is_eligible_npc = is_npc &&
+                !seh_is_actor_boss(status_comp, g_bp.addr_char_static_table, g_bp.fn_char_static_lookup);
         }
         uint8_t dead_b = 0;
         if (seh_read_u8(status_comp + g_bp.actor_offs.off_dead_flag, dead_b)) {
@@ -9953,6 +10006,9 @@ uint8_t __fastcall detour_apply_hp_delta(std::uintptr_t stat_container, uint64_t
         ret = orig(stat_container, native_time, requested_delta, source_actor,
                    f0, f1, f2, f3, f4, f5, out_hp);
     }
+
+    // Bosses bleed too, so this comes before the boss filter below.
+    if (is_npc && requested_delta < 0) record_health_loss(actor_key);
 
     if (is_eligible_npc) {
         uint8_t now_dead_b = 0;
@@ -10003,6 +10059,7 @@ uint8_t __fastcall detour_apply_hp_delta(std::uintptr_t stat_container, uint64_t
                                                       std::memory_order_release);
                     }
                     queued_from_recent_hit = true;
+                    drop_deferred_flinches(actor_key);  // the target trips instead
                 }
             }
             if (!queued_from_recent_hit) {
@@ -10128,7 +10185,61 @@ bool ensure_hp_delta_hook(std::string& error) {
         }
     }
     g_bp.hp_delta_ready = true;
+    g_bp.health_loss_observed.store(g_bp.addr_server_status_vt != 0u, std::memory_order_release);
     return true;
+}
+
+void queue_hit_flinch(std::uintptr_t target_actor, uint32_t target_key, float dir_x, float dir_z) noexcept {
+    if (!check_and_arm_cooldown(g_bp.flinch_cooldowns, g_bp.flinch_cooldown_cursor,
+                                target_key, g_bp.hit_flinch_cooldown.load(std::memory_order_acquire))) {
+        return;
+    }
+    const float imp = std::clamp(g_bp.hit_flinch_impulse.load(std::memory_order_acquire), 0.0f, 25.0f);
+    PendingFlinchJob fjob{};
+    fjob.target_actor = target_actor;
+    fjob.actor_key = target_key;
+    fjob.ix = dir_x * imp;
+    fjob.iy = 0.15f * imp;
+    fjob.iz = dir_z * imp;
+    fjob.created_at = std::chrono::steady_clock::now();
+    std::lock_guard<std::mutex> flk(g_bp.flinch_queue_mutex);
+    if (g_bp.pending_flinches.size() < 24u) {
+        g_bp.pending_flinches.push_back(fjob);
+        g_bp.pending_flinch_count.store(static_cast<uint32_t>(g_bp.pending_flinches.size()),
+                                        std::memory_order_release);
+    }
+}
+
+// Hits that arrived before their damage: bleed or flinch once the target has lost health,
+// forget them when it hasn't.
+void drain_deferred_hits_on_frame() noexcept {
+    if (g_bp.deferred_hit_count.load(std::memory_order_relaxed) == 0u) return;
+    const uint64_t now_ms = steady_ms_now();
+    std::vector<DeferredHit> wounds;
+    {
+        std::lock_guard<std::mutex> lk(g_bp.deferred_hit_mutex);
+        std::vector<DeferredHit> waiting;
+        for (const auto& h : g_bp.deferred_hits) {
+            const auto verdict = detail::judge_hit(last_health_loss_ms(h.target_key), h.hit_ms, now_ms);
+            if (verdict == detail::HitVerdict::wound) wounds.push_back(h);
+            else if (verdict == detail::HitVerdict::wait) waiting.push_back(h);
+        }
+        g_bp.deferred_hits.swap(waiting);
+        g_bp.deferred_hit_count.store(static_cast<uint32_t>(g_bp.deferred_hits.size()),
+                                      std::memory_order_release);
+    }
+    for (const auto& h : wounds) {
+        uint32_t cur_key = 0;
+        if (!seh_read_actor_key(h.target_actor, g_bp.actor_offs.off_ak, cur_key) ||
+            cur_key != h.target_key) {
+            continue;
+        }
+        if (!h.flinch) {
+            enqueue_combat_blood_events(h.target_actor, h.target_key, false, h.is_heavy);
+        } else if (g_bp.hit_flinch_enabled.load(std::memory_order_acquire)) {
+            queue_hit_flinch(h.target_actor, h.target_key, h.dir_x, h.dir_z);
+        }
+    }
 }
 
 bool should_suppress_combat_fx(int32_t mode, std::uintptr_t* actor_ctx) noexcept {
@@ -10401,13 +10512,29 @@ void __fastcall detour_handle_target_result(std::uintptr_t attack_comp, std::uin
         }
     }
 
+    // Petting a dog is a confirmed hit too: the game's petting animations fire the same AttackCatch
+    // event as a grab. Blood and flinches need lost health. Without the health hook on this build,
+    // every confirmed hit still counts.
+    const uint64_t hit_ms = steady_ms_now();
+    const bool wounded = lethal || !g_bp.health_loss_observed.load(std::memory_order_acquire) ||
+        (hit_confirmed && detail::judge_hit(last_health_loss_ms(target_key), hit_ms, hit_ms) ==
+                              detail::HitVerdict::wound);
     if (hit_confirmed &&
         (g_bp.spawn_hit_blood_pools.load(std::memory_order_acquire) ||
          g_bp.arterial_spray_bursts.load(std::memory_order_acquire) ||
          g_bp.player_attacker_spatter.load(std::memory_order_acquire) ||
          g_bp.bloody_footprints.load(std::memory_order_acquire))) {
         const bool is_heavy_hit = lethal || ((raw_flags & (0x04u | 0x10u)) != 0u);
-        enqueue_combat_blood_events(target_actor, target_key, lethal, is_heavy_hit);
+        if (wounded) {
+            enqueue_combat_blood_events(target_actor, target_key, lethal, is_heavy_hit);
+        } else {
+            DeferredHit hit{};
+            hit.target_actor = target_actor;
+            hit.target_key = target_key;
+            hit.is_heavy = is_heavy_hit;
+            hit.hit_ms = hit_ms;
+            defer_hit(hit);
+        }
     }
 
     if (!want_heavy && !want_flinch) return;
@@ -10469,22 +10596,17 @@ void __fastcall detour_handle_target_result(std::uintptr_t attack_comp, std::uin
     }
 
     if (want_flinch) {
-        if (check_and_arm_cooldown(g_bp.flinch_cooldowns, g_bp.flinch_cooldown_cursor,
-                                   target_key, g_bp.hit_flinch_cooldown.load(std::memory_order_acquire))) {
-            const float imp = std::clamp(g_bp.hit_flinch_impulse.load(std::memory_order_acquire), 0.0f, 25.0f);
-            PendingFlinchJob fjob{};
-            fjob.target_actor = target_actor;
-            fjob.actor_key = target_key;
-            fjob.ix = dir_x * imp;
-            fjob.iy = 0.15f * imp;
-            fjob.iz = dir_z * imp;
-            fjob.created_at = std::chrono::steady_clock::now();
-            std::lock_guard<std::mutex> flk(g_bp.flinch_queue_mutex);
-            if (g_bp.pending_flinches.size() < 24u) {
-                g_bp.pending_flinches.push_back(fjob);
-                g_bp.pending_flinch_count.store(static_cast<uint32_t>(g_bp.pending_flinches.size()),
-                                                std::memory_order_release);
-            }
+        if (wounded) {
+            queue_hit_flinch(target_actor, target_key, dir_x, dir_z);
+        } else {
+            DeferredHit hit{};
+            hit.target_actor = target_actor;
+            hit.target_key = target_key;
+            hit.flinch = true;
+            hit.dir_x = dir_x;
+            hit.dir_z = dir_z;
+            hit.hit_ms = hit_ms;
+            defer_hit(hit);
         }
     }
 }
@@ -10580,6 +10702,7 @@ bool ensure_blood_combat_triggers(std::string& error) {
     }
     vfx_runtime::ensure_hooks_installed();
     std::string ignored;
+    (void)ensure_hp_delta_hook(ignored);
     (void)ensure_target_result_hook(ignored);
     (void)ensure_notify_dead_hook(ignored);
     return true;
@@ -12201,6 +12324,7 @@ void reset() noexcept {
         g_bp.pending_bypasses.clear();
         g_bp.pending_bypass_count.store(0u, std::memory_order_release);
     }
+    clear_deferred_hits();
     clear_dead_ragdoll_locks();
 
     {
@@ -12220,6 +12344,7 @@ void reset() noexcept {
         g_bp.recent_damage_cursor = 0;
         std::memset(g_bp.recent_hit_targets, 0, sizeof(g_bp.recent_hit_targets));
         g_bp.recent_hit_target_cursor = 0;
+        g_bp.health_losses.clear();
         std::memset(g_bp.frame0_death_dedup, 0, sizeof(g_bp.frame0_death_dedup));
         g_bp.frame0_death_cursor = 0;
         std::memset(g_bp.recent_server_deaths, 0, sizeof(g_bp.recent_server_deaths));
@@ -14707,6 +14832,8 @@ void on_game_frame(bool has_player_pos, float px, float py, float pz, HasAggroFn
         }
     }
 
+    drain_deferred_hits_on_frame();
+
     if (g_bp.pending_flinch_count.load(std::memory_order_relaxed) != 0u) {
         std::vector<PendingFlinchJob> jobs;
         const auto now = std::chrono::steady_clock::now();
@@ -14962,6 +15089,7 @@ bool set_ragdoll_hit_flinch_enabled(bool enabled, std::string& error) {
         if (!ensure_target_result_hook(error)) return false;
         if (!ensure_ragdoll_trigger_ready(error)) return false;
         std::string ignored;
+        (void)ensure_hp_delta_hook(ignored);
         (void)ensure_build_specs_hook(ignored);
         (void)ensure_ragdoll_stiffness_hooks(ignored);
         (void)ensure_physics_world_ready(ignored);
