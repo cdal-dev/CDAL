@@ -1133,6 +1133,156 @@
    }
   },
   {
+   "key": "cd-instant-exit",
+   "name": "CD Instant Exit",
+   "author": "Flenyx",
+   "nexus": "https://www.nexusmods.com/crimsondesert/mods/5175",
+   "features": [
+    {
+     "name": "Direct exit",
+     "core": true,
+     "ids": [
+      "pa::WinApp::Slot9"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Direct exit",
+       "missing": [
+        "pa::WinApp::Slot9"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3392": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Direct exit",
+       "missing": [
+        "pa::WinApp::Slot9"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3424": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Direct exit",
+       "missing": [
+        "pa::WinApp::Slot9"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3446": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Direct exit",
+       "missing": [
+        "pa::WinApp::Slot9"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3460": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Direct exit",
+       "missing": [
+        "pa::WinApp::Slot9"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3462": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Direct exit",
+       "missing": [
+        "pa::WinApp::Slot9"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3479": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Direct exit",
+       "missing": [
+        "pa::WinApp::Slot9"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3527": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Direct exit",
+       "missing": [
+        "pa::WinApp::Slot9"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3576": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.3663": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.3732": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.3840": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.3850": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.3999": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.4014": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.4084": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.4090": {
+     "status": "ok",
+     "off": []
+    }
+   },
+   "arguments": {
+    "build": "1.0.0.4090",
+    "proven": 0,
+    "changed": [],
+    "unproven": [],
+    "no_list": [
+     "pa::WinApp::Slot9"
+    ]
+   }
+  },
+  {
    "key": "crimson-fastload",
    "name": "Crimson FastLoad",
    "author": "Ratrider",
@@ -17223,8 +17373,19 @@
    "name": "Quests To Do",
    "author": "Flenyx",
    "nexus": "https://www.nexusmods.com/crimsondesert/mods/4713",
-   "site_pack": true,
    "features": [
+    {
+     "name": "Symres",
+     "core": true,
+     "ids": [
+      "MissionInfoManager::sInstance",
+      "StageInfoManager::sInstance",
+      "ServerActorManager::CharacterManagerRoot",
+      "WorldSystem::sInstance",
+      "ClientRequest::Framework",
+      "pa::MissionStateData::vftable"
+     ]
+    },
     {
      "name": "Quests",
      "core": true,
@@ -17237,17 +17398,16 @@
       "Actor::Components",
       "ActorComponents::Inventory",
       "InventoryHolder::Buckets",
-      "InventoryHolder::BucketCount"
-     ]
-    },
-    {
-     "name": "Symres",
-     "ids": [
-      "pa::ClientSequencerStageManager::Slot9_Callee_Read"
+      "InventoryHolder::BucketCount",
+      "MissionInfoManager::sInstance",
+      "WorldSystem::sInstance",
+      "ClientRequest::Framework",
+      "pa::MissionStateData::vftable"
      ]
     },
     {
      "name": "Uihook",
+     "core": true,
      "ids": [
       "Inventory::FindFirstItemSlotByKey",
       "Inventory::FindEntriesByItemKey",
@@ -17263,7 +17423,14 @@
       {
        "feature": "Symres",
        "missing": [
-        "pa::ClientSequencerStageManager::Slot9_Callee_Read"
+        "MissionInfoManager::sInstance",
+        "StageInfoManager::sInstance"
+       ]
+      },
+      {
+       "feature": "Quests",
+       "missing": [
+        "MissionInfoManager::sInstance"
        ]
       },
       {
@@ -17282,7 +17449,14 @@
       {
        "feature": "Symres",
        "missing": [
-        "pa::ClientSequencerStageManager::Slot9_Callee_Read"
+        "MissionInfoManager::sInstance",
+        "StageInfoManager::sInstance"
+       ]
+      },
+      {
+       "feature": "Quests",
+       "missing": [
+        "MissionInfoManager::sInstance"
        ]
       },
       {
@@ -17301,7 +17475,14 @@
       {
        "feature": "Symres",
        "missing": [
-        "pa::ClientSequencerStageManager::Slot9_Callee_Read"
+        "MissionInfoManager::sInstance",
+        "StageInfoManager::sInstance"
+       ]
+      },
+      {
+       "feature": "Quests",
+       "missing": [
+        "MissionInfoManager::sInstance"
        ]
       },
       {
@@ -17320,7 +17501,14 @@
       {
        "feature": "Symres",
        "missing": [
-        "pa::ClientSequencerStageManager::Slot9_Callee_Read"
+        "MissionInfoManager::sInstance",
+        "StageInfoManager::sInstance"
+       ]
+      },
+      {
+       "feature": "Quests",
+       "missing": [
+        "MissionInfoManager::sInstance"
        ]
       },
       {
@@ -17339,7 +17527,14 @@
       {
        "feature": "Symres",
        "missing": [
-        "pa::ClientSequencerStageManager::Slot9_Callee_Read"
+        "MissionInfoManager::sInstance",
+        "StageInfoManager::sInstance"
+       ]
+      },
+      {
+       "feature": "Quests",
+       "missing": [
+        "MissionInfoManager::sInstance"
        ]
       },
       {
@@ -17358,7 +17553,14 @@
       {
        "feature": "Symres",
        "missing": [
-        "pa::ClientSequencerStageManager::Slot9_Callee_Read"
+        "MissionInfoManager::sInstance",
+        "StageInfoManager::sInstance"
+       ]
+      },
+      {
+       "feature": "Quests",
+       "missing": [
+        "MissionInfoManager::sInstance"
        ]
       },
       {
@@ -17372,8 +17574,21 @@
      ]
     },
     "1.0.0.3479": {
-     "status": "partly",
+     "status": "broken",
      "off": [
+      {
+       "feature": "Symres",
+       "missing": [
+        "MissionInfoManager::sInstance",
+        "StageInfoManager::sInstance"
+       ]
+      },
+      {
+       "feature": "Quests",
+       "missing": [
+        "MissionInfoManager::sInstance"
+       ]
+      },
       {
        "feature": "Uihook",
        "missing": [
@@ -17384,8 +17599,21 @@
      ]
     },
     "1.0.0.3527": {
-     "status": "partly",
+     "status": "broken",
      "off": [
+      {
+       "feature": "Symres",
+       "missing": [
+        "MissionInfoManager::sInstance",
+        "StageInfoManager::sInstance"
+       ]
+      },
+      {
+       "feature": "Quests",
+       "missing": [
+        "MissionInfoManager::sInstance"
+       ]
+      },
       {
        "feature": "Uihook",
        "missing": [
@@ -17396,7 +17624,7 @@
      ]
     },
     "1.0.0.3576": {
-     "status": "partly",
+     "status": "broken",
      "off": [
       {
        "feature": "Uihook",
@@ -17408,20 +17636,72 @@
      ]
     },
     "1.0.0.3663": {
-     "status": "ok",
-     "off": []
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Symres",
+       "missing": [
+        "pa::MissionStateData::vftable"
+       ]
+      },
+      {
+       "feature": "Quests",
+       "missing": [
+        "pa::MissionStateData::vftable"
+       ]
+      }
+     ]
     },
     "1.0.0.3732": {
-     "status": "ok",
-     "off": []
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Symres",
+       "missing": [
+        "pa::MissionStateData::vftable"
+       ]
+      },
+      {
+       "feature": "Quests",
+       "missing": [
+        "pa::MissionStateData::vftable"
+       ]
+      }
+     ]
     },
     "1.0.0.3840": {
-     "status": "ok",
-     "off": []
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Symres",
+       "missing": [
+        "pa::MissionStateData::vftable"
+       ]
+      },
+      {
+       "feature": "Quests",
+       "missing": [
+        "pa::MissionStateData::vftable"
+       ]
+      }
+     ]
     },
     "1.0.0.3850": {
-     "status": "ok",
-     "off": []
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Symres",
+       "missing": [
+        "pa::MissionStateData::vftable"
+       ]
+      },
+      {
+       "feature": "Quests",
+       "missing": [
+        "pa::MissionStateData::vftable"
+       ]
+      }
+     ]
     },
     "1.0.0.3999": {
      "status": "ok",
@@ -17432,8 +17712,21 @@
      "off": []
     },
     "1.0.0.4084": {
-     "status": "ok",
-     "off": []
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Symres",
+       "missing": [
+        "pa::MissionStateData::vftable"
+       ]
+      },
+      {
+       "feature": "Quests",
+       "missing": [
+        "pa::MissionStateData::vftable"
+       ]
+      }
+     ]
     },
     "1.0.0.4090": {
      "status": "ok",

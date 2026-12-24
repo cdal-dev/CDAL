@@ -1,0 +1,14 @@
+{
+  "name": "CD Instant Exit",
+  "author": "Flenyx",
+  "nexus": "https://www.nexusmods.com/crimsondesert/mods/5175",
+  "features": [
+    {
+      "name": "Direct exit",
+      "core": true,
+      "ids": [
+        "pa::WinApp::Slot9"
+      ]
+    }
+  ]
+}

@@ -2,8 +2,19 @@
   "name": "Quests To Do",
   "author": "Flenyx",
   "nexus": "https://www.nexusmods.com/crimsondesert/mods/4713",
-  "site_pack": true,
   "features": [
+    {
+      "name": "Symres",
+      "core": true,
+      "ids": [
+        "MissionInfoManager::sInstance",
+        "StageInfoManager::sInstance",
+        "ServerActorManager::CharacterManagerRoot",
+        "WorldSystem::sInstance",
+        "ClientRequest::Framework",
+        "pa::MissionStateData::vftable"
+      ]
+    },
     {
       "name": "Quests",
       "core": true,
@@ -16,17 +27,16 @@
         "Actor::Components",
         "ActorComponents::Inventory",
         "InventoryHolder::Buckets",
-        "InventoryHolder::BucketCount"
-      ]
-    },
-    {
-      "name": "Symres",
-      "ids": [
-        "pa::ClientSequencerStageManager::Slot9_Callee_Read"
+        "InventoryHolder::BucketCount",
+        "MissionInfoManager::sInstance",
+        "WorldSystem::sInstance",
+        "ClientRequest::Framework",
+        "pa::MissionStateData::vftable"
       ]
     },
     {
       "name": "Uihook",
+      "core": true,
       "ids": [
         "Inventory::FindFirstItemSlotByKey",
         "Inventory::FindEntriesByItemKey",
