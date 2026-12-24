@@ -276,7 +276,7 @@ See [After-call events (API 3)](EVENTS.md#after-call-events-api-3) in the events
 
 ### Stat observations (API 3)
 
-[Heal Hotkey](lua/examples/heal_hotkey) only reports approval. [Heal on Load](lua/examples/heal_on_load) reports a queued request separately from observed HP.
+[Heal Hotkey](lua/examples/heal_hotkey) only reports approval. [Heal on Load](lua/examples/heal_on_load) reports a queued request separately from observed HP. Health changes that BSX Lua makes for a script or for life steal run inside the game's own damage pass and name no attacker. A loss that reaches zero kills the target ([PF-843](../docs/pitfalls/entries/PF-843-script-damage-left-enemies-at-zero-health.md)).
 
 See [Stat observations (API 3)](EVENTS.md#stat-observations-api-3) in the events reference.
 

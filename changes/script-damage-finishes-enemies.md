@@ -1,0 +1,4 @@
+- **BSX Lua: script damage now finishes enemies properly.** When a script such as the weapon enchants dealt the killing blow through `game.stats.add_actor`, the enemy stayed standing at zero health until your next hit. It now dies right away. Such a kill has no attacker, so the game doesn't credit it to the player ([guide](../bsx/lua/README.md#changing-the-game)).
+  - Life steal and script heals no longer cause a caught memory error on every hit. The healing itself always counted.
+  - `game.combat.damage_actor` watches a spot the game passes rarely instead of a function it calls all the time, so using it costs less.
+- **Database (`7050`)**: `StatChange::ApplyByKey_DamageRecordOpen`, the instruction in the server's status pass right after it opens an actor's damage record. Values on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090.

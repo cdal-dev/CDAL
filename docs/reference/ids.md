@@ -15,9 +15,9 @@ The value is an RVA (offset from the start of `CrimsonDesert.exe`) for `function
 
 Function entries may include a **Prototype**: a checked Win64 calling shape, with ordered arguments, stack count, result register and the builds checked. Absence means unknown. It does not establish thread safety or permission to call from Lua; read the description and [prototype format](FORMAT.md#function-prototypes) before using it.
 
-**Found by** and **Checked with** credit other mods' work: **Found by: CDAL** means the game's own code alone gave the address (2571 IDs); **Checked with** names the mods whose published pattern or hook location the address was checked against (3100 IDs); **unlisted** (195 IDs) covers successors of earlier IDs and records that don't name a source. [credits.md](credits.md) lists every mod and project with its IDs; [Recording who found an ID](../agents/ID_FINDING.md#recording-who-found-an-id) has the rules.
+**Found by** and **Checked with** credit other mods' work: **Found by: CDAL** means the game's own code alone gave the address (2572 IDs); **Checked with** names the mods whose published pattern or hook location the address was checked against (3100 IDs); **unlisted** (195 IDs) covers successors of earlier IDs and records that don't name a source. [credits.md](credits.md) lists every mod and project with its IDs; [Recording who found an ID](../agents/ID_FINDING.md#recording-who-found-an-id) has the rules.
 
-**Game code** records how CDAL found 5811 of the 5866 active IDs from the game's own code, including IDs a mod helped find first. Each record lists the builds where the cited signature found the stored value. Check the build columns for availability on other builds. [Proving an ID from game code](../agents/ID_FINDING.md#proving-an-id-from-game-code) has the rules.
+**Game code** records how CDAL found 5812 of the 5867 active IDs from the game's own code, including IDs a mod helped find first. Each record lists the builds where the cited signature found the stored value. Check the build columns for availability on other builds. [Proving an ID from game code](../agents/ID_FINDING.md#proving-an-id-from-game-code) has the rules.
 
 ## Builds
 
@@ -25,25 +25,25 @@ Function entries may include a **Prototype**: a checked Win64 calling shape, wit
 
 | Executable | Game version | Coverage | Stored values | Adapted | Verified | Held | Changed or removed | Lost |
 |---|---|---:|---:|---:|---:|---:|---:|---|
-| `1.0.0.2976` | 2.03.01 and 2.03.02 | 1147 of 5866 | 1147 | 0 | 100 | 0 | 0 | 0 |
-| `1.0.0.3392` | 2.04.00 | 1036 of 5866 | 1036 | 0 | 15 | 0 | 0 | 168 (168 not found) |
-| `1.0.0.3424` | 2.04.00 | 1037 of 5866 | 1037 | 0 | 15 | 0 | 0 | 0 |
-| `1.0.0.3446` | 2.04.02 | 1038 of 5866 | 1038 | 0 | 16 | 0 | 0 | 0 |
-| `1.0.0.3460` | 2.04.03 | 1039 of 5866 | 1039 | 0 | 15 | 0 | 0 | 1 (1 not found) |
-| `1.0.0.3462` | 2.04.04 | 1039 of 5866 | 1039 | 0 | 15 | 0 | 0 | 0 |
-| `1.0.0.3479` | 2.04.05 | 2017 of 5866 | 2017 | 0 | 0 | 0 | 0 | 0 |
-| `1.0.0.3527` | 2.04.06 | 2016 of 5866 | 2016 | 0 | 0 | 0 | 0 | 2 (2 not found) |
-| `1.0.0.3576` | 2.04.08 | 3869 of 5866 | 3869 | 0 | 0 | 0 | 0 | 0 |
-| `1.0.0.3663` | 2.05.00 | 4907 of 5811 | 4907 | 0 | 0 | 0 | 55 | 69 (50 changed meaning, 3 removed by the game, 16 not found) |
-| `1.0.0.3732` | 2.05.01 | 4907 of 5810 | 4907 | 0 | 0 | 0 | 56 | 1 (1 changed meaning) |
-| `1.0.0.3840` | 2.06.00 | 5025 of 5683 | 5025 | 0 | 0 | 0 | 183 | 130 (101 changed meaning, 27 removed by the game, 2 not found) |
-| `1.0.0.3850` | 2.06.01 | 5169 of 5683 | 5169 | 0 | 31 | 0 | 183 | 0 |
-| `1.0.0.3999` | 2.07.00 | 5603 of 5668 | 5593 | 10 | 0 | 1 | 197 | 19 (1 held, 18 changed meaning) |
-| `1.0.0.4014` | 2.07.01 | 5668 of 5668 | 5658 | 10 | 0 | 1 | 197 | 0 |
-| `1.0.0.4084` | 2.07.02 | 5235 of 5668 | 5225 | 10 | 0 | 1 | 197 | 433 (88 quarantined (under review), 345 not found) |
-| `1.0.0.4090` | 2.07.03 | 5668 of 5668 | 5658 | 10 | 0 | 1 | 197 | 0 |
+| `1.0.0.2976` | 2.03.01 and 2.03.02 | 1147 of 5867 | 1147 | 0 | 100 | 0 | 0 | 0 |
+| `1.0.0.3392` | 2.04.00 | 1036 of 5867 | 1036 | 0 | 15 | 0 | 0 | 168 (168 not found) |
+| `1.0.0.3424` | 2.04.00 | 1037 of 5867 | 1037 | 0 | 15 | 0 | 0 | 0 |
+| `1.0.0.3446` | 2.04.02 | 1038 of 5867 | 1038 | 0 | 16 | 0 | 0 | 0 |
+| `1.0.0.3460` | 2.04.03 | 1039 of 5867 | 1039 | 0 | 15 | 0 | 0 | 1 (1 not found) |
+| `1.0.0.3462` | 2.04.04 | 1039 of 5867 | 1039 | 0 | 15 | 0 | 0 | 0 |
+| `1.0.0.3479` | 2.04.05 | 2017 of 5867 | 2017 | 0 | 0 | 0 | 0 | 0 |
+| `1.0.0.3527` | 2.04.06 | 2016 of 5867 | 2016 | 0 | 0 | 0 | 0 | 2 (2 not found) |
+| `1.0.0.3576` | 2.04.08 | 3869 of 5867 | 3869 | 0 | 0 | 0 | 0 | 0 |
+| `1.0.0.3663` | 2.05.00 | 4907 of 5812 | 4907 | 0 | 0 | 0 | 55 | 69 (50 changed meaning, 3 removed by the game, 16 not found) |
+| `1.0.0.3732` | 2.05.01 | 4907 of 5811 | 4907 | 0 | 0 | 0 | 56 | 1 (1 changed meaning) |
+| `1.0.0.3840` | 2.06.00 | 5025 of 5684 | 5025 | 0 | 0 | 0 | 183 | 130 (101 changed meaning, 27 removed by the game, 2 not found) |
+| `1.0.0.3850` | 2.06.01 | 5169 of 5684 | 5169 | 0 | 31 | 0 | 183 | 0 |
+| `1.0.0.3999` | 2.07.00 | 5604 of 5669 | 5594 | 10 | 0 | 1 | 197 | 19 (1 held, 18 changed meaning) |
+| `1.0.0.4014` | 2.07.01 | 5669 of 5669 | 5659 | 10 | 0 | 1 | 197 | 0 |
+| `1.0.0.4084` | 2.07.02 | 5235 of 5669 | 5225 | 10 | 0 | 1 | 197 | 434 (88 quarantined (under review), 346 not found) |
+| `1.0.0.4090` | 2.07.03 | 5669 of 5669 | 5659 | 10 | 0 | 1 | 197 | 0 |
 
-5912 IDs in total, 46 of them retired.
+5913 IDs in total, 46 of them retired.
 
 ## Areas
 
@@ -5966,6 +5966,7 @@ From `db/symbols/stats.json`.
 | 6509 | `TrocTrUpdateRegenerateServerStatRepeatTimer::UpdateActors_ListActorLoad` | code | none | none | none | none | none | none | none | none | none | none | none | **found** `0xE5C6F50` | **found** `0xEDF2F90` | **found** `0xE5ED6C0` | **found** `0xE124D30` | **found** `0xE4F6940` | **found** `0xE67D940` | 4-byte mov rdi, qword ptr [rsi+8] instruction (48 8B 7E 08) at the per-actor loop head (+0x110) inside the actor-iteration regeneration worker called from ExecuteBody_WorkerCall (6507; UpdateActors is a descriptive contract name). Loads each queued actor pointer into rdi. Resides in a protected executable section (.reloc/.sxdata/.trace/.ecode); the protector injects variable-length dead/canary instructions immediately after this 4-byte instruction on most builds (12 bytes on 1.0.0.3840, 7 bytes on 1.0.0.3850, 0 bytes on 1.0.0.3999, 14 bytes on 1.0.0.4014), so verify only the 4-byte instruction and treat this site as a passive anchor rather than a 5-byte mid-hook target. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, 1.0.0.3999 and 1.0.0.4014; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#20).<br>**Checked with:** Player Status Modifier (Updated) (pattern)<br>**Game code:** Inside the sole function referencing 'Status Regenerate State Update에 실패했습니다.' (called from 6507), func_start + find_in_func locates the unique mov rdi, qword ptr [rsi+8] (48 8B 7E 08) at the loop head (+0x110) across 1.0.0.3840, 1.0.0.3850, 1.0.0.3999 and 1.0.0.4014. (signature 1, checked on 1.0.0.3840, 1.0.0.3850, 1.0.0.3999, 1.0.0.4014) |
 | 6510 | `TrocTrUpdateRegenerateServerStatRepeatTimer::UpdateActors_ApplyByKeyCall` | code | none | none | none | none | none | none | none | none | none | none | none | **found** `0xE5C6FE4` | **found** `0xEDF301F` | **found** `0xE5ED748` | **found** `0xE124DC6` | **found** `0xE4F69CE` | **found** `0xE67D9D6` | 5-byte call rel32 instruction (E8) inside the actor-iteration regeneration worker (+0x1A4 on 1.0.0.3840, +0x19F on 1.0.0.3850, +0x198 on 1.0.0.3999, +0x1A6 on 1.0.0.4014; offset varies with protector canary injection after +0x110) invoking StatChange::ApplyByKey (2314; sole direct caller in the binary). Arguments passed: rcx = [[rdi+0x68]+0x20] (ServerStatusActorComponent*), rdx = &[rsp+0x100E0] (local uint32_t result), r8 = r15 (current GameClock::GetMilliseconds timestamp), r9 = r12 (elapsed milliseconds since the previous pass, not the timer context). Continuation at call+5 is mov eax, dword ptr [rax]; test eax, eax; je +0x3B (8B 00 85 C0 74 3B). Resides in a protected executable section (.reloc/.sxdata/.trace/.ecode). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, 1.0.0.3999 and 1.0.0.4014; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#20).<br>**Checked with:** Player Status Modifier (Updated) (pattern)<br>**Game code:** Inside the sole function referencing 'Status Regenerate State Update에 실패했습니다.' (called from 6507), func_start + find_in_func locates the argument setup, call to StatChange::ApplyByKey (2314), and mov eax,[rax]; test eax,eax; je +0x3B continuation across 1.0.0.3840, 1.0.0.3850, 1.0.0.3999 and 1.0.0.4014. (signature 1, checked on 1.0.0.3840, 1.0.0.3850, 1.0.0.3999, 1.0.0.4014) |
 | 6511 | `StatChange::ApplyByKey_TerminalApplyStatDeltaCall` | code | none | none | none | none | none | none | none | none | none | none | none | **found** `0x2D6AA2D` | **found** `0x2D6A93D` | **found** `0x2D8889D` | **found** `0x2D8896D` | **found** `0x2D8B1CD` | **found** `0x2D8B1CD` | 5-byte call rel32 instruction (E8) at +0x5BD inside StatChange::ApplyByKey (2314) on its terminal per-stat regeneration loop path, invoking StatusComponent::ApplyStatDelta (10) with rcx = [r12] (StatContainer at [component+0x18]), edx = word ptr [r15] (status key), r8 = timestamp ([rbp+0x80]), r9 = scaled delta (rbx), [rsp+0x20] = owner actor ([component+0x08]), and reason byte [rsp+0x38] = 0x0E (distinct from the earlier call to ApplyStatDelta at +0x2E9 using reason byte 0x06 on the StaminaSelector path). Followed immediately by jmp to the loop tail. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, 1.0.0.3999 and 1.0.0.4014; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#20).<br>**Checked with:** Player Status Modifier (Updated) (pattern)<br>**Game code:** Inside StatChange::ApplyByKey (2314), func_start + find_in_func locates the terminal-path call to StatusComponent::ApplyStatDelta (10) at +0x5BD (reason byte [rsp+0x38]=0x0E, followed by jmp to the loop tail) across 1.0.0.3840, 1.0.0.3850, 1.0.0.3999 and 1.0.0.4014. (signature 1, checked on 1.0.0.3840, 1.0.0.3850, 1.0.0.3999, 1.0.0.4014) |
+| 7050 | `StatChange::ApplyByKey_DamageRecordOpen` | code | none | none | none | none | none | none | none | none | none | none | none | none | none | **found** `0x2D88373` | **found** `0x2D88443` | none | **found** `0x2D8ACA3` | The 5-byte instruction movzx edx, word ptr [r14+0x30] (41 0F B7 56 30) at +0x93 inside StatChange::ApplyByKey (2314), the server's status pass for one actor. Right before it the pass opened the actor's damage record with slot 52 of its status component (pa::ServerStatusActorComponent::Slot52, 5508) and saved the answer. Registers here: r14 = the ServerStatusActorComponent, rbp = the pass's frame. The record is at rbp-0x60: +0x00 the actor, +0x10 the status component, +0x18 a timestamp that is still 0, +0x4C the byte slot 52 returned (1 when this pass owns the record). The pass's own arguments are at rbp+0x78 (result pointer), rbp+0x80 (game clock) and rbp+0x88 (elapsed milliseconds), its return address at rbp+0x68; rsp is rbp-0x100. A mid hook here runs once per actor and pass, on the game's server thread, and can change that actor's HP through StatusComponent::ApplyStatDelta (10) with a valid record. The instruction reads the character key for CharacterStaticStatus::Lookup (6206), which is called in about 3,000 other places, so hook this and not Lookup. Used by BSX Lua for script damage, script HP changes and life steal. Checked offline by disassembly on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090. Hooked in game on 1.0.0.4090 on 2026-12-24 for life steal, without errors.<br>**Found by:** CDAL, from the game's own code<br>**Game code:** The only function with the message 'Status Regenerate State Update에 실패했습니다.' calls StatChange::ApplyByKey (2314) once per actor. At +0x86 that function calls slot 52 of the status component (+0x1A0), saves the byte it returns in its stack record and goes on with this instruction. Second run: from slot 52 of pa::ServerStatusActorComponent, the only virtual call at +0x1A0 followed by these two stores is the same place. (signature 1, checked on 1.0.0.3999, 1.0.0.4014, 1.0.0.4090) |
 
 ## stats_mapping
 

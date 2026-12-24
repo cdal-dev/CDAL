@@ -2375,6 +2375,7 @@ struct State {
     std::atomic<bool> damage_dispatch_fault{false};
     cdal::hooks::MidHook* damage_pass_hook = nullptr;
     bool damage_ready = false;
+    bool hp_pass_tried = false;
     std::uintptr_t damage_server_root = 0, damage_hp_selector = 0;
     std::uintptr_t damage_current = 0, damage_dead = 0;
 
@@ -3138,6 +3139,19 @@ struct DamageAttempt {
 };
 thread_local DamageAttempt* requested_damage = nullptr;
 
+// HP from game.stats.add, add_actor and life steal. It has no caster and no
+// ticket, but it needs the target's own server record like ability damage does:
+// ApplyHpDelta writes the HP, then finishes a death and notes who caused it in
+// that record. Without one it faults: after a heal or a survivable loss, and
+// halfway through a killing blow (PF-843).
+struct HpChange {
+    server_commands::RequestedPass request{};
+    std::uintptr_t container = 0;
+    int64_t delta = 0;
+    bool claimed = false;
+};
+thread_local HpChange* requested_hp = nullptr;
+
 void seh_damage_in_record(DamageAttempt& attempt) noexcept {
     using entry_fn = void* (*)(void*, uint16_t);
     using apply_fn = uint8_t (*)(void*, uint16_t, uint64_t, int64_t, void*,
@@ -3254,15 +3268,71 @@ void finish_damage(const Command& cmd, const DamageResult& result) noexcept {
         wave21_api::push_event(event);
 }
 
+void seh_hp_in_record(const HpChange& change) noexcept {
+    using apply_fn = uint8_t (*)(void*, uint16_t, uint64_t, int64_t, void*,
+                                 uint8_t, uint8_t, uint8_t, uint8_t, uint8_t, int64_t*);
+    __try {
+        int64_t out_hp = 0;
+        g_in_bsx_stat_add = true;
+        reinterpret_cast<apply_fn>(state.addr_apply_stat_delta)(
+            reinterpret_cast<void*>(change.container), 0, change.request.now, change.delta,
+            nullptr, 0, 0, 0x13, 0x0a, 0, &out_hp);
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        state.damage_dispatch_fault.store(true, std::memory_order_release);
+    }
+    g_in_bsx_stat_add = false;
+}
+
+// True once the pass took the change, also if the game then faulted. The
+// caller must not apply it a second time.
+bool seh_hp_in_requested_pass(std::uintptr_t actor, std::uintptr_t status,
+                              std::uintptr_t container, int64_t delta) noexcept {
+    std::uintptr_t vt = 0;
+    uint8_t dead = 0;
+    if (!state.damage_ready || !state.damage_dispatch ||
+        state.damage_dispatch_fault.load(std::memory_order_acquire) || requested_damage || requested_hp ||
+        !damage_hp_row(state.addr_stat_def_client_root) || !damage_hp_row(state.damage_server_root) ||
+        !seh_copy(&vt, reinterpret_cast<void*>(status), sizeof vt) || vt != state.damage_pass.status_vt ||
+        !seh_copy(&dead, reinterpret_cast<void*>(status + state.damage_dead), sizeof dead) || dead) return false;
+    HpChange change{};
+    change.request.actor = actor;
+    change.request.status = status;
+    change.container = container;
+    change.delta = delta;
+    const bool prev_in_add = g_in_bsx_stat_add;
+    bool returned = false;
+    __try {
+        change.request.now = reinterpret_cast<uint64_t (*)()>(state.addr_get_clock_ms)();
+        g_in_bsx_stat_add = false;  // on_damage_pass sets it around the one HP call
+        requested_hp = &change;
+        returned = server_commands::bsx_lua_damage_pass(status, &change.request.out, change.request.now,
+                                                        state.damage_dispatch) == &change.request.out &&
+                   change.request.out == 0;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        returned = false;
+    }
+    requested_hp = nullptr;
+    g_in_bsx_stat_add = prev_in_add;
+    if (!returned) state.damage_dispatch_fault.store(true, std::memory_order_release);
+    return change.claimed;
+}
+
 void on_damage_pass(cdal_context& ctx) noexcept {
     auto* attempt = requested_damage;
-    if (g_in_bsx_stat_add || (attempt ? attempt->claimed : !state.damage_history.has_waiters())) return;
+    auto* hp = requested_hp;
+    if (g_in_bsx_stat_add || (hp ? hp->claimed : attempt ? attempt->claimed
+                                                         : !state.damage_history.has_waiters())) return;
     const auto read = [](std::uintptr_t at, auto& value) noexcept {
         return seh_copy(&value, reinterpret_cast<const void*>(at), sizeof value);
     };
     std::uintptr_t actor = 0;
     if (!state.damage_pass.match(ctx.rsp, ctx.rbp, ctx.r14, actor, read,
-                                 attempt ? &attempt->request : nullptr)) return;
+                                 hp ? &hp->request : attempt ? &attempt->request : nullptr)) return;
+    if (hp) {
+        hp->claimed = true;
+        seh_hp_in_record(*hp);
+        return;
+    }
     uint32_t key = 0;
     if (!read(actor + state.off_actor_key, key) || !key) return;
     if (attempt) {
@@ -3333,7 +3403,7 @@ bool ensure_damage_pass(std::string& error) {
     using namespace cdal::ids;
     constexpr uint32_t ids[] = {
         TrocTrUpdateRegenerateServerStatRepeatTimer::UpdateActors_ApplyByKeyCall,
-        StatChange::ApplyByKey, CharacterStaticStatus::Lookup,
+        StatChange::ApplyByKey, StatChange::ApplyByKey_DamageRecordOpen,
         pa::ServerStatusActorComponent::vftable, pa::ServerStatusActorComponent::Slot52
     };
     constexpr uint32_t count = static_cast<uint32_t>(std::size(ids));
@@ -3346,24 +3416,32 @@ bool ensure_damage_pass(std::string& error) {
     char missing[512]{};
     if (cdal_require(ids, count, missing, sizeof missing) != CDAL_OK)
         return refuse(missing[0] ? missing : cdal_last_error());
-    for (auto id : ids) if (!cdal_build_supports(id, 0) || !cdal_address(id))
-        return refuse("damage scope needs exact server stat IDs");
+    // The site may come from a scan: below, its place in the pass and its bytes
+    // are checked against the exact IDs.
+    const auto site = cdal_address(StatChange::ApplyByKey_DamageRecordOpen);
+    for (auto id : ids)
+        if (!cdal_address(id) || (id != StatChange::ApplyByKey_DamageRecordOpen && !cdal_build_supports(id, 0)))
+            return refuse("damage scope needs exact server stat IDs");
     const auto worker = cdal_address(TrocTrUpdateRegenerateServerStatRepeatTimer::UpdateActors_ApplyByKeyCall);
     const auto pass = cdal_address(StatChange::ApplyByKey);
     const auto vt = cdal_address(pa::ServerStatusActorComponent::vftable);
     std::uintptr_t opener = 0;
-    // Both checked passes enter Lookup immediately after the game stores
-    // Slot52's success byte. Verify the two call edges before binding.
-    constexpr size_t lookup_call = 0x9f, call_size = 5;
+    // The pass calls Slot52 and stores its success byte right before the site.
+    // Verify that and the call into the pass before binding.
+    const std::vector<std::uint8_t> opening{
+        0xff, 0x90, 0xa0, 0x01, 0x00, 0x00,  // call [rax+0x1a0], Slot52
+        0x88, 0x45, 0xec, 0x4c, 0x89, 0x7d, 0x80,
+        0x41, 0x0f, 0xb7, 0x56, 0x30};       // the site
+    constexpr size_t opening_at = 0x86, site_at = 0x93, call_size = 5;
     if (action_reader::direct_call(worker, cdal::hooks::read_original(worker, call_size), 0) != pass ||
-        action_reader::direct_call(pass, cdal::hooks::read_original(pass, lookup_call + call_size), lookup_call)
-            != cdal_address(CharacterStaticStatus::Lookup) ||
+        site != pass + site_at || cdal::hooks::read_original(pass + opening_at, opening.size()) != opening ||
         !seh_copy(&opener, reinterpret_cast<const void*>(vt + 52 * sizeof(void*)), sizeof opener) ||
         opener != cdal_address(pa::ServerStatusActorComponent::Slot52))
         return refuse("server stat pass layout not verified");
-    state.damage_pass = {pass + lookup_call + call_size, worker + call_size, vt};
+    state.damage_pass = {worker + call_size, vt};
     std::string why;
-    auto hook = cdal::hooks::MidHook::create(CharacterStaticStatus::Lookup, on_damage_pass,
+    // Here and not at the Lookup call that follows: half the game calls Lookup.
+    auto hook = cdal::hooks::MidHook::create(StatChange::ApplyByKey_DamageRecordOpen, on_damage_pass,
                                             {"BSX.Lua.AbilityDamage", 0}, &why);
     if (!hook) return refuse(why.empty() ? "damage scope hook unavailable" : why);
     state.damage_pass_hook = new cdal::hooks::MidHook(std::move(hook));
@@ -3410,9 +3488,23 @@ bool seh_apply_stat_command(uint32_t target_key, uint32_t stat_id, int64_t delta
                 seh_copy(&status_owner, reinterpret_cast<const void*>(status + 8), sizeof status_owner) && status_owner == actor &&
                 seh_copy(&container, reinterpret_cast<const void*>(status + state.off_status_container), sizeof container) && container) {
                 bool entry_ok = true;
+                const void* entry = nullptr;
                 if (state.addr_get_stat_entry) {
-                    entry_ok = reinterpret_cast<get_stat_entry_fn>(state.addr_get_stat_entry)(
-                        reinterpret_cast<void*>(container), static_cast<uint16_t>(stat_id)) != nullptr;
+                    entry = reinterpret_cast<get_stat_entry_fn>(state.addr_get_stat_entry)(
+                        reinterpret_cast<void*>(container), static_cast<uint16_t>(stat_id));
+                    entry_ok = entry != nullptr;
+                }
+                if (entry_ok && stat_id == 0) {
+                    if (seh_hp_in_requested_pass(actor, status, container, delta)) {
+                        applied = true;
+                        entry_ok = false;
+                    } else if (delta < 0) {
+                        int64_t hp = 0;
+                        if (!entry || !state.damage_current ||
+                            !seh_copy(&hp, static_cast<const uint8_t*>(entry) + state.damage_current, sizeof hp)) hp = 0;
+                        delta = server_commands::hp_loss_without_record(delta, hp);
+                        entry_ok = delta != 0;
+                    }
                 }
                 if (entry_ok) {
                     const int64_t now_ms = reinterpret_cast<get_clock_ms_fn>(state.addr_get_clock_ms)();
@@ -9980,6 +10072,16 @@ bool read_key_or_error(uint32_t& key, std::string& error) {
     }
 }
 
+// HP changes want the same server pass as ability damage. Try once. Without it
+// they still work, but can't bring a target down (hp_loss_without_record).
+void prepare_hp_pass() {
+    if (state.damage_pass_hook || state.hp_pass_tried || !state.damage_ready) return;
+    state.hp_pass_tried = true;
+    std::string ignored;  // the reason is in hooks.log, under AbilityDamageScope
+    // A refusal turns ability damage off. Leave that to damage_actor, which reports why.
+    if (!ensure_damage_pass(ignored)) state.damage_ready = true;
+}
+
 bool queue_stat_add(void*, uint32_t stat_id, int64_t delta, std::string& error) {
     if (!state.initialized) { error = "server command queue not installed"; return false; }
     if (stat_id >= 65535) { error = "stat_id must be an integer from 0 through 65534"; return false; }
@@ -9989,6 +10091,7 @@ bool queue_stat_add(void*, uint32_t stat_id, int64_t delta, std::string& error) 
     }
     uint32_t key = 0;
     if (!read_key_or_error(key, error)) return false;
+    if (stat_id == 0) prepare_hp_pass();
     Command cmd{};
     cmd.kind = CmdKind::StatAdd;
     cmd.target_key = key;
@@ -10037,6 +10140,7 @@ bool queue_actor_stat_add(void*, uint32_t actor_key, uint32_t stat_id, int64_t d
         error = "delta must be a nonzero integer in -100000000..100000000";
         return false;
     }
+    if (stat_id == 0) prepare_hp_pass();
     Command cmd{};
     cmd.kind = CmdKind::StatAdd;
     cmd.target_key = actor_key;
@@ -14504,6 +14608,12 @@ bool install_damage_hook(std::string& error) {
             if ((stat_id != 0 && stat_id != 25 && stat_id != 26) || g_in_bsx_stat_add) return;
             const int64_t delta = static_cast<int64_t>(ctx.r9);
             if (delta == 0) return;
+            // Low spirit gets a fixed amount in every pass, even with no time
+            // elapsed. A pass that BSX asked for must not hand it out.
+            if (requested_hp && stat_id == 26 && delta > 0) {
+                ctx.r9 = 0;
+                return;
+            }
             const auto container = static_cast<std::uintptr_t>(ctx.rcx);
             const auto s_c = state.server_player_container.load(std::memory_order_acquire);
             const auto c_c = state.client_player_container.load(std::memory_order_acquire);
@@ -14936,6 +15046,7 @@ bool set_life_steal(void*, float ratio, std::string& error) {
         return false;
     }
     if (!install_damage_hook(error)) return false;
+    if (ratio > 0.0f) prepare_hp_pass();
     state.life_steal_ratio.store(ratio, std::memory_order_release);
     return true;
 }

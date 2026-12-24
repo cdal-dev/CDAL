@@ -11446,7 +11446,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "name": "game.stats.add_actor",
       "category": "game.stats",
       "detail": "(actor_key, stat_id, delta) -> boolean?, string?",
-      "doc": "Queue a server-thread stat delta on a specific actor identified by its key (`[Lua] ServerCommands=1`). Changes approval, Lua API 3+.",
+      "doc": "Queue a server-thread stat delta on a specific actor identified by its key (`[Lua] ServerCommands=1`). Changes approval, Lua API 3+. A health loss can kill the actor, without credit for the player. For the player's own attacks use game.combat.damage_actor (Lua API 10).",
       "insert": "game.stats.add_actor(",
       "tier": "changes",
       "luaApi": "Lua API 3+",

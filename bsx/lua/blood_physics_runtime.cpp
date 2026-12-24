@@ -1700,11 +1700,11 @@ struct ScopedPenetrationBypass {
     ScopedPenetrationBypass& operator=(const ScopedPenetrationBypass&) = delete;
 };
 
-struct ScopedDmgCtxFatalBypass {
+struct DmgCtxFatalBypass {
     std::uintptr_t ctx = 0;
     bool active = false;
-    explicit ScopedDmgCtxFatalBypass(std::uintptr_t dmg_ctx, bool enable) noexcept {
-        if (!enable || !is_canon_ptr(dmg_ctx)) return;
+    void begin(std::uintptr_t dmg_ctx) noexcept {
+        if (!is_canon_ptr(dmg_ctx)) return;
         std::lock_guard<std::mutex> lk(g_bp.dmg_ctx_mutex);
         RuntimeState::DmgCtxBypassSlot* slot = nullptr;
         for (auto& s : g_bp.dmg_ctx_slots) {
@@ -1738,7 +1738,7 @@ struct ScopedDmgCtxFatalBypass {
         ctx = dmg_ctx;
         active = true;
     }
-    ~ScopedDmgCtxFatalBypass() noexcept {
+    void end() noexcept {
         if (!active || !ctx) return;
         std::lock_guard<std::mutex> lk(g_bp.dmg_ctx_mutex);
         for (auto& s : g_bp.dmg_ctx_slots) {
@@ -1755,9 +1755,23 @@ struct ScopedDmgCtxFatalBypass {
             }
         }
     }
-    ScopedDmgCtxFatalBypass(const ScopedDmgCtxFatalBypass&) = delete;
-    ScopedDmgCtxFatalBypass& operator=(const ScopedDmgCtxFatalBypass&) = delete;
 };
+
+// The game's call can fault and be caught further up. This DLL is built with
+// /EHs, which runs no destructors then, so a scope object would leave the depth
+// and the slot behind for the rest of the session. __finally always runs.
+template<class Call>
+void with_fatal_bypass(std::uintptr_t dmg_ctx, Call& call) {
+    DmgCtxFatalBypass bypass{};
+    bypass.begin(dmg_ctx);
+    ++t_fatal_bypass_depth;
+    __try {
+        call();
+    } __finally {
+        --t_fatal_bypass_depth;
+        bypass.end();
+    }
+}
 
 bool seh_call_apply_hit_dir_impulse(ApplyHitDirImpulseFn fn, std::uintptr_t ragdoll_comp,
                                     float min_spd, float max_spd) noexcept {
@@ -9980,11 +9994,11 @@ uint8_t __fastcall detour_apply_hp_delta(std::uintptr_t stat_container, uint64_t
 
     uint8_t ret = 0u;
     if (want_bypass) {
-        ScopedDmgCtxFatalBypass bypass_guard(dmg_ctx, true);
-        ++t_fatal_bypass_depth;
-        ret = orig(stat_container, native_time, requested_delta, source_actor,
-                   f0, f1, f2, f3, f4, f5, out_hp);
-        --t_fatal_bypass_depth;
+        auto call = [&] {
+            ret = orig(stat_container, native_time, requested_delta, source_actor,
+                       f0, f1, f2, f3, f4, f5, out_hp);
+        };
+        with_fatal_bypass(dmg_ctx, call);
     } else if (t_fatal_bypass_depth > 0 && is_server && is_canon_ptr(dmg_ctx)) {
         bool nested_cleared = false;
         {
@@ -10111,10 +10125,10 @@ void __fastcall detour_apply_stat_value(std::uintptr_t stat_container, uint8_t f
     }
 
     if (want_bypass) {
-        ScopedDmgCtxFatalBypass bypass_guard(dmg_ctx, true);
-        ++t_fatal_bypass_depth;
-        orig(stat_container, flag, stat_id, src_ctx, val_or_delta, out_ptr, a7, a8, a9, a10);
-        --t_fatal_bypass_depth;
+        auto call = [&] {
+            orig(stat_container, flag, stat_id, src_ctx, val_or_delta, out_ptr, a7, a8, a9, a10);
+        };
+        with_fatal_bypass(dmg_ctx, call);
     } else if (t_fatal_bypass_depth > 0 && is_server && is_canon_ptr(dmg_ctx)) {
         bool nested_cleared = false;
         {

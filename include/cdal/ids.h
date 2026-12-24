@@ -5914,5 +5914,6 @@
 #define CDAL_ID_ConditionData_IsInCollisionWorldFilterLayer_Evaluate 7047u /* function */
 #define CDAL_ID_ConditionData_CanPackTradeItem_Evaluate 7048u /* function */
 #define CDAL_ID_ConditionData_CheckSameFormationGroup_Evaluate 7049u /* function */
+#define CDAL_ID_StatChange_ApplyByKey_DamageRecordOpen 7050u /* code */
 
 #endif /* CDAL_IDS_H */

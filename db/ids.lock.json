@@ -23648,6 +23648,10 @@
     "7049": {
       "name": "ConditionData_CheckSameFormationGroup::Evaluate",
       "kind": "function"
+    },
+    "7050": {
+      "name": "StatChange::ApplyByKey_DamageRecordOpen",
+      "kind": "code"
     }
   }
 }

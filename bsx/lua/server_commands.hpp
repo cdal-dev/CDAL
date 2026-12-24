@@ -65,6 +65,15 @@ inline int64_t damage_delta(int64_t requested, int64_t remaining) noexcept {
     return (std::max)(requested, -remaining);
 }
 
+// An HP loss outside the target's server record can't finish a death: the game
+// would stop at zero HP with the target still standing (PF-843). Leave the last
+// thousandth of a point, so that the game's next hit ends the fight properly.
+inline int64_t hp_loss_without_record(int64_t requested, int64_t remaining) noexcept {
+    if (requested >= 0) return requested;
+    if (remaining <= 1) return 0;
+    return (std::max)(requested, 1 - remaining);
+}
+
 inline constexpr uint64_t damage_timeout_ms = 1500;
 inline bool timely_damage(const Command& cmd, uint64_t now) noexcept {
     return cmd.source_key && cmd.target_key && cmd.source_key != cmd.target_key &&
@@ -92,8 +101,8 @@ inline bool ability_damage_event(const Command& cmd, const DamageResult& result,
     return true;
 }
 
-// At CharacterStaticStatus::Lookup inside the server's per-actor pass, R14 is
-// the status component. The game has already saved the result of Slot52 in
+// At ApplyByKey_DamageRecordOpen (7050) in the server's per-actor pass, R14 is
+// the status component. The game has just saved the result of Slot52 in
 // the stack record. Never touch the record, extend its lifetime or borrow a
 // nested caller's scope. The periodic caller comes from CDAL. A requested
 // pass must instead return to our own call AND match its exact saved arguments.
@@ -108,19 +117,19 @@ struct RequestedPass {
 };
 
 struct DamagePass {
-    std::uintptr_t lookup_return = 0, worker_return = 0, status_vt = 0;
+    std::uintptr_t worker_return = 0, status_vt = 0;
     template<class Read>
     bool match(std::uintptr_t sp, std::uintptr_t bp, std::uintptr_t status,
                std::uintptr_t& actor, Read read, const RequestedPass* request = nullptr) const noexcept {
-        constexpr auto frame_gap = 0x108u, worker_offset = 0x68u, record_offset = 0x60u;
+        constexpr auto frame_gap = 0x100u, worker_offset = 0x68u, record_offset = 0x60u;
         constexpr auto component_offset = 0x10u, timestamp_offset = 0x18u, active_offset = 0x4cu;
-        if (!lookup_return || !worker_return || !status_vt || !status || !sp ||
+        if (!worker_return || !status_vt || !status || !sp ||
             bp <= sp || bp - sp != frame_gap) return false;
         const auto record = bp - record_offset;
-        std::uintptr_t caller = 0, parent = 0, component = 0, vt = 0;
+        std::uintptr_t parent = 0, component = 0, vt = 0;
         uint64_t time = 0;
         uint8_t active = 0;
-        if (!read(sp, caller) || caller != lookup_return || !read(bp + worker_offset, parent)) return false;
+        if (!read(bp + worker_offset, parent)) return false;
         if (request) {
             constexpr auto out_slot = 0x78u, clock_slot = 0x80u, elapsed_slot = 0x88u;
             std::uintptr_t out = 0;

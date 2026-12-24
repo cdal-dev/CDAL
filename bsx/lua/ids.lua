@@ -3442,6 +3442,7 @@
 ---| '"StartupJobQueue::PollSleepReturn"'
 ---| '"StartupTelemetry::Upload"'
 ---| '"StatChange::ApplyByKey"'
+---| '"StatChange::ApplyByKey_DamageRecordOpen"'
 ---| '"StatChange::ApplyByKey_TerminalApplyStatDeltaCall"'
 ---| '"StatChangeInfoManager::sInstance"'
 ---| '"StatChangeRangeDataList::ReadBinary"'
@@ -9310,6 +9311,7 @@ local ids = {
     ["StartupJobQueue::PollSleepReturn"] = "StartupJobQueue::PollSleepReturn",
     ["StartupTelemetry::Upload"] = "StartupTelemetry::Upload",
     ["StatChange::ApplyByKey"] = "StatChange::ApplyByKey",
+    ["StatChange::ApplyByKey_DamageRecordOpen"] = "StatChange::ApplyByKey_DamageRecordOpen",
     ["StatChange::ApplyByKey_TerminalApplyStatDeltaCall"] = "StatChange::ApplyByKey_TerminalApplyStatDeltaCall",
     ["StatChangeInfoManager::sInstance"] = "StatChangeInfoManager::sInstance",
     ["StatChangeRangeDataList::ReadBinary"] = "StatChangeRangeDataList::ReadBinary",

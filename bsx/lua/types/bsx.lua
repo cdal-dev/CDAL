@@ -3631,6 +3631,7 @@ function game.stats.list(limit, cursor) end
 function game.stats.add(stat_id, delta) end
 
 ---Queue a server-thread stat delta on a specific actor identified by its key (`[Lua] ServerCommands=1`). Changes approval, Lua API 3+.
+---A health loss can kill the actor, without credit for the player. For the player's own attacks use game.combat.damage_actor (Lua API 10).
 ---@param actor_key integer # Nonzero unsigned 32-bit actor key from game.actors() or game.world.target().
 ---@param stat_id integer # Stat row ordinal 0..65534 (e.g. 0=Hp).
 ---@param delta integer # Nonzero delta in -100000000..100000000.

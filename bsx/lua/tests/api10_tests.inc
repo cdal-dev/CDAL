@@ -147,7 +147,7 @@ void api10_tests(const fs::path& root) {
         using namespace server_commands;
         // A genuine server pass owns its record. Reject nested, reused,
         // unrelated and incomplete frames without touching HP.
-        DamagePass pass{800, 900, 1000};
+        DamagePass pass{900, 1000};
         std::array<uint8_t, 2048> bytes{};
         auto put = [&](size_t at, auto v) { std::memcpy(bytes.data()+at, &v, sizeof v); };
         auto read = [&](std::uintptr_t at, auto& v) {
@@ -155,9 +155,9 @@ void api10_tests(const fs::path& root) {
             std::memcpy(&v, bytes.data()+at, sizeof v);
             return true;
         };
-        constexpr uintptr_t sp=64, bp=sp+0x108, status=1200, record=bp-0x60;
+        constexpr uintptr_t sp=64, bp=sp+0x100, status=1200, record=bp-0x60;
         uintptr_t actor = 0;
-        put(sp,pass.lookup_return); put(bp+0x68,pass.worker_return);
+        put(bp+0x68,pass.worker_return);
         put(status,pass.status_vt); put(record,uintptr_t{1350}); put(record+0x10,status);
         CHECK(!pass.match(sp,bp,status,actor,read));
         put(record+0x4c,uint8_t{1});
@@ -189,12 +189,18 @@ void api10_tests(const fs::path& root) {
         --request.actor; put(record+0x4c,uint8_t{0});
         CHECK(!pass.match(sp,bp,status,actor,read,&request));
         put(record+0x4c,uint8_t{1});
-        put(bp+0x68,pass.worker_return); put(sp,uintptr_t{802});
-        CHECK(!pass.match(sp,bp,status,actor,read));
+        put(bp+0x68,pass.worker_return);
+        CHECK(!DamagePass{}.match(sp,bp,status,actor,read) && pass.match(sp,bp,status,actor,read));
         CHECK(damage_delta(-25000, 30000) == -25000);
         CHECK(damage_delta(-25000, 5000) == -5000);
         CHECK(damage_delta(-25000, 25000) == -25000);
         CHECK(damage_delta(-25000, 0) == 0 && damage_delta(25, 1000) == 0);
+        CHECK(hp_loss_without_record(25, 1000) == 25 && hp_loss_without_record(25, 0) == 25);
+        CHECK(hp_loss_without_record(-25000, 30000) == -25000);
+        CHECK(hp_loss_without_record(-25000, 25000) == -24999);
+        CHECK(hp_loss_without_record(INT64_MIN, INT64_MAX) == 1 - INT64_MAX);
+        CHECK(hp_loss_without_record(-25000, 1) == 0 && hp_loss_without_record(-25000, 0) == 0);
+        CHECK(hp_loss_without_record(-1, -5) == 0);
         DamageHistory history;
         Command cmd{};
         cmd.source_key = 77; cmd.target_key = 88; cmd.delta = -25000; cmd.queued_ms = 25;
