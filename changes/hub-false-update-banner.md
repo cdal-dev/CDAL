@@ -1,0 +1,1 @@
+- **CDAL & BSX Hub** no longer says that a data update "is publishing" when none is. The banner came back after every data release and stayed until the next page update. If the page can't confirm the data, it now says so and points to `Update CDAL.cmd` ([PF-848](../docs/pitfalls/entries/PF-848-the-hub-announced-an-update-after-every-data-release.md)).

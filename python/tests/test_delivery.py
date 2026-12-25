@@ -56,7 +56,10 @@ def test_delayed_refresh_cannot_reuse_old_receipt(tmp_path, monkeypatch):
 @pytest.mark.parametrize("state", ["unknown", "failed", "publishing", "checking"])
 def test_hub_pending_notice_never_shows_unknown_or_failed_delivery_text(state):
     html = site_hub._pending_notice({"version": BUILD, "cdal_update_pending": True, "delivery": state})
-    assert "Updating Now" in html
+    if state == "unknown":  # nothing says that an update is on its way
+        assert "Updating Now" not in html and "is publishing" not in html and "can't confirm" in html
+    else:
+        assert "Updating Now" in html
     assert "Download status unknown" not in html
     assert "Download verification failed" not in html
     assert "Data under review" not in html
@@ -210,7 +213,36 @@ def test_hub_rechecks_published_receipts(tmp_path, monkeypatch, change):
     assert data["latest_game"]["delivery"] == ("available" if change == "none" else "unknown")
     assert data["latest_game"]["repairs_in_progress"] == (change == "none")
     assert data["delivery"][1] == {"build": OTHER, "state": "failed"}
-    assert waits == ([5, 10] if change == "unreadable" else [])
+    assert waits == {"none": [], "unreadable": [5, 10, 10, 30, 60]}.get(change, [10, 30, 60])
+
+
+def test_hub_asks_again_when_github_still_describes_the_replaced_files(tmp_path, monkeypatch, capsys):
+    # PF-848: the site build after every data release got the old answer once and published a banner
+    monkeypatch.setenv("GITHUB_REPOSITORY", "work/repo")
+    monkeypatch.setenv("PUBLIC_REPO", "cdal-dev/CDAL")
+    monkeypatch.setenv("GH_TOKEN", "test")
+    older = {**OK, "build": OTHER}
+    monkeypatch.setattr(delivery, "read_ledger", lambda *a, **k: {BUILD: OK, OTHER: older})
+    asked = []
+
+    def metadata(request, timeout):
+        build = request.full_url.rpartition("data-")[2]
+        asked.append(build)
+        catalog = OK["catalog_sha256"] if asked.count(build) > 1 else "f" * 64
+        return io.BytesIO(json.dumps({"tag_name": "data-" + build, "draft": False, "assets": [
+            {"name": f"CDAL-data-{build}.zip", "state": "uploaded", "digest": "sha256:" + OK["zip_sha256"]},
+            {"name": "ids.json.gz", "state": "uploaded", "digest": "sha256:" + catalog}]}).encode())
+
+    monkeypatch.setattr(delivery, "urlopen", metadata)
+    waits = []
+    monkeypatch.setattr(delivery.time, "sleep", waits.append)
+    data = {"latest_game": {"version": BUILD, "cdal_update_pending": False, "repairs_in_progress": False}}
+    delivery.apply_to_site(data, [BUILD, OTHER], tmp_path)
+    assert data["delivery"] == [OK, older]
+    assert data["latest_game"]["delivery"] == "available"
+    assert site_hub._pending_notice(data["latest_game"]) == ""
+    assert waits == [10] and asked == [BUILD, OTHER] * 2   # one wait for all of them
+    assert "Could not confirm" not in capsys.readouterr().out
 
 
 def test_a_failed_refresh_keeps_what_is_still_downloadable(monkeypatch, tmp_path):

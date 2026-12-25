@@ -107,6 +107,7 @@ def project(data: dict, builds: list[str], records: dict) -> None:
 
 
 ASSET_TRIES = 3      # GitHub answers a request without a sign-in with an error now and then
+RECHECK_AFTER = (10, 30, 60)  # seconds; right after an upload GitHub can still describe the files it replaced
 
 
 def still_published(record: dict) -> bool:
@@ -149,6 +150,7 @@ def apply_to_site(data: dict, builds: list[str], root: Path) -> None:
     except (OSError, ValueError, subprocess.SubprocessError):
         print("::warning::Delivery state unreadable. Showing unknown until the next refresh.")
         records = {}
+    unconfirmed = {}
     for build in builds:
         if not BUILD.fullmatch(build):
             continue
@@ -164,8 +166,23 @@ def apply_to_site(data: dict, builds: list[str], root: Path) -> None:
         except (OSError, ValueError):
             pass
         if state == "available":
-            print(f"::warning::Could not confirm public assets for {build}. Showing unknown.")
-            records.pop(build, None)
+            unconfirmed[build] = row
+    # Data release downloaded these files and checked them, and this build often starts seconds later. One answer that
+    # doesn't match is no proof that they are gone, so ask again before the Hub says anything about them.
+    for seconds in RECHECK_AFTER:
+        if not unconfirmed:
+            break
+        print("Asking GitHub again about the files for " + ", ".join(unconfirmed))
+        time.sleep(seconds)
+        for build, row in list(unconfirmed.items()):
+            try:
+                if _assets_match(row):
+                    records[build] = unconfirmed.pop(build)
+            except (OSError, ValueError):
+                pass
+    for build in unconfirmed:
+        print(f"::warning::Could not confirm public assets for {build}. Showing unknown.")
+        records.pop(build, None)
     project(data, builds, records)
 
 
