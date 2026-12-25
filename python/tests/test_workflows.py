@@ -1,6 +1,7 @@
 """Rules every GitHub workflow keeps (docs/maintainers/MAINTAINING.md, "CI on your own PC")."""
 from __future__ import annotations
 
+import fnmatch
 import re
 import subprocess
 from pathlib import Path
@@ -47,6 +48,27 @@ def test_a_failed_publication_opens_one_issue_and_a_good_run_closes_it(name):
     alert = text.split("- name: Open or close the alert issue\n", 1)[1]
     assert "if: success() || failure()" in alert and "issues.create({" in alert and "state: 'closed'" in alert
     assert "secrets." not in alert   # the issue is in this repository, never in the public one
+
+
+def test_a_release_takes_every_built_file_from_its_own_two_builds():
+    # The C++ and the Rust build run side by side, so build.rs can't check for the helpers in the installer itself.
+    if "release.yml" not in WORKFLOWS:
+        pytest.skip("left out of the clean repository")
+    text = WORKFLOWS["release.yml"]
+    made = jobs(text)
+    package = made["package"]
+    assert "needs: [cpp, studio]" in package
+    assert "contents: write" in package and text.count("contents: write") == 1 and text.count("secrets.") == package.count("secrets.")
+    # what the two builds hand over, and every file of theirs that "package" names
+    uploads = "".join(made[job].split("name: release-" + job, 1)[1] for job in ("cpp", "studio"))
+    kept = re.findall(r"(?m)^ {12}((?:build|target|studio)/\S+)$", uploads)
+    script = package[package.index("- name: Make the CDAL Companion installer"):]
+    used = set(re.findall(r"(?:build|target/release)/[\w./-]+\.\w+", script))
+    assert len(used) > 15
+    missing = sorted(f for f in used if not any(fnmatch.fnmatchcase(f, k) for k in kept))
+    assert not missing, f"release.yml: package reads files that no build uploads: {missing}"
+    helpers = script.index('"build/bsx/lua/Release/bsx-lua-run.exe", "build/bsx/overlay/Release/bsx-overlay-snap.exe"')
+    assert helpers < script.index("npm run tauri bundle") < script.index("tools/package-designer.py")
 
 
 def test_the_same_data_makes_the_same_zip(tmp_path):
