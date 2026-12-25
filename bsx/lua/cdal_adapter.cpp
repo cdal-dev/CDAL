@@ -7009,6 +7009,19 @@ bool seh_add_groggy_server(uint32_t target_key, int32_t amount, uint16_t selecto
     return ok;
 }
 
+void drain_living_fall(const Command& cmd) noexcept {
+    if (!server_commands::timely_fall(cmd, GetTickCount64())) return;
+    blood_physics_runtime::LivingFallRequest req{};
+    req.actor_key = cmd.target_key;
+    req.client_actor = cmd.client_actor;
+    req.ix = cmd.x;
+    req.iy = cmd.y;
+    req.iz = cmd.z;
+    req.cliff_fall = cmd.cliff_fall;
+    req.bowling = cmd.bowling;
+    blood_physics_runtime::run_server_fall(req);
+}
+
 #ifdef BSX_COMPANION_WALK_TRIAL
 #include "companion_server_orders.inc"
 #endif
@@ -7043,6 +7056,9 @@ void __cdecl execute_queued_detour(void* reserved, void* event, uint8_t reserved
         switch (cmd.kind) {
         case CmdKind::Damage:
             drain_damage(cmd);
+            break;
+        case CmdKind::LivingFall:
+            drain_living_fall(cmd);
             break;
         case CmdKind::StatAdd:
             (void)seh_apply_stat_command(cmd.target_key, cmd.stat_id, cmd.delta);
@@ -7954,6 +7970,7 @@ uint64_t __cdecl trails_byte_detour(void* ev_data, uint64_t a2, uint64_t a3, uin
 }
 
 bool enqueue_server(const Command& cmd, std::string& error);
+bool queue_living_fall(const blood_physics_runtime::LivingFallRequest& req, std::string& error);
 
 struct XInputGamepadPod {
     uint16_t wButtons;
@@ -10011,6 +10028,7 @@ bool install_server_queue(void*, std::string& error) {
     state.weather_climate_ready = state.time_hook != nullptr && have_weather_climate;
     state.weather_ready = state.weather_ctrl_ready || state.weather_climate_ready;
     state.initialized = true;
+    blood_physics_runtime::set_server_fall_queue(&queue_living_fall);
     report_cdal_feature_ids("BSX.Lua", "ServerCommands", true, nullptr,
                             req, static_cast<uint32_t>(std::size(req)));
     return true;
@@ -10034,6 +10052,22 @@ bool enqueue_server(const Command& cmd, std::string& error) {
         return false;
     }
     return true;
+}
+
+bool queue_living_fall(const blood_physics_runtime::LivingFallRequest& req, std::string& error) {
+    if (!state.initialized) { error = "server command queue not installed"; return false; }
+    if (req.actor_key == 0) { error = "actor_key must be a nonzero integer"; return false; }
+    Command cmd{};
+    cmd.kind = CmdKind::LivingFall;
+    cmd.target_key = req.actor_key;
+    cmd.client_actor = req.client_actor;
+    cmd.x = req.ix;
+    cmd.y = req.iy;
+    cmd.z = req.iz;
+    cmd.cliff_fall = req.cliff_fall;
+    cmd.bowling = req.bowling;
+    cmd.queued_ms = GetTickCount64();
+    return enqueue_server(cmd, error);
 }
 
 bool enqueue_tick(const TickCommand& cmd, std::string& error) {

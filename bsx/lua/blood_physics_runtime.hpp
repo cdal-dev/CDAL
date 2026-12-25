@@ -170,7 +170,14 @@ struct LivingFallRequest {
     float iy = 0.0f;
     float iz = 0.0f;
     bool cliff_fall = true;          // false = CommonFalling, true = CommonCliffFall
+    bool bowling = false;            // a flying body hit the target (Human Bowling)
 };
+
+// ProcessFall (6211) uses memory that the game gives only to its server threads, so a fall for an
+// NPC goes through the server command queue (PF-846). The queue calls run_server_fall.
+using QueueServerFallFn = bool (*)(const LivingFallRequest& req, std::string& error);
+void set_server_fall_queue(QueueServerFallFn queue) noexcept;
+void run_server_fall(const LivingFallRequest& req) noexcept;
 
 struct RagdollBlastTarget {
     std::uintptr_t actor_addr = 0;
@@ -347,6 +354,22 @@ inline bool sprint_target_allowed(int32_t mode, uint32_t npc_key, uint32_t playe
                                   HasAggroFn has_aggro) {
     if (!npc_key || !player_key || npc_key == player_key) return false;
     return mode == 1 || (mode == 0 && has_aggro && has_aggro(npc_key, player_key));
+}
+
+enum class FallRoute { client_request, server_queue };
+
+// The FRAME thread may only ask for a fall the way the game's own client does, and that is only
+// for the player and only for a cliff fall. Everything else runs on the server thread.
+constexpr FallRoute fall_route(bool is_player, bool cliff_fall, bool client_request_ready) noexcept {
+    return is_player && cliff_fall && client_request_ready ? FallRoute::client_request
+                                                           : FallRoute::server_queue;
+}
+
+enum class FallOutcome { unavailable, refused, accepted, fault };
+
+// The game refuses CommonFalling in more situations than CommonCliffFall.
+constexpr bool retry_as_cliff_fall(FallOutcome outcome, bool cliff_fall) noexcept {
+    return outcome == FallOutcome::refused && !cliff_fall;
 }
 
 // Petting, picking up an animal and starting a grab reach the client as confirmed hits, but take

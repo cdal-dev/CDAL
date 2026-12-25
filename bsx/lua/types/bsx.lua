@@ -2692,7 +2692,7 @@ function cdal.clock_rate(factor) end
 ---@field debris_hits_ragdolls? boolean # Enable debris-vs-ragdoll collision layer bits (default `false`).
 ---@field debris_hits_npcs? boolean # Enable debris-vs-NPC collision layer bits (default `false`).
 ---@field corpses_hit_npcs? boolean # Enable corpse-vs-NPC collision layer bits (default `false`).
----@field bowling_trip_threshold? number # Finite `0.0..30.0` m/s impact speed threshold for human-bowling trips (`0.0` = off).
+---@field bowling_trip_threshold? number # Finite `0.0..30.0` m/s impact speed threshold for human-bowling trips (`0.0` = off). Debris, corpses and thrown NPCs count, never the arms and legs of the NPC itself.
 
 ---@class BsxBlastBodiesOpts # Lua API 9+, options for `game.physics.blast_bodies(...)`.
 ---@field upward? number # Optional upward component ratio (default `0.35`).
@@ -5905,7 +5905,7 @@ function game.physics.set_npc_collision(enabled) end
 ---@return string? reason
 function game.physics.trigger_ragdoll(preset, actor_key, duration_sec) end
 
----Trigger the engine's native living fall / tumble state (`ProcessFall` / `RequestFall` + AI stand-up recovery) on the controlled player (`actor_key` nil or `0`) or a living NPC (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---Trigger the engine's native living fall / tumble state (`ProcessFall` / `RequestFall` + AI stand-up recovery) on the controlled player (`actor_key` nil or `0`) or a living NPC (`[Lua] ServerCommands=1`). A fall for an NPC, or one with `cliff_fall = false`, is queued for the game's server thread: `true` means it was queued, and `living_falls_triggered` in `ragdoll_tuning()` rises once the game has accepted it. The game plays its own falling move: arms and legs are loose, the hips follow an animation. Changes approval, Lua API 9+.
 ---@overload fun(options?: BsxLivingFallOpts): boolean?, string?
 ---@param actor_key? integer # Optional actor key (0 or nil = controlled player).
 ---@param options? BsxLivingFallOpts # Optional directional push impulse and cliff-fall flag.

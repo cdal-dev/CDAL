@@ -23823,7 +23823,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "name": "game.physics.trigger_fall",
       "category": "game.physics",
       "detail": "(actor_key?, options?) -> boolean?, string?",
-      "doc": "Trigger the engine's native living fall / tumble state (`ProcessFall` / `RequestFall` + AI stand-up recovery) on the controlled player (`actor_key` nil or `0`) or a living NPC (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "doc": "Trigger the engine's native living fall / tumble state (`ProcessFall` / `RequestFall` + AI stand-up recovery) on the controlled player (`actor_key` nil or `0`) or a living NPC (`[Lua] ServerCommands=1`). A fall for an NPC, or one with `cliff_fall = false`, is queued for the game's server thread: `true` means it was queued, and `living_falls_triggered` in `ragdoll_tuning()` rises once the game has accepted it. The game plays its own falling move: arms and legs are loose, the hips follow an animation. Changes approval, Lua API 9+.",
       "insert": "game.physics.trigger_fall(",
       "tier": "changes",
       "luaApi": "Lua API 9+",
@@ -33595,7 +33595,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         {
           "name": "bowling_trip_threshold?",
           "type": "number",
-          "doc": "Finite `0.0..30.0` m/s impact speed threshold for human-bowling trips (`0.0` = off)."
+          "doc": "Finite `0.0..30.0` m/s impact speed threshold for human-bowling trips (`0.0` = off). Debris, corpses and thrown NPCs count, never the arms and legs of the NPC itself."
         }
       ]
     },

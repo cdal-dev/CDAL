@@ -51,3 +51,17 @@ def test_spawned_blood_handle_and_async_emitter_share_the_slider_lifetime():
     assert spawn.index("tag_in.lifetime_sec") < spawn.index("t_blood_vfx_spawn_tag = tag_in")
     assert "ov.min_pool_life_sec = tag.lifetime_sec" in SOURCE
     assert "tag.kind == 2u ? ov.splat_life" in SOURCE
+
+
+def test_server_falls_only_run_from_the_server_command_queue():
+    # ProcessFall (6211) needs memory that only the game's server threads have (PF-846).
+    calls = [line for line in SOURCE.splitlines() if "seh_call_server_fall_for_key(" in line]
+    assert len(calls) == 2, calls  # its definition and the call in run_server_fall
+    assert "seh_call_server_fall_for_key(" in _function("void run_server_fall(")
+    trigger = _function("bool trigger_living_fall(")
+    assert "detail::fall_route(" in trigger and "return queue(fall, error);" in trigger
+    adapter = (Path(__file__).resolve().parents[2] / "bsx/lua/cdal_adapter.cpp").read_text(encoding="utf-8")
+    assert adapter.count("run_server_fall(") == 1
+    assert adapter.count("drain_living_fall(cmd)") == 1
+    drain = adapter.index("void __cdecl execute_queued_detour(")
+    assert drain < adapter.index("drain_living_fall(cmd)") < adapter.index("\n}", drain)

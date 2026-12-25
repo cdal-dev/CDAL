@@ -36,6 +36,7 @@
 namespace bsx::lua::blood_physics_runtime {
 namespace {
 std::atomic<DiagnosticLogFn> g_diag_log_fn{nullptr};
+std::atomic<QueueServerFallFn> g_server_fall_queue{nullptr};
 
 void emit_diag_log(const char* msg) noexcept {
     if (!msg || msg[0] == '\0') return;
@@ -49,6 +50,10 @@ void emit_diag_log(const char* msg) noexcept {
 
 void set_diagnostic_log_fn(DiagnosticLogFn fn) noexcept {
     g_diag_log_fn.store(fn, std::memory_order_release);
+}
+
+void set_server_fall_queue(QueueServerFallFn queue) noexcept {
+    g_server_fall_queue.store(queue, std::memory_order_release);
 }
 
 #if defined(CDAL_HAS_HOOKS) && defined(_WIN32)
@@ -344,6 +349,13 @@ struct ActorCooldownEntry {
 struct PendingFallJob {
     LivingFallRequest req{};
     uint32_t bump_player_key = 0;  // Zero for a heavy-hit trip.
+    std::chrono::steady_clock::time_point created_at{};
+};
+
+// What the server thread reports back to the FRAME thread about a queued fall.
+struct ServerFallResult {
+    LivingFallRequest req{};
+    detail::FallOutcome outcome = detail::FallOutcome::unavailable;
     std::chrono::steady_clock::time_point created_at{};
 };
 
@@ -973,6 +985,10 @@ struct RuntimeState {
     std::mutex fall_queue_mutex;
     std::vector<PendingFallJob> pending_falls;
     std::atomic<uint32_t> pending_fall_count{0};
+    std::vector<ServerFallResult> server_fall_results;  // also under fall_queue_mutex
+    std::atomic<uint32_t> server_fall_result_count{0};
+    std::atomic<bool> server_fall_fault{false};  // stays set until the game restarts
+    uint32_t fall_outcomes_logged = 0;           // FRAME only
 
     std::mutex flinch_queue_mutex;
     std::vector<PendingFlinchJob> pending_flinches;
@@ -2362,25 +2378,27 @@ bool seh_call_client_request_fall(RequestFallFn fn, const ActorOffsets& offs,
     }
 }
 
-bool seh_call_server_fall_for_key(std::uintptr_t mgr_addr, FindCharacterScopeFn find_fn,
-                                  ActorScopeReleaseFn release_fn, RequestFallFn fall_fn,
-                                  const ActorOffsets& offs, uint32_t actor_key,
-                                  const void* fall_param_38, bool skip_if_catch,
-                                  uint8_t& out_ok) noexcept {
-    out_ok = 0;
+// Server thread only. ProcessFall (6211) tells nearby clients about the fall through the thread's
+// own context pool, which no other thread has (PF-846).
+detail::FallOutcome seh_call_server_fall_for_key(std::uintptr_t mgr_addr, FindCharacterScopeFn find_fn,
+                                                 ActorScopeReleaseFn release_fn, RequestFallFn fall_fn,
+                                                 const ActorOffsets& offs, uint32_t actor_key,
+                                                 const void* fall_param_38) noexcept {
+    using detail::FallOutcome;
     if (!is_canon_ptr(mgr_addr) || !find_fn || !release_fn || !fall_fn ||
         !offs.off_comp || !offs.off_tsync_comp || !actor_key || !fall_param_38) {
-        return false;
+        return FallOutcome::unavailable;
     }
+    FallOutcome outcome = FallOutcome::refused;
     alignas(16) uint8_t scope[0x30]{};
     bool scope_acquired = false;
     __try {
         // ID 338 (ServerActorManager::CharacterManagerRoot) requires a double dereference:
         // [CharacterManagerRoot] -> root holder -> ServerActorManager*.
         const auto mgr_holder = *reinterpret_cast<const std::uintptr_t*>(mgr_addr);
-        if (!is_canon_ptr(mgr_holder)) return false;
+        if (!is_canon_ptr(mgr_holder)) return FallOutcome::unavailable;
         const auto mgr = *reinterpret_cast<const std::uintptr_t*>(mgr_holder);
-        if (!is_canon_ptr(mgr)) return false;
+        if (!is_canon_ptr(mgr)) return FallOutcome::unavailable;
         find_fn(mgr, scope, actor_key);
         scope_acquired = true;
         const uint8_t valid = scope[0x10u];
@@ -2392,48 +2410,28 @@ bool seh_call_server_fall_for_key(std::uintptr_t mgr_addr, FindCharacterScopeFn 
                 const bool falling = is_canon_ptr(act_comp) &&
                                      (*reinterpret_cast<const uint8_t*>(act_comp + 0x4CEu) != 0u);
                 const auto catch_comp = *reinterpret_cast<const std::uintptr_t*>(comps + 0x70u);
-                const bool in_catch = skip_if_catch && is_canon_ptr(catch_comp) &&
+                const bool in_catch = is_canon_ptr(catch_comp) &&
                                       ((*reinterpret_cast<const uint32_t*>(catch_comp + 0x28u) != 0u) ||
                                        (*reinterpret_cast<const uint32_t*>(catch_comp + 0x38u) != 0u) ||
                                        (*reinterpret_cast<const uint32_t*>(catch_comp + 0x44u) != 0u));
                 if (!falling && !in_catch) {
                     const auto tsync = *reinterpret_cast<const std::uintptr_t*>(comps + offs.off_tsync_comp);
-                    if (is_canon_ptr(tsync)) {
-                        out_ok = fall_fn(tsync, fall_param_38);
+                    if (is_canon_ptr(tsync) && fall_fn(tsync, fall_param_38) != 0u) {
+                        outcome = FallOutcome::accepted;
                     }
                 }
             }
         }
+        scope_acquired = false;
         release_fn(scope);
-        return true;
+        return outcome;
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         if (scope_acquired) {
             __try {
                 release_fn(scope);
             } __except (EXCEPTION_EXECUTE_HANDLER) {}
         }
-        out_ok = 0;
-        return false;
-    }
-}
-
-bool seh_call_server_fall_direct(RequestFallFn fall_fn, const ActorOffsets& offs,
-                                 std::uintptr_t srv_actor, const void* fall_param_38,
-                                 uint8_t& out_ok) noexcept {
-    out_ok = 0;
-    if (!fall_fn || !is_canon_ptr(srv_actor) || !offs.off_comp || !offs.off_tsync_comp || !fall_param_38) {
-        return false;
-    }
-    __try {
-        const auto comps = *reinterpret_cast<const std::uintptr_t*>(srv_actor + offs.off_comp);
-        if (!is_canon_ptr(comps)) return false;
-        const auto tsync = *reinterpret_cast<const std::uintptr_t*>(comps + offs.off_tsync_comp);
-        if (!is_canon_ptr(tsync)) return false;
-        out_ok = fall_fn(tsync, fall_param_38);
-        return true;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
-        out_ok = 0;
-        return false;
+        return FallOutcome::fault;
     }
 }
 
@@ -12385,6 +12383,8 @@ void reset() noexcept {
         std::lock_guard<std::mutex> flk(g_bp.fall_queue_mutex);
         g_bp.pending_falls.clear();
         g_bp.pending_fall_count.store(0u, std::memory_order_release);
+        g_bp.server_fall_results.clear();
+        g_bp.server_fall_result_count.store(0u, std::memory_order_release);
     }
 
     {
@@ -14320,6 +14320,109 @@ bool trigger_ragdoll_named_actor(const std::string& preset_name, std::uintptr_t 
     return request_preset_for_handles(ragdoll_comp, ctrl, pa_str, duration_sec, -1, true, error);
 }
 
+namespace {
+// The game's server took the fall. Count it and push the ragdoll once the tumble has started.
+void finish_accepted_fall(const LivingFallRequest& req) noexcept {
+    g_bp.living_falls_triggered.fetch_add(1u, std::memory_order_relaxed);
+    havok_powers_runtime::note_accepted_fall(req.actor_key, req.bowling);
+
+    const float mag2 = req.ix * req.ix + req.iy * req.iy + req.iz * req.iz;
+    if (!(mag2 > 1e-6f) || !is_canon_ptr(req.client_actor)) return;
+    std::uintptr_t ragdoll_comp = 0, ctrl = 0;
+    std::string ignored;
+    if (!resolve_actor_ragdoll_handles(req.client_actor, ragdoll_comp, ctrl, ignored)) return;
+    const float horiz = std::sqrt(req.ix * req.ix + req.iz * req.iz);
+    const float capped_iy = (horiz > 1e-4f)
+        ? std::clamp(req.iy, -0.15f * horiz, 0.15f * horiz)
+        : std::clamp(req.iy, -1.0f, 1.0f);
+    PendingRagdollImpulse imp{};
+    imp.ctrl = ctrl;
+    imp.actor_key = req.actor_key;
+    imp.ix = std::clamp(req.ix * 0.35f, -12.0f, 12.0f);
+    imp.iy = std::clamp(capped_iy * 0.35f, -4.0f, 4.0f);
+    imp.iz = std::clamp(req.iz * 0.35f, -12.0f, 12.0f);
+    imp.is_delta_vel = true;
+    imp.living_only = true;
+    imp.wait_ticks = 2u;
+    imp.created_at = std::chrono::steady_clock::now();
+    std::lock_guard<std::mutex> ilk(g_bp.impulse_queue_mutex);
+    imp.job_id = g_bp.next_impulse_job_id++;
+    g_bp.pending_impulses.push_back(imp);
+    g_bp.pending_impulse_count.store(static_cast<uint32_t>(g_bp.pending_impulses.size()),
+                                     std::memory_order_release);
+}
+
+}  // namespace
+
+// Server thread. The FRAME thread picks the result up in drain_server_fall_results.
+void run_server_fall(const LivingFallRequest& req) noexcept {
+    if (g_bp.server_fall_fault.load(std::memory_order_acquire)) return;
+    const RequestFallFn fall_fn = g_bp.fn_server_process_fall ? g_bp.fn_server_process_fall
+                                                              : g_bp.fn_server_request_fall;
+    uint8_t param[0x38]{};
+    build_fall_param(req.cliff_fall, req.ix, req.iy, req.iz, param);
+    ServerFallResult result{};
+    result.req = req;
+    result.outcome = seh_call_server_fall_for_key(
+        g_bp.addr_server_actor_mgr, g_bp.fn_find_char_scope, g_bp.fn_actor_scope_release,
+        fall_fn, g_bp.actor_offs, req.actor_key, param);
+    if (result.outcome == detail::FallOutcome::fault)
+        g_bp.server_fall_fault.store(true, std::memory_order_release);
+    result.created_at = std::chrono::steady_clock::now();
+    std::lock_guard<std::mutex> lk(g_bp.fall_queue_mutex);
+    if (g_bp.server_fall_results.size() >= 64u) return;
+    g_bp.server_fall_results.push_back(result);
+    g_bp.server_fall_result_count.store(static_cast<uint32_t>(g_bp.server_fall_results.size()),
+                                        std::memory_order_release);
+}
+
+namespace {
+void log_fall_outcome(const ServerFallResult& r) noexcept {
+    // A few lines are enough to see in bsx.log whether knockdowns work.
+    if (r.outcome != detail::FallOutcome::fault && g_bp.fall_outcomes_logged >= 8u) return;
+    ++g_bp.fall_outcomes_logged;
+    const char* text = "could not be tried";
+    switch (r.outcome) {
+    case detail::FallOutcome::accepted: text = "accepted by the game"; break;
+    case detail::FallOutcome::refused: text = "refused"; break;
+    case detail::FallOutcome::fault: text = "stopped by an error in the game, knockdowns are off until a restart"; break;
+    case detail::FallOutcome::unavailable: break;
+    }
+    char msg[200]{};
+    std::snprintf(msg, sizeof(msg), "BSX.Lua.Physics: knockdown of actor 0x%08X %s (%s)",
+                  static_cast<unsigned>(r.req.actor_key), text, r.req.bowling ? "bowling" : "trip");
+    emit_diag_log(msg);
+}
+
+void drain_server_fall_results() noexcept {
+    if (g_bp.server_fall_result_count.load(std::memory_order_acquire) == 0u) return;
+    std::vector<ServerFallResult> results;
+    {
+        std::lock_guard<std::mutex> lk(g_bp.fall_queue_mutex);
+        results.swap(g_bp.server_fall_results);
+        g_bp.server_fall_result_count.store(0u, std::memory_order_release);
+    }
+    const auto now = std::chrono::steady_clock::now();
+    for (auto& r : results) {
+        log_fall_outcome(r);
+        if ((now - r.created_at) > std::chrono::seconds(2)) continue;
+        uint32_t cur_key = 0;
+        if (!seh_read_actor_key(r.req.client_actor, g_bp.actor_offs.off_ak, cur_key) ||
+            cur_key != r.req.actor_key) {
+            r.req.client_actor = 0;  // The client's actor is gone or another one now.
+        }
+        if (r.outcome == detail::FallOutcome::accepted) {
+            finish_accepted_fall(r.req);
+        } else if (r.req.client_actor != 0u &&
+                   detail::retry_as_cliff_fall(r.outcome, r.req.cliff_fall)) {
+            r.req.cliff_fall = true;
+            std::string ignored;
+            (void)trigger_living_fall(r.req, ignored);
+        }
+    }
+}
+}  // namespace
+
 bool trigger_living_fall(const LivingFallRequest& req, std::string& error) {
     if (!std::isfinite(req.ix) || !std::isfinite(req.iy) || !std::isfinite(req.iz)) {
         error = "fall impulse components must be finite";
@@ -14366,88 +14469,38 @@ bool trigger_living_fall(const LivingFallRequest& req, std::string& error) {
         }
     }
 
-    uint8_t param[0x38]{};
-    build_fall_param(req.cliff_fall, req.ix, req.iy, req.iz, param);
+    LivingFallRequest fall = req;
+    fall.actor_key = target_key;
+    fall.client_actor = client_actor;
 
-    const RequestFallFn srv_fn = g_bp.fn_server_process_fall
-        ? g_bp.fn_server_process_fall
-        : g_bp.fn_server_request_fall;
-
-    uint8_t ok = 0;
-    bool called = false;
-    if (is_player) {
-        if (req.cliff_fall && g_bp.fn_client_request_fall && is_canon_ptr(client_actor)) {
-            // Client RequestFall with cliff_fall=true (CommonCliffFall) preserves client-side
-            // is_falling (+0x4CE) sync and bypasses ProcessFall's 0x94061 restriction mask.
-            called = seh_call_client_request_fall(g_bp.fn_client_request_fall, g_bp.actor_offs,
-                                                  client_actor, param, ok);
-        }
-        if ((!called || ok == 0u) && srv_fn) {
-            called = seh_call_server_fall_for_key(
-                g_bp.addr_server_actor_mgr, g_bp.fn_find_char_scope, g_bp.fn_actor_scope_release,
-                srv_fn, g_bp.actor_offs, target_key, param, true, ok);
-            if ((!called || ok == 0u) && !req.cliff_fall) {
-                build_fall_param(true, req.ix, req.iy, req.iz, param);
-                if (g_bp.fn_client_request_fall && is_canon_ptr(client_actor)) {
-                    called = seh_call_client_request_fall(g_bp.fn_client_request_fall, g_bp.actor_offs,
-                                                          client_actor, param, ok);
-                }
-                if (!called || ok == 0u) {
-                    called = seh_call_server_fall_for_key(
-                        g_bp.addr_server_actor_mgr, g_bp.fn_find_char_scope, g_bp.fn_actor_scope_release,
-                        srv_fn, g_bp.actor_offs, target_key, param, true, ok);
-                }
-            }
-        }
-    } else if (srv_fn) {
-        called = seh_call_server_fall_for_key(
-            g_bp.addr_server_actor_mgr, g_bp.fn_find_char_scope, g_bp.fn_actor_scope_release,
-            srv_fn, g_bp.actor_offs, target_key, param, true, ok);
-        if ((!called || ok == 0u) && !req.cliff_fall) {
-            build_fall_param(true, req.ix, req.iy, req.iz, param);
-            called = seh_call_server_fall_for_key(
-                g_bp.addr_server_actor_mgr, g_bp.fn_find_char_scope, g_bp.fn_actor_scope_release,
-                srv_fn, g_bp.actor_offs, target_key, param, true, ok);
+    const bool client_ready = g_bp.fn_client_request_fall && is_canon_ptr(client_actor);
+    if (detail::fall_route(is_player, fall.cliff_fall, client_ready) == detail::FallRoute::client_request) {
+        // Client RequestFall with cliff_fall=true (CommonCliffFall) preserves client-side
+        // is_falling (+0x4CE) sync and bypasses ProcessFall's 0x94061 restriction mask.
+        uint8_t param[0x38]{};
+        build_fall_param(true, fall.ix, fall.iy, fall.iz, param);
+        uint8_t ok = 0;
+        if (seh_call_client_request_fall(g_bp.fn_client_request_fall, g_bp.actor_offs,
+                                         client_actor, param, ok) && ok != 0u) {
+            finish_accepted_fall(fall);
+            return true;
         }
     }
-    if (!called) {
-        error = "exception calling living fall handler";
+
+    if (!g_bp.fn_server_process_fall && !g_bp.fn_server_request_fall) {
+        error = "server fall handler unavailable on this build";
         return false;
     }
-    if (ok == 0u) {
-        error = "living fall request rejected by actor state";
+    if (g_bp.server_fall_fault.load(std::memory_order_acquire)) {
+        error = "the game stopped an earlier knockdown with an error; restart the game to try again";
         return false;
     }
-
-    g_bp.living_falls_triggered.fetch_add(1u, std::memory_order_relaxed);
-
-    const float mag2 = req.ix * req.ix + req.iy * req.iy + req.iz * req.iz;
-    if (mag2 > 1e-6f && is_canon_ptr(client_actor)) {
-        std::uintptr_t ragdoll_comp = 0, ctrl = 0;
-        std::string ignored;
-        if (resolve_actor_ragdoll_handles(client_actor, ragdoll_comp, ctrl, ignored)) {
-            const float horiz = std::sqrt(req.ix * req.ix + req.iz * req.iz);
-            const float capped_iy = (horiz > 1e-4f)
-                ? std::clamp(req.iy, -0.15f * horiz, 0.15f * horiz)
-                : std::clamp(req.iy, -1.0f, 1.0f);
-            PendingRagdollImpulse imp{};
-            imp.ctrl = ctrl;
-            imp.actor_key = target_key;
-            imp.ix = std::clamp(req.ix * 0.35f, -12.0f, 12.0f);
-            imp.iy = std::clamp(capped_iy * 0.35f, -4.0f, 4.0f);
-            imp.iz = std::clamp(req.iz * 0.35f, -12.0f, 12.0f);
-            imp.is_delta_vel = true;
-            imp.living_only = true;
-            imp.wait_ticks = 2u;
-            imp.created_at = std::chrono::steady_clock::now();
-            std::lock_guard<std::mutex> ilk(g_bp.impulse_queue_mutex);
-            imp.job_id = g_bp.next_impulse_job_id++;
-            g_bp.pending_impulses.push_back(imp);
-            g_bp.pending_impulse_count.store(static_cast<uint32_t>(g_bp.pending_impulses.size()),
-                                             std::memory_order_release);
-        }
+    const auto queue = g_server_fall_queue.load(std::memory_order_acquire);
+    if (!queue) {
+        error = "server command queue not installed";
+        return false;
     }
-    return true;
+    return queue(fall, error);
 }
 
 bool trigger_ragdoll_actor(int32_t preset_id, std::uintptr_t target_actor_addr, std::string& error) {
@@ -14810,6 +14863,8 @@ void on_game_frame(bool has_player_pos, float px, float py, float pz, HasAggroFn
         g_bp.prev_pos_time = now;
         g_bp.has_prev_player_pos = true;
     }
+
+    drain_server_fall_results();
 
     if (g_bp.pending_fall_count.load(std::memory_order_relaxed) != 0u) {
         std::vector<PendingFallJob> jobs;
@@ -15535,6 +15590,8 @@ bool reset_ragdoll_tuning(std::string& error) {
         std::lock_guard<std::mutex> flk(g_bp.fall_queue_mutex);
         g_bp.pending_falls.clear();
         g_bp.pending_fall_count.store(0u, std::memory_order_release);
+        g_bp.server_fall_results.clear();
+        g_bp.server_fall_result_count.store(0u, std::memory_order_release);
     }
     {
         std::lock_guard<std::mutex> flk(g_bp.flinch_queue_mutex);
@@ -15808,6 +15865,7 @@ bool trigger_ragdoll_actor_ex(int32_t, std::uintptr_t, float, std::string& e) { 
 bool trigger_ragdoll_state_actor(int32_t, std::uintptr_t, float, std::string& e) { e = "CDAL hooks disabled"; return false; }
 bool trigger_ragdoll_named_actor(const std::string&, std::uintptr_t, float, std::string& e) { e = "CDAL hooks disabled"; return false; }
 bool trigger_living_fall(const LivingFallRequest&, std::string& e) { e = "CDAL hooks disabled"; return false; }
+void run_server_fall(const LivingFallRequest&) noexcept {}
 void on_game_frame(bool, float, float, float, HasAggroFn) noexcept {
     havok_powers_runtime::on_game_frame();
 }

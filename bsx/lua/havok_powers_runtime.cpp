@@ -163,6 +163,7 @@ static_assert(sizeof(RagdollImpulseDesc) == 0x20);
 
 struct QueriedBody {
     uint64_t handle = 0;
+    std::uintptr_t body = 0;  // the game has two kinds of handle, so only the address names a body
     float pos[3]{};
     float vel[3]{};
     float ang[3]{};
@@ -228,6 +229,8 @@ struct FastProjectile {
     float pos[3]{};
     float vel[3]{};
     float speed = 0.0f;
+    std::uintptr_t body = 0;
+    detail::FlyingBody flying{};
 };
 
 struct PendingBoneImpulse {
@@ -538,6 +541,7 @@ void __fastcall collector_add_hit(CustomAabbCollector* self, uint64_t handle, fl
 
     QueriedBody& dst = self->out_buf[self->count++];
     dst.handle = handle;
+    dst.body = body;
     dst.pos[0] = pos[0];
     dst.pos[1] = pos[1];
     dst.pos[2] = pos[2];
@@ -2557,6 +2561,45 @@ bool seh_read_ctrl_ragdoll_instance(std::uintptr_t ctrl, std::uintptr_t& out_rd)
     }
 }
 
+// The addresses of a ragdoll's bodies, and how fast its hips (body 0) move. The game's getBody
+// faults on a handle that is no longer valid, so each one is checked first.
+bool seh_read_rd_bodies(std::uintptr_t reader_inst, std::uintptr_t mgr_addr, std::uintptr_t rd,
+                        std::uintptr_t (&out_bodies)[128], uint32_t& out_count, float& out_hip_speed) noexcept {
+    out_count = 0;
+    out_hip_speed = 0.0f;
+    uint64_t handles[128]{};
+    uint32_t count = 0;
+    std::uintptr_t rvt = 0;
+    if (!seh_read_rd_handles(rd, handles, count) || !seh_physics_inst_ready(reader_inst, mgr_addr, rvt)) return false;
+    __try {
+        const auto fn_valid = reinterpret_cast<ReaderIsBodyValidFn>(
+            *reinterpret_cast<const std::uintptr_t*>(rvt + 0x070u));
+        const auto fn_get_body = reinterpret_cast<ReaderGetBodyFn>(
+            *reinterpret_cast<const std::uintptr_t*>(rvt + 0x080u));
+        const auto fn_vel = reinterpret_cast<ReaderGetBodyLinVelFn>(
+            *reinterpret_cast<const std::uintptr_t*>(rvt + 0x0A0u));
+        if (!is_canon_ptr(reinterpret_cast<std::uintptr_t>(fn_valid)) ||
+            !is_canon_ptr(reinterpret_cast<std::uintptr_t>(fn_get_body)) ||
+            !is_canon_ptr(reinterpret_cast<std::uintptr_t>(fn_vel))) {
+            return false;
+        }
+        for (uint32_t i = 0; i < count; ++i) {
+            const uint64_t h = handles[i];
+            if (h == 0ULL || h == ~0ULL || fn_valid(reader_inst, h) == 0u) continue;
+            out_bodies[out_count++] = fn_get_body(reader_inst, h);
+            if (i != 0u) continue;
+            alignas(16) float v[4]{};
+            fn_vel(reader_inst, v, h);
+            const float speed = std::sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+            if (std::isfinite(speed)) out_hip_speed = speed;
+        }
+        return out_count > 0u;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        out_count = 0;
+        return false;
+    }
+}
+
 bool seh_read_ctrl_state_flags(std::uintptr_t ctrl, bool& out_pending_preset,
                                bool& out_all_keyframed) noexcept {
     out_pending_preset = false;
@@ -3151,6 +3194,37 @@ bool check_and_arm_bowling_cooldown(uint32_t actor_key, uint64_t now_ms) noexcep
     return true;
 }
 
+bool ragdoll_owners_known() noexcept {
+    return is_canon_ptr(g_hp.ragdoll_type_id_addr) && g_hp.fn_find_comp_entry && g_hp.fn_cast_phys_owner;
+}
+
+// Finds the actor's bodies among the projectiles and says whose they are. Returns how many it found.
+uint32_t claim_ragdoll_bodies(std::uintptr_t actor, FastProjectile* projectiles, uint32_t count) noexcept {
+    std::uintptr_t comps = 0, ctrl = 0, rd = 0;
+    std::uintptr_t bodies[128]{};
+    uint32_t body_count = 0;
+    float speed = 0.0f;
+    if (!seh_read_ptr(actor + g_hp.actor_offs.off_comp, comps) ||
+        !seh_resolve_ragdoll_controller_from_comps(
+            comps, g_hp.ragdoll_sub1_off, g_hp.ragdoll_sub2_off, g_hp.ragdoll_type_id_addr,
+            g_hp.fn_find_comp_entry, g_hp.fn_cast_phys_owner, ctrl) ||
+        !seh_read_ctrl_ragdoll_instance(ctrl, rd) ||
+        !seh_read_rd_bodies(g_hp.addr_physics_reader, g_hp.addr_physics_mgr, rd, bodies, body_count, speed)) {
+        return 0;
+    }
+    const bool dead = seh_comps_dead_or_fatal(g_hp.actor_offs, comps);
+    uint32_t claimed = 0;
+    for (uint32_t i = 0; i < count; ++i) {
+        FastProjectile& p = projectiles[i];
+        if (p.flying.owner != 0u || std::find(bodies, bodies + body_count, p.body) == bodies + body_count) continue;
+        p.flying.owner = actor;
+        p.flying.owner_dead = dead;
+        p.flying.owner_speed = speed;
+        ++claimed;
+    }
+    return claimed;
+}
+
 void tick_antigrav_restorations(uint64_t now_ms) noexcept {
     if (g_hp.antigrav_active_count.load(std::memory_order_acquire) == 0u) return;
     std::vector<AntigravEntry> expired;
@@ -3228,6 +3302,8 @@ void tick_human_bowling(uint64_t now_ms) noexcept {
         p.vel[1] = vy;
         p.vel[2] = vz;
         p.speed = std::sqrt(spd_sq);
+        p.body = bodies[i].body;
+        p.flying.ragdoll = is_ragdoll_layer(bodies[i].layer);
     }
     if (proj_count == 0u) return;
 
@@ -3236,6 +3312,22 @@ void tick_human_bowling(uint64_t now_ms) noexcept {
     if (!seh_collect_client_actors(g_hp.actor_offs, player_actor, candidates, cand_count) ||
         cand_count == 0u) {
         return;
+    }
+
+    // Bodies are looked for around the player, so an owner may stand a little further away.
+    const bool owners_known = ragdoll_owners_known();
+    if (owners_known) {
+        constexpr double kOwnerRange = 40.0;
+        uint32_t unclaimed = proj_count - claim_ragdoll_bodies(player_actor, projectiles, proj_count);
+        for (uint32_t i = 0; i < cand_count && unclaimed > 0u; ++i) {
+            double opos[3]{};
+            if (!seh_read_actor_world_pos(g_hp.actor_offs, candidates[i], opos)) continue;
+            const double dx = opos[0] - player_pos[0];
+            const double dy = opos[1] - player_pos[1];
+            const double dz = opos[2] - player_pos[2];
+            if ((dx * dx + dy * dy + dz * dz) > (kOwnerRange * kOwnerRange)) continue;
+            unclaimed -= claim_ragdoll_bodies(candidates[i], projectiles, proj_count);
+        }
     }
 
     uint32_t tripped_this_tick = 0;
@@ -3256,6 +3348,7 @@ void tick_human_bowling(uint64_t now_ms) noexcept {
             if ((dx * dx + dz * dz) > kHitHorizSq) continue;
             const float dy = projectiles[j].pos[1] - static_cast<float>(npos[1]);
             if (dy < -0.35f || dy > 2.15f) continue;
+            if (!detail::knocks_over(projectiles[j].flying, candidates[i], player_actor, owners_known, threshold)) continue;
             hit_proj = static_cast<int32_t>(j);
             break;
         }
@@ -3292,12 +3385,10 @@ void tick_human_bowling(uint64_t now_ms) noexcept {
         req.iy = 0.35f * imp;
         req.iz = hz * imp;
         req.cliff_fall = true;
+        req.bowling = true;
 
         std::string ignored_err;
-        if (blood_physics_runtime::trigger_living_fall(req, ignored_err)) {
-            g_hp.bowling_trips_triggered.fetch_add(1u, std::memory_order_relaxed);
-            ++tripped_this_tick;
-        }
+        if (blood_physics_runtime::trigger_living_fall(req, ignored_err)) ++tripped_this_tick;
     }
 }
 
@@ -4121,6 +4212,7 @@ bool set_bowling_trip_threshold(float speed_mps, std::string& error) {
             SrwExclusiveGuard lk(g_hp.init_lock);
             resolve_physics_addrs_locked();
             resolve_actor_offsets_locked();
+            resolve_ragdoll_chain_locked();
         }
         if (!g_hp.addr_physics_reader || !g_hp.addr_physics_mgr || !g_hp.addr_floating_origin) {
             error = "PhysicsWorldReader or FloatingOrigin CDAL IDs unavailable on this build";
@@ -4137,6 +4229,10 @@ bool set_bowling_trip_threshold(float speed_mps, std::string& error) {
 
 float get_bowling_trip_threshold() noexcept {
     return g_hp.bowling_trip_threshold.load(std::memory_order_acquire);
+}
+void note_accepted_fall(uint32_t actor_key, bool bowling) noexcept {
+    if (bowling) g_hp.bowling_trips_triggered.fetch_add(1u, std::memory_order_relaxed);
+    (void)check_and_arm_bowling_cooldown(actor_key, steady_ms_now());
 }
 
 void on_game_frame() noexcept {
@@ -4383,6 +4479,7 @@ bool set_bowling_trip_threshold(float, std::string& error) {
 }
 
 float get_bowling_trip_threshold() noexcept { return 0.0f; }
+void note_accepted_fall(uint32_t, bool) noexcept {}
 
 void on_game_frame() noexcept {}
 

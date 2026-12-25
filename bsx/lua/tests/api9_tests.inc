@@ -1,4 +1,5 @@
 #include "blood_physics_runtime.hpp"
+#include "havok_powers_runtime.hpp"
 #include "server_commands.hpp"
 
 void arena_lifecycle_tests() {
@@ -158,6 +159,63 @@ void api9_tests(const fs::path& root) {
         CHECK(!read(hp) && hp == 1);
         component.container = nullptr;
         CHECK(!read(hp) && hp == 1 && calls == 3);
+    }
+
+    {
+        // Only the player's cliff fall may start on the FRAME thread. The game's ProcessFall needs
+        // memory that only its server threads have (PF-846).
+        using namespace blood_physics_runtime::detail;
+        CHECK(fall_route(true, true, true) == FallRoute::client_request);
+        CHECK(fall_route(true, true, false) == FallRoute::server_queue);
+        CHECK(fall_route(true, false, true) == FallRoute::server_queue);
+        CHECK(fall_route(false, true, true) == FallRoute::server_queue);
+        CHECK(fall_route(false, false, true) == FallRoute::server_queue);
+        // A refused CommonFalling is asked for once more as a cliff fall, an error never is.
+        CHECK(retry_as_cliff_fall(FallOutcome::refused, false));
+        CHECK(!retry_as_cliff_fall(FallOutcome::refused, true));
+        CHECK(!retry_as_cliff_fall(FallOutcome::accepted, false));
+        CHECK(!retry_as_cliff_fall(FallOutcome::fault, false));
+        CHECK(!retry_as_cliff_fall(FallOutcome::unavailable, false));
+
+        // The queue hands a fall over unchanged, and one that waited too long is dropped.
+        server_commands::Queue queue;
+        server_commands::Command cmd{};
+        cmd.kind = server_commands::CmdKind::LivingFall;
+        cmd.target_key = 42;
+        cmd.client_actor = 0x123456;
+        cmd.x = 1.5f;
+        cmd.z = -2.5f;
+        cmd.cliff_fall = false;
+        cmd.bowling = true;
+        cmd.queued_ms = 1000;
+        CHECK(queue.push(cmd, [](uint64_t, bool) { return false; }));
+        server_commands::Command out{};
+        CHECK(queue.pop(out) && out.kind == server_commands::CmdKind::LivingFall && out.target_key == 42);
+        CHECK(out.client_actor == 0x123456 && out.x == 1.5f && out.z == -2.5f && !out.cliff_fall && out.bowling);
+        CHECK(server_commands::timely_fall(out, 1000) && server_commands::timely_fall(out, 3000));
+        CHECK(!server_commands::timely_fall(out, 3001));
+        out.target_key = 0;
+        CHECK(!server_commands::timely_fall(out, 1000));
+    }
+
+    {
+        // Bowling: a tripped NPC's own arms and legs flew fast enough to knock it over again (PF-846).
+        using havok_powers_runtime::detail::FlyingBody;
+        using havok_powers_runtime::detail::knocks_over;
+        constexpr std::uintptr_t npc = 1, player = 2, other = 3;
+        const auto hits = [](FlyingBody b, bool owners_known = true) {
+            return knocks_over(b, npc, player, owners_known, 8.0f);
+        };
+        CHECK(hits({0, false, false, 0.0f}));             // debris
+        CHECK(!hits({npc, true, false, 12.0f}));          // its own arm, also while it is thrown
+        CHECK(!hits({player, true, false, 12.0f}));
+        CHECK(!hits({other, true, false, 3.0f}));         // somebody next to it only swings an arm
+        CHECK(hits({other, true, false, 8.0f}));          // somebody is thrown at it
+        CHECK(hits({other, true, true, 0.0f}));           // a corpse, whatever its hips do
+        CHECK(hits({0, true, false, 0.0f}));              // a corpse that no actor owns any more
+        // When owners can't be looked up, a limb could be the NPC's own.
+        CHECK(!hits({0, true, false, 0.0f}, false));
+        CHECK(hits({0, false, false, 0.0f}, false));
     }
 
     // 1. lua_api: 8 rejects API-9 functions on game.camera and game.input.

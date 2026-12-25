@@ -24,6 +24,7 @@ enum class CmdKind : uint8_t {
     SpawnProp = 13,
     DespawnProp = 14,
     Damage = 15,
+    LivingFall = 16,
 };
 
 struct Command {
@@ -58,7 +59,16 @@ struct Command {
     uint32_t damage_ticket = 0;
     uint64_t damage_owner = 0;
     uint64_t queued_ms = 0;
+    std::uintptr_t client_actor = 0;
+    bool cliff_fall = true;
+    bool bowling = false;
 };
+
+// A knockdown that waited longer than this no longer fits what caused it.
+inline constexpr uint64_t fall_timeout_ms = 2000;
+inline bool timely_fall(const Command& cmd, uint64_t now) noexcept {
+    return cmd.target_key && now - cmd.queued_ms <= fall_timeout_ms;
+}
 
 inline int64_t damage_delta(int64_t requested, int64_t remaining) noexcept {
     if (requested >= 0 || remaining <= 0) return 0;
