@@ -332,6 +332,10 @@ using HasAggroFn = bool (*)(uint32_t actor_key, uint32_t target_key);
 void on_game_frame(bool has_player_pos, float px, float py, float pz, HasAggroFn has_aggro) noexcept;
 
 namespace detail {
+constexpr bool is_canon_ptr(std::uintptr_t p) noexcept {
+    return p >= 0x10000ULL && p < 0x00007FFFFFFFFFFFULL;
+}
+
 // Preserve the original low-strength response. Above half the limit, approach
 // the same cap smoothly so increasing flinch strength still affects both bones.
 constexpr float flinch_bone_impulse(float requested, float cap) noexcept {
@@ -397,6 +401,22 @@ private:
     };
     Entry entries_[capacity]{};
 };
+
+// Reads the stored health of a status component. The component holds a pointer to its stat
+// container, and GetStatEntry (47) wants that pointer, not the address of the field (PF-844).
+// False when there is no health to read, so a target without any never counts as one at zero.
+// The caller catches a read that faults.
+template <typename GetStatEntry>
+bool read_health(std::uintptr_t status_comp, std::uintptr_t off_container, std::uintptr_t off_current,
+                 std::uintptr_t off_max, GetStatEntry get_stat_entry, int64_t& out_hp) {
+    const auto container = *reinterpret_cast<const std::uintptr_t*>(status_comp + off_container);
+    if (!is_canon_ptr(container)) return false;
+    const auto entry = reinterpret_cast<std::uintptr_t>(get_stat_entry(container, uint16_t{0}));
+    if (!is_canon_ptr(entry)) return false;
+    if (*reinterpret_cast<const int64_t*>(entry + off_max) <= 0) return false;
+    out_hp = *reinterpret_cast<const int64_t*>(entry + off_current);
+    return true;
+}
 }  // namespace detail
 
 bool set_ragdoll_tuning(const RagdollTuningSnapshot& in, std::string& error);

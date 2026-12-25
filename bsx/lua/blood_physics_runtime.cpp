@@ -54,9 +54,7 @@ void set_diagnostic_log_fn(DiagnosticLogFn fn) noexcept {
 #if defined(CDAL_HAS_HOOKS) && defined(_WIN32)
 namespace {
 
-constexpr bool is_canon_ptr(std::uintptr_t p) noexcept {
-    return p >= 0x10000ULL && p < 0x00007FFFFFFFFFFFULL;
-}
+using detail::is_canon_ptr;
 
 class SrwExclusiveGuard {
     SRWLOCK& lock_;
@@ -202,6 +200,7 @@ struct ActorOffsets {
     std::uintptr_t off_dead_flag = 0x293u;
     std::uintptr_t off_stat_container = 0;
     std::uintptr_t off_stat_current = 0;
+    std::uintptr_t off_stat_max = 0;
 };
 
 enum class GlobalKind : uint8_t {
@@ -1389,6 +1388,12 @@ void resolve_actor_offsets() noexcept {
             scur <= 0x1000u) {
             o.off_stat_current = static_cast<std::uintptr_t>(scur);
         }
+        uint64_t smax = 0;
+        if (cdal_build_supports(cdal::ids::StatEntry::Max, 0) &&
+            cdal_value(cdal::ids::StatEntry::Max, &smax) == CDAL_OK &&
+            smax <= 0x1000u) {
+            o.off_stat_max = static_cast<std::uintptr_t>(smax);
+        }
         o.valid = (o.world_g && o.vt_cn && o.vt_cc && o.off_am && o.off_ctrl && o.off_ak && o.off_comp);
     }
     g_bp.actor_offs = o;
@@ -1655,13 +1660,13 @@ bool seh_call_damage_ctx_1a8(std::uintptr_t status_comp, std::uintptr_t& out_ctx
 bool seh_read_actor_cur_hp(std::uintptr_t status_comp, const ActorOffsets& offs,
                            GetStatEntryFn fn_get_stat, int64_t& out_hp) noexcept {
     out_hp = 1;
-    if (!is_canon_ptr(status_comp) || !fn_get_stat || offs.off_stat_container == 0u) return false;
+    if (!is_canon_ptr(status_comp) || !fn_get_stat || !offs.off_stat_container ||
+        !offs.off_stat_current || !offs.off_stat_max) {
+        return false;
+    }
     __try {
-        const std::uintptr_t container = status_comp + offs.off_stat_container;
-        const auto entry = reinterpret_cast<std::uintptr_t>(fn_get_stat(container, 0u));
-        if (!is_canon_ptr(entry)) return false;
-        out_hp = *reinterpret_cast<const int64_t*>(entry + offs.off_stat_current);
-        return true;
+        return detail::read_health(status_comp, offs.off_stat_container, offs.off_stat_current,
+                                   offs.off_stat_max, fn_get_stat, out_hp);
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         out_hp = 1;
         return false;

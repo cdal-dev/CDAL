@@ -135,6 +135,30 @@ void api9_tests(const fs::path& root) {
         log.clear();
         CHECK(log.last(42) == 0 && log.last(7) == 0);
     }
+    {
+        // The status component points to its stat container: GetStatEntry gets that pointer.
+        using blood_physics_runtime::detail::read_health;
+        struct Entry { int64_t selector, current, reserved, max; } health{0, 5000, 0, 90000};
+        struct Component { uint64_t head[3]; void* container; } component{{1, 2, 3}, &health};
+        const auto address = reinterpret_cast<std::uintptr_t>(&component);
+        int calls = 0;
+        auto get = [&](std::uintptr_t container, uint16_t stat) -> void* {
+            ++calls;
+            CHECK(container == reinterpret_cast<std::uintptr_t>(&health) && stat == 0);
+            return &health;
+        };
+        auto read = [&](int64_t& hp) { return read_health(address, 0x18, 8, 0x18, get, hp); };
+        int64_t hp = 1;
+        CHECK(read(hp) && hp == 5000 && calls == 1);
+        health.current = 0;
+        CHECK(read(hp) && hp == 0);
+        // Without a maximum there is no health to run out of.
+        health.max = 0;
+        hp = 1;
+        CHECK(!read(hp) && hp == 1);
+        component.container = nullptr;
+        CHECK(!read(hp) && hp == 1 && calls == 3);
+    }
 
     // 1. lua_api: 8 rejects API-9 functions on game.camera and game.input.
     const auto v8_dir = root / "v8_gate";

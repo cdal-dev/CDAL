@@ -5281,7 +5281,7 @@
    "kind": "function",
    "area": "stats",
    "retired": false,
-   "description": "Returns a stat entry of a status component. rcx = status component, dx = stat id; returns the entry. Ids 11 and 12 are a site inside it; Boss Ammo hooks its start. On 1.0.0.3840 the prototype is unchanged (RCX status component, DX stat id); the CharacterInfo and status-group row lookups are inlined calls to the new table lookups (PF-074), and the entry is still array base plus slot times 0x90. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.",
+   "description": "Returns a stat entry of a stat container. rcx = the stat container (called a status component in the names of the stat functions), dx = stat id; returns the entry. From an actor, that is the pointer stored at CommonStatusActorComponent::StatContainer (198), not the status actor component and not the address of the field. Ids 11 and 12 are a site inside it; Boss Ammo hooks its start. On 1.0.0.3840 the prototype is unchanged (RCX stat container, DX stat id); the CharacterInfo and status-group row lookups are inlined calls to the new table lookups (PF-074), and the entry is still array base plus slot times 0x90. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.",
    "prototype": {
     "calling_convention": "win64",
     "return_type": "ptr",
