@@ -19,6 +19,7 @@
 #include "havok_powers_runtime.hpp"
 #include "combat_anim_runtime.hpp"
 #include "action_reader.hpp"
+#include "aggro_reader.hpp"
 #include "appearance_live.hpp"
 #include "tracked_destination.hpp"
 #include "cutscene_handle.hpp"
@@ -706,6 +707,7 @@ struct State : shared::Layout, shared::Capture {
     std::uintptr_t addr_char_empty = 0;
     std::uintptr_t addr_text_pool = 0;
     std::uintptr_t off_char_display_name = 0;
+    std::uintptr_t off_char_battle_order = 0; // 0 when this build has no value for it
     SRWLOCK marker_lock = SRWLOCK_INIT;
     bool marker_valid = false;
     float marker_pos[3]{};
@@ -850,6 +852,34 @@ bool seh_read_character_name_pod(uint16_t char_row, char (&buf)[128], std::size_
         return true;
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         out_len = 0;
+        return false;
+    }
+}
+
+// One byte of the character's row in the game's own table. The row never changes, but the table is replaced with the world.
+bool seh_read_character_battle_order(uint16_t char_row, uint8_t& out) noexcept {
+    if (!state.has_char_name_lookup || !state.off_char_battle_order) return false;
+    __try {
+        std::uintptr_t table = 0, vt = 0, rows = 0, row = 0, empty_row = 0, after_row = 0;
+        uint32_t capacity = 0;
+        uint8_t value = 0;
+        if (!seh_copy(&table, reinterpret_cast<const void*>(state.addr_char_table), sizeof table) || !table ||
+            !seh_copy(&vt, reinterpret_cast<const void*>(table), sizeof vt) || vt != state.vt_char_mgr ||
+            !seh_copy(&capacity, reinterpret_cast<const void*>(table + state.off_def_capacity), sizeof capacity) ||
+            capacity > 65535 || char_row >= capacity ||
+            !seh_copy(&rows, reinterpret_cast<const void*>(table + state.off_def_dir), sizeof rows) || !rows)
+            return false;
+        const std::uintptr_t entry_addr =
+            rows + static_cast<std::uintptr_t>(char_row) * state.def_stride + state.off_def_row;
+        if (!seh_copy(&row, reinterpret_cast<const void*>(entry_addr), sizeof row) || !row ||
+            !seh_copy(&empty_row, reinterpret_cast<const void*>(state.addr_char_empty), sizeof empty_row) ||
+            !empty_row || row == empty_row ||
+            !seh_copy(&value, reinterpret_cast<const void*>(row + state.off_char_battle_order), sizeof value) ||
+            !seh_copy(&after_row, reinterpret_cast<const void*>(entry_addr), sizeof after_row) || after_row != row)
+            return false;
+        out = value;
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
         return false;
     }
 }
@@ -1009,6 +1039,19 @@ bool try_read_actor_world_pos(std::uintptr_t a, double (&pos)[3]) noexcept {
 
 bool valid_canonical_ptr(std::uintptr_t p) noexcept {
     return p >= 0x10000ULL && p < 0x00007FFFFFFFFFFFULL && (p & 7ULL) == 0ULL;
+}
+
+// The key of the character the user has in focus (Kliff's child actor can stay in ControlledActor), or 0.
+uint32_t focused_player_key(std::uintptr_t mgr, std::uintptr_t off_actor_key) noexcept {
+    std::uintptr_t user = 0, user_vt = 0, actor = 0;
+    uint32_t key = 0;
+    const auto read = [](std::uintptr_t addr, auto& dest) noexcept {
+        return seh_copy(&dest, reinterpret_cast<const void*>(addr), sizeof dest);
+    };
+    if (!state.has_focused_ids || !read(mgr + 0x58, user) || !user || !read(user, user_vt) ||
+        user_vt != state.vt_client_user || !read(user + state.off_user_controlled, actor) || !actor ||
+        !read(actor + off_actor_key, key)) return 0;
+    return key;
 }
 
 void capture_focused_player(std::uintptr_t mgr, CapturedFocusedPlayer& dst) noexcept {
@@ -1234,7 +1277,8 @@ ActionLayout verify_action_layout() {
     return {control, vt, {}};
 }
 
-bool read_action(void*, uint8_t layer, ActionSample& out, std::string& error) {
+// key 0 is the controlled actor. Any other key must be in the last actor snapshot, which has its address.
+bool read_action(void*, uint8_t layer, uint32_t wanted, ActionSample& out, std::string& error) {
     out = {};
     if (!state.initialized || !cdal_build_matched()) { error = "action snapshot unavailable"; return false; }
     static const ActionLayout layout = verify_action_layout();
@@ -1242,36 +1286,50 @@ bool read_action(void*, uint8_t layer, ActionSample& out, std::string& error) {
     std::uintptr_t manager = 0, expected = 0;
     uint64_t tick = 0;
     uint32_t key = 0;
+    bool own = true;
     {
         SrwSharedGuard guard(state.lock);
-        manager = state.latest.manager;
-        expected = state.latest.controlled;
-        key = state.latest.controlled_key;
-        tick = state.latest.tick_ms;
+        const auto& snap = state.latest;
+        manager = snap.manager;
+        tick = snap.tick_ms;
+        own = !wanted || wanted == snap.controlled_key;
+        if (own) {
+            expected = snap.controlled;
+            key = snap.controlled_key;
+        } else for (uint32_t i = 0; i < snap.copied_count && !key; ++i) {
+            if (snap.actors[i].key != wanted) continue;
+            expected = snap.actors[i].address;
+            key = wanted;
+        }
     }
-    if (!key || !expected || GetTickCount64() - tick > 250 || !live_manager_matches(manager)) {
-        error = "controlled actor snapshot unavailable or stale";
+    if (GetTickCount64() - tick > 250 || !live_manager_matches(manager) || (own && (!key || !expected))) {
+        error = own ? "controlled actor snapshot unavailable or stale" : "actor snapshot unavailable or stale";
         return false;
     }
+    if (!key || !expected) { error = "actor not in the actor snapshot"; return false; }
     const auto result = seh_with_actor(manager, key, expected, [&](std::uintptr_t actor) noexcept {
         const auto read = [](std::uintptr_t addr, auto& dest) noexcept {
             return seh_copy(&dest, reinterpret_cast<const void*>(addr), sizeof dest);
         };
-        std::uintptr_t controlled = 0, vt = 0, comp = 0, ctrl = 0, owner = 0;
+        const auto still_controlled = [&]() noexcept {
+            std::uintptr_t controlled = 0;
+            return !own || (read(manager + state.off_mgr_controlled, controlled) && controlled == actor);
+        };
+        std::uintptr_t vt = 0, comp = 0, ctrl = 0, owner = 0;
         uint32_t live_key = 0;
-        if (!read(manager + state.off_mgr_controlled, controlled) || controlled != actor ||
+        if (!still_controlled() ||
             !read(actor, vt) || !vt || (vt != state.vt_client_normal && vt != state.vt_client_child) ||
             !read(actor + state.off_actor_key, live_key) || live_key != key ||
             !read(actor + state.off_actor_components, comp) || !comp ||
             !read(comp + layout.control, ctrl) || !ctrl || !read(ctrl, vt) || vt != layout.vtable ||
             !read(ctrl + 8, owner) || owner != actor ||
-            !action_reader::sample(ctrl, layer, out, read) ||
-            !read(manager + state.off_mgr_controlled, controlled) || controlled != actor) return StatErr::ScopeUnavailable;
+            !action_reader::sample(ctrl, layer, out, read) || !still_controlled()) return StatErr::ScopeUnavailable;
         out.actor_key = key;
         return StatErr::Ok;
     }, true);
     if (result != StatErr::Ok || !live_manager_matches(manager)) {
-        error = result == StatErr::LockBusy ? "actor read lock busy" : "controlled action unavailable";
+        error = result == StatErr::LockBusy ? "actor read lock busy"
+              : own ? "controlled action unavailable" : "actor action unavailable";
         return false;
     }
     return true;
@@ -1309,6 +1367,10 @@ bool install_snapshot(void*, std::string& error) {
         shared::opt_addr_of(cdal::ids::pa::CharacterInfoManager::vftable, state.vt_char_mgr) &&
         shared::opt_addr_of(cdal::ids::CharacterInfoManager::sEmptyRow, state.addr_char_empty) &&
         (state.def_name_in_entry || shared::opt_off_of(cdal::ids::DefinitionRow::InternalName, state.off_def_name));
+    uint64_t battle_order = 0;
+    if (cdal_build_supports(cdal::ids::CharacterInfo::BattleOrderType, 0) &&
+        cdal_value(cdal::ids::CharacterInfo::BattleOrderType, &battle_order) == CDAL_OK && battle_order < 0x1000)
+        state.off_char_battle_order = static_cast<std::uintptr_t>(battle_order);
     state.has_char_display_lookup =
         state.has_char_name_lookup &&
         shared::opt_addr_of(cdal::ids::Localization::sTextPoolManager, state.addr_text_pool) &&
@@ -1537,6 +1599,8 @@ bool snapshot_world_impl(uint32_t max_actors, bool include_env, WorldSnapshot& o
         a.controlled = src.controlled != 0;
         a.has_dead = src.has_dead != 0;
         a.dead = src.dead != 0;
+        a.has_dying = src.has_dying != 0;
+        a.dying = src.dying != 0;
         a.has_position = src.has_position != 0;
         a.position[0] = src.position[0];
         a.position[1] = src.position[1];
@@ -1559,6 +1623,8 @@ bool snapshot_world_impl(uint32_t max_actors, bool include_env, WorldSnapshot& o
         }
         a.has_faction = src.has_faction != 0;
         a.faction = src.faction;
+        a.has_battle_order_type = a.has_character_row &&
+                                  seh_read_character_battle_order(a.character_row, a.battle_order_type);
         a.kind = src.kind;
         out.actors.push_back(std::move(a));
     }
@@ -12051,6 +12117,7 @@ bool get_trails_enabled(void*) { return state.trails_enabled.load(std::memory_or
 int seh_check_actor_aggro_pod(std::uintptr_t world_g, std::uintptr_t fn_find_scope, std::uintptr_t fn_release_scope,
                               std::uintptr_t off_world_am, std::uintptr_t off_mgr_ctrl, std::uintptr_t off_actor_key,
                               std::uintptr_t off_actor_comp, std::uintptr_t off_comp_target_state,
+                              std::uintptr_t off_current_target,
                               uint32_t actor_key, uint32_t target_key, bool& out_aggro) noexcept {
     out_aggro = false;
     using find_scope_fn = void* (*)(void* mgr, uint64_t* scope, uint32_t key);
@@ -12068,15 +12135,13 @@ int seh_check_actor_aggro_pod(std::uintptr_t world_g, std::uintptr_t fn_find_sco
             !seh_copy(&mgr, reinterpret_cast<const void*>(world + off_world_am), sizeof mgr) || !mgr) {
             return 1;
         }
-        uint32_t eff_target = target_key;
-        if (eff_target == 0) {
-            if (!seh_copy(&controlled, reinterpret_cast<const void*>(mgr + off_mgr_ctrl), sizeof controlled) || !controlled)
-                return 2;
-            uint32_t ckey = 0;
-            if (!seh_copy(&ckey, reinterpret_cast<const void*>(controlled + off_actor_key), sizeof ckey) || !ckey)
-                return 2;
-            eff_target = ckey;
-        }
+        uint32_t player = 0;
+        if (!seh_copy(&controlled, reinterpret_cast<const void*>(mgr + off_mgr_ctrl), sizeof controlled) || !controlled ||
+            !seh_copy(&player, reinterpret_cast<const void*>(controlled + off_actor_key), sizeof player)) player = 0;
+        if (!target_key && !player) return 2;
+        const uint32_t focused = snapshot_provider::focused_player_key(mgr, off_actor_key);
+        aggro_reader::Keys who{{target_key ? target_key : player, 0}};
+        if (who.has(player) || who.has(focused)) who = {{player, focused}};
         reinterpret_cast<find_scope_fn>(fn_find_scope)(reinterpret_cast<void*>(mgr), scope, actor_key);
         acquired = true;
         const uint8_t valid = *reinterpret_cast<const uint8_t*>(reinterpret_cast<const unsigned char*>(scope) + 0x10);
@@ -12108,48 +12173,9 @@ int seh_check_actor_aggro_pod(std::uintptr_t world_g, std::uintptr_t fn_find_sco
                     }
                 }
                 if (status == 0) {
-                    bool matched = false;
-                    // Check ActorTargetState::ContainsAggroKey descriptors at +0x120 / +0x130 (stride 0x14, key +0)
-                    for (std::uintptr_t boff : {std::uintptr_t{0x120}, std::uintptr_t{0x130}}) {
-                        std::uintptr_t arr = 0;
-                        uint32_t cnt = 0;
-                        if (seh_copy(&arr, reinterpret_cast<const void*>(tstate + boff), sizeof arr) &&
-                            seh_copy(&cnt, reinterpret_cast<const void*>(tstate + boff + 8), sizeof cnt) &&
-                            arr && cnt > 0) {
-                            if (cnt > 1024u) cnt = 1024u;
-                            for (uint32_t i = 0; i < cnt; ++i) {
-                                uint32_t k = 0;
-                                if (seh_copy(&k, reinterpret_cast<const void*>(arr + static_cast<std::uintptr_t>(i) * 0x14u), sizeof k) &&
-                                    k == eff_target) {
-                                    matched = true;
-                                    break;
-                                }
-                            }
-                        }
-                        if (matched) break;
-                    }
-                    // Check Actor::HasAggroToTarget primary table at +0x108 (count +0x110, flag +0x118 == -1, stride 0x0C, key +8)
-                    if (!matched) {
-                        int64_t active_flag = 0;
-                        std::uintptr_t arr = 0;
-                        uint32_t cnt = 0;
-                        if (seh_copy(&active_flag, reinterpret_cast<const void*>(tstate + 0x118), sizeof active_flag) &&
-                            active_flag == -1 &&
-                            seh_copy(&arr, reinterpret_cast<const void*>(tstate + 0x108), sizeof arr) &&
-                            seh_copy(&cnt, reinterpret_cast<const void*>(tstate + 0x110), sizeof cnt) &&
-                            arr && cnt > 0) {
-                            if (cnt > 1024u) cnt = 1024u;
-                            for (uint32_t i = 0; i < cnt; ++i) {
-                                uint32_t k = 0;
-                                if (seh_copy(&k, reinterpret_cast<const void*>(arr + static_cast<std::uintptr_t>(i) * 0x0Cu + 8u), sizeof k) &&
-                                    k == eff_target) {
-                                    matched = true;
-                                    break;
-                                }
-                            }
-                        }
-                    }
-                    out_aggro = matched;
+                    out_aggro = aggro_reader::is_after(tstate, off_current_target, who, [](std::uintptr_t addr, auto& dest) noexcept {
+                        return seh_copy(&dest, reinterpret_cast<const void*>(addr), sizeof dest);
+                    });
                 }
             }
         }
@@ -12207,10 +12233,16 @@ bool check_actor_has_aggro(void*, uint32_t actor_key, uint32_t target_key, bool&
         }
     }
     if (!off_tstate) { error = "failed deriving ActorTargetState offset from Actor::HasAggroToTarget"; return false; }
+    // Without a value the lists still answer, as they did before the ID existed.
+    uint64_t off_target = 0;
+    if (!cdal_build_supports(cdal::ids::CommonTargetActorComponent::CurrentTargetKey, 0) ||
+        cdal_value(cdal::ids::CommonTargetActorComponent::CurrentTargetKey, &off_target) != CDAL_OK ||
+        off_target > 0x1000) off_target = 0;
     const int rc = seh_check_actor_aggro_pod(
         world_g, fn_find, fn_rel, static_cast<std::uintptr_t>(off_am),
         static_cast<std::uintptr_t>(off_ctrl), static_cast<std::uintptr_t>(off_ak),
-        static_cast<std::uintptr_t>(off_comp), off_tstate, actor_key, target_key, out_has_aggro);
+        static_cast<std::uintptr_t>(off_comp), off_tstate, static_cast<std::uintptr_t>(off_target),
+        actor_key, target_key, out_has_aggro);
     if (rc == 1) { error = "world or actor manager not initialized"; return false; }
     if (rc == 2) { error = "controlled player actor unavailable"; return false; }
     if (rc == 3) { error = "actor not found or inactive"; return false; }
@@ -19716,6 +19748,7 @@ Requirements cdal_requirements(const bsx_interface* api) {
             audio_api::reset();
         server_queue::reset_camera_pose_observer();
         photo_pose_runtime::reset_overrides(false);
+        photo_pose_runtime::clear_script_lights();
         server_queue::release_photo_speed();
     };
     out.set_camera_distance_scale = +[](void*, float scale, std::string& error) {
@@ -21395,6 +21428,22 @@ Requirements cdal_requirements(const bsx_interface* api) {
     };
     out.photo_set_lantern_suppressed = +[](void*, bool suppressed, std::string& error) {
         return photo_pose_runtime::set_lantern_suppressed(suppressed, error);
+    };
+    out.lights_available = +[](void*) { return photo_pose_runtime::availability().lights; };
+    out.light_spawn = +[](void*, uint64_t owner, const script_lights::Spec& spec, uint64_t& id, std::string& error) {
+        return photo_pose_runtime::spawn_script_light(owner, spec, id, error);
+    };
+    out.light_change = +[](void*, uint64_t owner, uint64_t id, const script_lights::Change& change) {
+        return photo_pose_runtime::change_script_light(owner, id, change);
+    };
+    out.light_stop = +[](void*, uint64_t owner, uint64_t id, float fade) {
+        return photo_pose_runtime::stop_script_light(owner, id, fade);
+    };
+    out.light_alive = +[](void*, uint64_t owner, uint64_t id) {
+        return photo_pose_runtime::script_light_alive(owner, id);
+    };
+    out.light_stop_owner = +[](void*, uint64_t owner, float fade) {
+        return photo_pose_runtime::stop_script_lights(owner, fade);
     };
     out.photo_tick = +[](void*) {
         server_queue::keep_hud_lease();

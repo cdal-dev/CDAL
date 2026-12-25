@@ -2,6 +2,7 @@
 #pragma once
 
 #include "photo_pose_core.hpp"
+#include "script_lights.hpp"
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -132,6 +133,14 @@ float world_speed_override() noexcept;
 void set_world_speed_gate(bool (*gate)(float speed) noexcept) noexcept;
 bool set_light(int32_t slot, const photo_pose_core::StudioLightState& state, std::string& error);
 bool set_lantern_suppressed(bool suppressed, std::string& error);
+
+// game.lights. `owner` is one load of one script. A light ends by itself; reset_overrides doesn't touch them.
+bool spawn_script_light(uint64_t owner, const script_lights::Spec& spec, uint64_t& id, std::string& error);
+bool change_script_light(uint64_t owner, uint64_t id, const script_lights::Change& change);
+bool stop_script_light(uint64_t owner, uint64_t id, float fade);
+bool script_light_alive(uint64_t owner, uint64_t id);
+uint32_t stop_script_lights(uint64_t owner, float fade); // how many were still on
+void clear_script_lights() noexcept;                     // every script's: the world is going away
 
 void tick_frame() noexcept;
 void reset_overrides(bool restore_live_actor = false) noexcept;

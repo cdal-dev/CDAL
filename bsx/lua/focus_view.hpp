@@ -12,6 +12,8 @@ struct CapturedActor {
     uint8_t controlled = 0;
     uint8_t has_dead = 0;
     uint8_t dead = 0;
+    uint8_t has_dying = 0;
+    uint8_t dying = 0;
     uint8_t has_position = 0;
     double position[3]{};
     uint8_t has_yaw = 0;

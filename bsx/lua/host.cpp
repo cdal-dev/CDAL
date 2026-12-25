@@ -586,6 +586,7 @@ void Script::stop(bool unload) {
     if (spawn_owner && owner.companion_session.last.requester == spawn_owner)
         owner.companion_session.invalidate();
     cleanup_script_photo(*this);
+    cleanup_script_lights(*this);
     cleanup_i18n(*this);
     if (!vfx_handles.empty() && owner.requirements.vfx_stop_handles) {
         std::vector<uint64_t> ids(vfx_handles.begin(), vfx_handles.end());
@@ -2485,7 +2486,7 @@ void Runtime::frame(const Event& event) {
         std::vector<uint64_t> stale_ids;
         for (auto& s : scripts) {
             if (!s) continue;
-            s->used_photo = false;
+            s->used_photo = s->used_lights = false;
             // SAVE_LOAD, LOAD_REQUEST and TITLE_SCREEN invalidate drag capture.
             // Clear all requests on FRAME before sync_input_capture unions them.
             // Scripts cannot release while the world-ready gate is closed.
@@ -5328,6 +5329,13 @@ void cleanup_script_photo(Script& s) {
         s.owner.requirements.user, s.owner.world_ready.load(std::memory_order_acquire));
 }
 
+void cleanup_script_lights(Script& s) {
+    if (!s.used_lights) return;
+    s.used_lights = false;
+    if (s.owner.requirements.light_stop_owner)
+        (void)s.owner.requirements.light_stop_owner(s.owner.requirements.user, s.spawn_owner, 0.0f);
+}
+
 bool sync_input_capture(Runtime& r, std::string& error) {
     if (!r.requirements.set_input_capture) return true;
     bool want_kb = false, want_mouse = false, want_cam = false;
@@ -7739,6 +7747,7 @@ void Runtime::set_script_paused(Script& s, bool pause) {
         s.vfx_handles.clear();
         cleanup_audio(s);
         cleanup_script_photo(s);
+        cleanup_script_lights(s);
         unmount_script_custom_ui_surfaces(s);
         {
             std::lock_guard<std::mutex> lock(ui_mutex);

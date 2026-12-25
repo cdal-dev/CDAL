@@ -415,14 +415,15 @@ const char* server_command_gate(Script& s, const char* unavailable_msg) {
         return s.owner.server_queue_error.empty() ? "server command queue not installed" : s.owner.server_queue_error.c_str();
     return nullptr;
 }
-const char* photo_change_gate(Script& s, bool require_world_ready) {
+const char* photo_change_gate(Script& s, bool require_world_ready,
+                              const char* build_reason = "photo studio requires exact game build match") {
     if (!s.native_failure.empty()) return s.native_failure.c_str();
     if (!s.changes_allowed) return "changes permission is not active";
     if (s.console) return "changes are unavailable from the console";
     if (s.stopping) return "changes are unavailable during unload";
     if (std::this_thread::get_id() != s.owner.game_thread) return "changes require the game thread";
     if (!s.owner.requirements.exact_build || !s.owner.requirements.exact_build(s.owner.requirements.user))
-        return "photo studio requires exact game build match";
+        return build_reason;
     if (require_world_ready && !s.owner.world_ready.load(std::memory_order_acquire))
         return "world is not ready";
     return nullptr;
@@ -1367,6 +1368,7 @@ int inventory_count(lua_State* L) {
 #include "position_helpers.inc"
 #include "policy_helpers.inc"
 #include "inventory_snapshots.inc"
+bool read_actor_key_arg(lua_State* L, int idx, uint32_t& out_key);
 #include "ability_helpers.inc"
 
 int world_map_marker(lua_State* L) {
@@ -10515,6 +10517,8 @@ bool read_opt_int(lua_State* L, int table_idx, const char* key, bool& has_out, i
     return true;
 }
 
+#include "light_helpers.inc"
+
 int photo_play_pose(lua_State* L) {
     auto& s = script(L);
     if (const auto why = photo_change_gate(s, true)) return failure(L, why);
@@ -11216,6 +11220,7 @@ int read_field(lua_State* L) {
 void setup_modules(lua_State* L, int globals) {
     register_game_hook_type(L);
     register_vfx_type(L);
+    register_light_type(L);
     lua_newtable(L);
     closure(L, "address", address, 0); closure(L, "status", address, 1);
     lua_pushcfunction(L, pack); lua_setfield(L, -2, "pack");
@@ -11907,6 +11912,15 @@ void setup_modules(lua_State* L, int globals) {
                         lua_pushcfunction(L, vfx_stop_all); lua_setfield(L, -2, "stop_all");
                     }
                     lua_setfield(L, -2, "vfx");
+                }
+                if (script(L).manifest.lua_api >= 10) {
+                    lua_newtable(L);
+                    lua_pushcfunction(L, lights_available); lua_setfield(L, -2, "available");
+                    if (script(L).changes_allowed && !script(L).console) {
+                        lua_pushcfunction(L, lights_spawn); lua_setfield(L, -2, "spawn");
+                        lua_pushcfunction(L, lights_stop_all); lua_setfield(L, -2, "stop_all");
+                    }
+                    lua_setfield(L, -2, "lights");
                 }
                 if (script(L).manifest.lua_api >= 8) {
                     lua_newtable(L);

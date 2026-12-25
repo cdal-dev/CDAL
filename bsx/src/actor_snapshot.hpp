@@ -81,6 +81,7 @@ struct Layout {
     std::uintptr_t off_actor_components = 0;
     std::uintptr_t off_comp_status = 0;
     std::uintptr_t off_status_dead = 0;
+    std::uintptr_t off_status_fatal = 0; // 0 when this build has no value for it
     std::uintptr_t off_status_container = 0;
     std::uintptr_t off_status_char_row = 0;
     std::uintptr_t off_status_base_faction = 0;
@@ -150,6 +151,12 @@ inline void fill_captured_actor(const Layout& s, std::uintptr_t a, std::uint32_t
             if (seh_copy(&dead_byte, reinterpret_cast<const void*>(status + s.off_status_dead), sizeof dead_byte)) {
                 dst.has_dead = 1;
                 dst.dead = dead_byte != 0 ? 1 : 0;
+            }
+            uint8_t fatal_byte = 0;
+            if (s.off_status_fatal &&
+                seh_copy(&fatal_byte, reinterpret_cast<const void*>(status + s.off_status_fatal), sizeof fatal_byte)) {
+                dst.has_dying = 1;
+                dst.dying = fatal_byte != 0 ? 1 : 0;
             }
             if (s.has_char_row_off) {
                 uint16_t crow = 0;
@@ -877,6 +884,7 @@ inline bool resolve_layout(Layout& s, std::vector<std::uint32_t>& req, std::stri
     (void)opt_addr_of(cdal::ids::Inventory::GetWeightLevel, s.addr_get_weight_level);
     (void)opt_addr_of(cdal::ids::ActorWeather::GetStateMask, s.addr_get_weather_mask);
     (void)opt_addr_of(cdal::ids::UiPhaseManager::OwnerRoot, s.addr_ui_owner_root);
+    (void)opt_off_of(cdal::ids::CommonStatusActorComponent::FatalFlag, s.off_status_fatal);
     s.has_char_row_off = opt_off_of(cdal::ids::CommonStatusActorComponent::CharacterInfoRow, s.off_status_char_row);
     s.has_faction_off =
         opt_off_of(cdal::ids::CommonStatusActorComponent::BaseFaction, s.off_status_base_faction) &&

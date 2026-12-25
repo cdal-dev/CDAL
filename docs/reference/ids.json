@@ -83,13 +83,13 @@
    "build": "1.0.0.3999",
    "pe_timestamp": "0x6B196C20",
    "size_of_image": "0x13BA7000",
-   "values": 5594
+   "values": 5597
   },
   {
    "build": "1.0.0.4014",
    "pe_timestamp": "0x6B1B65C1",
    "size_of_image": "0x1349D000",
-   "values": 5659
+   "values": 5662
   },
   {
    "build": "1.0.0.4084",
@@ -101,7 +101,7 @@
    "build": "1.0.0.4090",
    "pe_timestamp": "0x6B2386B5",
    "size_of_image": "0x13C1F000",
-   "values": 5659
+   "values": 5662
   }
  ],
  "ids": [
@@ -563878,6 +563878,221 @@
     "1.0.0.4084": null,
     "1.0.0.4090": {
      "value": "0x2D8ACA3",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 7051,
+   "name": "CommonTargetActorComponent::CurrentTargetKey",
+   "cpp": "cdal::ids::CommonTargetActorComponent::CurrentTargetKey",
+   "c": "CDAL_ID_CommonTargetActorComponent_CurrentTargetKey",
+   "kind": "offset",
+   "area": "actor_mapping",
+   "retired": false,
+   "description": "Byte offset in the target component of the key (dword) of the actor that this actor targets now, 0 for nobody. The component is [[actor + Actor::Components (195)] + 0x90], a pa::ClientTargetActorComponent on the client and a pa::ServerTargetActorComponent on the server. CommonTargetActorComponent::UpdateTargetKey (1044) stores it, with an order number in the qword before it (+0x170) that rejects older updates. On the client TrocTrCurrentTargetChangedAck::Receive (1944) calls that for any actor, whoever simulates it, so the client knows the target of enemies whose aggro lists (+0x120, +0x130) stay empty. To ask whether an actor targets the player, compare it with the key of the actor at ClientUserActor::ControlledActorOffset (191), as the game's CheckTargetToPlayer condition (3580) does. Whether the server's own component holds it for actors that a client simulates was not established. Hold the actor's scope and read lock. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090. In game on 1.0.0.4090 (25 December 2026) bandits had the player's key there about a second after they appeared. See docs/research/COMBAT_MAPPING.md.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "CommonTargetActorComponent::UpdateTargetKey (1044) stores its key argument at this offset (mov [r13+disp32], ebx). Second run: ConditionData_CheckTargetToPlayer::Evaluate (3580) loads the dword from [[actor+0x68]+0x90] and compares it with the key of the actor at user actor +0xD8, and a getter of the current target returns an empty scope for 0 and looks the actor up by this key otherwise.",
+    "checked_builds": [
+     "1.0.0.3999",
+     "1.0.0.4014",
+     "1.0.0.4090"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal resolve",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8B 45 68 48 8B 00 49 89 85 ?? ?? ?? ?? 41 89 9D ?? ?? ?? ??",
+     "ops": [
+      "read u32 17"
+     ]
+    },
+    {
+     "pattern": "48 8B 88 90 00 00 00 8B 99 ?? ?? ?? ?? 48 8B 8C 24 98 00 00 00 48 8B 01 B2 01 FF 50 20 48 8B 44 24 30 3B 58 60 74 05 40 B5 01",
+     "ops": [
+      "read u32 9"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x178",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x178",
+     "status": "resolved"
+    },
+    "1.0.0.4084": null,
+    "1.0.0.4090": {
+     "value": "0x178",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 7052,
+   "name": "CharacterInfo::BattleOrderType",
+   "cpp": "cdal::ids::CharacterInfo::BattleOrderType",
+   "c": "CDAL_ID_CharacterInfo_BattleOrderType",
+   "kind": "offset",
+   "area": "table_fields",
+   "retired": false,
+   "description": "Tells creatures that fight from those that don't, as far as the table's values show. Byte offset in a CharacterInfo row, as CharacterStaticStatus::Lookup (6206) returns it: one byte. The game's own name for the field is `_battleOrderType`. In the table of 1.0.0.4090, 4,764 of 7,315 rows have 3: insects except bees and hornets, birds, fish, deer, rabbits, small and farm animals, and most townspeople. Wolves, bears, big cats, crocodiles, bandits and nearly all bosses have 0, 1 or 2. It is no proof: 13 rows with 3 have a battle reaction, all snakes have 3, and some tame animals have another value. What the game does with each value was not established. One reader compares it with 3 and another with the byte of a condition. The actor's current battle order type, which ConditionData_CheckBattleOrderType::Evaluate reads, is a different byte in a component. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090. In game on 1.0.0.4090 (25 December 2026) it was read once for 480 creatures and objects: no harmless animal had 0 and no fighter had 3; bees, bears, snakes and bosses were not among them. Every reader of the table shares the row, and changing it is not shown to be safe.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Read from the name alone: the CharacterInfo loader uses the message \"CharacterInfo의 _battleOrderType를 읽어들이는데 실패했다.\" when reading this field fails, and the signature reads the row offset the loader has just passed. Second run: two callers take a row from CharacterStaticStatus::Lookup (6206) and compare the byte at the same offset, one with a condition's byte and one with 3.",
+    "checked_builds": [
+     "1.0.0.3999",
+     "1.0.0.4014",
+     "1.0.0.4090"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal resolve",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str CharacterInfo의 _battleOrderType를 읽어들이는데 실패했다.",
+     "ops": [
+      "add -0x17",
+      "expect 48 8D 57 ?? 48 8B 03 41 B8 01 00 00 00 48 8B CB FF 50 28 84 C0",
+      "read u8 3"
+     ]
+    },
+    {
+     "pattern": "48 0F 45 D0 48 8B 03 0F B6 48 08 38 4A ?? 75 04 32 DB EB",
+     "ops": [
+      "read u8 13"
+     ]
+    },
+    {
+     "pattern": "48 0F 45 C8 80 79 ?? 03 48 8B 0D ?? ?? ?? ?? 75 32 41 0F B7 54 24 02",
+     "ops": [
+      "read u8 6"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x23",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x23",
+     "status": "resolved"
+    },
+    "1.0.0.4084": null,
+    "1.0.0.4090": {
+     "value": "0x23",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 7053,
+   "name": "CommonStatusActorComponent::FatalFlag",
+   "cpp": "cdal::ids::CommonStatusActorComponent::FatalFlag",
+   "c": "CDAL_ID_CommonStatusActorComponent_FatalFlag",
+   "kind": "offset",
+   "area": "actor_mapping",
+   "retired": false,
+   "description": "Byte offset in the status component of a flag that is nonzero while the actor has taken a fatal hit and isn't dead yet. The component is [[actor + Actor::Components (195)] + ActorComponents::Status]. DeadFlag (317) is the next byte. The client's handler of TrocTrNotifyHandleFatalAck (1062) sets this one and clears the other with one 16-bit store, and CommonStatusActorComponent::HandleDead (386) does the reverse, so at most one of the two is set. The game's own checks test both. It is not proof of a coming death: a downed character that can still be revived has it too, and reviving clears both. Hold the actor's scope and read lock. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090. In game on 1.0.0.4090 (25 December 2026) two killed bandits had it 0.05 seconds after the damage request, in the same frame as health 0, and DeadFlag 5.07 seconds after it.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "The handler of TrocTrNotifyHandleFatalAck (1062) calls a function that stores the word 1 at this offset, which sets this byte and clears DeadFlag (317) in the next one. Second run: a check loads the status component from [[actor+0x68]+0x20] and tests this byte and then DeadFlag.",
+    "checked_builds": [
+     "1.0.0.3999",
+     "1.0.0.4014",
+     "1.0.0.4090"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal resolve",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "66 41 C7 86 ?? ?? 00 00 01 00 C6 85 90 00 00 00 13",
+     "ops": [
+      "read u32 4"
+     ]
+    },
+    {
+     "pattern": "49 8B 40 68 48 8B 48 20 80 B9 ?? ?? ?? ?? 00 75 09 80 B9 ?? ?? ?? ?? 00 74 10",
+     "ops": [
+      "read u32 10"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x292",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x292",
+     "status": "resolved"
+    },
+    "1.0.0.4084": null,
+    "1.0.0.4090": {
+     "value": "0x292",
      "status": "resolved"
     }
    }

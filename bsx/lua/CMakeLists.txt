@@ -148,6 +148,10 @@ if(CDAL_BUILD_TESTS)
         "${CMAKE_CURRENT_SOURCE_DIR}/examples/arc_beacon" --mock-world --fast --seconds 1)
     set_tests_properties(bsx_lua_run_arc_beacon PROPERTIES PASS_REGULAR_EXPRESSION "Arc Beacon.*on"
         FAIL_REGULAR_EXPRESSION "shortcut unavailable|last error|needs Changes approval")
+    add_test(NAME bsx_lua_run_attack_warning COMMAND bsx_lua_run
+        "${CMAKE_CURRENT_SOURCE_DIR}/examples/attack_warning" --mock-world --seconds 3)
+    set_tests_properties(bsx_lua_run_attack_warning PROPERTIES PASS_REGULAR_EXPRESSION "Enemy 1002 attacks from"
+        FAIL_REGULAR_EXPRESSION "No light|last error|Approve Changes")
     add_test(NAME bsx_lua_abilities COMMAND "${lj_build}/src/luajit.exe"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/abilities.lua" "${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME bsx_lua_game_objects COMMAND "${lj_build}/src/luajit.exe"

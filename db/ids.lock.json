@@ -23652,6 +23652,18 @@
     "7050": {
       "name": "StatChange::ApplyByKey_DamageRecordOpen",
       "kind": "code"
+    },
+    "7051": {
+      "name": "CommonTargetActorComponent::CurrentTargetKey",
+      "kind": "offset"
+    },
+    "7052": {
+      "name": "CharacterInfo::BattleOrderType",
+      "kind": "offset"
+    },
+    "7053": {
+      "name": "CommonStatusActorComponent::FatalFlag",
+      "kind": "offset"
     }
   }
 }

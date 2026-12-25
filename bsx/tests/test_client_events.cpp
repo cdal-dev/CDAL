@@ -69,7 +69,7 @@ bool feature(const char* owner, cdal_feature_info& out) {
     }
     return false;
 }
-// This test has ended twice on Windows without a word (December 2026). An exception nobody caught does that.
+// Says why, when an exception nobody caught on this thread would end the test without a word.
 [[noreturn]] void report_exception() {
     const char* what = "no C++ exception";
     std::exception_ptr error = std::current_exception();
@@ -269,9 +269,15 @@ int main(int argc, char** argv) {
         CHECK(camera->acquire(mod, nullptr, 0, &lease, err, sizeof err) == BSX_E_ARGS);
     }
     {
-        // Names and modules of BSX plugins are taken.
+        // Names and modules of BSX plugins are taken. The plugin is a copy in this test's own folder: bsx_safety can
+        // run at the same time, and its settings file beside the original plugins makes one of them end the process.
         auto with_plugins = config;
-        with_plugins.plugin_dir = plugins;
+        with_plugins.plugin_dir = scratch / "plugins";
+        std::filesystem::remove_all(with_plugins.plugin_dir);
+        std::filesystem::create_directories(with_plugins.plugin_dir);
+        for (const auto& file : std::filesystem::directory_iterator(plugins))
+            if (file.path().stem() == "b_healthy")
+                std::filesystem::copy_file(file.path(), with_plugins.plugin_dir / file.path().filename());
         bsx::Loader loader(with_plugins);
         loader.run();
         const auto* ev = static_cast<const bsx_events_service_v1*>(loader.get_service(BSX_EVENTS_SERVICE_V1));

@@ -209,7 +209,7 @@ local function apply(p, source, cfg)
     local direct, nearby, seen = p.actor_key or 0, {}, {[source]=true}
     for _, a in ipairs(rows) do
         if a.key and a.key > 0 and not seen[a.key] and not a.controlled and a.dead == false
-            and (a.kind == "normal" or a.kind == "child") and a.x and a.y and a.z then
+            and not a.dying and (a.kind == "normal" or a.kind == "child") and a.x and a.y and a.z then
             local d = distance(p,a)
             local first = a.key == direct
             if (first and d <= cfg.HitRadius+0.75) or

@@ -78,6 +78,10 @@ struct HostSnapshotFixture : ReadFixture {
         world.actors[0].display_name = "Kliff";
         world.actors[0].has_faction = true;
         world.actors[0].faction = 4;
+        world.actors[0].has_dying = true;
+        world.actors[0].dying = true;
+        world.actors[0].has_battle_order_type = true;
+        world.actors[0].battle_order_type = 3;
         world.actors[1].kind = 2;
         world.actors[1].has_character_row = true;
         world.actors[1].character_row = 12;
@@ -223,8 +227,8 @@ void snapshot_provider_test(const fs::path& root) {
                     assert(#actors == 3 and actors.total == 3 and actors.truncated == true and actors.sequence == 42)
                     assert(actors[1].actor == 0x12340000 and actors[1].key == 0xA0100001 and actors[1].controlled == true and actors[1].dead == false)
                     assert(actors[1].kind == 'normal' and actors[1].yaw_deg == 45.0 and actors[1].distance == 0)
-                    assert(actors[1].character_row == 77 and actors[1].character_name == 'Hero_Kliff' and actors[1].display_name == 'Kliff' and actors[1].faction == 4)
-                    assert(actors[2].dead == true and actors[2].kind == 'child' and actors[2].character_row == 12 and actors[2].character_name == 'Npc_Blacksmith' and actors[2].display_name == 'Master Blacksmith' and actors[2].faction == nil)
+                    assert(actors[1].character_row == 77 and actors[1].character_name == 'Hero_Kliff' and actors[1].display_name == 'Kliff' and actors[1].faction == 4 and actors[1].battle_order_type == 3 and actors[1].dying == true)
+                    assert(actors[2].dead == true and actors[2].kind == 'child' and actors[2].character_row == 12 and actors[2].character_name == 'Npc_Blacksmith' and actors[2].display_name == 'Master Blacksmith' and actors[2].faction == nil and actors[2].battle_order_type == nil and actors[2].dying == nil)
                     assert(game.character_display_name(2) == 'Kliff (Loc)')
                     assert(actors[2].distance and math.abs(actors[2].distance - math.sqrt(10.5 * 10.5 + 20.25 * 20.25)) < 1e-9)
                     assert(actors[3].dead == nil and actors[3].x == nil and actors[3].kind == 'other' and actors[3].distance == nil)

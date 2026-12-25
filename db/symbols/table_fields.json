@@ -9152,6 +9152,53 @@
           "capstone"
         ]
       }
+    },
+    {
+      "id": 7052,
+      "name": "CharacterInfo::BattleOrderType",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Tells creatures that fight from those that don't, as far as the table's values show. Byte offset in a CharacterInfo row, as CharacterStaticStatus::Lookup (6206) returns it: one byte. The game's own name for the field is `_battleOrderType`. In the table of 1.0.0.4090, 4,764 of 7,315 rows have 3: insects except bees and hornets, birds, fish, deer, rabbits, small and farm animals, and most townspeople. Wolves, bears, big cats, crocodiles, bandits and nearly all bosses have 0, 1 or 2. It is no proof: 13 rows with 3 have a battle reaction, all snakes have 3, and some tame animals have another value. What the game does with each value was not established. One reader compares it with 3 and another with the byte of a condition. The actor's current battle order type, which ConditionData_CheckBattleOrderType::Evaluate reads, is a different byte in a component. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090. In game on 1.0.0.4090 (25 December 2026) it was read once for 480 creatures and objects: no harmless animal had 0 and no fighter had 3; bees, bears, snakes and bosses were not among them. Every reader of the table shares the row, and changing it is not shown to be safe.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "str CharacterInfo의 _battleOrderType를 읽어들이는데 실패했다.",
+          "ops": [
+            "add -0x17",
+            "expect 48 8D 57 ?? 48 8B 03 41 B8 01 00 00 00 48 8B CB FF 50 28 84 C0",
+            "read u8 3"
+          ],
+          "source": "CDAL, from the game's code alone. The table loader's own failure message for this field; the instruction in front of it that names the field's place in the row."
+        },
+        {
+          "pattern": "48 0F 45 D0 48 8B 03 0F B6 48 08 38 4A ?? 75 04 32 DB EB",
+          "ops": [
+            "read u8 13"
+          ],
+          "source": "CDAL, from the game's code alone. Code that looks the row up with CharacterStaticStatus::Lookup and compares the field with a condition's byte."
+        },
+        {
+          "pattern": "48 0F 45 C8 80 79 ?? 03 48 8B 0D ?? ?? ?? ?? 75 32 41 0F B7 54 24 02",
+          "ops": [
+            "read u8 6"
+          ],
+          "source": "CDAL, from the game's code alone. Code that looks the row up with CharacterStaticStatus::Lookup and compares the field with 3."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Read from the name alone: the CharacterInfo loader uses the message \"CharacterInfo의 _battleOrderType를 읽어들이는데 실패했다.\" when reading this field fails, and the signature reads the row offset the loader has just passed. Second run: two callers take a row from CharacterStaticStatus::Lookup (6206) and compare the byte at the same offset, one with a condition's byte and one with 3.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal resolve",
+          "capstone"
+        ]
+      }
     }
   ]
 }

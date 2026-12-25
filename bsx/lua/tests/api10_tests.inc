@@ -47,6 +47,87 @@ void action_reader_tests() {
     CHECK(!direct_call(64, Bytes{0xe8, 0xfb}, 0));
 }
 
+void aggro_reader_tests() {
+    using namespace aggro_reader;
+    alignas(8) unsigned char comp[0x200]{};
+    unsigned char list[3 * 0x14]{};
+    const auto put_at = [](unsigned char* at, auto v) { std::memcpy(at, &v, sizeof v); };
+    const auto base = reinterpret_cast<std::uintptr_t>(comp);
+    const auto entries = reinterpret_cast<std::uintptr_t>(list);
+    const auto after = [&](std::uintptr_t current, Keys who) {
+        return is_after(base, current, who, [](std::uintptr_t addr, auto& out) noexcept {
+            std::memcpy(&out, reinterpret_cast<const void*>(addr), sizeof out);
+            return true;
+        });
+    };
+    const Keys player{{77, 78}};
+    // Empty lists, as for an actor that the server simulates: only the current target answers. Key 0 is nobody.
+    CHECK(!after(0x178, player) && !after(0x178, {}));
+    put_at(comp + 0x178, uint32_t{77});
+    CHECK(after(0x178, player) && after(0x178, {{77, 0}}) && !after(0x178, {{88, 0}}) && !after(0, player));
+    put_at(comp + 0x178, uint32_t{78}); // the character in focus, not the one in ControlledActor
+    CHECK(after(0x178, player) && !after(0x178, {{77, 0}}));
+    put_at(comp + 0x178, uint32_t{88}); // busy with someone else
+    CHECK(!after(0x178, player));
+    // An actor that this machine simulates has lists, also while it targets someone else.
+    for (const std::size_t at : {std::size_t{0x120}, std::size_t{0x130}}) {
+        put_at(comp + at, entries);
+        put_at(comp + at + 8, uint32_t{3});
+        put_at(list + 2 * 0x14, uint32_t{77});
+        CHECK(after(0x178, player) && after(0, player) && !after(0, {{90, 0}}));
+        put_at(comp + at + 8, uint32_t{2}); // the entry is past the end
+        CHECK(!after(0x178, player));
+        put_at(comp + at, std::uintptr_t{0});
+    }
+    put_at(comp + 0x108, entries);
+    put_at(comp + 0x110, uint32_t{2});
+    put_at(list + 0x0C + 8, uint32_t{78});
+    CHECK(!after(0x178, player)); // counts only while +0x118 is -1
+    put_at(comp + 0x118, int64_t{-1});
+    CHECK(after(0x178, player));
+}
+
+void script_light_tests() {
+    using namespace script_lights;
+    const auto near_to = [](float a, float b) { return std::abs(a - b) < 0.001f; };
+    Pool pool;
+    Spec spec{};
+    spec.intensity = 10.0f;
+    spec.duration = 2.0f;
+    spec.fade_in = 0.5f;
+    spec.fade_out = 1.0f;
+    uint64_t a = 0, b = 0;
+    CHECK(!pool.shown(100.0).any && pool.add(1, spec, 100.0, a) == Pool::Add::Ok && a);
+    CHECK(pool.shown(100.0).any && pool.shown(100.0).count == 0); // on, but still black
+    CHECK(near_to(pool.shown(100.25).lights[0].intensity, 5.0f) && near_to(pool.shown(100.75).lights[0].intensity, 10.0f));
+    CHECK(near_to(pool.shown(101.5).lights[0].intensity, 5.0f));
+    // Only its own script can touch a light.
+    Change change{};
+    change.has_r = change.has_pos = true;
+    change.r = 7;
+    change.pos[1] = 3.0f;
+    CHECK(!pool.change(2, a, change, 101.0) && !pool.stop(2, a, 0, 101.0) && !pool.alive(2, a, 101.0));
+    CHECK(pool.change(1, a, change, 101.0) && pool.alive(1, a, 101.0));
+    const auto shown = pool.shown(101.0);
+    CHECK(shown.lights[0].r == 7 && shown.lights[0].g == 255 && shown.lights[0].pos[1] == 3.0f);
+    CHECK(!pool.shown(102.0).any && !pool.alive(1, a, 101.0)); // ended lights are dropped for good
+    // stop() fades from the present strength and never makes a light last longer.
+    CHECK(pool.add(1, spec, 200.0, a) == Pool::Add::Ok && pool.stop(1, a, 1.0f, 200.25));
+    CHECK(near_to(pool.shown(200.25).lights[0].intensity, 5.0f) && near_to(pool.shown(200.75).lights[0].intensity, 2.5f));
+    CHECK(pool.stop(1, a, 30.0f, 200.75) && !pool.shown(201.25).any);
+    CHECK(pool.add(1, spec, 300.0, a) == Pool::Add::Ok && pool.stop(1, a, 0.0f, 300.1) && !pool.shown(300.1).any);
+    // Limits: 8 for one script, 24 in all; an ended light makes room.
+    for (unsigned i = 0; i < max_per_script; ++i) CHECK(pool.add(1, spec, 400.0, a) == Pool::Add::Ok);
+    CHECK(pool.add(1, spec, 400.0, b) == Pool::Add::ScriptFull && pool.add(2, spec, 400.0, b) == Pool::Add::Ok);
+    for (unsigned i = 1; i < max_per_script; ++i) CHECK(pool.add(2, spec, 400.0, b) == Pool::Add::Ok);
+    for (unsigned i = 0; i < max_per_script; ++i) CHECK(pool.add(3, spec, 400.0, b) == Pool::Add::Ok);
+    CHECK(pool.add(4, spec, 400.0, b) == Pool::Add::Full && pool.shown(401.0).count == max_total);
+    CHECK(pool.stop_owner(1, 0.0f, 401.0) == max_per_script && pool.shown(401.0).count == max_total - max_per_script);
+    CHECK(pool.add(1, spec, 402.5, b) == Pool::Add::Ok && pool.shown(403.0).count == 1);
+    pool.clear();
+    CHECK(!pool.shown(403.0).any && pool.stop_owner(1, 0.0f, 403.0) == 0);
+}
+
 // game.object inside the real sandbox: guarded reads, widths and signs, needs_ids and both tiers.
 void game_object_tests(const fs::path& root) {
     static struct Memory {
@@ -113,6 +194,8 @@ void game_object_tests(const fs::path& root) {
 
 void api10_tests(const fs::path& root) {
     action_reader_tests();
+    script_light_tests();
+    aggro_reader_tests();
     game_object_tests(root);
     fs::remove_all(root / "game_objects");  // the scripts below use root itself
     {
@@ -263,12 +346,13 @@ void api10_tests(const fs::path& root) {
         assert(not game.audio["post_banked"])
         assert(not game.combat.action and not game.combat.watch_actions and not game.equipment.has_item)
         assert(not game.combat["damage_actor"] and not game.combat["damage_result"])
-        assert(not game.abilities and not game.targeting and not game.projectiles)
+        assert(not game.abilities and not game.targeting and not game.projectiles and not game.lights)
         bsx.log("legacy unchanged")
     )lua", R"({"name":"Legacy","version":"1","lua_api":9})");
     script(root, "reader", R"lua(
         assert(not game.audio["post_banked"])
         assert(game.projectiles == nil and not game.vfx.spawn)
+        assert(game.lights.available() == true and not game.lights.spawn and not game.lights.stop_all)
         assert(not game.combat["damage_actor"] and not game.combat["damage_result"])
         assert(game.combat.action(2) == nil and game.equipment.has_item(0) == nil)
         local cast = assert(game.abilities.new{})
@@ -286,6 +370,15 @@ void api10_tests(const fs::path& root) {
             assert(game.combat.action(0, true).windows[1].tag == 0x13)
             local bad, why = game.combat.action(1)
             assert(not bad and why == "layer unavailable")
+            local other = assert(game.combat.action(0, false, 88))
+            assert(other.actor_key == 88 and other.attack and not other.windows)
+            assert(game.combat.action(nil, nil, {key=88}).actor_key == 88 and game.combat.action(0, nil, 77) == nil)
+            bad, why = game.combat.action(0, nil, 99)
+            assert(not bad and why == "actor not in the actor snapshot")
+            assert(not game.combat.action(0, nil, 0) and not game.combat.action(0, nil, "88") and not game.combat.action(0, nil, 88, 1))
+            local near = assert(game.targeting.around{x=12, y=0, z=0, radius=2, line_of_sight=true})
+            assert(#near == 1 and near[1].key == 88 and near[1].distance == 0 and near.source_key == 77)
+            assert(#assert(game.targeting.around{x=30, y=0, z=0, radius=2}) == 0)
             assert(game.actors().age_ms == 25)
             local target = assert(game.targeting.acquire{max_distance=15})
             assert(target.key == 88 and target.source_key == 77 and target.distance == 12)
@@ -309,6 +402,23 @@ void api10_tests(const fs::path& root) {
         assert(type(game.vfx.spawn) == "function" and type(game.equipment.has_item) == "function")
         assert(game.projectiles.launch_vfx{} == nil)
         bsx.log("visual available")
+        local spawn, first = game.lights.spawn
+        assert(not spawn{x=1, y=2, z=3}) -- no world yet
+        bsx.on("frame", function()
+            local bad, why = spawn{x=1, y=2, z=3, colour=4}
+            if why == "world is not ready" then return end
+            assert(not bad and why == "unknown light option colour")
+            assert(not spawn() and not spawn{x=1, y=2} and not spawn{x=0/0, y=0, z=0} and not spawn{x=1, y=2, z=3, r=256})
+            assert(not spawn{x=1, y=2, z=3, duration=0} and not spawn{x=1, y=2, z=3, duration=1, fade_out=2})
+            if first then assert(not first:alive() and not first:stop() and not first:set{r=1}) end
+            first = assert(spawn{x=1, y=2, z=3, r=255, g=0, b=10, intensity=20, range=6, duration=5, fade_in=1})
+            assert(first:alive() and first:set{x=4, y=5, z=6} and not first:set{x=4} and not first:set{duration=2})
+            local second = assert(spawn{x=0, y=0, z=0})
+            assert(second:stop() == true and second:stop() == false and not second:alive())
+            assert(not first:stop(31) and first:stop(0.5) and first:alive() and game.lights.stop_all() == 1)
+            first = assert(spawn{x=7, y=8, z=9, duration=60})
+            bsx.log("light checks ok")
+        end)
     )lua", R"({"name":"Visual","version":"1","lua_api":10,"changes":true})");
     script(root, "damage", R"lua(
         local damage, result = game.combat.damage_actor, game.combat.damage_result
@@ -401,14 +511,35 @@ void api10_tests(const fs::path& root) {
         ray = {};
         return true;
     };
-    req.read_action = [](void*, uint8_t layer, ActionSample& out, std::string& reason) {
+    req.read_action = [](void*, uint8_t layer, uint32_t actor, ActionSample& out, std::string& reason) {
         if (layer) { reason = "layer unavailable"; return false; }
-        out = {77, 0.5f, 1.0f, true, false};
+        if (actor && actor != 88) { reason = "actor not in the actor snapshot"; return false; }
+        out = {actor ? actor : 77, 0.5f, 1.0f, true, false};
         out.count = 2;
         out.windows[0] = {0.25f, 0.6f, 0x13, {}};
         out.windows[1] = {0.75f, 1.0f, 0x0a, {}};
         return true;
     };
+    static script_lights::Pool lights;
+    static uint64_t light_owner = 0;
+    lights.clear();
+    req.lights_available = [](void*) { return true; };
+    req.light_spawn = [](void*, uint64_t owner, const script_lights::Spec& spec, uint64_t& id, std::string&) {
+        CHECK(owner);
+        light_owner = owner;
+        if (spec.duration == 5.0f) CHECK(spec.g == 0 && spec.b == 10 && spec.fade_in == 1.0f && spec.fade_out == 0.25f);
+        return lights.add(owner, spec, 0.0, id) == script_lights::Pool::Add::Ok;
+    };
+    req.light_change = [](void*, uint64_t owner, uint64_t id, const script_lights::Change& c) {
+        const bool changed = lights.change(owner, id, c, 0.0);
+        if (changed) CHECK(c.has_pos && !c.has_r && !c.has_intensity && c.pos[2] == 6.0f);
+        else CHECK(c.has_r && !c.has_pos); // the light from the frame before, ended by stop_all
+        return changed;
+    };
+    req.light_stop = [](void*, uint64_t owner, uint64_t id, float fade) { return lights.stop(owner, id, fade, 0.0); };
+    req.light_alive = [](void*, uint64_t owner, uint64_t id) { return lights.alive(owner, id, 0.0); };
+    req.light_stop_owner = [](void*, uint64_t owner, float fade) { return lights.stop_owner(owner, fade, 0.0); };
+    req.reset_world_observers = [](void*) { lights.clear(); };
     Host host(fake.api, root, req, configured_limits(fake.api));
     CHECK(host.start());
     fake.send(BSX_EVENT_PLUGINS_LOADED);
@@ -422,14 +553,20 @@ void api10_tests(const fs::path& root) {
     CHECK(fake.logged("action checks 1"));
     if (!fake.logged("damage receipt ok")) for (const auto& msg : fake.logs) std::cerr << msg << '\n';
     CHECK(fake.logged("damage receipt ok"));
+    if (!fake.logged("light checks ok")) for (const auto& msg : fake.logs) std::cerr << msg << '\n';
+    CHECK(fake.logged("light checks ok") && lights.shown(1.0).count == 1);
     fake.send(BSX_EVENT_TITLE_SCREEN);
+    CHECK(!lights.shown(1.0).any); // the light went with the world
     fake.send(BSX_EVENT_WORLD_READY, &wr);
     fake.frame(3);
     CHECK(fake.logged("action checks 2"));
     auto& runtime = HostTestAccess::runtime(host);
     for (auto& s : runtime.scripts) {
         CHECK(((s->required_caps_mask & BSX_LUA_CAP_SERVER_COMMANDS) != 0) == (s->manifest.name == "Damage"));
+        const bool lit = s->spawn_owner == light_owner;
+        CHECK(!lit || lights.shown(1.0).any);
         runtime.set_script_paused(*s, true);
+        CHECK(!lit || !lights.shown(1.0).any); // and with the script
         runtime.set_script_paused(*s, false);
     }
     fake.frame(4);

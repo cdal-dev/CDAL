@@ -141,6 +141,8 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
     "game.vfx",
     "game.combat",
     "game.targeting",
+    "game.lights",
+    "light",
     "object",
     "game.abilities",
     "cast",
@@ -828,6 +830,12 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "name": "game.targeting",
       "type": "BsxTargeting",
       "doc": "Safe, Lua API 10+",
+      "category": "game"
+    },
+    {
+      "name": "game.lights",
+      "type": "BsxLights",
+      "doc": "Lua API 10+, available() is Safe, the rest needs Changes approval",
       "category": "game"
     },
     {
@@ -13903,7 +13911,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "name": "game.actors.has_aggro",
       "category": "game.actors",
       "detail": "(actor, target?) -> boolean?, string?",
-      "doc": "Check whether `actor` currently holds aggro (optionally against `target`). Safe, Lua API 7+ (`SnapshotProvider=1`).",
+      "doc": "Whether `actor` is after `target`: it targets them right now or has them on its aggro list. Up to BSX Lua 0.9.0 only the lists counted, and the game leaves them empty for many enemies. Safe, Lua API 7+ (`SnapshotProvider=1`).",
       "insert": "game.actors.has_aggro(",
       "tier": "safe",
       "luaApi": "Lua API 7+",
@@ -13929,7 +13937,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         {
           "name": "target?",
           "type": "integer|table",
-          "doc": "Optional target key or actor snapshot table containing `.key`."
+          "doc": "Target key or actor snapshot table containing `.key`. Default: the player."
         }
       ],
       "returns": [
@@ -16894,8 +16902,8 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
     {
       "name": "game.combat.action",
       "category": "game.combat",
-      "detail": "(layer?, include_windows?) -> BsxActionSample?, string?",
-      "doc": "Read a controlled actor animation layer. Requires SnapshotProvider=1. Safe, Lua API 10+.",
+      "detail": "(layer?, include_windows?, actor?) -> BsxActionSample?, string?",
+      "doc": "Read an animation layer of the controlled actor, or of any actor in the actor snapshot. Requires SnapshotProvider=1. Safe, Lua API 10+.",
       "insert": "game.combat.action(",
       "tier": "safe",
       "luaApi": "Lua API 10+",
@@ -16922,6 +16930,11 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
           "name": "include_windows?",
           "type": "boolean",
           "doc": "Include individual tag windows, default false"
+        },
+        {
+          "name": "actor?",
+          "type": "integer|table",
+          "doc": "Actor key or a table with .key. Default: the controlled actor. BSX Lua after 0.9.0."
         }
       ],
       "returns": [
@@ -17080,6 +17093,52 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       ]
     },
     {
+      "name": "game.combat.watch_attacks",
+      "category": "game.combat",
+      "detail": "(callback, opts?) -> BsxHandle?, string?",
+      "doc": "Watch the attack animations of enemies near the player. Each enter gets one exit, unless the world changes or the script is paused. Requires SnapshotProvider=1. Safe, Lua API 10+. BSX Lua after 0.9.0.",
+      "insert": "game.combat.watch_attacks(",
+      "tier": "safe",
+      "luaApi": "Lua API 10+",
+      "status": "preview",
+      "statusNote": "Experimental API 10. Not in BSX Lua 0.9.0. Not tried in the game yet.",
+      "requires": {
+        "uses": [
+          "snapshots"
+        ],
+        "ini": [
+          "[Lua] SnapshotProvider=1"
+        ],
+        "changes": false,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [
+        {
+          "name": "callback",
+          "type": "fun(phase:\"enter\"|\"restart\"|\"recovery\"|\"exit\", sample:BsxAttackSample)",
+          "doc": ""
+        },
+        {
+          "name": "opts?",
+          "type": "BsxAttackWatchOptions",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "BsxHandle?",
+          "name": "subscription",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
       "name": "game.equipment.has_item",
       "category": "game.equipment",
       "detail": "(item_key, slot_tag?) -> boolean?, string?",
@@ -17161,6 +17220,247 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         {
           "type": "string?",
           "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.targeting.around",
+      "category": "game.targeting",
+      "detail": "(opts?) -> BsxNearActors?, string?",
+      "doc": "List living actors near a point, closest first. An empty list means nobody was found. Requires SnapshotProvider=1. Safe, Lua API 10+. BSX Lua after 0.9.0.",
+      "insert": "game.targeting.around(",
+      "tier": "safe",
+      "luaApi": "Lua API 10+",
+      "status": "preview",
+      "statusNote": "Experimental API 10. Not in BSX Lua 0.9.0. Not tried in the game yet.",
+      "requires": {
+        "uses": [
+          "snapshots"
+        ],
+        "ini": [
+          "[Lua] SnapshotProvider=1"
+        ],
+        "changes": false,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [
+        {
+          "name": "opts?",
+          "type": "BsxAroundOptions",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "BsxNearActors?",
+          "name": "actors",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.lights.available",
+      "category": "game.lights",
+      "detail": "() -> boolean",
+      "doc": "Whether this game build can show script lights. Safe, Lua API 10+. BSX Lua after 0.9.0.",
+      "insert": "game.lights.available()",
+      "tier": "safe",
+      "luaApi": "Lua API 10+",
+      "status": "preview",
+      "statusNote": "Experimental API 10. Not in BSX Lua 0.9.0. Not tried in the game yet.",
+      "requires": {
+        "uses": [],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "boolean",
+          "name": "available",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.lights.spawn",
+      "category": "game.lights",
+      "detail": "(opts) -> BsxLight?, string?",
+      "doc": "Make a point light that ends by itself. Each script has up to 8, all scripts together 24. Lights end when the script stops, is paused or the world changes. Changes approval, Lua API 10+. BSX Lua after 0.9.0.",
+      "insert": "game.lights.spawn(",
+      "tier": "changes",
+      "luaApi": "Lua API 10+",
+      "status": "preview",
+      "statusNote": "Experimental API 10. Not in BSX Lua 0.9.0. Not tried in the game yet.",
+      "requires": {
+        "uses": [],
+        "ini": [],
+        "changes": true,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [
+        {
+          "name": "opts",
+          "type": "BsxLightSpawnOptions",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "BsxLight?",
+          "name": "light",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.lights.stop_all",
+      "category": "game.lights",
+      "detail": "(fade_sec?) -> integer?, string?",
+      "doc": "End all lights of this script. Changes approval, Lua API 10+. BSX Lua after 0.9.0.",
+      "insert": "game.lights.stop_all(",
+      "tier": "changes",
+      "luaApi": "Lua API 10+",
+      "status": "preview",
+      "statusNote": "Experimental API 10. Not in BSX Lua 0.9.0. Not tried in the game yet.",
+      "requires": {
+        "uses": [],
+        "ini": [],
+        "changes": true,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [
+        {
+          "name": "fade_sec?",
+          "type": "number",
+          "doc": "0 (default) to 30"
+        }
+      ],
+      "returns": [
+        {
+          "type": "integer?",
+          "name": "stopped",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "light:set",
+      "category": "light",
+      "detail": "(opts) -> boolean?, string?",
+      "doc": "Move the light or change its look. Fields left out stay as they are. Changes approval, Lua API 10+.",
+      "insert": "light:set(",
+      "tier": "changes",
+      "luaApi": "Lua API 10+",
+      "status": "preview",
+      "statusNote": "Experimental API 10. Not in BSX Lua 0.9.0. Not tried in the game yet.",
+      "requires": {
+        "uses": [],
+        "ini": [],
+        "changes": true,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [
+        {
+          "name": "opts",
+          "type": "BsxLightOptions",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "changed",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "light:stop",
+      "category": "light",
+      "detail": "(fade_sec?) -> boolean?, string?",
+      "doc": "End the light, at once or with a fade. It never lasts longer than its duration. Changes approval, Lua API 10+.",
+      "insert": "light:stop(",
+      "tier": "changes",
+      "luaApi": "Lua API 10+",
+      "status": "preview",
+      "statusNote": "Experimental API 10. Not in BSX Lua 0.9.0. Not tried in the game yet.",
+      "requires": {
+        "uses": [],
+        "ini": [],
+        "changes": true,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [
+        {
+          "name": "fade_sec?",
+          "type": "number",
+          "doc": "0 (default) to 30"
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "stopped",
+          "doc": "False when it had already ended"
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "light:alive",
+      "category": "light",
+      "detail": "() -> boolean",
+      "doc": "Whether the light is still on. Changes approval, Lua API 10+.",
+      "insert": "light:alive()",
+      "tier": "changes",
+      "luaApi": "Lua API 10+",
+      "status": "preview",
+      "statusNote": "Experimental API 10. Not in BSX Lua 0.9.0. Not tried in the game yet.",
+      "requires": {
+        "uses": [],
+        "ini": [],
+        "changes": true,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "boolean",
+          "name": "alive",
           "doc": ""
         }
       ]
@@ -28966,7 +29266,12 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         {
           "name": "dead?",
           "type": "boolean",
-          "doc": ""
+          "doc": "The game sets it up to about five seconds after the killing blow. See `dying`."
+        },
+        {
+          "name": "dying?",
+          "type": "boolean",
+          "doc": "A fatal hit landed and `dead` isn't set yet. A downed character that can still be revived has it too. Left out on game builds without a value for it."
         },
         {
           "name": "x?",
@@ -29012,6 +29317,11 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
           "name": "faction?",
           "type": "integer",
           "doc": ""
+        },
+        {
+          "name": "battle_order_type?",
+          "type": "integer",
+          "doc": "The game's own mark on the creature: 3 for nearly all animals that don't fight (birds, insects, small animals), another value for wolves, bears, people and bosses. Left out on game builds without a value for it."
         }
       ]
     },
@@ -34414,6 +34724,11 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
           "doc": "Safe, Lua API 10+"
         },
         {
+          "name": "lights",
+          "type": "BsxLights",
+          "doc": "Lua API 10+, available() is Safe, the rest needs Changes approval"
+        },
+        {
           "name": "abilities",
           "type": "BsxAbilities",
           "doc": "Safe, Lua API 10+"
@@ -35518,6 +35833,73 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         }
       ]
     },
+    "BsxAttackWatchOptions": {
+      "base": "",
+      "doc": "",
+      "fields": [
+        {
+          "name": "radius?",
+          "type": "number",
+          "doc": "Metres around the player, 1..60, default 15"
+        },
+        {
+          "name": "limit?",
+          "type": "integer",
+          "doc": "Closest enemies to follow, 1..16, default 8"
+        },
+        {
+          "name": "layer?",
+          "type": "integer",
+          "doc": "0 (default) or 1"
+        },
+        {
+          "name": "hostile?",
+          "type": "boolean",
+          "doc": "Only hostile actors, default true"
+        },
+        {
+          "name": "use_aggro?",
+          "type": "boolean",
+          "doc": "Also neutral or unknown actors with aggro toward the player, except harmless animals"
+        },
+        {
+          "name": "interval?",
+          "type": "number",
+          "doc": "Seconds between reads, 0..0.5, default 0.03"
+        }
+      ]
+    },
+    "BsxAttackSample": {
+      "base": "BsxActionSample",
+      "doc": "",
+      "fields": [
+        {
+          "name": "x",
+          "type": "number",
+          "doc": "Position from the latest search, at most about 0.2 seconds old"
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "z",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "distance",
+          "type": "number",
+          "doc": "Metres from the player"
+        },
+        {
+          "name": "ended?",
+          "type": "\"done\"|\"gone\"|\"unreadable\"",
+          "doc": "On exit: the clip ended, the enemy died or left the radius, or it could not be read"
+        }
+      ]
+    },
     "BsxTargetOptions": {
       "base": "",
       "doc": "",
@@ -35607,6 +35989,206 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
           "name": "sequence",
           "type": "integer",
           "doc": ""
+        }
+      ]
+    },
+    "BsxAroundOptions": {
+      "base": "",
+      "doc": "",
+      "fields": [
+        {
+          "name": "x?",
+          "type": "number",
+          "doc": "World position. Give x, y and z together, or none of them for the player's position"
+        },
+        {
+          "name": "y?",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "z?",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "radius?",
+          "type": "number",
+          "doc": "Metres, 0.1..200, default 10"
+        },
+        {
+          "name": "limit?",
+          "type": "integer",
+          "doc": "1..64, default 16"
+        },
+        {
+          "name": "hostile?",
+          "type": "boolean",
+          "doc": "Only hostile actors, default true"
+        },
+        {
+          "name": "use_aggro?",
+          "type": "boolean",
+          "doc": "Also neutral or unknown actors with aggro toward the player, except harmless animals"
+        },
+        {
+          "name": "line_of_sight?",
+          "type": "boolean",
+          "doc": "Only actors with a clear ray from the point, default false"
+        },
+        {
+          "name": "max_age_ms?",
+          "type": "number",
+          "doc": "Maximum age of the actor snapshot, default 250"
+        }
+      ]
+    },
+    "BsxNearActor": {
+      "base": "",
+      "doc": "",
+      "fields": [
+        {
+          "name": "key",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "x",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "z",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "distance",
+          "type": "number",
+          "doc": "Metres from the point"
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "doc": ""
+        },
+        {
+          "name": "character_name?",
+          "type": "string",
+          "doc": ""
+        },
+        {
+          "name": "faction?",
+          "type": "integer",
+          "doc": ""
+        }
+      ]
+    },
+    "BsxNearActors": {
+      "base": "",
+      "doc": "",
+      "fields": [
+        {
+          "name": "[integer]",
+          "type": "BsxNearActor",
+          "doc": "Closest first"
+        },
+        {
+          "name": "source_key",
+          "type": "integer",
+          "doc": "The controlled actor"
+        },
+        {
+          "name": "sequence",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "age_ms",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "truncated",
+          "type": "boolean",
+          "doc": "True when the limit or a search budget may have left actors out"
+        }
+      ]
+    },
+    "BsxLightOptions": {
+      "base": "",
+      "doc": "",
+      "fields": [
+        {
+          "name": "x?",
+          "type": "number",
+          "doc": "World position. x, y and z go together, and spawn needs them"
+        },
+        {
+          "name": "y?",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "z?",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "r?",
+          "type": "integer",
+          "doc": "0..255, default 255"
+        },
+        {
+          "name": "g?",
+          "type": "integer",
+          "doc": "0..255, default 255"
+        },
+        {
+          "name": "b?",
+          "type": "integer",
+          "doc": "0..255, default 255"
+        },
+        {
+          "name": "intensity?",
+          "type": "number",
+          "doc": "0..150, default 12"
+        },
+        {
+          "name": "range?",
+          "type": "number",
+          "doc": "Metres, 0.5..50, default 10"
+        },
+        {
+          "name": "softness?",
+          "type": "number",
+          "doc": "0.01..3, default 0.35"
+        }
+      ]
+    },
+    "BsxLightSpawnOptions": {
+      "base": "BsxLightOptions",
+      "doc": "",
+      "fields": [
+        {
+          "name": "duration?",
+          "type": "number",
+          "doc": "Seconds, 0.05..300, default 1"
+        },
+        {
+          "name": "fade_in?",
+          "type": "number",
+          "doc": "Seconds, part of the duration, default 0"
+        },
+        {
+          "name": "fade_out?",
+          "type": "number",
+          "doc": "Seconds, part of the duration, default 0.25 or half of a shorter duration"
         }
       ]
     },

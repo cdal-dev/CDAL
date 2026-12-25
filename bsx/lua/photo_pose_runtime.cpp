@@ -18,6 +18,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -343,6 +344,8 @@ struct PhotoRuntime {
     std::mutex lights_mutex;
     core::StudioLightState studio_lights[core::kStudioLightCount]{};
     std::atomic<bool> studio_lights_any_enabled{false};
+    script_lights::Pool script_lights;             // under lights_mutex; game.photo's resets leave it alone
+    std::atomic<bool> script_lights_any{false};
     std::atomic<bool> suppress_lantern_light{false};
     std::mutex waist_mutex;
     core::Vec3 kliff_waist_pos{0.0f, 0.0f, 0.0f};
@@ -1348,6 +1351,27 @@ void inject_studio_lights_seh(void* mgr, const core::StudioLightState snap[core:
                 core::build_studio_light_emitter_structs(emitters[k], desc, entry);
                 g_rt.fn_add_light(mgr, entry, emitters[k].pos);
             }
+        }
+    } __except (EXCEPTION_EXECUTE_HANDLER) {}
+}
+
+void inject_script_lights_seh(void* mgr, const script_lights::Pool::Shown& shown) noexcept {
+    if (!mgr || !g_rt.fn_add_light) return;
+    __try {
+        for (std::size_t i = 0; i < shown.count; ++i) {
+            const auto& l = shown.lights[i];
+            core::StudioLightEmitter em{};
+            std::memcpy(em.pos, l.pos, sizeof em.pos);
+            em.r = l.r;
+            em.g = l.g;
+            em.b = l.b;
+            em.intensity = l.intensity;
+            em.range = l.range;
+            em.inner_radius = l.softness;
+            alignas(16) uint8_t desc[0x78];
+            alignas(16) uint8_t entry[0xB8];
+            core::build_studio_light_emitter_structs(em, desc, entry);
+            g_rt.fn_add_light(mgr, entry, em.pos);
         }
     } __except (EXCEPTION_EXECUTE_HANDLER) {}
 }
@@ -2436,11 +2460,16 @@ void* light_mgr_from_context(const cdal_context& ctx, bsx::lua::LightMgrReg reg)
     }
 }
 
+double light_clock() noexcept {
+    return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
 void on_light_pack_begin_with_mgr(void* mgr) {
     if (!mgr || g_rt.shutting_down.load(std::memory_order_acquire)) return;
     const bool want_lights = g_rt.studio_lights_any_enabled.load(std::memory_order_acquire);
     const bool want_lantern_off = g_rt.suppress_lantern_light.load(std::memory_order_acquire);
-    if (!want_lights && !want_lantern_off) return;
+    const bool want_script_lights = g_rt.script_lights_any.load(std::memory_order_acquire);
+    if (!want_lights && !want_lantern_off && !want_script_lights) return;
 
     if (want_lantern_off && g_rt.kliff_waist_valid.load(std::memory_order_acquire)) {
         float waist[3]{};
@@ -2451,6 +2480,16 @@ void on_light_pack_begin_with_mgr(void* mgr) {
             waist[2] = g_rt.kliff_waist_pos.z;
         }
         (void)suppress_kliff_lantern_lights_seh(mgr, waist, core::kLanternSuppressRadius);
+    }
+
+    if (want_script_lights) {
+        script_lights::Pool::Shown shown;
+        {
+            std::lock_guard<std::mutex> lk(g_rt.lights_mutex);
+            shown = g_rt.script_lights.shown(light_clock());
+            if (!shown.any) g_rt.script_lights_any.store(false, std::memory_order_release);
+        }
+        if (shown.count) inject_script_lights_seh(mgr, shown);
     }
 
     if (!want_lights || !g_rt.fn_add_light) return;
@@ -3828,6 +3867,44 @@ bool set_light(int32_t slot, const core::StudioLightState& state, std::string& e
     return true;
 }
 
+bool spawn_script_light(uint64_t owner, const script_lights::Spec& spec, uint64_t& id, std::string& error) {
+    if (!ensure_lights_feature(error)) return false;
+    std::lock_guard<std::mutex> lk(g_rt.lights_mutex);
+    switch (g_rt.script_lights.add(owner, spec, light_clock(), id)) {
+    case script_lights::Pool::Add::ScriptFull: error = "this script already has 8 lights"; return false;
+    case script_lights::Pool::Add::Full: error = "all 24 script lights are in use"; return false;
+    case script_lights::Pool::Add::Ok: break;
+    }
+    g_rt.script_lights_any.store(true, std::memory_order_release);
+    return true;
+}
+
+bool change_script_light(uint64_t owner, uint64_t id, const script_lights::Change& change) {
+    std::lock_guard<std::mutex> lk(g_rt.lights_mutex);
+    return g_rt.script_lights.change(owner, id, change, light_clock());
+}
+
+bool stop_script_light(uint64_t owner, uint64_t id, float fade) {
+    std::lock_guard<std::mutex> lk(g_rt.lights_mutex);
+    return g_rt.script_lights.stop(owner, id, fade, light_clock());
+}
+
+bool script_light_alive(uint64_t owner, uint64_t id) {
+    std::lock_guard<std::mutex> lk(g_rt.lights_mutex);
+    return g_rt.script_lights.alive(owner, id, light_clock());
+}
+
+uint32_t stop_script_lights(uint64_t owner, float fade) {
+    std::lock_guard<std::mutex> lk(g_rt.lights_mutex);
+    return g_rt.script_lights.stop_owner(owner, fade, light_clock());
+}
+
+void clear_script_lights() noexcept {
+    std::lock_guard<std::mutex> lk(g_rt.lights_mutex);
+    g_rt.script_lights.clear();
+    g_rt.script_lights_any.store(false, std::memory_order_release);
+}
+
 bool set_lantern_suppressed(bool suppressed, std::string& error) {
     if (!ensure_lights_feature(error)) return false;
     g_rt.suppress_lantern_light.store(suppressed, std::memory_order_release);
@@ -3995,6 +4072,7 @@ void reset_overrides(bool restore_live_actor) noexcept {
 void shutdown() noexcept {
     g_rt.shutting_down.store(true, std::memory_order_release);
     reset_overrides(false);
+    clear_script_lights();
 
     SrwExclusiveGuard lk(g_rt.init_lock);
     g_rt.hook_light_pack_alt.reset();
@@ -4082,6 +4160,15 @@ bool set_light(int32_t, const photo_pose_core::StudioLightState&, std::string& e
     return false;
 }
 bool set_lantern_suppressed(bool, std::string& error) { error = "CDAL hooks unavailable"; return false; }
+bool spawn_script_light(uint64_t, const script_lights::Spec&, uint64_t&, std::string& error) {
+    error = "CDAL hooks unavailable";
+    return false;
+}
+bool change_script_light(uint64_t, uint64_t, const script_lights::Change&) { return false; }
+bool stop_script_light(uint64_t, uint64_t, float) { return false; }
+bool script_light_alive(uint64_t, uint64_t) { return false; }
+uint32_t stop_script_lights(uint64_t, float) { return 0; }
+void clear_script_lights() noexcept {}
 void tick_frame() noexcept {}
 void reset_overrides(bool) noexcept {}
 void shutdown() noexcept {}

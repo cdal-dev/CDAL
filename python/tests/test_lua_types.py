@@ -361,12 +361,12 @@ MODULE_FIELDS = {
     "set_boss_rush_limit_scale": ["function game.minigames.set_boss_rush_limit_scale("],
     "auto_pickup": ["function game.interaction.auto_pickup("],
     "vfx": ["---@field vfx BsxVfx", "game.vfx = {}"],
-    "available": ["function game.vfx.available(", "function game.audio.available("],
+    "available": ["function game.vfx.available(", "function game.audio.available(", "function game.lights.available("],
     "catalog": ["function game.vfx.catalog(", "function game.audio.catalog("],
     "sockets": ["function game.vfx.sockets("],
     "socket_transform": ["function game.vfx.socket_transform("],
-    "spawn": ["function game.vfx.spawn("],
-    "stop_all": ["function game.vfx.stop_all("],
+    "spawn": ["function game.vfx.spawn(", "function game.lights.spawn("],
+    "stop_all": ["function game.vfx.stop_all(", "function game.lights.stop_all("],
     "combat": ["---@field combat BsxCombat", "game.combat = {}"],
     "audio": ["---@field audio BsxAudioGame", "game.audio = {}"],
     "render": ["---@field render BsxRender", "game.render = {}"],
@@ -592,6 +592,7 @@ MODULE_FIELDS = {
     "vortex_step": ["function game.physics.vortex_step("],
     "antigrav_pulse": ["function game.physics.antigrav_pulse("],
     "apply_bone_impulse": ["function game.physics.apply_bone_impulse("],
+    "lights": ["---@field lights BsxLights", "game.lights = {}"],
     "photo": ["---@field photo BsxPhoto", "game.photo = {}"],
     "text": ["---@field text BsxText", "game.text = {}"],
     "revert": ["function game.text.revert("],
@@ -738,7 +739,7 @@ def test_registered_tables_and_functions_are_typed():
         assert_registration_coverage(registrations(text), expected, meta)
     assert_registration_coverage(sandbox_names, SANDBOX_FIELDS, meta)
     for text, expected, repeated in [
-        (modules, MODULE_FIELDS, {"mem": 2, "config": 2, "list": 5, "add": 3, "equip": 2, "unequip": 2, "find": 9, "info": 9, "status": 5, "set": 2, "clear": 2, "active": 3, "remove": 2, "available": 2, "catalog": 2, "reset": 4, "__call": 3, "__metatable": 3}),
+        (modules, MODULE_FIELDS, {"mem": 2, "config": 2, "list": 5, "add": 3, "equip": 2, "unequip": 2, "find": 9, "info": 9, "status": 5, "set": 2, "clear": 2, "active": 3, "remove": 2, "available": 3, "spawn": 2, "stop_all": 2, "catalog": 2, "reset": 4, "__call": 3, "__metatable": 3}),
         (sandbox, SANDBOX_FIELDS, {"require": 2}), (save, SAVE_FIELDS, {}),  # native or folder require
         (bus, BUS_FIELDS, {}),
         (ui, UI_FIELDS, {}), (look, APPEARANCE_FIELDS, {}),
@@ -787,7 +788,7 @@ def test_included_helper_sources_are_classified():
     includes = set(re.findall(r'^#include "([^"]+\.inc)"', source("modules.cpp"), re.MULTILINE))
     assert includes == {"request_helpers.inc", "read_helpers.inc", "position_helpers.inc",
                         "policy_helpers.inc", "inventory_snapshots.inc", "rule_helpers.inc", "ability_helpers.inc",
-                        "companion_helpers.inc"}
+                        "companion_helpers.inc", "light_helpers.inc"}
     rule_helpers = source("rule_helpers.inc")
     # Rule handles are built from a method table, not lua_setfield registrations on modules.
     methods = set(re.findall(r'\{"(\w+)", rule_\w+\}', rule_helpers))
@@ -1063,7 +1064,8 @@ def test_embedded_ability_signatures_and_tiers():
 
     embedded = set(re.findall(r"^function (game\.\w+\.\w+)\(", source("abilities.lua"), re.MULTILINE))
     embedded.update(re.findall(r"^    function ((?:cast|shot):\w+)\(", source("abilities.lua"), re.MULTILINE))
-    assert embedded == {"game.combat.watch_actions", "game.targeting.acquire", "game.abilities.new",
+    assert embedded == {"game.combat.watch_actions", "game.combat.watch_attacks", "game.targeting.acquire",
+                        "game.targeting.around", "game.abilities.new",
                         "game.projectiles.launch_vfx", "cast:begin", "cast:release", "cast:tick",
                         "cast:cancel", "shot:step", "shot:cancel"}
     functions = {f["name"]: f for f in parse_bsx_lua(META)["functions"]}
@@ -1077,6 +1079,19 @@ def test_embedded_ability_signatures_and_tiers():
         if name.startswith(("game.combat.", "game.targeting.", "game.projectiles.")):
             assert entry["uses"] == ["snapshots"] and entry["ini"] == ["[Lua] SnapshotProvider=1"]
     assert requirements["game.equipment.has_item"]["uses"] == ["inventory", "definitions"]
+
+
+def test_script_light_registrations_and_tiers():
+    from cdal_tools.bsx_api_export import parse_bsx_lua
+
+    methods = set(re.findall(r'lua_setfield\(L, -2, "([a-z]\w*)"\)', source("light_helpers.inc")))
+    assert methods == {"set", "stop", "alive"}
+    functions = {f["name"]: f for f in parse_bsx_lua(META)["functions"]}
+    lights = {n for n in functions if n.startswith(("game.lights.", "light:"))}
+    assert lights == {"game.lights.available", "game.lights.spawn", "game.lights.stop_all"} | {"light:" + m for m in methods}
+    for name in lights:
+        entry = functions[name]["requires"]
+        assert entry["minApi"] == 10 and not entry["native"] and entry["changes"] == (name != "game.lights.available")
 
 
 def test_bsx_api_export_matches_studio_catalog():

@@ -719,6 +719,7 @@ int game_actors(lua_State* L) {
         const char* kind_str = a.kind == 1 ? "normal" : (a.kind == 2 ? "child" : "other");
         lua_pushstring(L, kind_str); lua_setfield(L, -2, "kind");
         if (a.has_dead) { lua_pushboolean(L, a.dead ? 1 : 0); lua_setfield(L, -2, "dead"); }
+        if (a.has_dying) { lua_pushboolean(L, a.dying ? 1 : 0); lua_setfield(L, -2, "dying"); }
         if (a.has_position) {
             number_field(L, "x", a.position[0]);
             number_field(L, "y", a.position[1]);
@@ -743,6 +744,7 @@ int game_actors(lua_State* L) {
             lua_setfield(L, -2, "display_name");
         }
         if (a.has_faction) number_field(L, "faction", static_cast<double>(a.faction));
+        if (a.has_battle_order_type) number_field(L, "battle_order_type", static_cast<double>(a.battle_order_type));
         lua_rawseti(L, -2, ++pushed);
     };
     for (const auto& a : snap.actors) push_actor_row(a, nullptr);
@@ -822,6 +824,7 @@ int actors_nearby(lua_State* L) {
         const char* kind_str = a.kind == 1 ? "normal" : (a.kind == 2 ? "child" : "other");
         lua_pushstring(L, kind_str); lua_setfield(L, -2, "kind");
         if (a.has_dead) { lua_pushboolean(L, a.dead ? 1 : 0); lua_setfield(L, -2, "dead"); }
+        if (a.has_dying) { lua_pushboolean(L, a.dying ? 1 : 0); lua_setfield(L, -2, "dying"); }
         number_field(L, "x", a.position[0]);
         number_field(L, "y", a.position[1]);
         number_field(L, "z", a.position[2]);
@@ -837,6 +840,7 @@ int actors_nearby(lua_State* L) {
             lua_setfield(L, -2, "display_name");
         }
         if (a.has_faction) number_field(L, "faction", static_cast<double>(a.faction));
+        if (a.has_battle_order_type) number_field(L, "battle_order_type", static_cast<double>(a.battle_order_type));
         lua_rawseti(L, -2, ++pushed);
     }
     number_field(L, "sequence", static_cast<double>(snap.sequence));

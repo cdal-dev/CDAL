@@ -92,8 +92,8 @@ local watcher = assert(game.combat.watch_actions(0, function(phase, s)
     phases[#phases+1] = phase
     s.attack = false
 end))
-local function frame(attack, recovery, elapsed, k)
-    sample = {attack=attack, recovery=recovery, elapsed=elapsed, actor_key=k or 1}
+local function frame(attack, recovery, elapsed, k, duration)
+    sample = {attack=attack, recovery=recovery, elapsed=elapsed, actor_key=k or 1, duration=duration or 1}
     onframe()
 end
 frame(false,false,0)
@@ -101,7 +101,8 @@ frame(true,false,0.2)
 frame(true,true,0.7)
 frame(true,true,0.8)
 frame(true,false,0.1)
-frame(false,false,0.2)
+frame(true,false,0.3,1,2) -- another clip, first seen later than the one before it
+frame(false,false,0.2,1,2)
 sample = nil
 onframe()
 frame(true,false,0.3)
@@ -110,9 +111,103 @@ world = world+1
 frame(true,false,0,2)
 pause = pause+1
 frame(false,false,0,2)
-assert(table.concat(phases,",") == "enter,recovery,restart,exit")
+assert(table.concat(phases,",") == "enter,recovery,restart,restart,exit")
 watcher:off()
 assert(not onframe and not game.combat.watch_actions(2, function() end))
+
+-- Everyone near a point, closest first.
+local around = game.targeting.around
+local function keys(list)
+    local out = {}
+    for i, e in ipairs(assert(list)) do out[i] = e.key end
+    return table.concat(out, ",")
+end
+rows[1].x, rows[3].x = 0, 10
+local second = {key=4, x=13, y=0, z=0, dead=false, faction=8, kind="normal"}
+local corpse = {key=5, x=10, y=0, z=0, dead=true, faction=8, kind="normal"}
+rows[4], rows[5] = second, corpse
+assert(keys(around{x=14, y=0, z=0, radius=5}) == "4,3" and keys(around{x=14, y=0, z=0, radius=2}) == "4")
+assert(keys(around()) == "3" and keys(around{radius=20}) == "3,4" and keys(around{x=50, y=0, z=0}) == "")
+assert(keys(around{radius=20, hostile=false}) == "2,3,4")
+local few = around{radius=20, limit=1}
+assert(keys(few) == "3" and few.truncated and few.source_key == 1 and few.sequence == 456 and few.age_ms == 100)
+assert(not around{radius=20}.truncated and around{radius=20}[2].distance == 13)
+calls, ray = 0, {hit=true, actor_key=0}
+assert(keys(around{radius=20, line_of_sight=true}) == "" and calls == 2 and keys(around{radius=20}) == "3,4")
+ray.actor_key = 4
+assert(keys(around{radius=20, line_of_sight=true}) == "4")
+ray = nil
+result, why = around{radius=20, line_of_sight=true}
+assert(not result and why == "ray refused")
+ray = {hit=false}
+assert(not around{x=1} and not around{radius=0} and not around{limit=1.5} and not around{limit=65} and not around{range=3})
+rows.age_ms = 300
+assert(not around() and around{max_age_ms=300})
+rows.age_ms = 100
+-- A crowd is searched with a bounded number of hostility checks and rays, and says so.
+for i = 1, 70 do rows[#rows+1] = {key=100+i, x=20, y=0, z=0, dead=false, faction=9, kind="normal"} end
+local asked = 0
+game.factions.agreement = function(_, f) asked = asked+1; return f == 9 and 3 or relation end
+local crowd = around{radius=30, limit=64}
+assert(keys(crowd) == "3,4" and asked == 64 and crowd.truncated)
+calls = 0
+assert(#around{radius=30, limit=64, hostile=false, line_of_sight=true} == 32 and calls == 32)
+for i = #rows, 6, -1 do rows[i] = nil end
+game.factions.agreement = function() return relation end
+
+-- Attack warnings: each "enter" is closed by an "exit".
+local acts, seen = {}, {}
+game.combat.action = function(layer, spans, k)
+    assert(layer == 0)
+    local a = acts[k]
+    return a and {actor_key=k, layer=0, attack=a[1], recovery=a[2], elapsed=a[3], duration=a.duration or 1,
+                  windows=spans and a.windows or nil}
+end
+assert(not game.combat.watch_attacks() and not game.combat.watch_attacks(print, {radius=0}))
+assert(not game.combat.watch_attacks(print, {layer=2}) and not game.combat.watch_attacks(print, {limit=17}))
+local warn = assert(game.combat.watch_attacks(function(phase, s)
+    seen[#seen+1] = phase..s.actor_key..(s.ended and ":"..s.ended or "")
+    s.attack, s.elapsed = false, 0
+end, {radius=20}))
+local function run(a, b, dt)
+    acts[3], acts[4], time = a, b, time+(dt or 0.05)
+    seen = {}
+    onframe()
+    return table.concat(seen, " ")
+end
+time = 100
+local idle = {false, false, 0}
+assert(run(idle, idle) == "" and run({true, false, 0.1}, idle) == "enter3" and run({true, false, 0.2}, idle) == "")
+assert(run({true, true, 0.6}, {true, false, 0.3}) == "recovery3 enter4" and run({true, true, 0.7}, idle) == "exit4:done")
+assert(run({true, false, 0.1}, idle) == "restart3" and run(idle, idle) == "exit3:done")
+assert(run({true, false, 0.1}, idle) == "enter3" and run(nil, idle, 0.2) == "" and run(nil, idle, 0.2) == "exit3:unreadable")
+assert(run({true, false, 0.1}, idle) == "enter3")
+enemy.x = 40
+assert(run({true, false, 0.2}, idle, 0.3) == "exit3:gone")
+enemy.x = 10
+assert(run({true, false, 0.4}, idle, 0.3) == "enter3")
+world = world+1
+assert(run(idle, idle) == "" and run({true, false, 0.1}, idle) == "enter3")
+local back = world
+world = nil
+assert(run(idle, idle) == "")
+world = back
+assert(run({true, false, 0.2}, idle) == "enter3" and run({true, false, 0.3}, idle, 0.01) == "")
+assert(run(idle, idle) == "exit3:done")
+-- Bandit clips have only these windows: the wind-down starts after the last one. A combo step can first be seen later
+-- in its clip than the step before it, so a new length counts too.
+local function swing(elapsed) return {true, false, elapsed, duration=0.93, windows={
+    {tag=0x13, start_time=0.47, end_time=0.83}, {tag=0x1f, start_time=0.39, end_time=0.62}, {tag=0x02, start_time=0, end_time=0.9}}} end
+local function follow(elapsed) return {true, false, elapsed, duration=2, windows={
+    {tag=0x13, start_time=1.40, end_time=1.43}, {tag=0x1f, start_time=1.32, end_time=1.55}}} end
+assert(run(swing(0.1), idle) == "enter3" and run(swing(0.8), idle) == "" and run(swing(0.84), idle) == "recovery3")
+assert(run(swing(0.9), idle) == "" and run(follow(0.944), idle) == "restart3" and run(follow(1.5), idle) == "")
+assert(run(follow(1.6), idle) == "recovery3" and run(idle, idle) == "exit3:done")
+-- First seen when the dangerous part is over: the script hears about both.
+assert(run(swing(0.9), idle) == "enter3" and run(swing(0.92), idle) == "recovery3" and run(idle, idle) == "exit3:done")
+warn:off()
+rows[4], rows[5] = nil, nil
+time = 0
 
 local new = game.abilities.new
 assert(not new{charge_time=1, max_duration=1} and not new{channel_interval=0})
@@ -371,6 +466,38 @@ game.actors.has_aggro = function(k, pk) assert(pk == actor.key); return aggro[k]
 assert(not get{aim_angle=45,use_aggro=true})
 aggro[3] = true
 assert(get{aim_angle=45,use_aggro=true}.key == 3)
+-- A dragonfly that is after the player is no enemy. A bee and a beast with another name are.
+enemy.character_name = "Animal_Insect_Dragonfly"
+assert(not get{aim_angle=45,use_aggro=true} and keys(around{radius=20, use_aggro=true}) == "4")
+for _, name in ipairs{"Animal_Insect_Bee", "Animal_Wolf", 5} do
+    enemy.character_name = name
+    assert(get{aim_angle=45,use_aggro=true}.key == 3 and keys(around{radius=20, use_aggro=true}) == "4,3")
+end
+-- The game's own table goes first: 3 is a pigeon or a weasel, also under the name of a wolf.
+enemy.battle_order_type = 3
+assert(not get{aim_angle=45,use_aggro=true} and keys(around{radius=20, use_aggro=true}) == "4")
+for _, n in ipairs{0, 1, 2} do
+    enemy.character_name, enemy.battle_order_type = "Animal_Insect_Dragonfly", n
+    assert(get{aim_angle=45,use_aggro=true}.key == 3 and keys(around{radius=20, use_aggro=true}) == "4,3")
+end
+enemy.character_name, enemy.battle_order_type = "NHM_CrowBrotherhood_53192", 3
+assert(get{aim_angle=45,use_aggro=true}.key == 3)
+-- A creature of a hostile faction is an enemy whatever the table says.
+enemy.faction, enemy.battle_order_type = 8, 3
+assert(get{aim_angle=45}.key == 3 and keys(around{radius=20}) == "4,3")
+enemy.faction, enemy.character_name, enemy.battle_order_type = 65535, nil, nil
+-- Killed, but the game's dead flag comes seconds later.
+enemy.dying = true
+assert(not get{aim_angle=45,use_aggro=true} and keys(around{radius=20, use_aggro=true}) == "4")
+enemy.dying = false
+-- A flock around the enemy takes none of the bounded checks.
+for i = 1, 80 do
+    rows[#rows+1] = {key=1000+i, kind="normal", dead=false, faction=65535, x=1, y=0, z=0, battle_order_type=3}
+    aggro[1000+i] = true
+end
+local near = around{radius=20, use_aggro=true}
+assert(keys(near) == "4,3" and not near.truncated and get{aim_angle=45,use_aggro=true}.key == 3)
+for i = 1, 80 do rows[#rows] = nil; aggro[1000+i] = nil end
 assert(not get{aim_angle=45} and not get{aim_angle=0,use_aggro=true})
 assert(not get{aim_angle=-1} and not get{aim_angle=91})
 enemy.faction, relation = 8, 3

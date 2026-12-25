@@ -27,12 +27,18 @@ local function current(w, p)
     return world and world == w and pause == p
 end
 
+-- A combo can go from one attack straight into the next, and the first read of the next one may already be later in
+-- the clip than the last read of the old one. Then only the length gives it away.
+local function restarted(sample, elapsed, duration)
+    return sample.elapsed < elapsed or math.abs(sample.duration-duration) > 0.001
+end
+
 -- Keep private scalar history so a callback can safely edit its copy.
 function game.combat.watch_actions(layer, fn)
     if (layer ~= 0 and layer ~= 1) or type(fn) ~= "function" then
         return nil, "expected layer 0 or 1 and a callback"
     end
-    local world, pause, actor, attack, recovery, elapsed
+    local world, pause, actor, attack, recovery, elapsed, duration
     return bsx.on("frame", function()
         local w, p = session()
         local sample = w and game.combat.action(layer)
@@ -40,13 +46,28 @@ function game.combat.watch_actions(layer, fn)
         local phase
         if w == world and p == pause and actor == sample.actor_key then
             if sample.attack ~= attack then phase = sample.attack and "enter" or "exit"
-            elseif attack and sample.elapsed < elapsed then phase = "restart"
+            elseif attack and restarted(sample, elapsed, duration) then phase = "restart"
             elseif attack and sample.recovery and not recovery then phase = "recovery" end
         end
         world, pause, actor = w, p, sample.actor_key
-        attack, recovery, elapsed = sample.attack, sample.recovery, sample.elapsed
+        attack, recovery, elapsed, duration = sample.attack, sample.recovery, sample.elapsed, sample.duration
         if phase then fn(phase, sample) end
     end)
+end
+
+-- Pigeons, a weasel and a dragonfly targeted the player in game without being able to fight. The game's table gives
+-- such creatures battle order type 3, and wolves, bears, bandits and bosses another one. The few below have 3 and still
+-- react to the player with a battle in the same table. Without a value for the type, the name still tells the insects.
+local fighters = {"CrowBrotherhood", "WhiteCrow_Witch", "Animal_Stefero_Quest"}
+local stinging = {Animal_Insect_Bee=true, Animal_Insect_Hornet=true, Animal_Insect_Bumblebee=true}
+local function harmless(a)
+    local name = type(a.character_name) == "string" and a.character_name or ""
+    if not a.battle_order_type then return name:find("^Animal_Insect_") ~= nil and not stinging[name] end
+    if a.battle_order_type ~= 3 then return false end
+    for _, part in ipairs(fighters) do
+        if name:find(part, 1, true) then return false end
+    end
+    return true
 end
 
 -- Keep unknown allegiance separate from a negative answer in diagnostics.
@@ -60,13 +81,20 @@ local function hostile(player, a, use_aggro)
         if relation == 3 then return false end
     end
     -- Neutral and unknown factions are never sufficient evidence by themselves.
-    if use_aggro and game.actors.has_aggro(a.key, player.key) == true then return true end
+    if use_aggro and not harmless(a) and game.actors.has_aggro(a.key, player.key) == true then return true end
     if relation == 4 then return false end
+end
+
+-- Normal actors without a known faction can only be told by their aggro. Skip those that can't be enemies before the
+-- bounded checks: birds, insects and objects fill the nearest places in a crowded scene.
+local function hopeless(player, a, use_aggro)
+    return a.kind == "normal" and (not bounds(player.faction, 0, 65534) or not bounds(a.faction, 0, 65534))
+        and (not use_aggro or harmless(a))
 end
 
 local function candidate(player, a)
     return not a.controlled and a.key ~= player.key and key(a.key) and a.dead == false
-        and (a.kind == "normal" or a.kind == "child") and position(a)
+        and not a.dying and (a.kind == "normal" or a.kind == "child") and position(a)
 end
 
 local function forward(player)
@@ -131,10 +159,7 @@ local function select_target(opts)
                 distant = distant + 1
             elseif threshold and (o.aim_angle == 0 or dot < threshold) then
                 outside = outside + 1
-            elseif o.hostile ~= false and not o.use_aggro and a.kind == "normal" and
-                   (not bounds(player.faction, 0, 65534) or not bounds(a.faction, 0, 65534)) then
-                -- Normal actors with the unknown faction sentinel can fill an
-                -- entire nearby snapshot. Child actors can still prove aggro.
+            elseif o.hostile ~= false and hopeless(player, a, o.use_aggro) then
                 unknown = unknown + 1
             elseif o.hostile ~= false and bounds(player.faction, 0, 65534) and a.faction == player.faction then
                 -- Nearby allies must not consume the bounded native query budget.
@@ -188,6 +213,154 @@ game.targeting = {}
 function game.targeting.acquire(opts)
     local target, reason = select_target(opts)
     return target, reason
+end
+
+local area = {x="number", y="number", z="number", radius="number", limit="number", hostile="boolean",
+              use_aggro="boolean", line_of_sight="boolean", max_age_ms="number"}
+-- Everyone who can be hit near a point, closest first. An empty list means the search ran and found nobody.
+function game.targeting.around(opts)
+    local o, err = options(opts, area)
+    if not o then return nil, err end
+    local radius, limit, age = o.radius or 10, o.limit or 16, o.max_age_ms or 250
+    if not bounds(radius, 0.1, 200) or not bounds(limit, 1, 64) or limit ~= math.floor(limit) or not bounds(age, 0, 500) then
+        return nil, "invalid search limits"
+    end
+    if (o.x or o.y or o.z) and not position(o) then return nil, "x, y and z are needed together" end
+    local w, p = session()
+    if not w then return nil, "world unavailable" end
+    local actors, why = game.actors(256)
+    if not actors or not bounds(actors.age_ms, 0, age) then return nil, why or "stale actor snapshot" end
+    local player
+    for _, a in ipairs(actors) do
+        if a.controlled then player = a; break end
+    end
+    if not position(player) or not key(player.key) then return nil, "controlled actor unavailable" end
+    local at, found = o.x and o or player, {}
+    for _, a in ipairs(actors) do
+        if candidate(player, a) then
+            local dx, dy, dz = a.x-at.x, a.y-at.y, a.z-at.z
+            local d = math.sqrt(dx*dx + dy*dy + dz*dz)
+            -- Allies never use up the checks below.
+            local ally = bounds(player.faction, 0, 65534) and player.faction == a.faction
+            if d <= radius and (o.hostile == false or not ally and not hopeless(player, a, o.use_aggro)) then
+                found[#found+1] = {actor=a, distance=d}
+            end
+        end
+    end
+    table.sort(found, function(l, r)
+        if l.distance == r.distance then return l.actor.key < r.actor.key end
+        return l.distance < r.distance
+    end)
+    -- Hostility and rays ask the game, so both are bounded.
+    local list = {source_key=player.key, sequence=actors.sequence, age_ms=actors.age_ms, truncated=actors.truncated == true}
+    local checks, rays = 64, 32
+    for _, f in ipairs(found) do
+        if #list >= limit or checks == 0 or rays == 0 then list.truncated = true; break end
+        local a, ok = f.actor, true
+        if o.hostile ~= false then
+            checks = checks-1
+            ok = hostile(player, a, o.use_aggro) == true
+        end
+        if ok and o.line_of_sight and f.distance > 0.01 then -- a ray needs some length
+            rays = rays-1
+            local hit, reason = game.world.raycast_segment(at.x, at.y+1, at.z, a.x, a.y+1, a.z)
+            if not hit or type(hit.hit) ~= "boolean" then return nil, reason or "visibility unavailable" end
+            ok = hit.hit == false or hit.actor_key == a.key
+        end
+        if ok then
+            list[#list+1] = {key=a.key, x=a.x, y=a.y, z=a.z, distance=f.distance, kind=a.kind,
+                             character_name=a.character_name, faction=a.faction}
+        end
+    end
+    if not current(w, p) then return nil, "world changed" end
+    return list
+end
+
+-- When the dangerous part of an attack is over: the end of its last window of these tags (0x13 AttackApproach,
+-- 0x14 EvadeAttackApproach, 0x1F CheckWeaponTrajectory). Enemy clips don't carry the cancel tags of the player's.
+local function strike_end(layer, k)
+    local s, last = game.combat.action(layer, true, k), nil
+    for _, w in ipairs(s and s.windows or {}) do
+        if w.tag == 0x13 or w.tag == 0x14 or w.tag == 0x1f then last = math.max(last or 0, w.end_time) end
+    end
+    return last
+end
+
+local attacks = {radius="number", limit="number", layer="number", hostile="boolean", use_aggro="boolean",
+                 interval="number"}
+-- An enemy's attack as it starts, turns to recovery and ends. Every "enter" gets an "exit", also when the enemy
+-- dies, leaves the radius or can't be read any more, unless the world went away or the script was paused.
+function game.combat.watch_attacks(fn, opts)
+    if type(fn) ~= "function" then return nil, "expected a callback" end
+    local o, err = options(opts, attacks)
+    if not o then return nil, err end
+    local radius, limit, layer, every = o.radius or 15, o.limit or 8, o.layer or 0, o.interval or 0.03
+    if not bounds(radius, 1, 60) or not bounds(limit, 1, 16) or limit ~= math.floor(limit) or
+       (layer ~= 0 and layer ~= 1) or not bounds(every, 0, 0.5) then
+        return nil, "invalid attack watch limits"
+    end
+    local search = {radius=radius, limit=limit, hostile=o.hostile, use_aggro=o.use_aggro}
+    local world, pause, next_search, next_read
+    local watched, order = {}, {} -- by key, and the keys closest first
+    return bsx.on("frame", function()
+        local w, p, t = session()
+        if w ~= world or p ~= pause then
+            watched, order, world, pause, next_search, next_read = {}, {}, w, p, 0, 0
+        end
+        if not w then return end
+        if t < next_read then return end
+        next_read = t+every
+        local calls = {}
+        local function ended(state, reason)
+            if state.last then
+                state.last.ended = reason
+                calls[#calls+1] = {"exit", state.last}
+                state.last = nil
+            end
+        end
+        if t >= next_search then
+            next_search = t+0.2
+            local near = game.targeting.around(search)
+            if near then
+                local keep, keys = {}, {}
+                for i, e in ipairs(near) do
+                    keys[i], keep[e.key] = e.key, watched[e.key] or {seen=t}
+                    keep[e.key].enemy = e
+                end
+                for _, k in ipairs(order) do
+                    if not keep[k] then ended(watched[k], "gone") end
+                end
+                watched, order = keep, keys
+            end
+        end
+        for _, k in ipairs(order) do
+            local state, s = watched[k], game.combat.action(layer, false, k)
+            if s then
+                state.seen = t
+                s.x, s.y, s.z, s.distance = state.enemy.x, state.enemy.y, state.enemy.z, state.enemy.distance
+                local last, phase = state.last, nil
+                if not s.attack then ended(state, "done")
+                elseif not last then phase = "enter"
+                elseif restarted(s, last.elapsed, last.duration) then phase = "restart" end
+                if phase then state.over = strike_end(layer, k) end
+                if s.attack and state.over and s.elapsed > state.over then s.recovery = true end
+                if s.recovery and not phase and last and not last.recovery then phase = "recovery" end
+                if s.attack then
+                    state.last = {}
+                    for name, value in pairs(s) do state.last[name] = value end
+                    if phase == "enter" or phase == "restart" then state.last.recovery = false end
+                end
+                if phase then calls[#calls+1] = {phase, s} end
+            elseif t-state.seen > 0.25 then
+                ended(state, "unreadable")
+            end
+        end
+        -- Deliver last: a callback may take long, cancel the watch or leave the world.
+        for _, call in ipairs(calls) do
+            if not current(w, p) then return end
+            fn(call[1], call[2])
+        end
+    end)
 end
 
 game.abilities = {}

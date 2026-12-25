@@ -1908,6 +1908,82 @@
         ],
         "agreed_runs": 2
       }
+    },
+    {
+      "id": 7051,
+      "name": "CommonTargetActorComponent::CurrentTargetKey",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset in the target component of the key (dword) of the actor that this actor targets now, 0 for nobody. The component is [[actor + Actor::Components (195)] + 0x90], a pa::ClientTargetActorComponent on the client and a pa::ServerTargetActorComponent on the server. CommonTargetActorComponent::UpdateTargetKey (1044) stores it, with an order number in the qword before it (+0x170) that rejects older updates. On the client TrocTrCurrentTargetChangedAck::Receive (1944) calls that for any actor, whoever simulates it, so the client knows the target of enemies whose aggro lists (+0x120, +0x130) stay empty. To ask whether an actor targets the player, compare it with the key of the actor at ClientUserActor::ControlledActorOffset (191), as the game's CheckTargetToPlayer condition (3580) does. Whether the server's own component holds it for actors that a client simulates was not established. Hold the actor's scope and read lock. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090. In game on 1.0.0.4090 (25 December 2026) bandits had the player's key there about a second after they appeared. See docs/research/COMBAT_MAPPING.md.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "48 8B 45 68 48 8B 00 49 89 85 ?? ?? ?? ?? 41 89 9D ?? ?? ?? ??",
+          "ops": [
+            "read u32 17"
+          ],
+          "source": "CDAL, from the game's code alone. The store in CommonTargetActorComponent::UpdateTargetKey (1044): the order number, then the key."
+        },
+        {
+          "pattern": "48 8B 88 90 00 00 00 8B 99 ?? ?? ?? ?? 48 8B 8C 24 98 00 00 00 48 8B 01 B2 01 FF 50 20 48 8B 44 24 30 3B 58 60 74 05 40 B5 01",
+          "ops": [
+            "read u32 9"
+          ],
+          "source": "CDAL, from the game's code alone. ConditionData_CheckTargetToPlayer::Evaluate (3580) reads the key and compares it with the player's."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "CommonTargetActorComponent::UpdateTargetKey (1044) stores its key argument at this offset (mov [r13+disp32], ebx). Second run: ConditionData_CheckTargetToPlayer::Evaluate (3580) loads the dword from [[actor+0x68]+0x90] and compares it with the key of the actor at user actor +0xD8, and a getter of the current target returns an empty scope for 0 and looks the actor up by this key otherwise.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal resolve",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 7053,
+      "name": "CommonStatusActorComponent::FatalFlag",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset in the status component of a flag that is nonzero while the actor has taken a fatal hit and isn't dead yet. The component is [[actor + Actor::Components (195)] + ActorComponents::Status]. DeadFlag (317) is the next byte. The client's handler of TrocTrNotifyHandleFatalAck (1062) sets this one and clears the other with one 16-bit store, and CommonStatusActorComponent::HandleDead (386) does the reverse, so at most one of the two is set. The game's own checks test both. It is not proof of a coming death: a downed character that can still be revived has it too, and reviving clears both. Hold the actor's scope and read lock. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090. In game on 1.0.0.4090 (25 December 2026) two killed bandits had it 0.05 seconds after the damage request, in the same frame as health 0, and DeadFlag 5.07 seconds after it.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
+      "signatures": [
+        {
+          "pattern": "66 41 C7 86 ?? ?? 00 00 01 00 C6 85 90 00 00 00 13",
+          "ops": [
+            "read u32 4"
+          ],
+          "source": "CDAL, from the game's code alone. The 16-bit store that sets the fatal flag and clears the dead flag, in the function that the handler of TrocTrNotifyHandleFatalAck (1062) calls."
+        },
+        {
+          "pattern": "49 8B 40 68 48 8B 48 20 80 B9 ?? ?? ?? ?? 00 75 09 80 B9 ?? ?? ?? ?? 00 74 10",
+          "ops": [
+            "read u32 10"
+          ],
+          "source": "CDAL, from the game's code alone. A check that tests the fatal flag and then the dead flag of an actor's status component."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The handler of TrocTrNotifyHandleFatalAck (1062) calls a function that stores the word 1 at this offset, which sets this byte and clears DeadFlag (317) in the next one. Second run: a check loads the status component from [[actor+0x68]+0x20] and tests this byte and then DeadFlag.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014",
+          "1.0.0.4090"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal resolve",
+          "capstone"
+        ]
+      }
     }
   ]
 }

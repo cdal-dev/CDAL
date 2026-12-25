@@ -305,6 +305,7 @@ OPTIONAL_IDS = {
         'CommonStatusActorComponent::BaseFaction',
         'CommonStatusActorComponent::FactionOverrideCount',
         'CommonStatusActorComponent::FactionOverrides',
+        'CommonStatusActorComponent::FatalFlag',
         'Inventory::GetWeightLevel',
         'UiPhaseManager::OwnerRoot',
     ), "an optional field of a player or actor snapshot; the other world reads work without it"),

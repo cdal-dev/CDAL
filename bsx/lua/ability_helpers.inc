@@ -31,10 +31,12 @@ int equipment_has_item(lua_State* L) {
 }
 
 int combat_action(lua_State* L) {
-    uint32_t layer = 0;
-    if (lua_gettop(L) > 2 || (!lua_isnoneornil(L, 1) && !row_argument(L, 1, layer)) || layer > 1 ||
+    uint32_t layer = 0, actor = 0; // actor 0: the controlled one
+    if (lua_gettop(L) > 3 || (!lua_isnoneornil(L, 1) && !row_argument(L, 1, layer)) || layer > 1 ||
         (!lua_isnoneornil(L, 2) && !lua_isboolean(L, 2)))
         return failure(L, "expected action layer 0 or 1 and optional include_windows boolean");
+    if (!lua_isnoneornil(L, 3) && !read_actor_key_arg(L, 3, actor))
+        return failure(L, "actor must be a non-zero actor key or actor table");
     const bool include_windows = lua_toboolean(L, 2) != 0;
     auto& s = script(L);
     Walk w(s);
@@ -49,10 +51,10 @@ int combat_action(lua_State* L) {
     bool ok = false;
     {
         Watchdog::HostPause pause(s.owner.watchdog);
-        ok = read(s.owner.requirements.user, static_cast<uint8_t>(layer), a, reason);
+        ok = read(s.owner.requirements.user, static_cast<uint8_t>(layer), actor, a, reason);
     }
     if (!ok) return failure(L, reason.empty() ? "action unavailable" : reason.c_str());
-    if (!s.owner.world_ready || epoch != s.owner.world_epoch || !a.actor_key || a.count > a.windows.size() ||
+    if (!s.owner.world_ready || epoch != s.owner.world_epoch || !a.actor_key || (actor && a.actor_key != actor) || a.count > a.windows.size() ||
         !(a.duration > 0 && a.duration < 60 && a.elapsed >= 0 && a.elapsed <= a.duration))
         return failure(L, "stale or invalid action sample");
     lua_createtable(L, 0, include_windows ? 8 : 7);

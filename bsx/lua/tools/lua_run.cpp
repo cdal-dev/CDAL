@@ -519,6 +519,10 @@ struct MockWorld {
     }
 
     uint64_t action_frame = 0;
+    bsx::lua::script_lights::Pool lights;
+    static double light_clock() {
+        return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    }
     MockWorld() {
         world.sequence = 1;
         world.controlled = 0x1001;
@@ -554,6 +558,7 @@ struct MockWorld {
         a0.has_character_name = true; a0.character_name = "Hero_Kliff";
         a0.has_display_name = true; a0.display_name = "Kliff";
         a0.has_faction = true; a0.faction = 1;
+        a0.has_battle_order_type = true; a0.battle_order_type = 0;
 
         bsx::lua::SnapshotActor a1{};
         a1.address = 0x1002; a1.key = 1002u; a1.controlled = false; a1.kind = 1;
@@ -563,6 +568,7 @@ struct MockWorld {
         a1.has_character_row = true; a1.character_row = 10;
         a1.has_character_name = true; a1.character_name = "Npc_Guard";
         a1.has_display_name = true; a1.display_name = "Guard";
+        a1.has_battle_order_type = true; a1.battle_order_type = 0;
 
         bsx::lua::SnapshotActor a2{};
         a2.address = 0x1003; a2.key = 1003u; a2.controlled = false; a2.kind = 1;
@@ -672,10 +678,17 @@ struct MockWorld {
         r.reset_tracked_destination = [](void* p) {
             ++static_cast<MockWorld*>(p)->tracked.sequence;
         };
-        r.read_action = [](void* p, uint8_t layer, bsx::lua::ActionSample& out, std::string&) {
+        r.read_action = [](void* p, uint8_t layer, uint32_t actor, bsx::lua::ActionSample& out, std::string& error) {
             const auto& m = *static_cast<MockWorld*>(p);
-            const auto tick = (m.action_frame + 15u * layer) % 60u;
-            out = {m.world.controlled_key, static_cast<float>(tick) / 60.0f, 1.0f,
+            if (!actor) actor = m.world.controlled_key;
+            const auto& all = m.world.actors;
+            if (std::none_of(all.begin(), all.end(), [&](const auto& a) { return a.key == actor && !a.dead; })) {
+                error = "actor not in the actor snapshot";
+                return false;
+            }
+            // Everyone repeats one attack a second. The others start theirs a little after the player's.
+            const auto tick = (m.action_frame + 15u * layer + (actor == m.world.controlled_key ? 0u : 50u)) % 60u;
+            out = {actor, static_cast<float>(tick) / 60.0f, 1.0f,
                    tick >= 25 && tick < 50, tick >= 40 && tick < 50};
             if (out.attack) {
                 out.count = 2;
@@ -3890,6 +3903,27 @@ struct MockWorld {
         r.photo_set_lantern_suppressed = [](void* p, bool sup, std::string&) -> bool {
             static_cast<MockWorld*>(p)->photo_status.lantern_suppressed = sup;
             return true;
+        };
+        r.lights_available = [](void*) { return true; };
+        r.light_spawn = [](void* p, uint64_t owner, const bsx::lua::script_lights::Spec& spec, uint64_t& id,
+                           std::string& error) {
+            using Add = bsx::lua::script_lights::Pool::Add;
+            const auto added = static_cast<MockWorld*>(p)->lights.add(owner, spec, MockWorld::light_clock(), id);
+            if (added == Add::ScriptFull) error = "this script already has 8 lights";
+            if (added == Add::Full) error = "all 24 script lights are in use";
+            return added == Add::Ok;
+        };
+        r.light_change = [](void* p, uint64_t owner, uint64_t id, const bsx::lua::script_lights::Change& change) {
+            return static_cast<MockWorld*>(p)->lights.change(owner, id, change, MockWorld::light_clock());
+        };
+        r.light_stop = [](void* p, uint64_t owner, uint64_t id, float fade) {
+            return static_cast<MockWorld*>(p)->lights.stop(owner, id, fade, MockWorld::light_clock());
+        };
+        r.light_alive = [](void* p, uint64_t owner, uint64_t id) {
+            return static_cast<MockWorld*>(p)->lights.alive(owner, id, MockWorld::light_clock());
+        };
+        r.light_stop_owner = [](void* p, uint64_t owner, float fade) {
+            return static_cast<MockWorld*>(p)->lights.stop_owner(owner, fade, MockWorld::light_clock());
         };
         r.photo_tick = [](void* p) {
             auto& m = *static_cast<MockWorld*>(p);

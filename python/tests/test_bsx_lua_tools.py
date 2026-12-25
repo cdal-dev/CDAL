@@ -199,7 +199,7 @@ def test_abilities_table_calls_check_snapshot_and_approval(tmp_path, monkeypatch
     assert {"lua_api", "tier"} <= set(codes(check_repo(join)))
     read = write_script(tmp_path / "read", "game.targeting.acquire{max_distance=30}", lua_api=10)
     assert "undeclared_id" in codes(check_repo(read))
-    for example in ("action_inspector", "arc_beacon", "companion_inspector"):
+    for example in ("action_inspector", "arc_beacon", "attack_warning", "companion_inspector"):
         assert check_repo(REPO / "bsx/lua/examples" / example)["ok"]
 
 

@@ -317,6 +317,10 @@ def _infer_fn_status(name: str, category: str, tier: str) -> tuple[str, str]:
         return "preview", "Experimental API 10. Membership, raw orders and request observations provide separate evidence."
     if category in {"game.projectiles", "shot"}:
         return "preview", "Experimental API 10. Client VFX and segment contacts only. No native projectile or damage."
+    if category in {"game.lights", "light"}:
+        return "preview", "Experimental API 10. Not in BSX Lua 0.9.0. Not tried in the game yet."
+    if name in {"game.combat.watch_attacks", "game.targeting.around"}:
+        return "preview", "Experimental API 10. Not in BSX Lua 0.9.0. Not tried in the game yet."
     if name in {"game.combat.action", "game.combat.watch_actions"}:
         return "preview", "Experimental API 10. Animation tags cannot establish skill identity, release or hit success."
     if name in {"game.combat.damage_actor", "game.combat.damage_result"}:

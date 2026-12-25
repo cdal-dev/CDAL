@@ -1,0 +1,7 @@
+{
+  "name": "Attack Warning",
+  "version": "1.0.0",
+  "lua_api": 10,
+  "uses": ["snapshots", "combat"],
+  "changes": true
+}

@@ -403,7 +403,8 @@
 ---@field key integer
 ---@field controlled boolean
 ---@field kind 'normal'|'child'|'other'
----@field dead? boolean
+---@field dead? boolean # The game sets it up to about five seconds after the killing blow. See `dying`.
+---@field dying? boolean # A fatal hit landed and `dead` isn't set yet. A downed character that can still be revived has it too. Left out on game builds without a value for it.
 ---@field x? number
 ---@field y? number
 ---@field z? number
@@ -413,6 +414,7 @@
 ---@field character_name? string
 ---@field display_name? string
 ---@field faction? integer
+---@field battle_order_type? integer # The game's own mark on the creature: 3 for nearly all animals that don't fight (birds, insects, small animals), another value for wolves, bears, people and bosses. Left out on game builds without a value for it.
 
 ---@class BsxActorList
 ---@field age_ms? integer # Snapshot age from game.actors() on Lua API 10+
@@ -2872,6 +2874,7 @@ function cdal.clock_rate(factor) end
 ---@field blood BsxBlood # Lua API 9+, blood decal/splatter/pool lifetimes, body decal cap, and actor filters.
 ---@field physics BsxPhysics # Lua API 9+, destruction persistence/lifetime, NPC collision, and ragdoll controls.
 ---@field targeting BsxTargeting # Safe, Lua API 10+
+---@field lights BsxLights # Lua API 10+, available() is Safe, the rest needs Changes approval
 ---@field abilities BsxAbilities # Safe, Lua API 10+
 ---@field object fun(class: BsxGameClass, address?: integer, reason?: string): BsxGameObject?, string? # Safe, Lua API 10+
 ---@field projectiles BsxProjectiles # Changes approval, Lua API 10+
@@ -4091,9 +4094,9 @@ function game.tweaks.revert_recipe(row) end
 ---@return table[] entries
 function game.tweaks.recipe_list() end
 
----Check whether `actor` currently holds aggro (optionally against `target`). Safe, Lua API 7+ (`SnapshotProvider=1`).
+---Whether `actor` is after `target`: it targets them right now or has them on its aggro list. Up to BSX Lua 0.9.0 only the lists counted, and the game leaves them empty for many enemies. Safe, Lua API 7+ (`SnapshotProvider=1`).
 ---@param actor integer|table # Actor key or actor snapshot table containing `.key`.
----@param target? integer|table # Optional target key or actor snapshot table containing `.key`.
+---@param target? integer|table # Target key or actor snapshot table containing `.key`. Default: the player.
 ---@return boolean? has_aggro
 ---@return string? reason
 function game.actors.has_aggro(actor, target) end
@@ -4719,12 +4722,13 @@ function game.stats.find_by_name(name) end
 ---@field attack boolean # The clip has an attack tag
 ---@field recovery boolean # An attack has a matching recovery window at the sampled position
 
----Read a controlled actor animation layer. Requires SnapshotProvider=1. Safe, Lua API 10+.
+---Read an animation layer of the controlled actor, or of any actor in the actor snapshot. Requires SnapshotProvider=1. Safe, Lua API 10+.
 ---@param layer? integer # 0 (default) or 1
 ---@param include_windows? boolean # Include individual tag windows, default false
+---@param actor? integer|table # Actor key or a table with .key. Default: the controlled actor. BSX Lua after 0.9.0.
 ---@return BsxActionSample? sample
 ---@return string? reason
-function game.combat.action(layer, include_windows) end
+function game.combat.action(layer, include_windows, actor) end
 
 ---@class BsxDamageResult
 ---@field actor_key integer
@@ -4756,6 +4760,28 @@ function game.combat.damage_result(ticket) end
 ---@return BsxHandle? subscription
 ---@return string? reason
 function game.combat.watch_actions(layer, callback) end
+
+---@class BsxAttackWatchOptions
+---@field radius? number # Metres around the player, 1..60, default 15
+---@field limit? integer # Closest enemies to follow, 1..16, default 8
+---@field layer? integer # 0 (default) or 1
+---@field hostile? boolean # Only hostile actors, default true
+---@field use_aggro? boolean # Also neutral or unknown actors with aggro toward the player, except harmless animals
+---@field interval? number # Seconds between reads, 0..0.5, default 0.03
+
+---@class BsxAttackSample : BsxActionSample
+---@field x number # Position from the latest search, at most about 0.2 seconds old
+---@field y number
+---@field z number
+---@field distance number # Metres from the player
+---@field ended? "done"|"gone"|"unreadable" # On exit: the clip ended, the enemy died or left the radius, or it could not be read
+
+---Watch the attack animations of enemies near the player. Each enter gets one exit, unless the world changes or the script is paused. Requires SnapshotProvider=1. Safe, Lua API 10+. BSX Lua after 0.9.0.
+---@param callback fun(phase:"enter"|"restart"|"recovery"|"exit", sample:BsxAttackSample)
+---@param opts? BsxAttackWatchOptions
+---@return BsxHandle? subscription
+---@return string? reason
+function game.combat.watch_attacks(callback, opts) end
 
 ---Check a serialized item definition key in the equipped slots. Unreadable rows return nil. Safe, Lua API 10+.
 ---@param item_key integer
@@ -4792,6 +4818,94 @@ game.targeting = {}
 ---@return BsxSelectedTarget? target
 ---@return string? reason
 function game.targeting.acquire(opts) end
+
+---@class BsxAroundOptions
+---@field x? number # World position. Give x, y and z together, or none of them for the player's position
+---@field y? number
+---@field z? number
+---@field radius? number # Metres, 0.1..200, default 10
+---@field limit? integer # 1..64, default 16
+---@field hostile? boolean # Only hostile actors, default true
+---@field use_aggro? boolean # Also neutral or unknown actors with aggro toward the player, except harmless animals
+---@field line_of_sight? boolean # Only actors with a clear ray from the point, default false
+---@field max_age_ms? number # Maximum age of the actor snapshot, default 250
+
+---@class BsxNearActor
+---@field key integer
+---@field x number
+---@field y number
+---@field z number
+---@field distance number # Metres from the point
+---@field kind string
+---@field character_name? string
+---@field faction? integer
+
+---@class BsxNearActors
+---@field [integer] BsxNearActor # Closest first
+---@field source_key integer # The controlled actor
+---@field sequence integer
+---@field age_ms integer
+---@field truncated boolean # True when the limit or a search budget may have left actors out
+
+---List living actors near a point, closest first. An empty list means nobody was found. Requires SnapshotProvider=1. Safe, Lua API 10+. BSX Lua after 0.9.0.
+---@param opts? BsxAroundOptions
+---@return BsxNearActors? actors
+---@return string? reason
+function game.targeting.around(opts) end
+
+---@class BsxLightOptions
+---@field x? number # World position. x, y and z go together, and spawn needs them
+---@field y? number
+---@field z? number
+---@field r? integer # 0..255, default 255
+---@field g? integer # 0..255, default 255
+---@field b? integer # 0..255, default 255
+---@field intensity? number # 0..150, default 12
+---@field range? number # Metres, 0.5..50, default 10
+---@field softness? number # 0.01..3, default 0.35
+
+---@class BsxLightSpawnOptions : BsxLightOptions
+---@field duration? number # Seconds, 0.05..300, default 1
+---@field fade_in? number # Seconds, part of the duration, default 0
+---@field fade_out? number # Seconds, part of the duration, default 0.25 or half of a shorter duration
+
+---@class BsxLights
+game.lights = {}
+
+---Whether this game build can show script lights. Safe, Lua API 10+. BSX Lua after 0.9.0.
+---@return boolean available
+function game.lights.available() end
+
+---Make a point light that ends by itself. Each script has up to 8, all scripts together 24. Lights end when the script stops, is paused or the world changes. Changes approval, Lua API 10+. BSX Lua after 0.9.0.
+---@param opts BsxLightSpawnOptions
+---@return BsxLight? light
+---@return string? reason
+function game.lights.spawn(opts) end
+
+---End all lights of this script. Changes approval, Lua API 10+. BSX Lua after 0.9.0.
+---@param fade_sec? number # 0 (default) to 30
+---@return integer? stopped
+---@return string? reason
+function game.lights.stop_all(fade_sec) end
+
+---@class BsxLight
+local light = {}
+
+---Move the light or change its look. Fields left out stay as they are. Changes approval, Lua API 10+.
+---@param opts BsxLightOptions
+---@return boolean? changed
+---@return string? reason
+function light:set(opts) end
+
+---End the light, at once or with a fade. It never lasts longer than its duration. Changes approval, Lua API 10+.
+---@param fade_sec? number # 0 (default) to 30
+---@return boolean? stopped # False when it had already ended
+---@return string? reason
+function light:stop(fade_sec) end
+
+---Whether the light is still on. Changes approval, Lua API 10+.
+---@return boolean alive
+function light:alive() end
 
 ---A class with named fields. The fields are listed in docs/reference/game_types.md.
 ---@alias BsxGameClass

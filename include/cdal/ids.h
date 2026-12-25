@@ -5915,5 +5915,8 @@
 #define CDAL_ID_ConditionData_CanPackTradeItem_Evaluate 7048u /* function */
 #define CDAL_ID_ConditionData_CheckSameFormationGroup_Evaluate 7049u /* function */
 #define CDAL_ID_StatChange_ApplyByKey_DamageRecordOpen 7050u /* code */
+#define CDAL_ID_CommonTargetActorComponent_CurrentTargetKey 7051u /* offset */
+#define CDAL_ID_CharacterInfo_BattleOrderType 7052u /* offset */
+#define CDAL_ID_CommonStatusActorComponent_FatalFlag 7053u /* offset */
 
 #endif /* CDAL_IDS_H */

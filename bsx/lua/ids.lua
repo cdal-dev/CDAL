@@ -458,6 +458,7 @@
 ---| '"CharacterGroupInfo::ReadBinary"'
 ---| '"CharacterGroupInfoManager::sInstance"'
 ---| '"CharacterInfo::AppearanceName"'
+---| '"CharacterInfo::BattleOrderType"'
 ---| '"CharacterInfo::CallMercenaryCoolTime"'
 ---| '"CharacterInfo::CallMercenarySpawnDuration"'
 ---| '"CharacterInfo::CharacterAge"'
@@ -867,6 +868,7 @@
 ---| '"CommonStatusActorComponent::DispatchDeadActionAndReleaseCatch"'
 ---| '"CommonStatusActorComponent::FactionOverrideCount"'
 ---| '"CommonStatusActorComponent::FactionOverrides"'
+---| '"CommonStatusActorComponent::FatalFlag"'
 ---| '"CommonStatusActorComponent::HandleDead"'
 ---| '"CommonStatusActorComponent::StatContainer"'
 ---| '"CommonStatusActorComponent::UpdateGroggyContribution"'
@@ -876,6 +878,7 @@
 ---| '"CommonSubLevelActorComponent::IsBelowMaximumLevel"'
 ---| '"CommonSubLevelActorComponent::MinimumLevelGate"'
 ---| '"CommonTargetActorComponent::CheckActorCondition"'
+---| '"CommonTargetActorComponent::CurrentTargetKey"'
 ---| '"CommonTargetActorComponent::SetField17C"'
 ---| '"CommonTargetActorComponent::UpdateTargetKey"'
 ---| '"CommonTransformSyncActorComponent::GetPackedPosition"'
@@ -6327,6 +6330,7 @@ local ids = {
     ["CharacterGroupInfo::ReadBinary"] = "CharacterGroupInfo::ReadBinary",
     ["CharacterGroupInfoManager::sInstance"] = "CharacterGroupInfoManager::sInstance",
     ["CharacterInfo::AppearanceName"] = "CharacterInfo::AppearanceName",
+    ["CharacterInfo::BattleOrderType"] = "CharacterInfo::BattleOrderType",
     ["CharacterInfo::CallMercenaryCoolTime"] = "CharacterInfo::CallMercenaryCoolTime",
     ["CharacterInfo::CallMercenarySpawnDuration"] = "CharacterInfo::CallMercenarySpawnDuration",
     ["CharacterInfo::CharacterAge"] = "CharacterInfo::CharacterAge",
@@ -6736,6 +6740,7 @@ local ids = {
     ["CommonStatusActorComponent::DispatchDeadActionAndReleaseCatch"] = "CommonStatusActorComponent::DispatchDeadActionAndReleaseCatch",
     ["CommonStatusActorComponent::FactionOverrideCount"] = "CommonStatusActorComponent::FactionOverrideCount",
     ["CommonStatusActorComponent::FactionOverrides"] = "CommonStatusActorComponent::FactionOverrides",
+    ["CommonStatusActorComponent::FatalFlag"] = "CommonStatusActorComponent::FatalFlag",
     ["CommonStatusActorComponent::HandleDead"] = "CommonStatusActorComponent::HandleDead",
     ["CommonStatusActorComponent::StatContainer"] = "CommonStatusActorComponent::StatContainer",
     ["CommonStatusActorComponent::UpdateGroggyContribution"] = "CommonStatusActorComponent::UpdateGroggyContribution",
@@ -6745,6 +6750,7 @@ local ids = {
     ["CommonSubLevelActorComponent::IsBelowMaximumLevel"] = "CommonSubLevelActorComponent::IsBelowMaximumLevel",
     ["CommonSubLevelActorComponent::MinimumLevelGate"] = "CommonSubLevelActorComponent::MinimumLevelGate",
     ["CommonTargetActorComponent::CheckActorCondition"] = "CommonTargetActorComponent::CheckActorCondition",
+    ["CommonTargetActorComponent::CurrentTargetKey"] = "CommonTargetActorComponent::CurrentTargetKey",
     ["CommonTargetActorComponent::SetField17C"] = "CommonTargetActorComponent::SetField17C",
     ["CommonTargetActorComponent::UpdateTargetKey"] = "CommonTargetActorComponent::UpdateTargetKey",
     ["CommonTransformSyncActorComponent::GetPackedPosition"] = "CommonTransformSyncActorComponent::GetPackedPosition",

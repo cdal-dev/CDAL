@@ -6,6 +6,7 @@
 #include <bsx/status.h>
 #include <bsx/world.h>
 #include "companion_commands.hpp"
+#include "script_lights.hpp"
 #include <array>
 #include <chrono>
 #include <cstddef>
@@ -58,6 +59,10 @@ struct SnapshotActor {
     std::string character_name;
     bool has_display_name = false;
     std::string display_name;
+    bool has_dying = false;
+    bool dying = false; // a fatal hit landed, and the game's dead flag isn't set yet
+    bool has_battle_order_type = false;
+    uint8_t battle_order_type = 0;
 };
 
 struct FocusedPlayerSnapshot {
@@ -1869,7 +1874,8 @@ struct Requirements {
     bool (*drain_companion_trace)(void*, companions::CaptureBatch&) noexcept = nullptr;
     // Private adapter only. No live Lua command or public service entry.
     bool (*support_walk_frame)(void*, std::string&, const char*&) = nullptr;
-    bool (*read_action)(void*, uint8_t layer, ActionSample& out, std::string& error) = nullptr;
+    // actor_key 0 is the controlled actor.
+    bool (*read_action)(void*, uint8_t layer, uint32_t actor_key, ActionSample& out, std::string& error) = nullptr;
     bool (*queue_damage)(void*, uint64_t owner, uint32_t source, uint32_t target, uint32_t hp,
                          uint32_t& ticket, std::string& error) = nullptr;
     bool (*damage_result)(void*, uint64_t owner, uint32_t ticket, DamageResult& out) = nullptr;
@@ -1881,6 +1887,13 @@ struct Requirements {
     bool (*text_override_status)(void*, TextOverrideStatus& out) = nullptr;
     // Events drain_wave21_events could not hand over since the last call (append-only)
     std::uint32_t (*take_wave21_dropped)(void*) = nullptr;
+    // game.lights (append-only). `owner` is Script::spawn_owner; false or 0 means the light is gone already.
+    bool (*lights_available)(void*) = nullptr;
+    bool (*light_spawn)(void*, uint64_t owner, const script_lights::Spec& spec, uint64_t& id, std::string& error) = nullptr;
+    bool (*light_change)(void*, uint64_t owner, uint64_t id, const script_lights::Change& change) = nullptr;
+    bool (*light_stop)(void*, uint64_t owner, uint64_t id, float fade) = nullptr;
+    bool (*light_alive)(void*, uint64_t owner, uint64_t id) = nullptr;
+    uint32_t (*light_stop_owner)(void*, uint64_t owner, float fade) = nullptr;
 };
 
 Limits configured_limits(const bsx_interface&);

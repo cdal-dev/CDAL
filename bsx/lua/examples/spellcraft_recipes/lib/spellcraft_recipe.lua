@@ -360,7 +360,7 @@ function M.new(ctx)
     end
 
     function self:is_hostile(a, pfac, pk)
-        if not a or a.controlled or a.dead or not a.key or a.key == 0 or a.key == pk then
+        if not a or a.controlled or a.dead or a.dying or not a.key or a.key == 0 or a.key == pk then
             return false
         end
         if a.kind == "child" then

@@ -11,6 +11,7 @@
 #include "terrain_ray.hpp"
 #include "hud_views.hpp"
 #include "action_reader.hpp"
+#include "aggro_reader.hpp"
 #include "appearance_live.hpp"
 #include "tools/mock_look.hpp"
 #include "tracked_destination.hpp"

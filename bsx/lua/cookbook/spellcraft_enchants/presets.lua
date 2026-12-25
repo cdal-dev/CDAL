@@ -912,7 +912,7 @@ function P.clear_blade_calibration(ctx, e, pose, UI)
 end
 
 function P.is_hostile(a, pfac, pk)
-    if not a or a.controlled or a.dead or not a.key or a.key == 0 or a.key == pk then return false end
+    if not a or a.controlled or a.dead or a.dying or not a.key or a.key == 0 or a.key == pk then return false end
     if a.kind == "child" then
         if pk ~= 0 and game.actors and game.actors.has_aggro then
             local ok_ag, ag = pcall(game.actors.has_aggro, a.key, pk)
