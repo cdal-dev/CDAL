@@ -1,0 +1,54 @@
+{
+  "name": "Estelsa - Fairy's Companion",
+  "author": "Naesia",
+  "nexus": "https://www.nexusmods.com/crimsondesert/mods/5148",
+  "discord": "1404381476329492521",
+  "features": [
+    {
+      "name": "Camera and world projection",
+      "core": true,
+      "ids": [
+        "ViewRenderer::sInstance",
+        "ViewRenderer::CameraPosition",
+        "ViewRenderer::CameraDirection",
+        "Unclassified::SystemPointerBlock_E8",
+        "pa::uiCommonScript::UIGamePlayControlCommonObjectTracker::Slot36_DistanceKey"
+      ]
+    },
+    {
+      "name": "Player position (minimap)",
+      "core": true,
+      "ids": [
+        "MiniMap::UpdateView",
+        "pa::uiCommonScript::UIGamePlayControlRootMiniMap::vftable"
+      ]
+    },
+    {
+      "name": "The game's sun and moon",
+      "ids": [
+        "WorldSystem::sInstance",
+        "WorldSystem::RenderManager",
+        "RenderManager::SceneConstants",
+        "SceneConstants::SunDirection",
+        "SceneConstants::MoonDirection"
+      ]
+    },
+    {
+      "name": "Light of the game's lamps",
+      "ids": [
+        "LightRenderBuffers::PackBeginRbx_Mid",
+        "LightRenderBuffers::AltPackBeginRdi_Mid"
+      ]
+    },
+    {
+      "name": "Freeze game while window is open",
+      "ids": [
+        "FrameTimer::Update",
+        "FrameLoop::TimerData",
+        "FrameTimer::Mode",
+        "FrameTimer::RawDelta",
+        "FrameTimer::UnscaledDelta"
+      ]
+    }
+  ]
+}

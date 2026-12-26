@@ -6255,6 +6255,429 @@
    }
   },
   {
+   "key": "estelsa-fairy-s-companion",
+   "name": "Estelsa - Fairy's Companion",
+   "author": "Naesia",
+   "nexus": "https://www.nexusmods.com/crimsondesert/mods/5148",
+   "discord": "1404381476329492521",
+   "features": [
+    {
+     "name": "Camera and world projection",
+     "core": true,
+     "ids": [
+      "ViewRenderer::sInstance",
+      "ViewRenderer::CameraPosition",
+      "ViewRenderer::CameraDirection",
+      "Unclassified::SystemPointerBlock_E8",
+      "pa::uiCommonScript::UIGamePlayControlCommonObjectTracker::Slot36_DistanceKey"
+     ]
+    },
+    {
+     "name": "Player position (minimap)",
+     "core": true,
+     "ids": [
+      "MiniMap::UpdateView",
+      "pa::uiCommonScript::UIGamePlayControlRootMiniMap::vftable"
+     ]
+    },
+    {
+     "name": "The game's sun and moon",
+     "ids": [
+      "WorldSystem::sInstance",
+      "WorldSystem::RenderManager",
+      "RenderManager::SceneConstants",
+      "SceneConstants::SunDirection",
+      "SceneConstants::MoonDirection"
+     ]
+    },
+    {
+     "name": "Light of the game's lamps",
+     "ids": [
+      "LightRenderBuffers::PackBeginRbx_Mid",
+      "LightRenderBuffers::AltPackBeginRdi_Mid"
+     ]
+    },
+    {
+     "name": "Freeze game while window is open",
+     "ids": [
+      "FrameTimer::Update",
+      "FrameLoop::TimerData",
+      "FrameTimer::Mode",
+      "FrameTimer::RawDelta",
+      "FrameTimer::UnscaledDelta"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Camera and world projection",
+       "missing": [
+        "Unclassified::SystemPointerBlock_E8",
+        "pa::uiCommonScript::UIGamePlayControlCommonObjectTracker::Slot36_DistanceKey"
+       ]
+      },
+      {
+       "feature": "The game's sun and moon",
+       "missing": [
+        "RenderManager::SceneConstants",
+        "SceneConstants::SunDirection",
+        "SceneConstants::MoonDirection"
+       ]
+      },
+      {
+       "feature": "Light of the game's lamps",
+       "missing": [
+        "LightRenderBuffers::PackBeginRbx_Mid",
+        "LightRenderBuffers::AltPackBeginRdi_Mid"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3392": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Camera and world projection",
+       "missing": [
+        "Unclassified::SystemPointerBlock_E8",
+        "pa::uiCommonScript::UIGamePlayControlCommonObjectTracker::Slot36_DistanceKey"
+       ]
+      },
+      {
+       "feature": "The game's sun and moon",
+       "missing": [
+        "RenderManager::SceneConstants",
+        "SceneConstants::SunDirection",
+        "SceneConstants::MoonDirection"
+       ]
+      },
+      {
+       "feature": "Light of the game's lamps",
+       "missing": [
+        "LightRenderBuffers::PackBeginRbx_Mid",
+        "LightRenderBuffers::AltPackBeginRdi_Mid"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3424": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Camera and world projection",
+       "missing": [
+        "Unclassified::SystemPointerBlock_E8",
+        "pa::uiCommonScript::UIGamePlayControlCommonObjectTracker::Slot36_DistanceKey"
+       ]
+      },
+      {
+       "feature": "The game's sun and moon",
+       "missing": [
+        "RenderManager::SceneConstants",
+        "SceneConstants::SunDirection",
+        "SceneConstants::MoonDirection"
+       ]
+      },
+      {
+       "feature": "Light of the game's lamps",
+       "missing": [
+        "LightRenderBuffers::PackBeginRbx_Mid",
+        "LightRenderBuffers::AltPackBeginRdi_Mid"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3446": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Camera and world projection",
+       "missing": [
+        "Unclassified::SystemPointerBlock_E8",
+        "pa::uiCommonScript::UIGamePlayControlCommonObjectTracker::Slot36_DistanceKey"
+       ]
+      },
+      {
+       "feature": "The game's sun and moon",
+       "missing": [
+        "RenderManager::SceneConstants",
+        "SceneConstants::SunDirection",
+        "SceneConstants::MoonDirection"
+       ]
+      },
+      {
+       "feature": "Light of the game's lamps",
+       "missing": [
+        "LightRenderBuffers::PackBeginRbx_Mid",
+        "LightRenderBuffers::AltPackBeginRdi_Mid"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3460": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Camera and world projection",
+       "missing": [
+        "Unclassified::SystemPointerBlock_E8",
+        "pa::uiCommonScript::UIGamePlayControlCommonObjectTracker::Slot36_DistanceKey"
+       ]
+      },
+      {
+       "feature": "The game's sun and moon",
+       "missing": [
+        "RenderManager::SceneConstants",
+        "SceneConstants::SunDirection",
+        "SceneConstants::MoonDirection"
+       ]
+      },
+      {
+       "feature": "Light of the game's lamps",
+       "missing": [
+        "LightRenderBuffers::PackBeginRbx_Mid",
+        "LightRenderBuffers::AltPackBeginRdi_Mid"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3462": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Camera and world projection",
+       "missing": [
+        "Unclassified::SystemPointerBlock_E8",
+        "pa::uiCommonScript::UIGamePlayControlCommonObjectTracker::Slot36_DistanceKey"
+       ]
+      },
+      {
+       "feature": "The game's sun and moon",
+       "missing": [
+        "RenderManager::SceneConstants",
+        "SceneConstants::SunDirection",
+        "SceneConstants::MoonDirection"
+       ]
+      },
+      {
+       "feature": "Light of the game's lamps",
+       "missing": [
+        "LightRenderBuffers::PackBeginRbx_Mid",
+        "LightRenderBuffers::AltPackBeginRdi_Mid"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3479": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Camera and world projection",
+       "missing": [
+        "Unclassified::SystemPointerBlock_E8",
+        "pa::uiCommonScript::UIGamePlayControlCommonObjectTracker::Slot36_DistanceKey"
+       ]
+      },
+      {
+       "feature": "The game's sun and moon",
+       "missing": [
+        "RenderManager::SceneConstants",
+        "SceneConstants::SunDirection",
+        "SceneConstants::MoonDirection"
+       ]
+      },
+      {
+       "feature": "Light of the game's lamps",
+       "missing": [
+        "LightRenderBuffers::PackBeginRbx_Mid",
+        "LightRenderBuffers::AltPackBeginRdi_Mid"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3527": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Camera and world projection",
+       "missing": [
+        "Unclassified::SystemPointerBlock_E8",
+        "pa::uiCommonScript::UIGamePlayControlCommonObjectTracker::Slot36_DistanceKey"
+       ]
+      },
+      {
+       "feature": "The game's sun and moon",
+       "missing": [
+        "RenderManager::SceneConstants",
+        "SceneConstants::SunDirection",
+        "SceneConstants::MoonDirection"
+       ]
+      },
+      {
+       "feature": "Light of the game's lamps",
+       "missing": [
+        "LightRenderBuffers::PackBeginRbx_Mid",
+        "LightRenderBuffers::AltPackBeginRdi_Mid"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3576": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Camera and world projection",
+       "missing": [
+        "Unclassified::SystemPointerBlock_E8",
+        "pa::uiCommonScript::UIGamePlayControlCommonObjectTracker::Slot36_DistanceKey"
+       ]
+      },
+      {
+       "feature": "The game's sun and moon",
+       "missing": [
+        "RenderManager::SceneConstants",
+        "SceneConstants::SunDirection",
+        "SceneConstants::MoonDirection"
+       ]
+      },
+      {
+       "feature": "Light of the game's lamps",
+       "missing": [
+        "LightRenderBuffers::PackBeginRbx_Mid",
+        "LightRenderBuffers::AltPackBeginRdi_Mid"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3663": {
+     "status": "partly",
+     "off": [
+      {
+       "feature": "The game's sun and moon",
+       "missing": [
+        "RenderManager::SceneConstants",
+        "SceneConstants::SunDirection",
+        "SceneConstants::MoonDirection"
+       ]
+      },
+      {
+       "feature": "Light of the game's lamps",
+       "missing": [
+        "LightRenderBuffers::PackBeginRbx_Mid",
+        "LightRenderBuffers::AltPackBeginRdi_Mid"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3732": {
+     "status": "partly",
+     "off": [
+      {
+       "feature": "The game's sun and moon",
+       "missing": [
+        "RenderManager::SceneConstants",
+        "SceneConstants::SunDirection",
+        "SceneConstants::MoonDirection"
+       ]
+      },
+      {
+       "feature": "Light of the game's lamps",
+       "missing": [
+        "LightRenderBuffers::PackBeginRbx_Mid",
+        "LightRenderBuffers::AltPackBeginRdi_Mid"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3840": {
+     "status": "partly",
+     "off": [
+      {
+       "feature": "The game's sun and moon",
+       "missing": [
+        "RenderManager::SceneConstants",
+        "SceneConstants::SunDirection",
+        "SceneConstants::MoonDirection"
+       ]
+      },
+      {
+       "feature": "Light of the game's lamps",
+       "missing": [
+        "LightRenderBuffers::PackBeginRbx_Mid",
+        "LightRenderBuffers::AltPackBeginRdi_Mid"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3850": {
+     "status": "partly",
+     "off": [
+      {
+       "feature": "The game's sun and moon",
+       "missing": [
+        "RenderManager::SceneConstants",
+        "SceneConstants::SunDirection",
+        "SceneConstants::MoonDirection"
+       ]
+      },
+      {
+       "feature": "Light of the game's lamps",
+       "missing": [
+        "LightRenderBuffers::PackBeginRbx_Mid",
+        "LightRenderBuffers::AltPackBeginRdi_Mid"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3999": {
+     "status": "partly",
+     "off": [
+      {
+       "feature": "The game's sun and moon",
+       "missing": [
+        "RenderManager::SceneConstants",
+        "SceneConstants::SunDirection",
+        "SceneConstants::MoonDirection"
+       ]
+      }
+     ]
+    },
+    "1.0.0.4014": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.4084": {
+     "status": "partly",
+     "off": [
+      {
+       "feature": "The game's sun and moon",
+       "missing": [
+        "RenderManager::SceneConstants",
+        "SceneConstants::SunDirection",
+        "SceneConstants::MoonDirection"
+       ]
+      }
+     ]
+    },
+    "1.0.0.4090": {
+     "status": "ok",
+     "off": []
+    }
+   },
+   "arguments": {
+    "build": "1.0.0.4090",
+    "proven": 2,
+    "changed": [],
+    "unproven": [],
+    "no_list": [
+     "MiniMap::UpdateView"
+    ]
+   }
+  },
+  {
    "key": "gamepad-zoom-remake",
    "name": "Gamepad Zoom Remake",
    "author": "Flenyx",
