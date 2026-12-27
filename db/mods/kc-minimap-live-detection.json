@@ -1,0 +1,163 @@
+{
+  "name": "KC - Minimap Live Detection",
+  "author": "Naesia",
+  "nexus": "https://www.nexusmods.com/crimsondesert/mods/4289",
+  "discord": "1404381476329492521",
+  "pinned_addresses": true,
+  "features": [
+    {
+      "name": "Minimap: what is already collected",
+      "ids": [
+        "KnowledgeInfoManager::sInstance",
+        "KnowledgeInfoManager::KeyedCount",
+        "KnowledgeInfoManager::KeyedEntries",
+        "ActorComponents::Knowledge",
+        "ClientKnowledgeActorComponent::Records"
+      ]
+    },
+    {
+      "name": "Minimap: world map",
+      "ids": [
+        "Unclassified::Function3133",
+        "WorldMap::UpdateView",
+        "pa::uiCommonScript::UIGamePlayControlRootWorldMap::vftable"
+      ]
+    },
+    {
+      "name": "Minimap: view",
+      "ids": [
+        "MiniMap::UpdateView",
+        "pa::uiCommonScript::UIGamePlayControlRootMiniMap::vftable"
+      ]
+    },
+    {
+      "name": "Minimap: radar",
+      "ids": [
+        "WorldSystem::sInstance",
+        "WorldSystem::ActorManager",
+        "ClientActorManager::sInstance",
+        "pa::ClientActorManager::vftable",
+        "ClientActorManager::ActorRegistry",
+        "ClientActorRegistry::Actors",
+        "ClientActorRegistry::ActorCount",
+        "ClientUserActor::ControlledActorOffset",
+        "Actor::Key",
+        "Actor::Components",
+        "ActorComponents::Status",
+        "ActorComponents::Ai",
+        "ActorComponents::TransformSync",
+        "CommonTransformSyncActorComponent::TransformSnapshot",
+        "TransformSnapshot::RelativeFrame",
+        "CommonStatusActorComponent::DeadFlag",
+        "CommonStatusActorComponent::CharacterInfoRow",
+        "pa::ClientGimmickActorComponent::vftable"
+      ]
+    },
+    {
+      "name": "Minimap: names",
+      "ids": [
+        "ItemInfoManager::sInstance",
+        "GimmickInfoManager::sInstance",
+        "CharacterInfoManager::sInstance",
+        "DefinitionTable::Capacity",
+        "DefinitionTable::RowEntries",
+        "DefinitionEntry::Row",
+        "DefinitionEntry::InternalName"
+      ]
+    },
+    {
+      "name": "World pins",
+      "ids": [
+        "pa::IndexedStringA::sTable"
+      ]
+    },
+    {
+      "name": "Enemy radar: live tiers",
+      "ids": [
+        "CharacterInfoManager::sInstance",
+        "pa::CharacterInfoManager::vftable",
+        "DefinitionTable::Capacity",
+        "DefinitionTable::RowEntries",
+        "DefinitionEntry::Row",
+        "DefinitionEntry::InternalName"
+      ]
+    },
+    {
+      "name": "Enemy radar",
+      "ids": [
+        "ClientActorManager::sInstance",
+        "pa::ClientActorManager::vftable",
+        "ClientActorManager::ActorRegistry",
+        "ClientActorRegistry::Actors",
+        "ClientActorRegistry::ActorCount",
+        "Actor::Key",
+        "Actor::Components",
+        "ActorComponents::Status",
+        "ActorComponents::Ai",
+        "ActorComponents::TransformSync",
+        "CommonTransformSyncActorComponent::TransformSnapshot",
+        "TransformSnapshot::RelativeFrame",
+        "CommonStatusActorComponent::DeadFlag",
+        "CommonStatusActorComponent::CharacterInfoRow",
+        "pa::ClientGimmickActorComponent::vftable",
+        "pa::ClientAiActorComponent::vftable"
+      ]
+    },
+    {
+      "name": "Aim focus",
+      "ids": [
+        "CommonTargetActorComponent::SetField17C",
+        "PlayerCameraTwoTargetLockOnMode::Slot4_Body"
+      ]
+    },
+    {
+      "name": "Estelsa: the camera",
+      "ids": [
+        "ViewRenderer::sInstance",
+        "ViewRenderer::CameraPosition",
+        "ViewRenderer::CameraDirection"
+      ]
+    },
+    {
+      "name": "Game UI",
+      "ids": [
+        "pa::IndexedStringA::Intern",
+        "UIClassList::Add",
+        "UIClassList::Remove",
+        "UIClassList::Sort",
+        "UIElement::RefreshClassStyle",
+        "MiniMap::UpdateView",
+        "pa::uiCommonScript::UIGamePlayControlRootMiniMap::vftable",
+        "pa::uiCommonScript::UIGamePlayControlCommon_MiniMapIcon::vftable",
+        "pa::VariantDataImpl_UIResourceReferenceSpecifier::vftable"
+      ]
+    },
+    {
+      "name": "Compass heading",
+      "ids": [
+        "PlayerCameraTPSMode::Slot2",
+        "PlayerCameraMode::Slot4",
+        "PlayerCameraTwoTargetLockOnMode::Slot4_Body",
+        "pa::gameClientScript::PlayerCameraTPSMode::vftable",
+        "pa::gameClientScript::PlayerCameraAimMode::vftable",
+        "pa::gameClientScript::PlayerCameraBlackHoleMode::vftable",
+        "pa::gameClientScript::PlayerCameraCinematicLockOnMode::vftable",
+        "pa::gameClientScript::PlayerCameraTwoTargetLockOnMode::vftable"
+      ]
+    },
+    {
+      "name": "Objective marker",
+      "ids": [
+        "MiniMap::IconScratchList",
+        "pa::uiCommonScript::UIGamePlayControlCommon_MiniMapIcon::vftable"
+      ]
+    },
+    {
+      "name": "World tracker",
+      "ids": [
+        "pa::uiCommonScript::UIGamePlayControlCommonObjectTracker::Slot36_DistanceKey",
+        "Unclassified::SystemPointerBlock_E8"
+      ]
+    }
+  ]
+}
