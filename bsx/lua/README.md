@@ -131,9 +131,34 @@ In the same `"lua_api": 9` tier, `game.blood` adds body-decal, ground-pool, emit
 
 Older hosts refuse higher `lua_api` values before running the script, while scripts using `lua_api` 1-3 retain exact earlier behavior (`bsx.on`/`hotkey`/`after` return nothing, `bsx.off` and `bsx.bus` stay absent). These script API versions are separate from the native BSX API version required by this host. Unknown/duplicate fields, invalid types, duplicate requirements, unsafe pack paths and trailing JSON fail validation. Manifests are at most 64 KiB, strings at most 256 UTF-8 bytes, and each list at most 128 entries.
 
-Plugin load only subscribes. At first FRAME the host binds to that thread, inspects up to 64 script folders in sorted order, checks manifests, then reads and runs each eligible `main.lua` (text, at most 64 KiB).
+Plugin load only subscribes. At first FRAME the host binds to that thread, inspects up to 64 script folders in sorted order, checks manifests, then reads and runs each eligible `main.lua`.
 
-`require('name')` loads `name.lua` from the script's own folder, and `require('lib.name')` loads `lib/name.lua`: 1 to 3 parts of letters, digits and `_`, at most 64 bytes, matched without case. Each module runs once, with the same sandbox as `main.lua`, and `require` returns what it returned (`true` if nothing); later calls return the same value. A module that requires itself, directly or through another, fails with `requires itself (a loop)`. Each file is text and at most 64 KiB, and a script loads at most 64 modules. `main` and anything in `data/` can't be loaded. A script with changes or native approval loads only files from its approved snapshot, so the approval covers every module; in the native tier, `require('ffi')` and `require('bit')` still return those libraries. `lua-check` reports a module that isn't in the folder. The console has no folder, so it has no `require`. Source and manifest files must be regular files without links/reparse points. A missing requirement produces `off: needs X` in the status list and log. The DLL resolves requested names through `cdal_id_by_name` and one `cdal_require` for the script, including offset IDs. Plugin requirements use `bsx_interface.is_loaded`.
+### Lua source files and modules
+
+Each text file gets **256 KiB (262,144 bytes) inclusive**, separately for `main.lua` and every folder module. Count the bytes on disk, including multibyte characters and line endings. This applies on startup and reload in every tier. The 8 MiB static snapshot, memory and callback budgets still apply. Keep each file at or below 64 KiB to support older hosts, including BSX Lua 0.9.0. Selecting a higher `lua_api` cannot raise a host's limit.
+
+For example, move formatting into `lib/labels.lua` and load it once from `main.lua`.
+
+```lua
+-- lib/labels.lua
+local labels = {}
+function labels.slot(n) return string.format("Quick slot %d", n) end
+return labels
+```
+
+```lua
+-- main.lua
+local labels = require("lib.labels")
+bsx.log(labels.slot(1))
+```
+
+Run `lua-check` or Companion's **Check** before shipping. These and `bsx-doctor` check even modules selected by a computed name. They warn above 240,000 bytes and report the path, size and maximum above the limit. The host checks a module when required. After editing or adding source, review the changed files and approve Changes or Native scripts again. An old approval cannot grant permission to the edited code.
+
+`script.json` and the optional `settings.ini` each have a separate **64 KiB (65,536 bytes)** limit, including in `data_only` packs. If either is too large, `cdal-studio check <folder> --json` returns a failed checklist item and exits with code 1. Reduce the named file and check again. Studio cannot determine requirements until it can read the manifest.
+
+`require('name')` loads `name.lua` from the script's own folder, and `require('lib.name')` loads `lib/name.lua`. Use 1 to 3 parts of letters, digits and `_`, at most 64 bytes including dots, matched without case. Each module runs once, with the same sandbox as `main.lua`, and `require` returns what it returned (`true` if nothing). Later calls return the same value. A module that requires itself, directly or through another, fails with `requires itself (a loop)`. A script loads at most 64 modules. `main`, `data` and anything in the top-level `data/` can't be loaded. A script with changes or native approval loads only files from its approved snapshot, so the approval covers every module. In the native tier, `require('ffi')` and `require('bit')` still return those libraries. `lua-check` reports a module that isn't in the folder. The console has no folder, so it has no `require`. Source and manifest files must be regular files without links/reparse points.
+
+A missing requirement produces `off: needs X` in the status list and log. The DLL resolves requested names through `cdal_id_by_name` and one `cdal_require` for the script, including offset IDs. Plugin requirements use `bsx_interface.is_loaded`.
 
 `packs` lists relative **compiled `.cdal` files** in this script folder, for example `"packs": ["my-sites.cdal"]`. Build them with the existing [site-pack tools](../../docs/guides/PACKS.md); source `pack.json` is not a runtime database. Ship a compiled file containing the pack's signatures and, if available, values for a reference build. CDAL uses those values on a matching build and scans its signatures otherwise. The adapter opens only the checked bytes through `cdal_pack_open`, copies the results, and closes the native handle. It never searches the game's installed packs directory. Across a script's packs the limits are 4 MiB of input and 4,096 sites. An unreadable/invalid pack leaves the script off; an unresolved individual site returns `nil, reason` when queried.
 
@@ -556,7 +581,7 @@ Every example script, its default hotkey and what it shows is listed in [Example
 ### Diagnostics and reload
 
 1. Run `python -m cdal_tools bsx-doctor "<bin64>"` from the SDK's `python`
-   folder. It checks layout, INI syntax/known keys, manifest types/bounds and
+   folder. It checks layout, INI syntax/known keys, manifest types/bounds, source file sizes and
    requested approval hashes, without executing Lua or loading a DLL. Unknown
    manifest keys name the nearest valid key and still leave the script off.
    Fix the first manifest error and run the command again. Third-party plugin
@@ -588,8 +613,8 @@ Every example script, its default hotkey and what it shows is listed in [Example
    errors disable that script until reload. A native fault still poisons/closes
    the script only after the protected boundary. When no intact Lua stack is
    available (including native faults and some allocation/load failures), the
-   diagnostic explicitly says `main.lua:0 (location unavailable)` and traceback
-   unavailable; 0 is not a source-line claim. Normal interactive Lua errors
+   diagnostic says `Lua stack location unavailable`. For size errors, check the
+   named file and the byte counts in the message. Normal interactive Lua errors
    fail the chunk and leave the console on; budget/native failures leave it off.
 5. `BSX.Lua` sets phase-qualified `cdal_set_crash_context` labels around both
    host phases (`BSX.Lua:host (<phase>)`) and script callbacks

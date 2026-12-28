@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import bsx_doctor, sourcedb
+from .bsx_doctor import require_path
 from .bsx_events import (CUTSCENE_HANDLE, CUTSCENE_OWNER_PATH, DEFINITION_NAME, DEFINITION_NAME_206,
                          DEFINITION_ROWS, DEFINITION_ROWS_205, MENU_SCALE_RETURN, MENU_SCALE_SAMPLE)
 
@@ -788,7 +789,7 @@ def _settings(path: Path) -> dict[tuple[str, str], str]:
     section = ""
     if not path.is_file():
         return result
-    for line in path.read_text(encoding="utf-8-sig").splitlines():
+    for line in bsx_doctor.read_file(path, 65536).decode("utf-8-sig").splitlines():
         line = line.strip()
         if not line or line[0] in ";#":
             continue
@@ -947,17 +948,6 @@ _API8_EVENTS = frozenset({
 _API10_EVENTS = frozenset({"appearance_ready"})
 
 
-def require_path(name: str) -> str | None:
-    """The file require(name) loads, as the host maps it (sandbox.cpp load_module), or None if it refuses the name."""
-    parts = name.split(".")
-    if not 0 < len(name) <= 64 or len(parts) > 3 or not all(re.fullmatch(r"[A-Za-z0-9_]+", p) for p in parts):
-        return None
-    path = "/".join(parts).lower()
-    if path in ("main", "data") or path.startswith("data/"):
-        return None
-    return path + ".lua"
-
-
 def check(folder: Path, db_path: Path, *, db: sourcedb.SourceDB | None = None) -> dict:
     issues: list[dict] = []
     reserved = reserved_hotkeys()
@@ -968,8 +958,8 @@ def check(folder: Path, db_path: Path, *, db: sourcedb.SourceDB | None = None) -
     if not bsx_doctor.safe_relative(folder.name):
         _add(issues, "error", "folder_name", "The script folder name is not accepted by the host.", "Use a short ASCII folder name containing letters, numbers, underscores or hyphens.")
     try:
-        with (folder / "script.json").open("rb") as source_file:
-            manifest = _load_manifest(source_file.read(65537))
+        bsx_doctor.checked_stat(folder)
+        manifest = _load_manifest(bsx_doctor.read_file(folder / "script.json", 65536))
     except (OSError, ValueError, UnicodeError, RecursionError) as e:
         _add(issues, "error", "manifest", f"script.json: {e}", _manifest_fix(str(e)))
         manifest = None
@@ -992,26 +982,30 @@ def check(folder: Path, db_path: Path, *, db: sourcedb.SourceDB | None = None) -
                 _add(issues, "error", "retired_id", f"ID {name!r} is retired.", "Remove it or use the replacement described in docs/reference/ids.md.", "script.json")
     try:
         settings = _settings(folder / "settings.ini")
-    except (OSError, UnicodeError) as e:
-        _add(issues, "error", "settings", f"Cannot read settings.ini: {e}", "Save settings.ini as UTF-8 text.")
+    except (OSError, ValueError) as e:
+        _add(issues, "error", "settings", f"Cannot read settings.ini: {e}", "Save settings.ini as UTF-8 text of at most 65536 bytes.", "settings.ini")
         settings = {}
-    main = folder / "main.lua"
-    if not main.is_file():
+    try:
+        paths = bsx_doctor.lua_sources(folder)
+    except (OSError, ValueError) as e:
+        _add(issues, "error", "source", str(e), "Check script folder permissions and remove links.")
+        return {"ok": False, "issues": issues, "syntax": syntax}
+    names = {path.relative_to(folder).as_posix().lower() for path in paths}
+    if "main.lua" not in names:
         if manifest is not None and manifest.get("data_only"):
             tweaks = folder / "tweaks.json"
             if not tweaks.is_file():
                 _add(issues, "error", "source", "data_only script requires tweaks.json.", "Add tweaks.json to the data_only pack.", "tweaks.json")
                 return {"ok": False, "issues": issues, "syntax": "data_only (tweaks.json missing)"}
             try:
-                parsed_tweaks = json.loads(tweaks.read_text(encoding="utf-8"))
+                parsed_tweaks = json.loads(bsx_doctor.read_file(tweaks, 4 * 1024 * 1024).decode("utf-8-sig"))
                 if not isinstance(parsed_tweaks, dict):
                     _add(issues, "error", "source", "tweaks.json must be a JSON object.", "Wrap tweaks entries in a top-level JSON object.", "tweaks.json")
-            except (OSError, UnicodeError, json.JSONDecodeError) as e:
+            except (OSError, ValueError) as e:
                 _add(issues, "error", "source", f"Cannot read tweaks.json: {e}", "Fix JSON syntax and UTF-8 encoding in tweaks.json.", "tweaks.json")
             return {"ok": not any(i["severity"] == "error" for i in issues), "issues": issues, "syntax": "data_only (tweaks.json)"}
         _add(issues, "error", "source", "main.lua is missing.", "Add main.lua to the script folder.")
         return {"ok": False, "issues": issues, "syntax": syntax}
-    paths = [main] + sorted(p for p in folder.rglob("*.lua") if p != main and "data" not in (x.lower() for x in p.relative_to(folder).parts[:-1]))
     luac = shutil.which("luac")
     syntax = "luac -p" if luac else "built-in tokenizer (partial syntax check; install luac for a parser)"
     declared = set(bsx_doctor.expanded_needs_ids(manifest)) if manifest else set()
@@ -1019,15 +1013,26 @@ def check(folder: Path, db_path: Path, *, db: sourcedb.SourceDB | None = None) -
     for path in paths:
         location = path.relative_to(folder).as_posix()
         try:
-            raw = path.read_bytes()
-            if path == main and len(raw) > 65536:
-                _add(issues, "error", "source_size", "main.lua exceeds the host's 65,536-byte limit.", "Make main.lua smaller than 65,537 bytes.", location)
+            size = bsx_doctor.checked_stat(path).st_size
+            if size > bsx_doctor.SOURCE_WARNING:
+                over = size > bsx_doctor.SOURCE_LIMIT
+                _add(issues, "error" if over else "warning", "source_size",
+                     bsx_doctor.source_size_message(location, size), bsx_doctor.SOURCE_HINT, location)
+                if over:
+                    continue
+            raw = bsx_doctor.read_file(path, bsx_doctor.SOURCE_LIMIT)
+        except (OSError, ValueError) as e:
+            _add(issues, "error", "source", f"Cannot read {location}: {e}", "Check permissions and use regular files without links.", location)
+            continue
+        try:
             source = raw.decode("utf-8")
             tokens = tokenize(source)
             if luac:
-                result = subprocess.run([luac, "-p", str(path)], capture_output=True, text=True, errors="replace", timeout=30, check=False)
+                # Parse the exact bounded input, even if a save replaces the file during the check.
+                result = subprocess.run([luac, "-p", "-"], input=raw, capture_output=True, timeout=30, check=False)
                 if result.returncode:
-                    _add(issues, "error", "syntax", (result.stderr or result.stdout or "luac could not parse the file").strip(), "Fix the Lua syntax at the reported location.", location)
+                    message = (result.stderr or result.stdout or b"luac could not parse the file").decode("utf-8", "replace")
+                    _add(issues, "error", "syntax", message.strip(), "Fix the Lua syntax at the reported location.", location)
             else:
                 fallback_syntax(tokens)
         except (OSError, UnicodeError, LuaSyntaxError, subprocess.TimeoutExpired) as e:
@@ -1111,7 +1116,7 @@ def check(folder: Path, db_path: Path, *, db: sourcedb.SourceDB | None = None) -
                     module = require_path(name)
                     if module is None:
                         _add(issues, "error", "module_name", f"require('{name}') is not a module name the host accepts.", "Use 1 to 3 parts of letters, digits and _, separated by dots, such as 'util' or 'lib.util'; not main or data.", at)
-                    elif not any(p.relative_to(folder).as_posix().lower() == module for p in paths):
+                    elif module not in names:
                         _add(issues, "error", "module_missing", f"require('{name}') needs {module} in the script folder.", f"Add {module} next to main.lua, or fix the name.", at)
             if chain == "bsx.on" and arg and arg.kind == "string":
                 if arg.value in _API10_EVENTS and api < 10:

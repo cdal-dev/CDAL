@@ -6313,7 +6313,7 @@ __declspec(noinline) bool apply_config_save(Script& s, std::string& err_out) {
             const std::string val = it == s.config.end() ? std::string{} : it->second;
             cur = update_ini_entry(cur, k.first, k.second, val);
             if (cur.size() > string_limit) {
-                err_out = "settings file size limit";
+                err_out = file_size_error("settings.ini", cur.size(), string_limit);
                 return false;
             }
         }
@@ -6398,7 +6398,7 @@ void close_lua(Script& s) {
     }
 }
 void load_config(Script& s, std::string_view bytes) {
-    if (bytes.size() > string_limit) throw std::runtime_error("file size limit");
+    if (bytes.size() > string_limit) throw std::runtime_error(file_size_error("settings.ini", bytes.size(), string_limit));
     std::string_view remaining(bytes);
     if (remaining.substr(0, 3) == "\xEF\xBB\xBF") remaining.remove_prefix(3);
     std::string section;
@@ -6409,7 +6409,7 @@ void load_config(Script& s, std::string_view bytes) {
         if (line.empty() || line.front() == ';' || line.front() == '#') continue;
         if (line.front() == '[') {
             if (line.back() == ']') section = trim(line.substr(1, line.size() - 2));
-            if (section.size() > 256) throw std::runtime_error("config section size limit");
+            if (section.size() > 256) throw std::runtime_error("settings.ini: config section size limit");
             continue;
         }
         const auto split = line.find('=');
@@ -6417,9 +6417,9 @@ void load_config(Script& s, std::string_view bytes) {
         const auto key = trim(line.substr(0, split)), value = trim(line.substr(split + 1));
         if (key.empty()) continue;
         if (key.size() > 256 || value.size() > 4096 || line.find('\0') != line.npos)
-            throw std::runtime_error("invalid config entry");
+            throw std::runtime_error("settings.ini: invalid config entry");
         s.config[{section, std::string(key)}] = value;
-        if (s.config.size() > 512) throw std::runtime_error("config entry limit");
+        if (s.config.size() > 512) throw std::runtime_error("settings.ini: config entry limit");
     }
 }
 bool read_camera_projection(Script& s, CameraProjection& out, std::string& reason) {

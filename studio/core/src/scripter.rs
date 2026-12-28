@@ -3124,7 +3124,7 @@ pub fn render_lua_agent_prompt(
          ## script.json\n```json\n{}\n```\n\n\
          ## Rules & Best Practices\n\
          1. Use `bsx/lua/types/bsx.lua` and Studio MCP tools (`list_bsx_lua_api`, `search_table`, `inspect_game`, `watch_events`, `check_script`, `test_script_offline`) instead of guessing API names or raw table rows.\n\
-         2. Keep `main.lua` below 64 KiB (split helpers into `lib/*.lua` or `modules/*.lua` via `require(...)`; you can use `lib/kit.lua` for debounced `settings.ini`, `hud_draw` menu suppression, `enemies`, and `on_unload` cleanup).\n\
+         2. Keep `main.lua` and each `require()` module at or below 256 KiB (262144 bytes) per file. For older hosts keep each at or below 64 KiB. Split helpers into modules such as `lib/kit.lua` with `require('lib.kit')`. Review and reapprove changed source for Changes or Native scripts.\n\
          3. Keep `script.json` accurate: declare only needed `uses` (`ui`, `player`, `snapshots`, `positions`, `world`, `inventory`, `definitions`, `combat`, `server_commands`), set `changes: true` if calling mutators, and keep `on_unload()` reverting any active `game.tweaks.*` / `game.gameplay.*` overrides.\n\
          4. Debounce `config.save()` on sliders (e.g. `kit.settings` or `bsx.every(350)`), guard UI/HUD overlays with `game.ui.state()` (`world_map_open`, `menu_open`, `in_cutscene`), and stay within `BSX.Lua.UI/5` (128 widgets/panel).\n\
          5. Avoid watchdog and catalog-cap pitfalls: gate `bsx.on(\"frame\", ...)` work on `world_ready`, use `os.clock()` instead of per-frame `bsx.system.info()`/`bsx.memory.info()`/`bsx.fs.*`, call `bsx.i18n.load()` once at module top level (not inside `language_changed`), and check `docs/pitfalls/README.md` before adding new host loops.\n\

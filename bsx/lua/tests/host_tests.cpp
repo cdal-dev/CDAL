@@ -671,6 +671,103 @@ void manifests(const fs::path& root) {
         bool rejected = false; try { parse_manifest(bad); } catch (...) { rejected = true; } CHECK(rejected);
     }
 }
+void source_sizes(const fs::path& root) {
+    static_assert(source_limit == 262144 && string_limit == 65536);
+    // Real Lua table entries plus a UTF-8 comment and CRLF, measured on disk.
+    const auto sized = [](std::string code, std::size_t bytes) {
+        std::string text = "local labels = {\r\n";
+        for (int i = 0; i < 4096; ++i)
+            text += "  { id = " + std::to_string(i) + ", name = 'Quick slot " + std::to_string(i) + "' },\r\n";
+        text += "}\r\nassert(labels[4096].id == 4095)\r\n" + code + "\r\n-- \xc3\xa9";
+        CHECK(text.size() <= bytes);
+        text.resize(bytes, 'x');
+        return text;
+    };
+    const auto main = sized("assert(require('Lib.UI.Menu') == 42)\nbsx.log('entry ran')", source_limit);
+    const auto module = sized("return 42", source_limit);
+    for (const std::string tier : {"Safe", "Changes", "Native", "DataOnly"}) {
+        const auto dir = root / tier;
+        const auto mod = dir / "demo";
+        const std::string extra = tier == "Native" ? ",\"native\":true" :
+            tier == "DataOnly" ? ",\"data_only\":true,\"changes\":true" :
+            tier == "Changes" ? ",\"changes\":true" : "";
+        script(dir, "demo", main, R"({"name":"Demo","version":"1","lua_api":4)" + extra + "}");
+        put(mod / "lib/ui/menu.lua", module);
+        put(mod / "settings.ini", std::string(string_limit, ';'));
+        Fake f;
+        const auto approve_files = [&] {
+            if (tier == "Safe") return;
+            const std::string key = tier == "Native" ? "Native" : "Changes";
+            f.settings[key + "/demo"] = 1;
+            f.strings[key + ".SHA256/demo"] = changes_fingerprint(Directory(mod).changes_snapshot());
+        };
+        approve_files();
+        Limits limits;
+        Host h(f.api, dir, {}, limits);
+        CHECK(h.start());
+        uint64_t frame = 0;
+        const auto load = [&] {
+            if (frame) HostTestAccess::reload(h, "demo");
+            const auto start = Clock::now();
+            f.frame(++frame);
+            return std::chrono::duration<double, std::milli>(Clock::now() - start).count();
+        };
+        for (int i = 0; i < 4; ++i) {
+            const auto wall = load();
+            const auto status = h.status().at(0);
+            std::cout << tier << (i ? " reload" : " startup") << " frame=" << wall
+                      << " ms, call=" << status.last_callback_ms << " ms, peak=" << status.peak_memory << "\n";
+            CHECK(status.state.find("on") == 0 && !status.error_count && f.logged("entry ran"));
+            CHECK(status.peak_memory <= limits.memory_bytes);
+            f.logs.clear();
+        }
+        const auto rejected = [&](const std::string& path, const std::string& bytes, bool lua) {
+            put(mod / path, bytes);
+            approve_files();
+            load();
+            const auto message = path + (lua ? " is 262145 bytes (maximum 262144 bytes)"
+                                             : " is 65537 bytes (maximum 65536 bytes)");
+            off(h, message);
+            const auto error = h.status().at(0).last_error;
+            CHECK(error.find(message) != std::string::npos && error.find("main.lua:0") == std::string::npos);
+            CHECK((error.find("require()") != std::string::npos) == lua);
+            CHECK(error.find("require: no ") == std::string::npos && !f.logged("entry ran"));
+            auto* service = h.script_status_service();
+            bsx_status_row_v1 row{};
+            CHECK(service->at(service->context, 0, &row) == BSX_OK);
+            CHECK(std::string(row.status).find(message) != std::string::npos);
+        };
+        rejected("lib/ui/menu.lua", module + "x", true);
+        put(mod / "lib/ui/menu.lua", module);
+        rejected("main.lua", main + "x", true);
+        put(mod / "main.lua", "require('lib.absent')");
+        rejected("settings.ini", std::string(string_limit + 1, ';'), false);
+        put(mod / "settings.ini", "");
+        approve_files();
+        load();
+        off(h, "require: no lib/absent.lua");
+        put(mod / "lib/absent.lua", "\nerror('module failed')");
+        approve_files();
+        load();
+        off(h, "lib/absent.lua:2");
+        put(mod / "main.lua", R"lua(
+            assert(require('empty') == true)
+            assert(#bsx.fs.read('limit.lua') == 65536)
+            local ok, err = pcall(bsx.fs.read, 'large.lua')
+            assert(not ok and err:find('large.lua is 65537 bytes (maximum 65536 bytes)', 1, true))
+            assert(not err:find('require()', 1, true))
+            assert(not pcall(string.rep, 'x', 65537))
+            bsx.log('other limits kept')
+        )lua");
+        put(mod / "empty.lua", "");
+        put(mod / "data/limit.lua", std::string(string_limit, 'x'));
+        put(mod / "data/large.lua", std::string(string_limit + 1, 'x'));
+        approve_files();
+        load();
+        CHECK(f.logged("other limits kept"));
+        rejected("script.json", std::string(string_limit + 1, ' '), false);
+    }
+}
 void diagnostics(const fs::path& root) {
     CHECK(changes_fingerprint({{"main.lua", "return 1\r\n"}, {"script.json", "{}"}}) ==
         "a9577186dcf30c26ab82676777e24b512a6c3d6a5a21b014bd8c51ffbd92964b");
@@ -2053,6 +2150,7 @@ int main(int argc, char** argv) {
         else if (which == "versions") versions(root);
         else if (which == "lifecycle") lifecycle(root);
         else if (which == "diagnostics") diagnostics(root);
+        else if (which == "source_sizes") source_sizes(root);
         else if (which == "modules") modules(root);
         else if (which == "game") game(root);
         else if (which == "examples") examples(root);

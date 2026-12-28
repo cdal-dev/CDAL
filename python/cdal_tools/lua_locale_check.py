@@ -2,7 +2,7 @@
 """Validate BSX Lua mod `locales/*.json` translation catalogs.
 
 Checks all 15 canonical Crimson Desert language codes, UTF-8 validity,
-64 KiB BSX Lua file cap, key parity, `{placeholder}` parity, absence of
+64 KiB locale catalog cap, key parity, `{placeholder}` parity, absence of
 U+2014 em-dashes, optional `@source` hashes, and BSX.Lua.UI/5 UTF-8 byte
 budgets across every locale.
 """

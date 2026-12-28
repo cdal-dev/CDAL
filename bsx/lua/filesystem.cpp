@@ -203,24 +203,54 @@ void Directory::create_child(std::string_view name) const {
     fs::create_directory(impl_->root / fs::u8path(name));
     const auto checked = directory(impl_->root / fs::u8path(name));
 }
-std::string Directory::read(std::string_view relative, std::size_t max_bytes, bool optional) const {
-    auto parents = pin(impl_->root);
-    auto h = file(impl_->root, relative, false, parents, optional);
-    if (h.value == INVALID_HANDLE_VALUE) return {};
-    const auto bytes = size(info(h.value));
-    if (bytes > max_bytes) denied("file size limit");
+std::string file_size_error(std::string_view relative, std::uint64_t bytes, std::size_t maximum) {
+    return std::string(relative) + " is " + std::to_string(bytes) + " bytes (maximum " +
+           std::to_string(maximum) + " bytes)";
+}
+void check_source_size(std::string_view relative, std::uint64_t bytes) {
+    if (bytes > source_limit)
+        denied(file_size_error(relative, bytes, source_limit) + ". Split helpers into modules with require().");
+}
+namespace {
+template<class CheckSize>
+std::optional<std::string> read_file(const fs::path& root, std::string_view relative, bool optional,
+                                     CheckSize check_size) {
+    std::vector<Handle> parents;
+    Handle h;
+    std::uint64_t bytes;
+    try {
+        parents = pin(root);
+        h = file(root, relative, false, parents, optional);
+        if (h.value == INVALID_HANDLE_VALUE) return std::nullopt;
+        bytes = size(info(h.value));
+    } catch (const std::runtime_error& e) {
+        if (!safe_relative_path(relative)) throw;
+        denied(std::string(relative) + ": " + e.what());
+    }
+    check_size(bytes);
     std::string result(static_cast<std::size_t>(bytes), '\0');
     DWORD got = 0;
     if (!ReadFile(h.value, result.data(), static_cast<DWORD>(result.size()), &got, nullptr) || got != bytes)
-        denied("file read failed");
+        denied(std::string(relative) + ": file read failed");
     return result;
+}
+}
+std::string Directory::read(std::string_view relative, std::size_t max_bytes, bool optional) const {
+    return read_file(impl_->root, relative, optional, [&](std::uint64_t bytes) {
+        if (bytes > max_bytes) denied(file_size_error(relative, bytes, max_bytes));
+    }).value_or(std::string{});
+}
+std::optional<std::string> Directory::read_source(std::string_view relative) const {
+    return read_file(impl_->root, relative, true, [&](std::uint64_t bytes) {
+        check_source_size(relative, bytes);
+    });
 }
 void Directory::consume(std::string_view relative, std::size_t max_bytes,
                         const std::function<void(std::string_view, const fs::path&)>& use) const {
     auto parents = pin(impl_->root);
     auto h = file(impl_->root, relative, false, parents);
     const auto bytes = size(info(h.value));
-    if (bytes > max_bytes) denied("file size limit");
+    if (bytes > max_bytes) denied(file_size_error(relative, bytes, max_bytes));
     std::string buffer(static_cast<std::size_t>(bytes), '\0');
     DWORD got = 0;
     if (!ReadFile(h.value, buffer.data(), static_cast<DWORD>(buffer.size()), &got, nullptr) || got != bytes)
@@ -406,7 +436,7 @@ void Directory::write(std::string_view relative, std::string_view bytes, std::si
     }
 }
 void Directory::write_settings(std::string_view bytes) const {
-    if (bytes.size() > 65536) denied("settings file size limit");
+    if (bytes.size() > 65536) denied(file_size_error("settings.ini", bytes.size(), 65536));
     auto parents = pin(impl_->root);
     const fs::path target_full = impl_->root / L"settings.ini";
     const fs::path tmp_full = impl_->root / (L".bsx_settings_tmp_" + std::to_wstring(GetCurrentProcessId()));

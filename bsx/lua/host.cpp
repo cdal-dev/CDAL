@@ -105,8 +105,11 @@ int traceback(lua_State* L) {
     for (int depth = 1; depth <= 12 && lua_getstack(L, depth, &frame); ++depth) {
         if (!lua_getinfo(L, "Sln", &frame)) break;
         char line[256];
-        std::snprintf(line, sizeof line, "\n  %.120s:%d in %.80s", frame.short_src,
-            frame.currentline, frame.name ? frame.name : "<chunk>");
+        const auto* name = frame.name ? frame.name : "<chunk>";
+        if (frame.currentline > 0)
+            std::snprintf(line, sizeof line, "\n  %.120s:%d in %.80s", frame.short_src, frame.currentline, name);
+        else
+            std::snprintf(line, sizeof line, "\n  %.120s in %.80s", frame.short_src, name);
         append(line);
     }
     lua_settop(L, 1); return 1;
@@ -628,7 +631,7 @@ void Script::record_error(const std::string& why, const char* outcome) {
     last_error = why.substr(0, 768);
     last_error += "\n";
     last_error += traceback[0] ? traceback.data() :
-        "main.lua:0 (location unavailable); stack traceback: unavailable at load/native boundary";
+        "Lua stack location unavailable at load/native boundary";
     last_error.resize((std::min)(last_error.size(), std::size_t(1700)));
     const bool disabled = std::strcmp(outcome, "disabled until reload") == 0;
     owner.log(BSX_LOG_ERROR,
@@ -1948,19 +1951,21 @@ void Runtime::load(Script& s) {
             s.tweaks_json_snapshot = file_bytes("tweaks.json", true);
             s.has_tweaks_json_snapshot = true;
         }
-        if (s.manifest.data_only) {
-            s.source = snapshot ? file_bytes("main.lua", true)
-                                : s.directory->read("main.lua", string_limit, true);
-            if (s.source.empty()) {
-                const auto& tj = snapshot ? s.tweaks_json_snapshot
-                                          : s.directory->read("tweaks.json", kMaxTweaksJsonBytes, true);
-                if (tj.empty()) throw std::runtime_error("data_only script requires main.lua or tweaks.json");
-                s.source = "-- data_only\n";
-            }
+        if (snapshot) {
+            const auto& source = file_bytes("main.lua", s.manifest.data_only);
+            check_source_size("main.lua", source.size());
+            s.source = source;
         } else {
-            s.source = snapshot ? file_bytes("main.lua") : s.directory->read("main.lua", string_limit);
+            auto source = s.directory->read_source("main.lua");
+            if (!source && !s.manifest.data_only) throw std::runtime_error("missing main.lua");
+            s.source = std::move(source).value_or(std::string{});
         }
-        if (s.source.size() > string_limit) throw std::runtime_error("file size limit");
+        if (s.manifest.data_only && s.source.empty()) {
+            const auto& tj = snapshot ? s.tweaks_json_snapshot
+                                      : s.directory->read("tweaks.json", kMaxTweaksJsonBytes, true);
+            if (tj.empty()) throw std::runtime_error("data_only script requires main.lua or tweaks.json");
+            s.source = "-- data_only\n";
+        }
         {
             // A hint for the approval card, not a check: every call checks its own
             // permission. Each file is read on its own, so its local names stay its own.

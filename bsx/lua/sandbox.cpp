@@ -684,54 +684,46 @@ int load_module(lua_State* L, int loaded) {
     if (!lua_isnil(L, -1)) return 1;
     lua_pop(L, 1);
     auto& s = self(L);
-    bool found = false, too_many = false, too_big = false;
-    {
-        std::string source;
+    bool too_many = false, failed = false;
+    std::optional<std::string> source;
+    try {
         if (s.module_snapshot) {
             const auto it = s.modules.find(path);
-            if (it != s.modules.end()) { source = it->second; found = true; }
+            if (it != s.modules.end()) {
+                check_source_size(path, it->second.size());
+                source = it->second;
+            }
         } else {
             lua_pushnil(L);
             int count = 0;
             while (lua_next(L, loaded)) { ++count; lua_pop(L, 1); }
             too_many = count >= module_limit;
             if (!too_many && s.directory) {
-                try {
-                    Watchdog::HostPause pause(s.owner.watchdog);
-                    source = s.directory->read(path, string_limit, true);
-                    found = !source.empty();
-                } catch (const std::exception&) { found = false; }
+                Watchdog::HostPause pause(s.owner.watchdog);
+                source = s.directory->read_source(path);
             }
         }
-        too_big = found && source.size() > string_limit;
-        if (found && !too_many && !too_big) {
-            s.scratch = "@" + path;
-            lua_pushlstring(L, key.data(), key.size());
-            lua_pushlightuserdata(L, &s); // loading: a second require of the same name is a loop
-            lua_rawset(L, loaded);
-            if (luaL_loadbufferx(L, source.data(), source.size(), s.scratch.c_str(), "t")) {
-                lua_pushlstring(L, key.data(), key.size());
-                lua_pushnil(L);
-                lua_rawset(L, loaded);
-                source = {};
-                path = {};
-                std::string{}.swap(source);
-                std::string{}.swap(path);
-                return lua_error(L);
-            }
-        }
+    } catch (const std::exception& e) {
+        s.error = e.what();
+        failed = true;
     }
+    if (failed) return luaL_error(L, "require: %s", s.error.c_str());
     if (too_many) return luaL_error(L, "require: module limit (%d)", module_limit);
-    if (!found) {
-        std::string p_err;
-        for (const char c : name) p_err += (c == '.') ? '/' : static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-        p_err += ".lua";
-        char msg[256]{};
-        std::snprintf(msg, sizeof msg, "require: no %s in the script folder%s", p_err.c_str(),
-                      s.module_snapshot ? " (or it isn't part of the approved files)" : "");
-        return luaL_error(L, "%s", msg);
+    if (!source)
+        return luaL_error(L, "require: no %s in the script folder%s", path.c_str(),
+                          s.module_snapshot ? " (or it isn't part of the approved files)" : "");
+    s.scratch = "@" + path;
+    lua_pushlstring(L, key.data(), key.size());
+    lua_pushlightuserdata(L, &s); // loading: a second require of the same name is a loop
+    lua_rawset(L, loaded);
+    const int load_error = luaL_loadbufferx(L, source->data(), source->size(), s.scratch.c_str(), "t");
+    source.reset();
+    if (load_error) {
+        lua_pushlstring(L, key.data(), key.size());
+        lua_pushnil(L);
+        lua_rawset(L, loaded);
+        return lua_error(L);
     }
-    if (too_big) return luaL_error(L, "require: module is larger than 64 KiB");
     lua_pushvalue(L, 1);
     if (lua_pcall(L, 1, 1, 0)) {
         lua_pushlstring(L, key.data(), key.size());

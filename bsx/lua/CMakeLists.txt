@@ -233,7 +233,7 @@ if(CDAL_BUILD_TESTS)
                  stat_requests heal_hotkey policies policy_chain weather_dial
                  inventory_snapshots inventory_snapshot_races outfits inventory_dump
                  native_permissions native_memory native_patches native_faults native_limits native_finalizers rules_engine native_rules rule_examples rule_examples_more rule_examples_gap api8 api9 api10 appearance_live companions recipe_text_overrides bus_service console dev_bridge custom_ui keys cosave i18n diagnostics
-                 host_call_limit bus_limits data_files approval_revoke load_recovery save_reload)
+                 host_call_limit bus_limits data_files approval_revoke load_recovery save_reload source_sizes)
         add_test(NAME bsx_lua_${case} COMMAND bsx_lua_tests ${case}
             "${CMAKE_CURRENT_BINARY_DIR}/test-data/${case}")
         set_tests_properties(bsx_lua_${case} PROPERTIES TIMEOUT 20)

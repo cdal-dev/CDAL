@@ -132,7 +132,7 @@ def checked_stat(path: Path):
 def read_file(path: Path, limit: int) -> bytes:
     before = checked_stat(path)
     if not stat.S_ISREG(before.st_mode) or before.st_size > limit:
-        raise ValueError(f"{path.name}: expected a regular file of at most {limit} bytes")
+        raise ValueError(f"{path.name}: {before.st_size} bytes, expected a regular file of at most {limit} bytes")
     with path.open("rb") as f:
         data = f.read(limit + 1)
     after = checked_stat(path)
@@ -140,6 +140,76 @@ def read_file(path: Path, limit: int) -> bytes:
             after.st_ino, after.st_mtime_ns, after.st_size):
         raise ValueError(f"{path.name}: changed while reading; retry with editing stopped")
     return data
+
+
+SOURCE_LIMIT = 256 * 1024
+SOURCE_WARNING = 240_000  # Same fraction of the limit as Studio's original 60,000 bytes.
+SOURCE_HINT = "Split helpers into modules with require()."
+
+
+def require_path(name: str) -> str | None:
+    """Map a dotted require name exactly as sandbox.cpp and safe_relative_path do."""
+    parts = name.split(".")
+    if not 0 < len(name) <= 64 or len(parts) > 3 or not all(re.fullmatch(r"[A-Za-z0-9_]+", p) for p in parts):
+        return None
+    path = "/".join(parts).lower()
+    if path in ("main", "data") or path.startswith("data/") or not safe_relative(path + ".lua"):
+        return None
+    return path + ".lua"
+
+
+def is_lua_source(relative: str) -> bool:
+    rel = relative.lower()
+    return rel == "main.lua" or (rel.endswith(".lua") and require_path(relative[:-4].replace("/", ".")) == rel)
+
+
+def lua_sources(folder: Path) -> list[Path]:
+    """The entry and possible folder modules, including dynamic requires. Never descend into data/ or links."""
+    checked_stat(folder)
+    paths = []
+
+    def walk(directory: Path, depth: int):
+        for path in directory.iterdir():
+            if path.suffix.lower() == ".lua":
+                if is_lua_source(path.relative_to(folder).as_posix()) and not stat.S_ISDIR(path.lstat().st_mode):
+                    paths.append(path)
+            elif (depth < 2 and re.fullmatch(r"[A-Za-z0-9_]+", path.name) and safe_relative(path.name)
+                  and (depth or path.name.lower() != "data")):
+                info = path.lstat()
+                if stat.S_ISDIR(info.st_mode) and not getattr(info, "st_file_attributes", 0) & 0x400:
+                    walk(path, depth + 1)
+
+    walk(folder, 0)
+    return sorted(paths, key=lambda p: (p.relative_to(folder).as_posix().lower() != "main.lua", p))
+
+
+def source_size_message(relative: str, size: int) -> str:
+    state = "over" if size > SOURCE_LIMIT else "close to"
+    return f"{relative} is {size} bytes, {state} the {SOURCE_LIMIT}-byte maximum."
+
+
+def check_lua_sources(folder: Path, obj: dict, files: dict[str, bytes] | None, report: Report) -> bool:
+    # For Changes and Native, check the exact files going into the approval hash.
+    if files is None:
+        sizes = {p.relative_to(folder).as_posix(): checked_stat(p).st_size for p in lua_sources(folder)}
+    else:
+        sizes = {name: len(data) for name, data in files.items() if is_lua_source(name)}
+    if not any(name.lower() == "main.lua" for name in sizes):
+        if obj.get("data_only"):
+            return True
+        raise ValueError("missing main.lua")
+    valid = True
+    for rel, size in sizes.items():
+        if size > SOURCE_WARNING:
+            message = f"{folder.name}: {source_size_message(rel, size)} {SOURCE_HINT}"
+            if size > SOURCE_LIMIT:
+                report.problem(message)
+                valid = False
+                continue
+            report.note(message)
+        if files is None:
+            read_file(folder / rel, SOURCE_LIMIT)
+    return valid
 
 
 def snapshot(folder: Path) -> dict[str, bytes]:
@@ -434,14 +504,15 @@ def diagnose(bin64: Path) -> Report:
                     raise ValueError("unsafe script folder name")
                 checked_stat(folder)
                 obj = manifests[folder.name] = manifest(read_file(folder / "script.json", 65536))
+                files = snapshot(folder) if obj.get("changes") or obj.get("native") else None
+                if files is not None:
+                    snapshot_manifest = next((data for name, data in files.items() if name.lower() == "script.json"), b"")
+                    if manifest(snapshot_manifest) != obj:
+                        raise ValueError("manifest changed during check; retry")
+                if not check_lua_sources(folder, obj, files, report):
+                    continue
                 tweaks_path = folder / "tweaks.json"
-                if obj.get("data_only"):
-                    tweaks_bytes = read_file(tweaks_path, 4 * 1024 * 1024)
-                    if (folder / "main.lua").exists():
-                        read_file(folder / "main.lua", 65536)
-                else:
-                    read_file(folder / "main.lua", 65536)
-                    tweaks_bytes = read_file(tweaks_path, 4 * 1024 * 1024) if tweaks_path.exists() else None
+                tweaks_bytes = read_file(tweaks_path, 4 * 1024 * 1024) if obj.get("data_only") or tweaks_path.exists() else None
                 if tweaks_bytes is not None:
                     try:
                         tw = json.loads(tweaks_bytes.decode("utf-8-sig"))
@@ -460,13 +531,8 @@ def diagnose(bin64: Path) -> Report:
                 for pack in obj.get("packs", []):
                     pack_bytes += len(read_file(folder / Path(pack.replace("\\", "/")), 4 * 1024 * 1024 - pack_bytes))
                 report.note(f"Script {folder.name} ({obj['name']}): manifest/files checked; Lua syntax and required IDs/plugins need runtime")
-                if not (obj.get("changes") or obj.get("native")):
+                if files is None:
                     continue
-                files = snapshot(folder)
-                # Validate the same bytes being hashed; refuse edits racing the first read.
-                snapshot_manifest = next((data for name, data in files.items() if name.lower() == "script.json"), b"")
-                if manifest(snapshot_manifest) != obj:
-                    raise ValueError("manifest changed during check; retry")
                 digest = fingerprint(files)
                 report.note(f"{folder.name} static SHA-256: {digest}")
                 for field, tier in (("changes", "Changes"), ("native", "Native")):

@@ -165,7 +165,7 @@ fn project_key(flavor: Flavor, name: &str) -> String {
 }
 
 /// A file name Windows refuses, with any extension: CON, PRN, AUX, NUL, COM0-9 and LPT0-9.
-fn is_reserved_name(name: &str) -> bool {
+pub(crate) fn is_reserved_name(name: &str) -> bool {
     let n = name.to_ascii_lowercase();
     matches!(n.as_str(), "con" | "prn" | "aux" | "nul")
         || (n.len() == 4 && (n.starts_with("com") || n.starts_with("lpt")) && n.as_bytes()[3].is_ascii_digit())

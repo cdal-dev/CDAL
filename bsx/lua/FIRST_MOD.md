@@ -197,6 +197,7 @@ If `luac` is on PATH, the command uses `luac -p`. Its Lua version may differ fro
 | `off: needs X` | CDAL can't find X on this game build. Wait for a CDAL update, or remove what uses X. |
 | `X not listed in script.json needs_ids` | Add X to `needs_ids`, or run `lua-check --fix-ids`. |
 | An error with a file and line | Fix that line and save; hot reload restarts the script. |
+| A Lua file exceeds 262144 bytes | [Split helpers into modules](README.md#lua-source-files-and-modules) and recheck each file. Older hosts allow only 64 KiB each. |
 | `pattern too slow for this subject` | Shorten the text or use fewer `*`, `+`, `-` and `?` in the pattern, or use `string.find(text, part, 1, true)` ([limits](README.md#sandbox-policy-and-resource-limits)). |
 | `callback time limit exceeded` | A callback used more than its 50 ms of processor time. Gate `frame` work on `world_ready`, use `os.clock()` instead of per-frame `bsx.system.info()`, and see [Avoiding callback timeouts and catalog limits](README.md#avoiding-callback-timeouts-and-catalog-limits). |
 | `callbacks waited too long, 3 times in 10 seconds` | The script's callbacks were stuck for more than 500 ms three times in 10 seconds. One such wait only gives a warning: the game or the PC was held up. If other scripts have the same warnings, look at the PC first (memory, other programs). |

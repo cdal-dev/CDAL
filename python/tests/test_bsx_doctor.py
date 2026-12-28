@@ -41,6 +41,33 @@ def test_read_only_install_and_cli(tmp_path, capsys):
     assert before == {p.relative_to(root): p.read_bytes() for p in root.rglob("*") if p.is_file()}
 
 
+@pytest.mark.parametrize("tier", ["safe", "changes", "native"])
+def test_source_limits_each_module_and_entry(tmp_path, tier):
+    root = install(tmp_path)
+    folder = script(root, native=tier == "native", changes=tier == "changes")
+    (folder / "lib/ui").mkdir(parents=True)
+    module = folder / "lib/ui/Menu.LUA"
+    entry = folder / "main.lua"
+    (folder / "data").mkdir()
+    (folder / "data/test.lua").write_bytes(b"x" * 262145)
+    (folder / "bad-name.lua").write_bytes(b"x" * 262145)
+    for path in (module, entry):
+        path.write_bytes(b"--\xc3\xa9\r\n".ljust(262144, b" "))
+    if tier != "safe":
+        digest = doctor.fingerprint(doctor.snapshot(folder))
+        (root / "BSX/plugins/BSX.Lua.dll.ini").write_text(
+            f"[{tier.title()}]\nhello=1\n[{tier.title()}.SHA256]\nhello={digest}\n")
+    report = doctor.diagnose(root)
+    assert not report.problems, report.lines
+    assert len([line for line in report.lines if "close to" in line]) == 2
+    for path in (module, entry):
+        path.write_bytes(path.read_bytes() + b"x")
+    report = doctor.diagnose(root)
+    assert report.problems == 2
+    for name in ("main.lua", "lib/ui/Menu.LUA"):
+        assert any(name in line and "262145" in line and "262144" in line and "require()" in line for line in report.lines)
+
+
 def test_layout_missing_and_crash_marker(tmp_path):
     report = doctor.diagnose(tmp_path)
     assert report.problems == 4

@@ -172,6 +172,8 @@ Sleep observation follow-up: the Sleep trace (`bsx/examples/bsx_selftest/TRACE.m
 
 ## BSX Lua host
 
+Apply the [Lua source limit](../../bsx/lua/README.md#lua-source-files-and-modules) to each raw entry and required module on direct reads and approved snapshots. Keep the 65,536-byte string limit and 8 MiB total snapshot separate. Never retry a failed snapshot module from disk. Test startup, reload, file errors and real traceback lines with `bsx_lua_source_sizes`. Match module names, byte counts and warnings in the Rust and Python checks. Report `script.json` or `settings.ini` above 65,536 bytes as a failed checklist item in `cdal-studio check --json`. Never infer requirements from a truncated manifest.
+
 Use a copy for [focused player reads](../../bsx/lua/GAME_READS.md#focused-character-observation-gamefocused_player-and-character_changed). Recheck the actor, user, key, character and transform before promotion. Preserve the primary capture for native callers. Test handoffs, stale snapshots and the two-frame event baseline with `bsx_lua_snapshot_provider`.
 
 [`game.world.tracked_destination()`](../../bsx/lua/GAME_READS.md#tracked-quest-or-bounty) joins two pieces of state: the tracked row in the client quest manager and the map destination record. Give a position only while the record's type is 2 and its full key names that row, never from the manual pin or an earlier read. Keep it free of hooks, writes and game calls, keep its IDs out of the snapshot provider's requirements, and check both vtables. The row ordinal differs from the game files' index, so expose the mission key. `bsx_lua_tracked_destination` covers each case and a record that changes during the read.

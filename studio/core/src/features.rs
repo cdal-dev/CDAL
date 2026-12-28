@@ -213,7 +213,11 @@ fn feature_name(lines: &[&str], line_no: usize, at: &str, given: Option<&str>) -
 
 pub fn read_script(path: &Path) -> Result<Script> {
     let raw = text::read_lossy(path)?;
-    let mut s: Script = serde_json::from_str(&raw).map_err(|e| Error::new(format!("{}: {e}", path.display())))?;
+    parse_script(path, &raw)
+}
+
+pub(crate) fn parse_script(path: &Path, raw: &str) -> Result<Script> {
+    let mut s: Script = serde_json::from_str(raw).map_err(|e| Error::new(format!("{}: {e}", path.display())))?;
     if s.name.trim().is_empty() {
         return Err(Error::new("script.json: name is empty"));
     }
@@ -236,14 +240,17 @@ pub fn read_script(path: &Path) -> Result<Script> {
     Ok(s)
 }
 
-/// Reads a mod's source folder (or one file) for its features.
-pub fn read(cat: &Catalog, folder: &Path) -> Result<SourceFeatures> {
-    let manifest = if folder.file_name().is_some_and(|n| n == "script.json") {
+pub(crate) fn script_manifest(folder: &Path) -> Option<std::path::PathBuf> {
+    if folder.file_name().is_some_and(|n| n == "script.json") {
         Some(folder.to_path_buf())
     } else {
         Some(folder.join("script.json")).filter(|p| p.is_file())
-    };
-    if let Some(m) = manifest {
+    }
+}
+
+/// Reads a mod's source folder (or one file) for its features.
+pub fn read(cat: &Catalog, folder: &Path) -> Result<SourceFeatures> {
+    if let Some(m) = script_manifest(folder) {
         let s = read_script(&m)?;
         let mut ids: Vec<String> = Vec::new();
         for i in &s.needs_ids {

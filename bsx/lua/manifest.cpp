@@ -114,7 +114,7 @@ class Parser {
 public:
     explicit Parser(std::string_view t) : text(t) {}
     Manifest parse() {
-        if (text.size() > 65536) bad();
+        if (text.size() > 65536) throw std::runtime_error(file_size_error("script.json", text.size(), 65536));
         Manifest m;
         std::set<std::string> keys;
         expect('{');

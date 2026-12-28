@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ ceefcc11 -->
+<!-- translated from STUDIO.md @ a7f23210 -->
 # CDAL Companion (ehemals CDAL Studio)
 
 > Diese Seite wurde automatisch übersetzt. Maßgeblich ist die [englische Fassung](../STUDIO.md); melde Fehler in #porting-help auf dem CDAL-Discord. Die verlinkten Seiten sind auf Englisch, außer die als deutsch markierten.
@@ -198,7 +198,7 @@ Studio prüft die „Done means“-Liste aus AGENTS.md gegen deinen Quellcode, w
 
 Oben zeigt Prüfen **Vollständig portiert** oder **Teilweise portiert** mit dem, was noch fehlt (IDs, die auf einen Wert warten mit **Anfordern**, unportierte Programme, Adresspaket-Arbeit, deaktivierte Funktionen), sowie nicht blockierende Agenten-Hinweise aus `cdal-port-handover.md`. Rote Zeilen überstimmen eine „vollständig portiert“-Übergabe.
 
-Rote Zeilen müssen vor dem Veröffentlichen behoben sein. Gelbe sind einen Blick wert. Jede Zeile nennt die Datei und Zeile, die sie gefunden hat. Der Schritt ermittelt auch die Zeile **„Requires CDAL x.y“** (z. B. `0.8` für `func_start` / `find_in_func`, `0.9` für `find_ptr`, `0.9.2` für `read store32`; bei einem BSX-Lua-Skript `0.8` für Lua API 1 bis 8, `0.8.2` für 9 und `0.10` für 10, oder höher, wenn es eine später hinzugefügte Funktion wie `bsx.mods.caller()` und `game.object()` nutzt) für deine Mod-Seite aus den Funktionen, die du nutzt, und vergleicht sie mit der `cdal.dll` in deinem Spiel: Wenn deine älter ist, sagt er es, bevor du testest. **Als Checkliste kopieren** gibt die Liste als Markdown aus.
+Rote Zeilen müssen vor dem Veröffentlichen behoben sein. Gelbe sind einen Blick wert. Wenn möglich, nennt die Prüfung Datei und Zeilennummer. Sie prüft die [Größe der Lua-Quelldateien](../../../bsx/lua/README.md#lua-source-files-and-modules) für `main.lua` und jedes lokale Modul. Für `script.json` und `settings.ini` gilt eine Grenze von jeweils 64 KiB. Der Schritt ermittelt auch die Zeile **„Requires CDAL x.y“** (z. B. `0.8` für `func_start` / `find_in_func`, `0.9` für `find_ptr`, `0.9.2` für `read store32`; bei einem BSX-Lua-Skript `0.8` für Lua API 1 bis 8, `0.8.2` für 9 und `0.10` für 10, oder höher, wenn es eine später hinzugefügte Funktion wie `bsx.mods.caller()` und `game.object()` nutzt) für deine Mod-Seite aus den Funktionen, die du nutzt, und vergleicht sie mit der `cdal.dll` in deinem Spiel: Wenn deine älter ist, sagt er es, bevor du testest. **Als Checkliste kopieren** gibt die Liste als Markdown aus.
 
 Lua-Skripte prüfen `script.json`, synchronisierte `uses`/`needs_ids`-Bündel (einschließlich `"photo"`), `locales/*.json`-Kataloge, `game.photo.*`-Aufrufe und fehlende oder stillgelegte IDs. Für Skripte mit `game.companions`, `game.focused_player()`, `game.world.tracked_destination()`, `game.appearance.state()`, `appearance_ready` oder `character_changed` zeigt Studio die Voraussetzung `[Lua] SnapshotProvider=1` an.
 

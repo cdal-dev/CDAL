@@ -295,12 +295,13 @@ def test_luac_is_invoked_in_parse_only_mode(tmp_path, monkeypatch):
     monkeypatch.setattr(tools.shutil, "which", lambda name: "luac" if name == "luac" else None)
     def run(argv, **kwargs):
         calls.append((argv, kwargs))
-        return SimpleNamespace(returncode=1, stdout="", stderr="bad syntax at line 1")
+        return SimpleNamespace(returncode=1, stdout=b"", stderr=b"bad syntax at line 1")
     monkeypatch.setattr(tools.subprocess, "run", run)
     folder = write_script(tmp_path / "test", "local x =")
     report = check_repo(folder)
     assert "syntax" in codes(report) and report["syntax"] == "luac -p"
-    assert calls[0][0] == ["luac", "-p", str(folder / "main.lua")]
+    assert calls[0][0] == ["luac", "-p", "-"]
+    assert calls[0][1]["input"] == b"local x ="
     assert not calls[0][1].get("shell", False)
 
 
@@ -447,6 +448,40 @@ def test_require_needs_a_module_file_and_ffi_needs_native(tmp_path, monkeypatch)
     found = {(i["code"], i["location"]) for i in report["issues"]}
     assert found == {("module_missing", "main.lua:3"), ("tier", "main.lua:4"), ("module_name", "main.lua:5")}
     assert tools.require_path("lib.util") == "lib/util.lua" and tools.require_path("a.b.c.d") is None
+
+
+@pytest.mark.parametrize("size", [65537, 240000, 240001, 262144, 262145])
+def test_source_limit_includes_eligible_modules_only(tmp_path, monkeypatch, size):
+    monkeypatch.setattr(tools.shutil, "which", lambda name: None)
+    folder = write_script(tmp_path / "test")
+    eligible = ["main.lua", "build/data/Menu.LUA", "z" * 64 + ".lua"]
+    for name in eligible:
+        path = folder / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"require('build.data.menu')\r\n--\xc3\xa9".ljust(size, b"x"))
+    for name in ("Data/test.lua", "data.lua", "bad-name.lua", "dots.in.lua", "a/b/c/d.lua",
+                 "a-b/lib.lua", "z" * 65 + ".lua"):
+        path = folder / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"\xff" * 262145)
+    report = check_repo(folder)
+    assert report["ok"] == (size <= 262144)
+    assert {i["location"] for i in report["issues"]} == (set(eligible) if size > 240000 else set())
+    for issue in report["issues"]:
+        assert issue["code"] == "source_size"
+        assert issue["severity"] == ("warning" if size <= 262144 else "error")
+        assert str(size) in issue["message"] and "262144" in issue["message"] and "require()" in issue["fix"]
+    assert tools.require_path("lib.com0") is None
+
+
+def test_lua_check_settings_keeps_64_kib_limit(tmp_path, monkeypatch):
+    monkeypatch.setattr(tools.shutil, "which", lambda name: None)
+    folder = write_script(tmp_path / "test")
+    (folder / "settings.ini").write_bytes(b";" * 65537)
+    issue, = check_repo(folder)["issues"]
+    assert issue["location"] == "settings.ini"
+    assert "65537" in issue["message"] and "65536" in issue["message"]
+    assert "require" not in issue["fix"]
 
 
 def test_api9_helpers_and_examples_pass_check(tmp_path, monkeypatch):

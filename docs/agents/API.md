@@ -603,6 +603,8 @@ bin64/
 
 ## BSX Lua modules
 
+Check the host's [per-file source limit](../../bsx/lua/README.md#lua-source-files-and-modules) for `main.lua` and each `require()` module independently of `lua_api`.
+
 Lua API 9 scripts can inspect `game.photo.availability().server_commands` before showing camera controls. The flag is absent on older hosts and does not grant Changes approval. With Free Cam enabled, `game.camera.set_free_cam_pos(x, y, z, fwd_x, fwd_y, fwd_z)` accepts the finite, nonzero forward vector from `game.camera.pose()` and returns true or `nil, reason`. Three arguments still restore only position. See the [camera API](../../bsx/lua/README.md#changing-the-game).
 
 Guarded reads cache up to 64 validated regions per protected Lua callback, with SEH on every copy and no retained game bytes. Errors, timeouts and normal returns discard the cache; writes still query protections afresh. Keep large diagnostic groups on separate `bsx.after(0, ...)` steps as in smoke; see [guarded reads and the time limit](../../bsx/lua/README.md#guarded-reads-and-the-time-limit). No Lua signature or permission changes.

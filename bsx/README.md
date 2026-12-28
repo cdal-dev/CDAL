@@ -106,7 +106,8 @@ CDAL and BSX run in the game under Proton, but `Update CDAL.cmd` and the other `
 
 Run `python -m cdal_tools bsx-doctor "<bin64>"` from the SDK's `python` folder
 before starting the game. It reads the install layout, INIs and script manifests,
-and prints the static SHA-256 and exact approval lines for requested Lua tiers.
+checks [Lua source sizes](lua/README.md#lua-source-files-and-modules) for the entry and folder modules,
+and prints the static SHA-256 and exact approval lines for requested Lua tiers when those checks pass.
 It never loads DLLs, runs Lua, edits files or approves scripts. Exit 0 means no
 problems found; exit 1 means read the warnings. DLL exports/dependencies, Lua
 execution and game compatibility still require runtime checks.

@@ -3,6 +3,7 @@
 
 use crate::i18n::tr;
 use std::collections::BTreeSet;
+use std::io::Read;
 use std::path::Path;
 use std::sync::OnceLock;
 
@@ -186,10 +187,35 @@ fn hit_at(b: &scan::BinaryHit) -> String {
 pub fn run(cat: &Catalog, root: &Path) -> Result<Report> {
     let r = res();
     let latest = cat.latest().map(|b| b.build.clone()).unwrap_or_default();
-    let feats = features::read(cat, root)?;
-    if let Some(script) = &feats.script {
-        return Ok(run_lua(cat, root, script, &latest));
+    // The enrollment scan reads Lua for inferred IDs. Validation needs only the
+    // manifest here and must bound source reads before doing any text analysis.
+    if let Some(path) = features::script_manifest(root) {
+        let dir = path.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new("."));
+        let raw = match read_lua_file(&path, "script.json", LUA_CONFIG_LIMIT)? {
+            LuaRead::Bytes(raw) => raw,
+            LuaRead::Oversized(detail) => {
+                // A size violation is a checklist failure. Don't parse a truncated
+                // manifest or infer an API version and requirements from it.
+                let items = vec![item("manifest", &tr("script.json is complete", &[]), State::Fail,
+                                      detail, vec!["script.json".into()])];
+                return Ok(Report {
+                    flavor: "lua".into(),
+                    verdict: "partly".into(),
+                    left: lua_fixes(&items),
+                    notes: vec![],
+                    items,
+                    requires_cdal: "unknown".into(),
+                    requires_reason: "script.json exceeds the manifest size limit".into(),
+                    mod_page_line: "Reduce script.json and run Check again to determine requirements.".into(),
+                    ids_used: vec![],
+                });
+            }
+        };
+        let manifest = String::from_utf8_lossy(&raw);
+        let script = features::parse_script(&path, manifest.trim_start_matches('\u{feff}'))?;
+        return Ok(run_lua(cat, dir, &script, &raw, &latest));
     }
+    let feats = features::read(cat, root)?;
     let rep = scan::scan(cat, root, false)?;
 
     // Read the mod's own source once (bundled libraries skipped as the scan does).
@@ -887,8 +913,8 @@ pub(crate) const LOOK_READS: [&str; 8] = [
 const MANIFEST_RULES_RELEASE: &str = "0.11";
 
 /// What in script.json needs [`MANIFEST_RULES_RELEASE`], if anything does.
-fn manifest_rules_field(root: &Path) -> Option<&'static str> {
-    let raw = std::fs::read_to_string(root.join("script.json")).ok()?;
+fn manifest_rules_field(raw: &[u8]) -> Option<&'static str> {
+    let raw = std::str::from_utf8(raw).ok()?;
     let doc: serde_json::Value = serde_json::from_str(raw.trim_start_matches('\u{feff}')).ok()?;
     let entries = |key: &str| doc.get(key).and_then(|v| v.as_array()).cloned().unwrap_or_default();
     if !entries("optional").is_empty() {
@@ -1258,16 +1284,8 @@ fn safe_manifest_rel(p: &str) -> bool {
         })
 }
 
-fn validate_script_manifest(root: &Path, s: &features::Script, api: u32) -> Option<String> {
-    let sj_path = root.join("script.json");
-    let raw = match std::fs::read(&sj_path) {
-        Ok(b) => b,
-        Err(e) => return Some(format!("could not read script.json: {e}")),
-    };
-    if raw.len() > 65536 {
-        return Some("script.json exceeds 65,536 bytes.".into());
-    }
-    let val: serde_json::Value = match serde_json::from_slice(&raw) {
+fn validate_script_manifest(raw: &[u8], s: &features::Script, api: u32) -> Option<String> {
+    let val: serde_json::Value = match serde_json::from_slice(raw) {
         Ok(v) => v,
         Err(e) => return Some(format!("invalid JSON in script.json: {e}")),
     };
@@ -1367,7 +1385,98 @@ fn validate_script_manifest(root: &Path, s: &features::Script, api: u32) -> Opti
     None
 }
 
-fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, latest: &str) -> Report {
+const LUA_SOURCE_LIMIT: u64 = 256 * 1024;
+const LUA_SOURCE_WARNING: u64 = 240_000;
+const LUA_CONFIG_LIMIT: u64 = 64 * 1024;
+
+enum LuaRead {
+    Bytes(Vec<u8>),
+    Oversized(String),
+}
+
+fn size_detail(rel: &str, bytes: u64, limit: u64) -> String {
+    format!("{rel} is {bytes} bytes (maximum {limit} bytes).")
+}
+
+fn read_lua_file(path: &Path, rel: &str, limit: u64) -> Result<LuaRead> {
+    if path.ancestors().any(crate::scripter::is_symlink_or_junction) {
+        return Err(crate::Error::new(format!("{rel}: links and junctions are not allowed.")));
+    }
+    if !std::fs::symlink_metadata(path)?.is_file() {
+        return Err(crate::Error::new(format!("{rel}: expected a regular file.")));
+    }
+    let file = std::fs::File::open(path).map_err(|e| crate::Error::new(format!("{rel}: {e}")))?;
+    let meta = file.metadata()?;
+    if !meta.is_file() {
+        return Err(crate::Error::new(format!("{rel}: expected a regular file.")));
+    }
+    if meta.len() > limit {
+        return Ok(LuaRead::Oversized(size_detail(rel, meta.len(), limit)));
+    }
+    let mut raw = Vec::new();
+    file.take(limit + 1).read_to_end(&mut raw)?;
+    if raw.len() as u64 != meta.len() {
+        return Err(crate::Error::new(format!("{rel} changed while reading. Retry after saving.")));
+    }
+    Ok(LuaRead::Bytes(raw))
+}
+
+// require() accepts up to three ASCII parts and 64 bytes including separators.
+// Only top-level data/ is private. Names like build or vendor are valid modules.
+fn lua_source_paths(root: &Path) -> Result<Vec<std::path::PathBuf>> {
+    let mut paths = Vec::new();
+    let mut dirs = vec![(root.to_path_buf(), 0)];
+    let mut seen = 0;
+    while let Some((dir, depth)) = dirs.pop() {
+        for entry in std::fs::read_dir(dir)? {
+            let entry = entry?;
+            seen += 1;
+            if seen > text::MAX_ENTRIES {
+                return Err(crate::Error::new("Too many entries to check the script folder."));
+            }
+            let path = entry.path();
+            let ft = entry.file_type()?;
+            let part = if ft.is_dir() {
+                if depth == 2 || crate::scripter::is_symlink_or_junction(&path) {
+                    continue;
+                }
+                path.file_name()
+            } else if text::ext_lower(&path) == ".lua" {
+                path.file_stem()
+            } else {
+                continue;
+            };
+            let Some(name) = part.and_then(|s| s.to_str()) else { continue };
+            if name.is_empty()
+                || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+                || crate::scaffold::is_reserved_name(name)
+                || (depth == 0 && name.eq_ignore_ascii_case("data"))
+            {
+                continue;
+            }
+            if ft.is_dir() {
+                dirs.push((path, depth + 1));
+            } else if text::rel(root, &path).len() <= 64 + ".lua".len() {
+                paths.push(path);
+            }
+        }
+    }
+    paths.sort();
+    Ok(paths)
+}
+
+fn lua_fixes(items: &[Item]) -> Vec<Left> {
+    items.iter().filter(|i| i.state == State::Fail).map(|i| Left {
+        text: tr("Fix: {title}. {detail}", &[("title", i.title.clone()), ("detail", i.detail.clone())]),
+        kind: "fix".into(),
+        feature: String::new(),
+        mod_page_note: String::new(),
+        url: String::new(),
+        at: i.at.clone(),
+    }).collect()
+}
+
+fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, raw: &[u8], latest: &str) -> Report {
     let mut items = Vec::new();
     let mut unknown = Vec::new();
     let mut retired = Vec::new();
@@ -1381,12 +1490,15 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, latest: &str) -> Re
         }
     }
     let api = s.lua_api.unwrap_or(1);
-    let main_lua = root.join("main.lua");
+    let paths = lua_source_paths(root).unwrap_or_else(|e| {
+        items.push(item("lua_files", "Lua sources are accessible", State::Fail, e.to_string(), vec![]));
+        Vec::new()
+    });
     let tweaks_json = root.join("tweaks.json");
-    let has_main = main_lua.is_file();
+    let has_main = paths.iter().any(|p| text::rel(root, p).eq_ignore_ascii_case("main.lua"));
     let has_tweaks = tweaks_json.is_file();
     let entry_ok = has_main || (s.data_only && has_tweaks);
-    let manifest_err = validate_script_manifest(root, s, api);
+    let manifest_err = validate_script_manifest(raw, s, api);
 
     items.push(item(
         "manifest",
@@ -1397,6 +1509,19 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, latest: &str) -> Re
         }),
         vec!["script.json".into()],
     ));
+    // settings.ini is optional, including for data_only packs. Check its raw
+    // length without opening it, following a link or interpreting the INI.
+    if let Ok(meta) = std::fs::symlink_metadata(root.join("settings.ini")) {
+        if meta.is_file() && meta.len() > LUA_CONFIG_LIMIT {
+            items.push(item(
+                "settings_size",
+                "settings.ini fits BSX.Lua's 64 KiB limit",
+                State::Fail,
+                size_detail("settings.ini", meta.len(), LUA_CONFIG_LIMIT),
+                vec!["settings.ini".into()],
+            ));
+        }
+    }
     items.push(if has_main {
         item("entry", "main.lua or data_only tweaks.json exists", State::Ok, "main.lua present.", vec!["main.lua".into()])
     } else if entry_ok {
@@ -1404,45 +1529,41 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, latest: &str) -> Re
     } else {
         item("entry", "main.lua or data_only tweaks.json exists", State::Fail, "Missing main.lua in the script folder (or tweaks.json with data_only=true).", vec!["script.json".into()])
     });
-    if let Ok(meta) = std::fs::metadata(&main_lua) {
-        let bytes = meta.len();
-        let (state, detail, at) = if bytes > 65536 {
-            (
-                State::Fail,
-                format!("main.lua is {bytes} bytes, over BSX.Lua's 65,536-byte limit; split helpers into modules."),
-                vec!["main.lua".into()],
-            )
-        } else if bytes > 60000 {
-            (
-                State::Warn,
-                format!("main.lua is {bytes} bytes (close to BSX.Lua's 65,536-byte limit)."),
-                vec!["main.lua".into()],
-            )
-        } else {
-            (
-                State::Ok,
-                format!("main.lua is {bytes} / 65,536 bytes."),
-                vec![],
-            )
-        };
-        items.push(item("main_size", "main.lua fits BSX.Lua's 64 KiB file limit", state, detail, at));
-    }
-
-    let skip = |d: &str| scan::VENDOR_DIRS.contains(&d.to_lowercase().as_str()) || d.starts_with('.');
     let mut lua_text = String::new();
-    let mut lua_files = Vec::new();
     let mut lua_sources: Vec<(String, String)> = Vec::new();
-    if let Ok(paths) = text::walk_checked(root, &skip) {
+    let mut needs_larger_host = false;
+    if has_main {
         for p in paths {
-            if text::ext_lower(&p) == ".lua" {
-                if let Ok(t) = text::read_lossy(&p) {
-                    let rel = text::rel(root, &p);
-                    lua_files.push(rel.clone());
-                    lua_text.push_str(&t);
-                    lua_text.push('\n');
-                    lua_sources.push((rel, t));
+            let rel = text::rel(root, &p);
+            let main = rel.eq_ignore_ascii_case("main.lua");
+            let id = if main { "main_size".to_owned() } else { format!("module_size:{rel}") };
+            let title = format!("{rel} fits BSX.Lua's 256 KiB source limit");
+            let data = match read_lua_file(&p, &rel, LUA_SOURCE_LIMIT) {
+                Ok(LuaRead::Bytes(data)) => data,
+                Ok(LuaRead::Oversized(detail)) => {
+                    items.push(item(&id, &title, State::Fail,
+                        format!("{detail} Split helpers into modules with require()."), vec![rel]));
+                    continue;
                 }
+                Err(e) => {
+                    items.push(item(&id, &title, State::Fail, e.to_string(), vec![rel]));
+                    continue;
+                }
+            };
+            let bytes = data.len() as u64;
+            needs_larger_host |= bytes > 65536;
+            if bytes > LUA_SOURCE_WARNING {
+                items.push(item(&id, &title, State::Warn,
+                    format!("{rel} is {bytes} bytes, close to the {LUA_SOURCE_LIMIT}-byte maximum. Split helpers into modules with require()."),
+                    vec![rel.clone()]));
+            } else if main {
+                items.push(item(&id, &title, State::Ok, format!("{rel} is {bytes} / {LUA_SOURCE_LIMIT} bytes."), vec![]));
             }
+            let source = String::from_utf8_lossy(&data);
+            let source = source.strip_prefix('\u{feff}').unwrap_or(&source);
+            lua_text.push_str(source);
+            lua_text.push('\n');
+            lua_sources.push((rel, source.to_owned()));
         }
     }
 
@@ -1924,7 +2045,7 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, latest: &str) -> Re
             "lua_api",
             "Lua API version and uses capabilities match script",
             State::Ok,
-            format!("{} Lua file(s) match Lua API {api}.", lua_files.len()),
+            format!("{} Lua file(s) match Lua API {api}.", lua_sources.len()),
             vec![],
         )
     } else {
@@ -2011,7 +2132,7 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, latest: &str) -> Re
             "lua_syntax",
             "Lua syntax structure checks pass",
             State::Ok,
-            format!("{} Lua file(s) passed block, string, and delimiter checks.", lua_files.len()),
+            format!("{} Lua file(s) passed block, string, and delimiter checks.", lua_sources.len()),
             vec![],
         )
     } else {
@@ -2044,13 +2165,9 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, latest: &str) -> Re
             missing_decl_locs,
         ));
     }
-    let left: Vec<Left> = items
-        .iter()
-        .filter(|i| i.state == State::Fail)
-        .map(|i| Left { text: tr("Fix: {title}. {detail}", &[("title", i.title.clone()), ("detail", i.detail.clone())]), kind: "fix".into(), feature: String::new(), mod_page_note: String::new(), url: String::new(), at: i.at.clone() })
-        .collect();
+    let left = lua_fixes(&items);
     let (mut req_cdal, mut req_function) = lua_required_cdal(api, &lua_text);
-    if let Some(field) = manifest_rules_field(root) {
+    if let Some(field) = manifest_rules_field(raw) {
         // Older BSX Lua refuses these in script.json, whatever the lua_api.
         (req_cdal, req_function) = (MANIFEST_RULES_RELEASE, Some(field));
     }
@@ -2072,7 +2189,8 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, latest: &str) -> Re
             ),
         },
         mod_page_line: format!(
-            "Requires CDAL {req_cdal} or later and BSX with BSX Lua (Lua API {api}).",
+            "Requires CDAL {req_cdal} or later and BSX with BSX Lua (Lua API {api}).{}",
+            if needs_larger_host { " Requires a BSX Lua host supporting 256 KiB source files." } else { "" },
         ),
         ids_used: s.needs_ids.clone(),
     }
@@ -2398,6 +2516,46 @@ mod tests {
     }
 
     #[test]
+    fn lua_source_limits_count_raw_bytes_in_entry_and_eligible_modules() {
+        let cat = Catalog::embedded().unwrap();
+        let dir = std::env::temp_dir().join(format!("studio-lua-sizes-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let write = |path: &str, data: &[u8]| {
+            let p = dir.join(path);
+            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+            std::fs::write(p, data).unwrap();
+        };
+        write("script.json", br#"{"name":"Sizes","version":"1","lua_api":4}"#);
+        for bad in ["Data/test.lua", "data.lua", "bad-name.lua", "dots.in.lua", "a/b/c/d.lua", "a-b/lib.lua"] {
+            write(bad, &vec![b'x'; 262145]);
+        }
+        write(&format!("{}.lua", "z".repeat(65)), &vec![b'x'; 262145]);
+        for size in [65537, 240000, 240001, 262144, 262145] {
+            let mut raw = b"-- \xc3\xa9\r\n--".to_vec();
+            raw.resize(size, b'x');
+            write("main.lua", &raw);
+            write("build/data/Menu.LUA", &raw);
+            write(&format!("{}.lua", "z".repeat(64)), &raw);
+            let report = run(&cat, &dir).unwrap();
+            let issues: Vec<_> = report.items.iter().filter(|i| i.state != State::Ok).collect();
+            if size <= 240000 {
+                assert!(issues.is_empty(), "{issues:?}");
+            } else {
+                assert_eq!(issues.len(), 3, "{issues:?}");
+                assert!(issues.iter().any(|i| i.at == ["build/data/Menu.LUA"]));
+                assert!(issues.iter().any(|i| i.id == "main_size"));
+                for issue in issues {
+                    assert_eq!(issue.state, if size > 262144 { State::Fail } else { State::Warn });
+                    assert!(issue.detail.contains(&size.to_string()) && issue.detail.contains("262144"));
+                    assert!(issue.detail.contains("require()") && issue.detail.contains(&issue.at[0]));
+                }
+            }
+            assert_eq!(report.verdict == "fully", size <= 262144);
+        }
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
     fn detects_lua_syntax_errors_and_undeclared_cdal_ids() {
         let cat = Catalog::embedded().unwrap();
         let dir = std::env::temp_dir().join(format!("studio-lua-lint-{}", std::process::id()));
@@ -2437,7 +2595,7 @@ mod tests {
         assert_eq!(r2.items.iter().find(|i| i.id == "lua_syntax").map(|i| i.state), Some(State::Ok));
         assert_eq!(r2.items.iter().find(|i| i.id == "main_size").map(|i| i.state), Some(State::Ok));
 
-        // Verify Wave B setter checks + main.lua 65,536-byte limit check
+        // A script above the legacy 64 KiB cap still receives API and tier checks.
         let big = format!("game.camera.set_free_cam(true)\ngame.appearance.set_part_visibility(1, 0)\ngame.ui.open_panel(\"WorldMapView\")\n-- {}\n", "x".repeat(66000));
         std::fs::write(dir.join("main.lua"), big).unwrap();
         std::fs::write(
@@ -2446,7 +2604,8 @@ mod tests {
         )
         .unwrap();
         let r3 = run(&cat, &dir).unwrap();
-        assert_eq!(r3.items.iter().find(|i| i.id == "main_size").map(|i| i.state), Some(State::Fail));
+        assert_eq!(r3.items.iter().find(|i| i.id == "main_size").map(|i| i.state), Some(State::Ok));
+        assert!(r3.mod_page_line.contains("256 KiB"));
         assert_eq!(r3.items.iter().find(|i| i.id == "lua_api").map(|i| i.state), Some(State::Fail));
         assert_eq!(r3.items.iter().find(|i| i.id == "lua_tiers").map(|i| i.state), Some(State::Fail));
 
@@ -2463,6 +2622,14 @@ mod tests {
         .unwrap();
         let pack_r = run(&cat, std::path::Path::new(&pack.folder)).unwrap();
         assert_eq!(pack_r.verdict, "fully", "{:?}", pack_r.left);
+
+        // The optional settings ceiling also applies without a Lua entry.
+        let pack_dir = Path::new(&pack.folder);
+        std::fs::write(pack_dir.join("settings.ini"), vec![b';'; 65537]).unwrap();
+        let oversized = run(&cat, &pack_dir.join("script.json")).unwrap();
+        assert_eq!(oversized.left.len(), 1);
+        assert_eq!(oversized.left[0].at, ["settings.ini"]);
+        assert!(oversized.left[0].text.contains("65537 bytes (maximum 65536 bytes)"));
 
         // Verify Lua API 7 check + missing changes approval.
         std::fs::write(

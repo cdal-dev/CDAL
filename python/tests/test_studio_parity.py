@@ -15,9 +15,64 @@ from cdal_tools import port_scan, sourcedb
 
 ROOT = Path(__file__).resolve().parents[2]
 EXE_NAME = "cdal-studio.exe" if os.name == "nt" else "cdal-studio"
-EXE = next((p for p in (ROOT / "target" / "debug" / EXE_NAME, ROOT / "target" / "release" / EXE_NAME) if p.is_file()), None)
+TARGET = Path(os.environ.get("CARGO_TARGET_DIR", ROOT / "target"))
+EXE = next((TARGET / mode / EXE_NAME for mode in ("debug", "release") if (TARGET / mode / EXE_NAME).is_file()), None)
 
 pytestmark = pytest.mark.skipif(EXE is None, reason="cdal-studio is not built")
+
+
+def test_lua_source_sizes_match_studio_check(tmp_path, monkeypatch):
+    from cdal_tools import bsx_lua_tools
+
+    monkeypatch.setattr(bsx_lua_tools.shutil, "which", lambda _: None)
+    folder = tmp_path / "sizes"
+    (folder / "lib/ui").mkdir(parents=True)
+    (folder / "script.json").write_text('{"name":"Sizes","version":"1"}', encoding="utf-8")
+    (folder / "main.lua").write_bytes(b"require('lib.ui.menu')\r\n--".ljust(65537, b" "))
+    (folder / "lib/ui/Menu.lua").write_bytes(b"--\xc3\xa9\r\n".ljust(262144, b" "))
+    (folder / "lib/dynamic.lua").write_bytes(b"--".ljust(262145, b" "))
+    (folder / "lib/not-code.lua").write_bytes(b"--".ljust(262145, b" "))
+    python = bsx_lua_tools.check(folder, ROOT / "db")
+    result = subprocess.run([str(EXE), "check", str(folder), "--json"], capture_output=True, text=True, encoding="utf-8")
+    assert result.returncode == 1 and not python["ok"]
+    rust = json.loads(result.stdout)
+    assert {i["at"][0]: i["state"] for i in rust["items"] if i["state"] != "ok"} == {
+        i["location"]: {"error": "fail", "warning": "warn"}[i["severity"]] for i in python["issues"]
+    } == {"lib/ui/Menu.lua": "warn", "lib/dynamic.lua": "fail"}
+
+
+@pytest.mark.parametrize("filename", ["script.json", "settings.ini"])
+def test_lua_config_size_report_matches_python(tmp_path, monkeypatch, filename):
+    from cdal_tools import bsx_lua_tools
+
+    monkeypatch.setattr(bsx_lua_tools.shutil, "which", lambda _: None)
+    folder = tmp_path / "sizes"
+    folder.mkdir()
+    (folder / "main.lua").write_bytes(b"return true")
+    (folder / "script.json").write_bytes(b'{"name":"Sizes","version":"1"}')
+    (folder / "settings.ini").write_bytes(b";\xc3\xa9\r\n")
+    path = folder / filename
+    for size in (65536, 65537):
+        path.write_bytes(path.read_bytes().ljust(size))
+        python = bsx_lua_tools.check(folder, ROOT / "db")
+        result = subprocess.run([str(EXE), "check", str(folder), "--json"], capture_output=True, text=True, encoding="utf-8")
+        assert result.returncode == (0 if size == 65536 else 1), result.stderr
+        report = json.loads(result.stdout)
+        assert (report["verdict"] == "fully") == python["ok"] == (size == 65536)
+        if size > 65536:
+            failure, = [i for i in report["items"] if i["state"] == "fail"]
+            assert failure["at"] == report["left"][0]["at"] == [filename]
+            for message in (failure["detail"], python["issues"][0]["message"]):
+                assert all(part in message for part in (filename, "65537", "65536"))
+                assert "require()" not in message and "main.lua" not in message
+            if filename == "script.json":
+                assert report["requires_cdal"] == "unknown"
+
+
+def test_malformed_lua_manifest_remains_an_input_error(tmp_path):
+    (tmp_path / "script.json").write_bytes(b"{")
+    result = subprocess.run([str(EXE), "check", str(tmp_path), "--json"], capture_output=True, text=True, encoding="utf-8")
+    assert result.returncode == 2 and "script.json" in result.stderr and not result.stdout
 
 
 def _norm():

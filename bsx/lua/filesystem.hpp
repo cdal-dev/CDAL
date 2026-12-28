@@ -8,6 +8,7 @@
 #include <memory>
 #include <map>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <thread>
@@ -17,6 +18,9 @@
 namespace bsx::lua {
 // ASCII relative paths, with Windows aliases/streams/devices rejected.
 bool safe_relative_path(std::string_view);
+constexpr std::size_t source_limit = 256 * 1024; // Lua text only, before decoding
+std::string file_size_error(std::string_view relative, std::uint64_t bytes, std::size_t maximum);
+void check_source_size(std::string_view relative, std::uint64_t bytes);
 using ScriptFiles = std::map<std::string, std::string, std::less<>>;
 std::string changes_fingerprint(const ScriptFiles&);
 class Directory {
@@ -26,6 +30,8 @@ public:
     Directory(const Directory&) = delete;
     Directory& operator=(const Directory&) = delete;
     std::string read(std::string_view relative, std::size_t max_bytes, bool optional = false) const;
+    // Missing and empty are distinct for require(). Every other failure throws.
+    std::optional<std::string> read_source(std::string_view relative) const;
     void consume(std::string_view relative, std::size_t max_bytes,
                  const std::function<void(std::string_view, const std::filesystem::path&)>&) const;
     void create_child(std::string_view name) const;

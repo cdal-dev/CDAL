@@ -12,7 +12,7 @@ WIN32_OR_OS_RE = re.compile(
     r"GetAsyncKeyState|CreateFileW|ReadFile|WriteFile|MoveFileExW)\b"
 )
 FS_RE = re.compile(
-    r"(?:(?:->|script_data\(\w+\)\.)(?:read|write|write_settings|exists|list|remove|mkdir|sizes|replaced_size)\()"
+    r"(?:(?:->|script_data\(\w+\)\.)(?:read|read_source|write|write_settings|exists|list|remove|mkdir|sizes|replaced_size)\()"
 )
 FUNC_HDR_RE = re.compile(
     r"(?m)^(?:static\s+|__declspec\([^)]*\)\s+|inline\s+)*"

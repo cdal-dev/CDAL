@@ -148,7 +148,7 @@ fn tools_schema(allow_deploy: bool) -> Value {
         }),
         json!({
             "name": "check_script",
-            "description": "Run Studio static checks (manifest, Lua syntax, declared CDAL IDs, tier gates, 64 KiB cap) on a BSX script folder.",
+            "description": "Check a BSX script folder's manifest, Lua syntax, declared CDAL IDs, tier gates and 256 KiB limit per Lua source file (main.lua and each local require module).",
             "inputSchema": {
                 "type": "object",
                 "properties": { "path": { "type": "string" } },
@@ -556,6 +556,8 @@ mod tests {
         assert!(tools.len() >= 10);
         assert!(tools.iter().any(|t| t["name"] == "watch_events"));
         assert!(tools.iter().any(|t| t["name"] == "search_table"));
+        let check = tools.iter().find(|t| t["name"] == "check_script").unwrap();
+        assert!(check["description"].as_str().unwrap().contains("256 KiB limit per Lua source file"));
 
         let search: Value = serde_json::from_str(
             &handle_line(
