@@ -879,7 +879,9 @@ const LUA_API_RELEASES: [(u32, &str); 3] = [(8, "0.8"), (9, "0.8.2"), (10, "0.10
 
 /// Lua functions added without raising `lua_api`, and the lowest CDAL version that has them. For a function no
 /// release has yet, write the version after the newest release.
-const LUA_FUNCTION_RELEASES: [(&str, &str); 20] = [
+const LUA_FUNCTION_RELEASES: [(&str, &str); 23] = [
+    ("mount_changed", "0.12"),
+    ("grab_changed", "0.12"),
     ("appearance_ready", "0.11"),
     ("bsx.custom_ui.", "0.11"),
     ("bsx.mods.caller(", "0.11"),
@@ -892,6 +894,7 @@ const LUA_FUNCTION_RELEASES: [(&str, &str); 20] = [
     ("game.object(", "0.11"),
     ("game.companions.", "0.11"),
     ("game.world.tracked_destination", "0.11"),
+    ("game.interaction.name(", "0.12"),
     (":begin_disabled(", "0.11"),
     (":begin_form(", "0.11"),
     (":form_row(", "0.11"),
@@ -901,6 +904,8 @@ const LUA_FUNCTION_RELEASES: [(&str, &str); 20] = [
     (":text_wrapped(", "0.11"),
     (":unindent(", "0.11"),
 ];
+
+pub(crate) const PLAYER_LINK_EVENTS: [&str; 2] = ["mount_changed", "grab_changed"];
 
 /// What reads or changes the character's live look (Lua API 10, and `set_decoration` and `rebuild` from API 7).
 pub(crate) const LOOK_READS: [&str; 8] = [
@@ -1628,7 +1633,9 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, raw: &[u8], latest:
         "game.projectiles.launch_vfx", "game.companions",
     ];
     let uses_action_snapshot = action_helpers.iter().any(|name| lua_text.contains(name));
+    let uses_player_links = PLAYER_LINK_EVENTS.iter().any(|name| lua_text.contains(name));
     let uses_snap = uses_action_snapshot || lua_text.contains("game.actors")
+        || uses_player_links
         || lua_text.contains("game.player_state")
         || lua_text.contains("game.focused_player")
         || lua_text.contains("character_changed")
@@ -1819,6 +1826,7 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, raw: &[u8], latest:
         || lua_text.contains("bsx.memory.")
         || lua_text.contains("bsx.system.")
         || lua_text.contains("game.ui.state")
+        || lua_text.contains("game.interaction.name")
         || lua_text.contains("game.ui.set_menu_time_scale")
         || lua_text.contains("game.ui.menu_time_scale")
         || lua_text.contains("game.stats.find_by_name")
@@ -1904,6 +1912,10 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, raw: &[u8], latest:
     let mut api_locs: Vec<String> = vec!["script.json".into()];
     let mut tier_errs: Vec<String> = Vec::new();
     let mut tier_locs: Vec<String> = vec!["script.json".into()];
+    if api < 10 && uses_player_links {
+        api_errs.push("mount_changed and grab_changed require \"lua_api\": 10".into());
+        api_locs.extend(find_lua_locs(&lua_sources, &PLAYER_LINK_EVENTS));
+    }
     if api < 10 && (uses_action_snapshot || lua_text.contains("game.equipment.has_item")
         || lua_text.contains("game.abilities.new") || lua_text.contains("game.audio.post_banked")
         || lua_text.contains("game.object(") || LOOK_READS[..6].iter().any(|name| lua_text.contains(name))) {
@@ -1942,11 +1954,11 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, raw: &[u8], latest:
         ]));
     }
     if uses_api8 && api < 8 {
-        api_errs.push("Lua API 8 helpers (game.combat, game.audio, game.render, game.vfx, game.categories, game.ui.state, bsx.memory, bsx.system, game.buffs mutators, game.actors groggy/impulse/stat, regen scales, no_fall_damage, day_speed, fast_travel_anywhere, API 8 combat/buff events) require \"lua_api\": 8".into());
+        api_errs.push("Lua API 8 helpers (game.combat, game.audio, game.render, game.vfx, game.categories, game.ui.state, game.interaction.name, bsx.memory, bsx.system, game.buffs mutators, game.actors groggy/impulse/stat, regen scales, no_fall_damage, day_speed, fast_travel_anywhere, API 8 combat/buff/interaction events) require \"lua_api\": 8".into());
         api_locs.extend(find_lua_locs(&lua_sources, &[
             "game.combat.", "game.audio.", "game.render.", "game.vfx.", "game.categories.",
             "bsx.memory.", "bsx.system.", "game.ui.state", "game.ui.set_menu_time_scale", "game.ui.menu_time_scale",
-            "game.stats.find_by_name",
+            "game.stats.find_by_name", "game.interaction.name",
             "game.buffs.has", "game.buffs.apply", "game.buffs.remove", "game.buffs.clear",
             "game.actors.is_groggy", "game.actors.add_groggy", "game.actors.apply_impulse", "game.actors.stat",
             "game.gameplay.hp_regen_scale", "game.gameplay.set_hp_regen_scale",
@@ -2260,7 +2272,11 @@ mod tests {
             assert_eq!(lua_required_cdal(api, "game.camera.pose()"), (want, None), "lua_api {api}");
         }
         assert_eq!(lua_required_cdal(4, "bsx.custom_ui.mount_file(id, 'ui.json')"), ("0.11", Some("bsx.custom_ui")));
+        assert_eq!(lua_required_cdal(8, "game.interaction.name(key)"), ("0.12", Some("game.interaction.name")));
         assert_eq!(lua_required_cdal(10, "panel:text_wrapped(\"x\")"), ("0.11", Some("text_wrapped")));
+        for event in PLAYER_LINK_EVENTS {
+            assert_eq!(lua_required_cdal(10, event), ("0.12", Some(event)));
+        }
     }
 
     #[test]

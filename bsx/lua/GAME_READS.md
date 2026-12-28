@@ -132,6 +132,38 @@ bsx.on("character_changed", function(e)
 end)
 ```
 
+## Mount and held target changes
+
+For these Safe events, declare `"lua_api": 10` and `"uses": ["snapshots"]`. Enable `[Lua] SnapshotProvider=1` and `[BSX] WorldReady=1`. Each subscription can fail independently. Use `pcall` to handle an older host, missing IDs or a game layout that has not been checked.
+
+Both events sample the character receiving input and run on `FRAME`. `actor_key` identifies that character. The first valid sample after `world_ready`, a load, a character switch, actor replacement or a gap establishes a baseline silently. A failed read breaks the affected comparison. Short states between samples can be missed.
+
+| Event | Fields |
+|---|---|
+| `mount_changed` | `mounted` is true when `mount_key` is present. Losing the key gives no reason for the dismount. |
+| `grab_changed` | `grabbed` is true when `target_key` is present. Optional `catch_type` is the raw byte for the new target. A type change alone emits nothing. |
+
+Both include `previous_key` if there was a previous target. A direct switch from A to B sends one event with both integer keys. Zero and `0xFFFFFFFF` mean no key and are omitted. These are transient actor keys.
+
+Fishing and carried objects also use the held key. A grab alone says nothing about whether the target is a person or hostile. Match the key against a fresh actor list and check the fields your script needs. A missing match leaves the target unknown.
+
+For the `game.actors` lookup in this example, include `ClientActorManager::FindActorScope`, `ClientActorScope::Release` and `ReadLockScope::Acquire` in the manifest's `needs_ids`.
+
+```lua
+local ok, why = pcall(bsx.on, "grab_changed", function(e)
+    if not e.grabbed then return end
+    local actors, reason = game.actors(256)
+    if not actors then return bsx.log(tostring(reason)) end
+    for _, actor in ipairs(actors) do
+        if actor.key == e.target_key then
+            if actor.character_name then bsx.log(actor.character_name) end
+            return
+        end
+    end
+end)
+if not ok then bsx.log(tostring(why)) end
+```
+
 ## The live look (`game.appearance` and `appearance_ready`)
 
 Lua API 10 reads and changes the look of the character you control, without a visit to the barber. Declare `"uses": ["player"]`, and `"server_commands"` with `"changes": true` for the changing functions. They need `[Lua] SnapshotProvider=1` (the default), and changing also needs `[Lua] ServerCommands=1`. [Live Look](examples/live_look/README.md) is a complete example.
@@ -189,6 +221,23 @@ end)
 - `handle:stop()`, or stopping the script, puts the game's color back.
 - At most 256 colors can be set at a time.
 - Textures can't be changed this way.
+
+## Interaction names
+
+On Lua API 8+, Safe scripts can read `interaction_name` on `interaction_request`, `interaction_received` and `interaction_result`. It is an internal identifier such as `Dog_Stroke`. Keep the full unsigned 32-bit `interaction_key` for matching events, even when it is small enough to be a row number.
+
+```lua
+bsx.on("interaction_result", function(e)
+    bsx.log(("%s key=%d name=%s accepted=%s"):format(
+        e.stage, e.interaction_key, e.interaction_name or "unknown", tostring(e.accepted)))
+end)
+```
+
+BSX Lua checks loaded rows on FRAME. An unloaded row, missing layout or unreadable name leaves the field absent. To retry on a later FRAME after WORLD_READY, call `game.interaction.name(key)`. It returns the internal name or `nil, reason` and never loads a row. Older hosts may lack the field and the function, so check that the function exists before calling it.
+
+The request records a send attempt. Receipt and result include the receiver's `status` only when readable. Use `accepted` and `stage` on the result to interpret that acknowledgement. If the optional `do_step` or `do_interaction` hook fails, BSX logs the stage once and keeps preemption results available.
+
+In Companion, send an interaction from Event Spy to Visual Flow to select its trigger and copy its name when available. Leave the filter empty for all events of that kind. A filled filter matches only that exact name and skips unknown names. A result trigger can run for several stages of one action.
 
 ## Definition browsing
 

@@ -65,6 +65,12 @@ struct SnapshotActor {
     uint8_t battle_order_type = 0;
 };
 
+struct PlayerLinks {
+    bool has_mount_key = false, has_target_key = false, has_catch_type = false;
+    uint32_t mount_key = 0, target_key = 0;
+    uint8_t catch_type = 0;
+};
+
 struct FocusedPlayerSnapshot {
     uint64_t sequence = 0;
     std::uintptr_t primary_actor = 0; // internal comparison token only; never exposed to Lua
@@ -80,6 +86,7 @@ struct FocusedPlayerSnapshot {
     double yaw_deg = 0.0;
     uint8_t kind = 0; // 1 = normal, 2 = child
     bool split = false;
+    PlayerLinks links;
 };
 
 struct TargetSnapshot {
@@ -526,6 +533,7 @@ struct Wave21EventRecord {
     uint8_t b1 = 0;
     char text0[64]{};
     char text1[64]{};
+    bool interaction_status_unreadable = false;
 };
 
 struct ObservedPetEntry {
@@ -1894,6 +1902,11 @@ struct Requirements {
     bool (*light_stop)(void*, uint64_t owner, uint64_t id, float fade) = nullptr;
     bool (*light_alive)(void*, uint64_t owner, uint64_t id) = nullptr;
     uint32_t (*light_stop_owner)(void*, uint64_t owner, float fade) = nullptr;
+    // FRAME only. False with no error means the loaded rows cannot establish a name.
+    bool (*read_interaction_name)(void*, uint32_t key, uint64_t frame, std::string& name, std::string& error) = nullptr;
+    // Optional FRAME reads. The ordinary focused player API needs neither layout.
+    const char* (*player_link_refusal)(void*, bool mount) = nullptr;
+    bool (*snapshot_focused_links)(void*, bool mount, bool grab, FocusedPlayerSnapshot&, std::string&) = nullptr;
 };
 
 Limits configured_limits(const bsx_interface&);

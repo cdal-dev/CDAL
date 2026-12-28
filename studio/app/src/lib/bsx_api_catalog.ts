@@ -395,6 +395,20 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "statusNote": "Polled from the host snapshot provider ([Lua] SnapshotProvider=1)."
     },
     {
+      "name": "mount_changed",
+      "payload": "BsxMountChangedEvent",
+      "doc": "Payload BsxMountChangedEvent (Focused riding key change on FRAME (Safe, Lua API 10+, SnapshotProvider=1). Cause unknown.): { actor_key, mounted, mount_key, previous_key }",
+      "status": "preview",
+      "statusNote": "Safe Lua API 10. Requires SnapshotProvider=1 and a checked layout. Brief states can be missed."
+    },
+    {
+      "name": "grab_changed",
+      "payload": "BsxGrabChangedEvent",
+      "doc": "Payload BsxGrabChangedEvent (Focused held key change on FRAME (Safe, Lua API 10+, SnapshotProvider=1). Includes fishing and carried objects.): { actor_key, grabbed, target_key, previous_key, catch_type }",
+      "status": "preview",
+      "statusNote": "Safe Lua API 10. Requires SnapshotProvider=1 and a checked layout. Brief states can be missed."
+    },
+    {
       "name": "fishing_result",
       "payload": "BsxFishingResultEvent",
       "doc": "Payload BsxFishingResultEvent: { matched, actor_key, category_key }",
@@ -446,7 +460,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
     {
       "name": "minigame_record",
       "payload": "BsxMiniGameRecordEvent",
-      "doc": "Payload BsxMiniGameRecordEvent: { key, value, updated }",
+      "doc": "Payload BsxMiniGameRecordEvent (Not a minigame start or result. The game applies these records when looting a character that carries a value, and from a record list.): { key, value, updated }",
       "status": "preview",
       "statusNote": "Public Alpha passive gameplay event (lua_api: 7+)."
     },
@@ -516,23 +530,23 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
     {
       "name": "interaction_request",
       "payload": "BsxInteractionRequestEvent",
-      "doc": "Payload BsxInteractionRequestEvent (Passive client interaction-preemption packet observed on ClientRequest::SendPacket and delivered on FRAME (Lua API 8+; Safe tier).): { actor_key, target_key, interaction_key, route, tick_ms }",
+      "doc": "Payload BsxInteractionRequestEvent (Passive client interaction-preemption packet observed on ClientRequest::SendPacket and delivered on FRAME (Lua API 8+; Safe tier).): { actor_key, target_key, interaction_key, interaction_name, route, tick_ms }",
       "status": "preview",
-      "statusNote": "Public Alpha passive interaction pipeline observer (lua_api: 8, Safe tier)."
+      "statusNote": "Safe tier, Lua API 8+. interaction_name is absent when the loaded row cannot be matched on FRAME."
     },
     {
       "name": "interaction_received",
       "payload": "BsxInteractionReceivedEvent",
-      "doc": "Payload BsxInteractionReceivedEvent (Passive server receipt of TrocTrInteractionPreemptionStepReq::Receive (ID 662) delivered on FRAME (Lua API 8+; Safe tier).): { actor_key, target_key, interaction_key, route, status, tick_ms }",
+      "doc": "Payload BsxInteractionReceivedEvent (Passive server receipt of TrocTrInteractionPreemptionStepReq::Receive (ID 662) delivered on FRAME (Lua API 8+; Safe tier).): { actor_key, target_key, interaction_key, interaction_name, route, status, tick_ms }",
       "status": "preview",
-      "statusNote": "Public Alpha passive interaction pipeline observer (lua_api: 8, Safe tier)."
+      "statusNote": "Safe tier, Lua API 8+. interaction_name is absent when the loaded row cannot be matched on FRAME."
     },
     {
       "name": "interaction_result",
       "payload": "BsxInteractionResultEvent",
-      "doc": "Payload BsxInteractionResultEvent (Passive client receipt of server interaction Ack packets (IDs 6585-6588) delivered on FRAME (Lua API 8+; Safe tier).): { stage, accepted, actor_key, target_key, interaction_key, reason, status, tick_ms }",
+      "doc": "Payload BsxInteractionResultEvent (Passive client receipt of server interaction Ack packets (IDs 6585-6588) delivered on FRAME (Lua API 8+; Safe tier).): { stage, accepted, actor_key, target_key, interaction_key, interaction_name, reason, status, ... }",
       "status": "preview",
-      "statusNote": "Public Alpha passive interaction pipeline observer (lua_api: 8, Safe tier)."
+      "statusNote": "Safe tier, Lua API 8+. interaction_name is absent when the loaded row cannot be matched on FRAME."
     }
   ],
   "panels": [
@@ -6384,7 +6398,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "name": "bsx.on",
       "category": "bsx",
       "detail": "(event, callback) -> BsxHandle?",
-      "doc": "Subscribe to copied FRAME-delivered events; unknown or unavailable events raise an error. Safe, Lua API 1+. world_ready/key/combat need native BSX API 3 and host opt-ins; stat_change and the *_after events also need Lua API 3; combat_damage and weapon_draw need Lua API 7+ (weapon_draw also auto-subscribes SnapshotProvider=1). Returns a handle on Lua API 4+.",
+      "doc": "Subscribe to copied FRAME-delivered events; unknown or unavailable events raise an error. Safe, Lua API 1+. world_ready/key/combat need native BSX API 3 and host opt-ins; stat_change and the *_after events also need Lua API 3; combat_damage and weapon_draw need Lua API 7+ (weapon_draw also auto-subscribes SnapshotProvider=1). mount_changed and grab_changed require Lua API 10+ and verified snapshots. Returns a handle on Lua API 4+.",
       "insert": "bsx.on(\"world_ready\", function(e)\n  \nend)",
       "tier": "safe",
       "luaApi": "Lua API 1+",
@@ -16199,6 +16213,43 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         {
           "type": "boolean?",
           "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.interaction.name",
+      "category": "game.interaction",
+      "detail": "(key) -> string?, string?",
+      "doc": "Read a loaded interaction's internal name on FRAME after WORLD_READY. Safe tier, Lua API 8+.",
+      "insert": "game.interaction.name(",
+      "tier": "safe",
+      "luaApi": "Lua API 8+",
+      "status": "",
+      "statusNote": "",
+      "requires": {
+        "uses": [],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 8
+      },
+      "params": [
+        {
+          "name": "key",
+          "type": "integer",
+          "doc": "Full unsigned 32-bit interaction_key from an interaction event."
+        }
+      ],
+      "returns": [
+        {
+          "type": "string?",
+          "name": "name",
           "doc": ""
         },
         {
@@ -28288,6 +28339,63 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         }
       ]
     },
+    "BsxMountChangedEvent": {
+      "base": "",
+      "doc": "Focused riding key change on FRAME (Safe, Lua API 10+, SnapshotProvider=1). Cause unknown.",
+      "fields": [
+        {
+          "name": "actor_key",
+          "type": "integer",
+          "doc": "Controlled actor."
+        },
+        {
+          "name": "mounted",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "mount_key?",
+          "type": "integer",
+          "doc": "Present while mounted."
+        },
+        {
+          "name": "previous_key?",
+          "type": "integer",
+          "doc": "Present when previously mounted."
+        }
+      ]
+    },
+    "BsxGrabChangedEvent": {
+      "base": "",
+      "doc": "Focused held key change on FRAME (Safe, Lua API 10+, SnapshotProvider=1). Includes fishing and carried objects.",
+      "fields": [
+        {
+          "name": "actor_key",
+          "type": "integer",
+          "doc": "Controlled actor."
+        },
+        {
+          "name": "grabbed",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "target_key?",
+          "type": "integer",
+          "doc": "Present while holding a target."
+        },
+        {
+          "name": "previous_key?",
+          "type": "integer",
+          "doc": "Present when previously holding a target."
+        },
+        {
+          "name": "catch_type?",
+          "type": "integer",
+          "doc": "Raw byte for the new target when readable. No classification implied."
+        }
+      ]
+    },
     "BsxAppearanceReadyEvent": {
       "base": "",
       "doc": "The controlled character's look is in place, on FRAME after world_ready (Lua API 10+; Safe tier; SnapshotProvider=1).",
@@ -28634,12 +28742,12 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
     },
     "BsxMiniGameRecordEvent": {
       "base": "",
-      "doc": "",
+      "doc": "Not a minigame start or result. The game applies these records when looting a character that carries a value, and from a record list.",
       "fields": [
         {
           "name": "key",
           "type": "integer",
-          "doc": ""
+          "doc": "KnowledgeInfo key on the looting path, not a minigame."
         },
         {
           "name": "value",
@@ -28649,7 +28757,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         {
           "name": "updated",
           "type": "boolean",
-          "doc": ""
+          "doc": "True when the value was new or greater than the stored record."
         }
       ]
     },
@@ -28953,7 +29061,12 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         {
           "name": "interaction_key",
           "type": "integer",
-          "doc": "Interaction action key from the packet payload."
+          "doc": "Serialized InteractionInfo key from the packet."
+        },
+        {
+          "name": "interaction_name?",
+          "type": "string",
+          "doc": "Internal name such as Dog_Stroke when the loaded row can be matched on FRAME."
         },
         {
           "name": "route",
@@ -28984,7 +29097,12 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         {
           "name": "interaction_key",
           "type": "integer",
-          "doc": "Interaction action key from payload +0x08."
+          "doc": "Serialized InteractionInfo key from payload +0x08."
+        },
+        {
+          "name": "interaction_name?",
+          "type": "string",
+          "doc": "Internal name when the loaded row can be matched on FRAME."
         },
         {
           "name": "route",
@@ -28992,9 +29110,9 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
           "doc": "Packet route byte from header +0x02."
         },
         {
-          "name": "status",
+          "name": "status?",
           "type": "integer",
-          "doc": "Native receiver ErrorCode written to out_err (0 means parsed and dispatched, not gameplay acceptance)."
+          "doc": "Native receiver ErrorCode if readable. Zero alone cannot confirm acceptance."
         },
         {
           "name": "tick_ms",
@@ -29030,7 +29148,12 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         {
           "name": "interaction_key",
           "type": "integer",
-          "doc": "Interaction action key from the Ack payload."
+          "doc": "Serialized InteractionInfo key from the Ack payload."
+        },
+        {
+          "name": "interaction_name?",
+          "type": "string",
+          "doc": "Internal name when the loaded row can be matched on FRAME."
         },
         {
           "name": "reason",
@@ -29038,9 +29161,9 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
           "doc": "Native failure ErrorCode from PreemptionStepFailAck payload +0x0C (0 on acceptance)."
         },
         {
-          "name": "status",
+          "name": "status?",
           "type": "integer",
-          "doc": "Native receiver ErrorCode written to out_err."
+          "doc": "Native receiver ErrorCode if readable."
         },
         {
           "name": "tick_ms",
@@ -36601,7 +36724,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
     "BsxRuleCondition": "[string, BsxRuleCompare, BsxRuleValue]|[string, 'absent'|'present'] # absent/present: whether a keyed table row exists",
     "BsxRuleSet": "[string, BsxRuleOperation, BsxRuleValue]|[string, 'cas', BsxRuleValue, BsxRuleValue]|[string, 'absent'|'present'|'remove'] # cas: {memory, \"cas\", new, expected}; remove: {\"#0[rcx].0\", \"remove\"} deletes a table row; copy16: {\"[rax+0x10]\", \"copy16\", \"buf[0x20]\"}",
     "BsxRuleReturn": "[string, BsxRuleValue]",
-    "BsxEventName": "'plugins_loaded'|'frame'|'save_load'|'equip'|'unequip'|'save_loaded'|'equip_applied'|'unequip_applied'|'world_ready'|'title_screen'|'load_request'|'weapon_swap'|'quick_slot_use'|'quick_slot_use_after'|'stat_change'|'save_load_after'|'equip_after'|'unequip_after'|'load_request_after'|'weapon_swap_after'|'movie_after'|'battle_state_after'|'movie'|'battle_state'|'key'|'gamepad'|'hit'|'death'|'revive'|'zone_changed'|'weather_changed'|'language_changed'|'character_changed'|'fishing_result'|'loot_pickup'|'skill_learned'|'skill_reset'|'pet_summoned'|'quest_dialogue'|'journal_unlocked'|'minigame_record'|'boss_rush_event'|'combat_damage'|'weapon_draw'|'attack_hit'|'kill'|'just_action'|'groggy_changed'|'buff_applied'|'buff_removed'|'interaction_request'|'interaction_received'|'interaction_result'|'appearance_ready'",
+    "BsxEventName": "'plugins_loaded'|'frame'|'save_load'|'equip'|'unequip'|'save_loaded'|'equip_applied'|'unequip_applied'|'world_ready'|'title_screen'|'load_request'|'weapon_swap'|'quick_slot_use'|'quick_slot_use_after'|'stat_change'|'save_load_after'|'equip_after'|'unequip_after'|'load_request_after'|'weapon_swap_after'|'movie_after'|'battle_state_after'|'movie'|'battle_state'|'key'|'gamepad'|'hit'|'death'|'revive'|'zone_changed'|'weather_changed'|'language_changed'|'character_changed'|'fishing_result'|'loot_pickup'|'skill_learned'|'skill_reset'|'pet_summoned'|'quest_dialogue'|'journal_unlocked'|'minigame_record'|'boss_rush_event'|'combat_damage'|'weapon_draw'|'attack_hit'|'kill'|'just_action'|'groggy_changed'|'buff_applied'|'buff_removed'|'interaction_request'|'interaction_received'|'interaction_result'|'appearance_ready'|'mount_changed'|'grab_changed'",
     "BsxTweenEase": "'linear'|'in_quad'|'out_quad'|'in_out_quad'|'in_cubic'|'out_cubic'|'in_out_cubic'|'smoothstep'",
     "BsxUiColorTarget": "'text'|'button'|'child_bg'|'frame_bg'|'header'|'text_disabled'|'button_hovered'|'button_active'|'header_hovered'|'header_active'|'border'|'window_bg'|'title_bg'|'checkmark'|'slider_grab'|'slider_grab_active'|'tab'|'tab_hovered'|'tab_active'",
     "BsxColor": "string|integer|{ [1]?: number, [2]?: number, [3]?: number, [4]?: number, r?: number, g?: number, b?: number, a?: number }",

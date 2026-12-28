@@ -10,6 +10,8 @@ from cdal_tools.cli import main
 
 
 @pytest.mark.parametrize("source", [b"game.focused_player()", b"game.player_position()",
+                                    b'bsx.on("mount_changed", function() end)',
+                                    b'bsx.on("grab_changed", function() end)',
                                     b'bsx.on("character_changed", function() end)'])
 def test_focused_reads_require_snapshots(source):
     assert "Lua.SnapshotProvider" in doctor.detect_script_capabilities({}, {"main.lua": source})

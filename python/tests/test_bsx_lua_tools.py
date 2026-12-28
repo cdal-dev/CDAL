@@ -108,6 +108,21 @@ def test_focused_character_api_levels(tmp_path, monkeypatch):
     assert check_repo(write_script(tmp_path, read + change, lua_api=4, uses=["snapshots"]))["ok"]
 
 
+def test_interaction_name_is_safe_from_api_8(tmp_path, monkeypatch):
+    monkeypatch.setattr(tools.shutil, "which", lambda name: None)
+    read = "local name, why = game.interaction.name(1000042)"
+    assert "lua_api" in codes(check_repo(write_script(tmp_path, read, lua_api=7)))
+    assert check_repo(write_script(tmp_path, read, lua_api=8))["ok"]
+
+
+@pytest.mark.parametrize("event", ["mount_changed", "grab_changed"])
+def test_player_link_event_api(tmp_path, monkeypatch, event):
+    monkeypatch.setattr(tools.shutil, "which", lambda name: None)
+    code = f'bsx.on("{event}", function(e) bsx.log(tostring(e.actor_key)) end)\n'
+    assert "lua_api" in codes(check_repo(write_script(tmp_path, code, lua_api=9)))
+    assert check_repo(write_script(tmp_path, code, lua_api=10, uses=["snapshots"]))["ok"]
+
+
 def test_live_look_needs_api_10(tmp_path, monkeypatch):
     monkeypatch.setattr(tools.shutil, "which", lambda name: None)
     code = ('bsx.on("appearance_ready", function(e) bsx.log(e.reason) end)\n'

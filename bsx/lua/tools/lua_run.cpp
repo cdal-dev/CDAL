@@ -597,6 +597,26 @@ struct MockWorld {
         };
         r.exact_build = [](void*) -> uint32_t { return 3732u; };
         r.install_snapshot = [](void*, std::string&) -> bool { return true; };
+        r.snapshot_focused_player = [](void* p, bsx::lua::FocusedPlayerSnapshot& out, std::string&) {
+            const auto& m = *static_cast<MockWorld*>(p);
+            if (m.world.actors.empty()) return false;
+            const auto& player = m.world.actors.front();
+            out = {};
+            out.sequence = m.action_frame;
+            out.actor = out.primary_actor = player.address;
+            out.key = player.key;
+            out.kind = player.kind;
+            out.character_row = player.character_row;
+            out.has_character_name = player.has_character_name;
+            out.character_name = player.character_name;
+            out.has_display_name = player.has_display_name;
+            out.display_name = player.display_name;
+            std::copy_n(player.position, 3, out.position);
+            out.has_yaw = player.has_yaw;
+            out.yaw_deg = player.yaw_deg;
+            out.links.has_mount_key = out.links.has_target_key = true;
+            return true;
+        };
         r.snapshot_world = [](void* p, uint32_t max_actors, bsx::lua::WorldSnapshot& out, std::string&) -> bool {
             auto& m = *static_cast<MockWorld*>(p);
             ++m.world.sequence;
@@ -1785,6 +1805,11 @@ struct MockWorld {
         use_mock_look<MockWorld::mock_look>(r);
         r.skill_learn = [](void*, uint32_t, int32_t, uint8_t, std::string&) -> bool { return true; };
         r.skill_reset = [](void*, uint8_t, std::string&) -> bool { return true; };
+        r.read_interaction_name = [](void*, uint32_t key, uint64_t, std::string& name, std::string&) {
+            if (key != 42u) return false;
+            name = "Mock_Interaction";
+            return true;
+        };
         r.interaction_auto_pickup = [](void*, std::string&) -> bool { return true; };
         r.vfx_availability = [](void*) -> bsx::lua::VfxAvailability {
             return {true, true, true, true, true, true, "", true, true, true, true, false, false};

@@ -683,6 +683,8 @@ _SNAPSHOT_MARKERS = (
     "game.focused_player",
     "game.player_position",
     "character_changed",
+    "mount_changed",
+    "grab_changed",
     "appearance_ready",
     "game.appearance.state",
     "game.appearance.part_materials",

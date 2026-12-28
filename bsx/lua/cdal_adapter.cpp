@@ -2,6 +2,7 @@
 #include "cdal_adapter.hpp"
 #include "focus_view.hpp"
 #include "adapter_decode.hpp"
+#include "interaction_name.hpp"
 #include "terrain_ray.hpp"
 #include "audio_banks.hpp"
 #include "server_commands.hpp"
@@ -19,6 +20,7 @@
 #include "havok_powers_runtime.hpp"
 #include "combat_anim_runtime.hpp"
 #include "action_reader.hpp"
+#include "player_links.hpp"
 #include "aggro_reader.hpp"
 #include "appearance_live.hpp"
 #include "tracked_destination.hpp"
@@ -1654,7 +1656,54 @@ bool snapshot_world_actors(void*, uint32_t max_actors, WorldSnapshot& out, std::
     return snapshot_world_impl(max_actors, false, out, error);
 }
 
-bool snapshot_focused_player(void*, FocusedPlayerSnapshot& out, std::string& error) {
+struct LinkLayout {
+    bool ready = false;
+    bool read_type = false;
+    std::string refusal;
+};
+
+LinkLayout resolve_link_layout(bool mount) {
+    using namespace cdal::ids;
+    const char* feature = mount ? "mount_changed" : "grab_changed";
+    const uint32_t ids[]{Actor::Components, Actor::Key, ClientUserActor::ControlledActorOffset,
+        ClientActorManager::FindActorScope, ClientActorScope::Release, ReadLockScope::Acquire,
+        mount ? ConditionData_IsRidingVehicle::Evaluate : FishingScript::CheckSuccessCatchByFishing};
+    constexpr auto count = static_cast<uint32_t>(std::size(ids));
+    const std::string build = cdal_build_name();
+    const auto refuse = [&](std::string reason) {
+        reason = build + ": " + reason;
+        report_cdal_feature_ids("BSX.Lua", feature, false, reason.c_str(), ids, count);
+        return LinkLayout{false, false, std::move(reason)};
+    };
+    if (!cdal_build_matched() || !player_links::proven(build, mount))
+        return refuse(mount ? "riding link layout unverified" : "local catch layout unverified");
+    char missing[512]{};
+    if (cdal_require(ids, count, missing, sizeof missing) != CDAL_OK)
+        return refuse(missing[0] ? missing : cdal_last_error());
+    for (auto id : ids) if (!cdal_build_supports(id, 0)) return refuse("requires stored snapshot and layout IDs");
+    const bool type = !mount &&
+                      cdal_build_supports(ConditionData_CheckCatchType::Evaluate, 0);
+    report_cdal_feature_ids("BSX.Lua", feature, true, "", ids, count);
+    return {true, type, {}};
+}
+
+const LinkLayout& link_layout(bool mount) {
+    if (mount) {
+        static const auto vehicle = resolve_link_layout(true);
+        return vehicle;
+    }
+    static const auto local_catch = resolve_link_layout(false);
+    return local_catch;
+}
+
+const char* player_link_refusal(void*, bool mount) {
+    const auto& layout = link_layout(mount);
+    if (!layout.ready) return layout.refusal.c_str();
+    if (state.initialized && !state.has_focused_ids) return "focused player IDs unavailable";
+    return nullptr;
+}
+
+bool snapshot_focused_links(void*, bool mount, bool grab, FocusedPlayerSnapshot& out, std::string& error) {
     out = {};
     if (!state.initialized) { error = "snapshot provider not installed"; return false; }
     if (!state.has_focused_ids) { error = "focused player IDs unavailable on this build"; return false; }
@@ -1686,6 +1735,31 @@ bool snapshot_focused_player(void*, FocusedPlayerSnapshot& out, std::string& err
     out.yaw_deg = focused.yaw_deg;
     out.kind = focused.kind;
     out.split = focused.split != 0;
+
+    if ((mount || grab) && cdal_build_matched()) {
+        const bool read_mount = mount && link_layout(true).ready;
+        const bool read_grab = grab && link_layout(false).ready;
+        const bool type = read_grab && link_layout(false).read_type;
+        if (read_mount || read_grab) {
+            PlayerLinks links;
+            const auto result = seh_with_actor(mgr, focused.key, focused.actor, [&](std::uintptr_t actor) noexcept {
+                const auto read = [](std::uintptr_t at, auto& dst) noexcept {
+                    return seh_copy(&dst, reinterpret_cast<const void*>(at), sizeof dst);
+                };
+                std::uintptr_t vt = 0, components = 0;
+                uint32_t key = 0;
+                if (!read(actor, vt) || vt != (focused.kind == 1 ? state.vt_client_normal : state.vt_client_child) ||
+                    !read(actor + state.off_actor_key, key) || key != focused.key ||
+                    !read(actor + state.off_actor_components, components) || !valid_canonical_ptr(components))
+                    return StatErr::ScopeUnavailable;
+                links = player_links::sample(actor, components, read_mount, read_grab, type, read, valid_canonical_ptr);
+                return StatErr::Ok;
+            }, true);
+            if (!live_manager_matches(mgr)) { error = "actor manager changed during focused read"; return false; }
+            if (!verify_focus(mgr, focused, error)) return false;
+            if (result == StatErr::Ok) out.links = links;
+        }
+    }
 
     std::uintptr_t live_char_table = 0, live_text_pool = 0;
     if (state.has_char_name_lookup && state.addr_char_table)
@@ -1751,6 +1825,10 @@ bool snapshot_focused_player(void*, FocusedPlayerSnapshot& out, std::string& err
         }
     }
     return true;
+}
+
+bool snapshot_focused_player(void* user, FocusedPlayerSnapshot& out, std::string& error) {
+    return snapshot_focused_links(user, false, false, out, error);
 }
 
 bool snapshot_stat(void*, std::uintptr_t actor, uint32_t stat_id, StatSnapshot& out, std::string& error) {
@@ -17521,6 +17599,61 @@ void on_send_packet_interaction(const std::uint8_t* packet, std::uint16_t bytes)
     push_event(rec);
 }
 
+// Independent of hook installation. This runs on FRAME after the ring lock
+// has been released, or from the read-only Lua helper on the same thread.
+bool read_interaction_name(void*, uint32_t key, uint64_t frame, std::string& name, std::string& error) {
+    using namespace cdal::ids;
+    name.clear();
+    error.clear();
+    if (!cdal_build_matched()) {
+        error = "interaction names require an exact checked game build";
+        return false;
+    }
+    struct Layout {
+        DefTableShape shape;
+        std::uintptr_t off_key = 0;
+        std::string refusal;
+    };
+    static const Layout layout = [] {
+        Layout l{};
+        if (!load_def_table_shape(l.shape, true, l.refusal)) return l;
+        const bool flat = l.shape.stride == sizeof(std::uintptr_t);
+        const uint32_t ids[] = {
+            InteractionInfoManager::sInstance, pa::InteractionInfoManager::vftable,
+            DefinitionTable::Capacity, DefinitionRow::Key,
+            l.shape.name_in_entry ? DefinitionEntry::InternalName : DefinitionRow::InternalName,
+            flat ? DefinitionTable::CachedRows : DefinitionTable::RowEntries, DefinitionEntry::Row
+        };
+        const auto count = static_cast<uint32_t>(std::size(ids) - (flat ? 1u : 0u));
+        char missing[512]{};
+        uint64_t offset = 0;
+        if (!cdal_build_supports(InteractionInfoManager::sInstance, 0) ||
+            !cdal_build_supports(pa::InteractionInfoManager::vftable, 0) ||
+            !cdal_build_supports(DefinitionRow::Key, 0))
+            l.refusal = "interaction names require stored InteractionInfoManager, vtable and DefinitionRow::Key IDs";
+        else if (cdal_require(ids, count, missing, sizeof missing) != CDAL_OK)
+            l.refusal = missing[0] ? missing : "interaction name IDs unavailable";
+        else if (cdal_value(DefinitionRow::Key, &offset) != CDAL_OK || offset > 0x10000 ||
+                 l.shape.off_dir == l.shape.off_capacity ||
+                 l.shape.off_name == (l.shape.name_in_entry ? l.shape.off_entry_row : offset))
+            l.refusal = "invalid interaction definition layout";
+        else
+            l.off_key = static_cast<std::uintptr_t>(offset);
+        report_cdal_feature_ids("BSX.Lua", "InteractionName", l.refusal.empty(), l.refusal.c_str(), ids, count);
+        return l;
+    }();
+    if (!layout.refusal.empty()) { error = layout.refusal; return false; }
+    const auto global = cdal_address(InteractionInfoManager::sInstance);
+    const auto vt = cdal_address(pa::InteractionInfoManager::vftable);
+    if (!global || !vt) { error = "interaction manager or vtable unavailable"; return false; }
+    static InteractionNameCache cache;
+    return cache.lookup(global, vt, layout.shape, layout.off_key, key, frame, name,
+        [](std::uintptr_t at, auto& value) {
+            return server_queue::is_canonical_ptr(at) &&
+                   seh_copy(&value, reinterpret_cast<const void*>(at), sizeof value);
+        });
+}
+
 using InteractionPacketDecoderFn = bool (*)(const std::uint8_t*, std::uint16_t, InteractionPacketFields&) noexcept;
 
 bool seh_parse_troc_packet(const void* exec_ctx, InteractionPacketDecoderFn decoder,
@@ -17555,15 +17688,13 @@ int32_t* __cdecl interaction_preemption_recv_detour(void* desc, int32_t* out_sta
         ? g_w21.interaction_recv_hook->original()(desc, out_status, exec_ctx)
         : out_status;
     if (parsed) {
-        int32_t status = 0;
-        (void)seh_read_i32_ptr(ret ? ret : out_status, status);
         Wave21EventRecord rec{};
         rec.kind = Wave21EventKind::InteractionReceived;
+        rec.interaction_status_unreadable = !seh_read_i32_ptr(ret ? ret : out_status, rec.i32_a);
         rec.u32_a = pod.actor_key;
         rec.u32_b = pod.target_key;
         rec.u32_c = pod.interaction_key;
         rec.b0 = pod.route;
-        rec.i32_a = status;
         rec.u64_a = GetTickCount64();
         push_event(rec);
     }
@@ -17577,15 +17708,13 @@ int32_t* handle_interaction_ack_detour(void* desc, int32_t* out_status, void* ex
     const bool parsed = seh_parse_troc_packet(exec_ctx, decoder, pod);
     int32_t* ret = (hook && hook->original()) ? hook->original()(desc, out_status, exec_ctx) : out_status;
     if (parsed) {
-        int32_t status = 0;
-        (void)seh_read_i32_ptr(ret ? ret : out_status, status);
         Wave21EventRecord rec{};
         rec.kind = Wave21EventKind::InteractionResult;
+        rec.interaction_status_unreadable = !seh_read_i32_ptr(ret ? ret : out_status, rec.i32_a);
         rec.u32_a = pod.actor_key;
         rec.u32_b = pod.target_key;
         rec.u32_c = pod.interaction_key;
         rec.b0 = accepted ? 1u : 0u;
-        rec.i32_a = status;
         rec.i32_b = static_cast<int32_t>(pod.reason);
         rec.u64_a = GetTickCount64();
         std::size_t n = 0;
@@ -17824,12 +17953,18 @@ bool enable_wave21_event(void*, Wave21EventKind kind, std::string& error) {
             error = e_fail;
             break;
         }
-        (void)try_install_prefix(
+        // A successful installation caches an empty notice. Only the first
+        // subscriber gets diagnostics for the two optional stages.
+        if (!try_install_prefix(
             cdal::ids::TrocTrInteractionDoStepSuccessAck::Receive,
-            g_w21.interaction_dostep_ok_hook, &interaction_dostep_ok_detour, p, sizeof p, e_step);
-        (void)try_install_prefix(
+            g_w21.interaction_dostep_ok_hook, &interaction_dostep_ok_detour, p, sizeof p, e_step))
+            error = "interaction_result do_step unavailable: " + e_step;
+        if (!try_install_prefix(
             cdal::ids::TrocTrInteractionDoStepDoInteractionSuccessAck::Receive,
-            g_w21.interaction_doint_ok_hook, &interaction_doint_ok_detour, p, sizeof p, e_do);
+            g_w21.interaction_doint_ok_hook, &interaction_doint_ok_detour, p, sizeof p, e_do)) {
+            if (!error.empty()) error += ". ";
+            error += "interaction_result do_interaction unavailable: " + e_do;
+        }
         ok = true;
         break;
     }
@@ -19478,6 +19613,8 @@ Requirements cdal_requirements(const bsx_interface* api) {
     out.snapshot_world_actors = snapshot_provider::snapshot_world_actors;
     out.snapshot_lua_world = snapshot_provider::snapshot_lua_world;
     out.snapshot_focused_player = snapshot_provider::snapshot_focused_player;
+    out.snapshot_focused_links = snapshot_provider::snapshot_focused_links;
+    out.player_link_refusal = snapshot_provider::player_link_refusal;
     out.snapshot_stat = snapshot_provider::snapshot_stat;
     out.read_map_marker = snapshot_provider::read_map_marker;
     out.reset_map_marker = snapshot_provider::reset_map_marker;
@@ -19658,6 +19795,7 @@ Requirements cdal_requirements(const bsx_interface* api) {
     };
     out.enable_wave21_event = wave21_api::enable_wave21_event;
     out.drain_wave21_events = wave21_api::drain_wave21_events;
+    out.read_interaction_name = wave21_api::read_interaction_name;
     out.take_wave21_dropped = wave21_api::take_dropped;
     out.get_observed_pets = wave21_api::get_observed_pets;
     out.pet_summon = wave21_api::pet_summon;

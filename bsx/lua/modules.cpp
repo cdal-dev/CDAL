@@ -3223,6 +3223,29 @@ int skills_reset(lua_State* L) {
     lua_pushboolean(L, 1);
     return 1;
 }
+int interaction_name(lua_State* L) {
+    if (lua_gettop(L) != 1 || lua_type(L, 1) != LUA_TNUMBER)
+        return failure(L, "expected one unsigned 32-bit interaction key");
+    const double key = lua_tonumber(L, 1);
+    if (!std::isfinite(key) || key < 0 || key > UINT32_MAX || std::floor(key) != key)
+        return failure(L, "expected an unsigned 32-bit interaction key");
+    auto& owner = script(L).owner;
+    if (std::this_thread::get_id() != owner.game_thread || !owner.in_frame_dispatch || !owner.world_ready.load())
+        return failure(L, "interaction names require FRAME after WORLD_READY");
+    const auto read = owner.requirements.read_interaction_name;
+    if (!read) return failure(L, "interaction name lookup unavailable");
+    std::string name, reason;
+    bool ok;
+    {
+        Watchdog::HostPause pause(owner.watchdog);
+        ok = read(owner.requirements.user, static_cast<uint32_t>(key), owner.total_frames, name, reason);
+    }
+    if (!ok || name.empty())
+        return failure(L, reason.empty() ? "no readable loaded interaction for this key" : reason.c_str());
+    lua_pushlstring(L, name.data(), name.size());
+    return 1;
+}
+
 int interaction_auto_pickup(lua_State* L) {
     if (lua_gettop(L) != 0) return failure(L, "auto_pickup takes no arguments");
     auto& s = script(L);
@@ -11876,6 +11899,9 @@ void setup_modules(lua_State* L, int globals) {
                     if (script(L).manifest.lua_api >= 10 && !script(L).console) bind_companions(L);
 
                     lua_newtable(L);
+                    if (script(L).manifest.lua_api >= 8) {
+                        lua_pushcfunction(L, interaction_name); lua_setfield(L, -2, "name");
+                    }
                     if (script(L).changes_allowed && !script(L).console) {
                         lua_pushcfunction(L, interaction_auto_pickup); lua_setfield(L, -2, "auto_pickup");
                     }

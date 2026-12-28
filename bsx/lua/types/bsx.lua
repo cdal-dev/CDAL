@@ -169,6 +169,19 @@
 ---@field sequence integer # Snapshot sequence that confirmed the new character.
 ---@field generation string # Active world generation (decimal string, matching world_ready.generation).
 
+---@class BsxMountChangedEvent # Focused riding key change on FRAME (Safe, Lua API 10+, SnapshotProvider=1). Cause unknown.
+---@field actor_key integer # Controlled actor.
+---@field mounted boolean
+---@field mount_key? integer # Present while mounted.
+---@field previous_key? integer # Present when previously mounted.
+
+---@class BsxGrabChangedEvent # Focused held key change on FRAME (Safe, Lua API 10+, SnapshotProvider=1). Includes fishing and carried objects.
+---@field actor_key integer # Controlled actor.
+---@field grabbed boolean
+---@field target_key? integer # Present while holding a target.
+---@field previous_key? integer # Present when previously holding a target.
+---@field catch_type? integer # Raw byte for the new target when readable. No classification implied.
+
 ---@class BsxAppearanceReadyEvent # The controlled character's look is in place, on FRAME after world_ready (Lua API 10+; Safe tier; SnapshotProvider=1).
 ---@field reason 'load'|'character'|'customization'|'equipment' # Why the look is new: first look after a load or start, another character, a changed look, or changed equipment.
 ---@field parts string[] # Names of the parts that are new since the last event, in no fixed order.
@@ -263,10 +276,10 @@
 ---@field category integer
 ---@field clear boolean
 
----@class BsxMiniGameRecordEvent
----@field key integer
+---@class BsxMiniGameRecordEvent # Not a minigame start or result. The game applies these records when looting a character that carries a value, and from a record list.
+---@field key integer # KnowledgeInfo key on the looting path, not a minigame.
 ---@field value number
----@field updated boolean
+---@field updated boolean # True when the value was new or greater than the stored record.
 
 ---@class BsxBossRushEvent
 ---@field phase string
@@ -334,16 +347,18 @@
 ---@class BsxInteractionRequestEvent # Passive client interaction-preemption packet observed on ClientRequest::SendPacket and delivered on FRAME (Lua API 8+; Safe tier).
 ---@field actor_key integer # Requesting actor key (usually the controlled player).
 ---@field target_key integer # Target NPC or interactable actor key.
----@field interaction_key integer # Interaction action key from the packet payload.
+---@field interaction_key integer # Serialized InteractionInfo key from the packet.
+---@field interaction_name? string # Internal name such as Dog_Stroke when the loaded row can be matched on FRAME.
 ---@field route integer # Packet route byte.
 ---@field tick_ms integer # Monotonic GetTickCount64() millisecond timestamp when the outgoing packet was observed.
 
 ---@class BsxInteractionReceivedEvent # Passive server receipt of TrocTrInteractionPreemptionStepReq::Receive (ID 662) delivered on FRAME (Lua API 8+; Safe tier).
 ---@field actor_key integer # Requesting actor key from payload +0x00.
 ---@field target_key integer # Target NPC or interactable actor key from payload +0x04.
----@field interaction_key integer # Interaction action key from payload +0x08.
+---@field interaction_key integer # Serialized InteractionInfo key from payload +0x08.
+---@field interaction_name? string # Internal name when the loaded row can be matched on FRAME.
 ---@field route integer # Packet route byte from header +0x02.
----@field status integer # Native receiver ErrorCode written to out_err (0 means parsed and dispatched, not gameplay acceptance).
+---@field status? integer # Native receiver ErrorCode if readable. Zero alone cannot confirm acceptance.
 ---@field tick_ms integer # Monotonic GetTickCount64() millisecond timestamp when the server receiver completed.
 
 ---@class BsxInteractionResultEvent # Passive client receipt of server interaction Ack packets (IDs 6585-6588) delivered on FRAME (Lua API 8+; Safe tier).
@@ -351,9 +366,10 @@
 ---@field accepted boolean # True for SuccessAck (6585, 6587, 6588); false for PreemptionStepFailAck (6586).
 ---@field actor_key integer # Interacting actor key from the Ack payload.
 ---@field target_key integer # Target NPC or interactable actor key from the Ack payload.
----@field interaction_key integer # Interaction action key from the Ack payload.
+---@field interaction_key integer # Serialized InteractionInfo key from the Ack payload.
+---@field interaction_name? string # Internal name when the loaded row can be matched on FRAME.
 ---@field reason integer # Native failure ErrorCode from PreemptionStepFailAck payload +0x0C (0 on acceptance).
----@field status integer # Native receiver ErrorCode written to out_err.
+---@field status? integer # Native receiver ErrorCode if readable.
 ---@field tick_ms integer # Monotonic GetTickCount64() millisecond timestamp when the client Ack receiver completed.
 
 ---@class BsxDefinitionEntry
@@ -537,7 +553,7 @@
 ---@field entry? boolean # With after = true: walk when the function is entered, after before; set runs at return.
 ---@field set BsxRuleSet[] # Operations per element; @ is the element's address ([@+0x10].u32). A false check step skips to the next element; a failed change with stop_on_failure stops the walk, the rest of set and jump/ret. Shares the 32 operations with before and set.
 
----@alias BsxEventName 'plugins_loaded'|'frame'|'save_load'|'equip'|'unequip'|'save_loaded'|'equip_applied'|'unequip_applied'|'world_ready'|'title_screen'|'load_request'|'weapon_swap'|'quick_slot_use'|'quick_slot_use_after'|'stat_change'|'save_load_after'|'equip_after'|'unequip_after'|'load_request_after'|'weapon_swap_after'|'movie_after'|'battle_state_after'|'movie'|'battle_state'|'key'|'gamepad'|'hit'|'death'|'revive'|'zone_changed'|'weather_changed'|'language_changed'|'character_changed'|'fishing_result'|'loot_pickup'|'skill_learned'|'skill_reset'|'pet_summoned'|'quest_dialogue'|'journal_unlocked'|'minigame_record'|'boss_rush_event'|'combat_damage'|'weapon_draw'|'attack_hit'|'kill'|'just_action'|'groggy_changed'|'buff_applied'|'buff_removed'|'interaction_request'|'interaction_received'|'interaction_result'|'appearance_ready'
+---@alias BsxEventName 'plugins_loaded'|'frame'|'save_load'|'equip'|'unequip'|'save_loaded'|'equip_applied'|'unequip_applied'|'world_ready'|'title_screen'|'load_request'|'weapon_swap'|'quick_slot_use'|'quick_slot_use_after'|'stat_change'|'save_load_after'|'equip_after'|'unequip_after'|'load_request_after'|'weapon_swap_after'|'movie_after'|'battle_state_after'|'movie'|'battle_state'|'key'|'gamepad'|'hit'|'death'|'revive'|'zone_changed'|'weather_changed'|'language_changed'|'character_changed'|'fishing_result'|'loot_pickup'|'skill_learned'|'skill_reset'|'pet_summoned'|'quest_dialogue'|'journal_unlocked'|'minigame_record'|'boss_rush_event'|'combat_damage'|'weapon_draw'|'attack_hit'|'kill'|'just_action'|'groggy_changed'|'buff_applied'|'buff_removed'|'interaction_request'|'interaction_received'|'interaction_result'|'appearance_ready'|'mount_changed'|'grab_changed'
 
 ---@class CdalRule # Native Lua API 3; removed on stop, error or reload. Methods return true or nil and a reason.
 local rule = {}
@@ -1716,7 +1732,7 @@ function draw.image(rel_path, x, y, width, height, tint) end
 ---@type BsxDraw
 bsx.draw = {}
 
----Subscribe to copied FRAME-delivered events; unknown or unavailable events raise an error. Safe, Lua API 1+. world_ready/key/combat need native BSX API 3 and host opt-ins; stat_change and the *_after events also need Lua API 3; combat_damage and weapon_draw need Lua API 7+ (weapon_draw also auto-subscribes SnapshotProvider=1). Returns a handle on Lua API 4+.
+---Subscribe to copied FRAME-delivered events; unknown or unavailable events raise an error. Safe, Lua API 1+. world_ready/key/combat need native BSX API 3 and host opt-ins; stat_change and the *_after events also need Lua API 3; combat_damage and weapon_draw need Lua API 7+ (weapon_draw also auto-subscribes SnapshotProvider=1). mount_changed and grab_changed require Lua API 10+ and verified snapshots. Returns a handle on Lua API 4+.
 ---@overload fun(event: 'plugins_loaded', callback: fun(e: BsxEmptyEvent)): BsxHandle?
 ---@overload fun(event: 'frame', callback: fun(e: BsxFrameEvent)): BsxHandle?
 ---@overload fun(event: 'save_load', callback: fun(e: BsxSaveLoadEvent)): BsxHandle?
@@ -1751,6 +1767,8 @@ bsx.draw = {}
 ---@overload fun(event: 'language_changed', callback: fun(e: BsxLanguageChangedEvent)): BsxHandle?
 ---@overload fun(event: 'character_changed', callback: fun(e: BsxCharacterChangedEvent)): BsxHandle?
 ---@overload fun(event: 'appearance_ready', callback: fun(e: BsxAppearanceReadyEvent)): BsxHandle?
+---@overload fun(event: 'mount_changed', callback: fun(e: BsxMountChangedEvent)): BsxHandle?
+---@overload fun(event: 'grab_changed', callback: fun(e: BsxGrabChangedEvent)): BsxHandle?
 ---@overload fun(event: 'fishing_result', callback: fun(e: BsxFishingResultEvent)): BsxHandle?
 ---@overload fun(event: 'loot_pickup', callback: fun(e: BsxLootPickupEvent)): BsxHandle?
 ---@overload fun(event: 'skill_learned', callback: fun(e: BsxSkillLearnedEvent)): BsxHandle?
@@ -4440,6 +4458,12 @@ function game.minigames.boss_rush_limit_scale() end
 ---@return boolean? ok
 ---@return string? reason
 function game.minigames.set_boss_rush_limit_scale(scale) end
+
+---Read a loaded interaction's internal name on FRAME after WORLD_READY. Safe tier, Lua API 8+.
+---@param key integer # Full unsigned 32-bit interaction_key from an interaction event.
+---@return string? name
+---@return string? reason
+function game.interaction.name(key) end
 
 ---Invoke safe auto-pickup near the controlled player (`[Lua] ServerCommands=1`; requires live interaction context). Changes approval, Lua API 7+.
 ---@return boolean? ok

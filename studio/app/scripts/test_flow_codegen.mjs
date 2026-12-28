@@ -224,6 +224,16 @@ try {
   assert.ok(cReadOnlyRaycast.lua.includes("game.world.raycast_dir"));
   assert.ok(!cReadOnlyRaycast.lua.includes("bsx.draw."));
 
+  for (const event of ["mount_changed", "grab_changed"]) {
+    const flow = compileFlow({ version: 1, mod_name: event, mcm_controls: [], rules: [
+      { id: event, name: event, enabled: true, trigger: { kind: "on_" + event }, conditions: [], actions: [] },
+    ] });
+    assert.equal(flow.lua_api, 10);
+    assert.equal(flow.changes, false);
+    assert.deepEqual(flow.uses, ["snapshots"]);
+    assert.ok(flow.lua.includes(`pcall(bsx.on, '${event}',`));
+  }
+
   // 5c. Full Native VFX + Playback + Beam + Raycast Impact Flow (zero bsx.draw.*, no server_commands/vfx cap).
   const fullVfxFlow = schema.parseFlowDocument(JSON.stringify({
     version: 1,
@@ -694,6 +704,22 @@ try {
   assert.ok(cFlow2.lua.includes("bsx.draw.rect(") && cFlow2.lua.includes("bsx.draw.text("));
   assert.ok(cFlow2.lua.includes("set_no_fall_damage, false"));
 
+  const interactions = ["interaction_request", "interaction_received", "interaction_result"];
+  const interactionFlow = compileFlow({
+    version: 1, mod_name: "Interaction names", mcm_controls: [],
+    rules: interactions.map((event, i) => ({
+      id: event, name: event, enabled: true, conditions: [],
+      trigger: { kind: "on_" + event, interaction_name: i === 0 ? "" : "Dog_Stroke" },
+      actions: [{ kind: "log_message", message: event }],
+    })),
+  });
+  assert.equal(interactionFlow.lua_api, 8);
+  assert.equal(interactionFlow.changes, false);
+  assert.ok(interactionFlow.lua.includes("bsx.on('interaction_request', function()"));
+  for (const event of interactions.slice(1)) {
+    assert.ok(interactionFlow.lua.includes(`bsx.on('${event}', function(e)\n  if e.interaction_name == 'Dog_Stroke' then`));
+  }
+
   // 7. Execute generated Lua under real bsx-lua-run.exe --mock-world --fast --weapon-draw!
   const runner = path.join(repoRoot, "build/bsx/lua/Release/bsx-lua-run.exe");
   if (fs.existsSync(runner)) {
@@ -740,6 +766,7 @@ try {
       ["All In One Flow", cComplex],
       ["API 6 World Flow", cApi6],
       ["API 7 World Flow", cApi7],
+      ["Interaction names", interactionFlow],
       ["Weapon Draw Raycast Probe", cReadOnlyRaycast],
       ["Native Spellcraft Flow", cFullVfx],
       ["Finite Coord Guard", nonFiniteCoordFlow],

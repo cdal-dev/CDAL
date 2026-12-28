@@ -359,6 +359,7 @@ MODULE_FIELDS = {
     "set_ban_duration_days": ["function game.minigames.set_ban_duration_days("],
     "boss_rush_limit_scale": ["function game.minigames.boss_rush_limit_scale("],
     "set_boss_rush_limit_scale": ["function game.minigames.set_boss_rush_limit_scale("],
+    "name": ["function game.interaction.name("],
     "auto_pickup": ["function game.interaction.auto_pickup("],
     "vfx": ["---@field vfx BsxVfx", "game.vfx = {}"],
     "available": ["function game.vfx.available(", "function game.audio.available(", "function game.lights.available("],
@@ -848,6 +849,8 @@ EVENT_CLASSES = {
     "zone_changed": "BsxZoneChangedEvent", "weather_changed": "BsxWeatherChangedEvent",
     "character_changed": "BsxCharacterChangedEvent",
     "appearance_ready": "BsxAppearanceReadyEvent",
+    "mount_changed": "BsxMountChangedEvent",
+    "grab_changed": "BsxGrabChangedEvent",
     "fishing_result": "BsxFishingResultEvent", "loot_pickup": "BsxLootPickupEvent",
     "skill_learned": "BsxSkillLearnedEvent", "skill_reset": "BsxSkillResetEvent",
     "pet_summoned": "BsxPetSummonedEvent", "quest_dialogue": "BsxQuestDialogueEvent",
@@ -906,6 +909,40 @@ def assert_event_coverage(sandbox, host, meta):
 
 def test_event_names_and_payload_classes_match_source():
     assert_event_coverage(source("sandbox.cpp"), source("host.cpp"), META.read_text(encoding="utf-8"))
+
+
+def test_interaction_names_are_optional_safe_reads():
+    from cdal_tools.bsx_api_export import parse_bsx_lua
+
+    catalog = parse_bsx_lua(META)
+    events = {e["name"]: e for e in catalog["events"]}
+    classes = {c["name"]: c for c in catalog["classes"]}
+    for event in ("interaction_request", "interaction_received", "interaction_result"):
+        assert "interaction_name" in events[event]["doc"]
+        fields = {f["name"]: f["type"] for f in classes[events[event]["payload"]]["fields"]}
+        assert fields["interaction_name?"] == "string"
+        assert fields["interaction_key"] == "integer"
+        if event != "interaction_request":
+            assert fields["status?"] == "integer"
+    helper = next(f for f in catalog["functions"] if f["name"] == "game.interaction.name")
+    assert helper["tier"] == "safe" and helper["requires"]["minApi"] == 8
+    assert not helper["requires"]["uses"] and not helper["requires"]["ini"]
+
+
+def test_interaction_name_delivery_and_optional_stage_notices():
+    adapter = source("cdal_adapter.cpp")
+    for start, end in (("void on_send_packet_interaction(", "bool read_interaction_name("),
+                       ("int32_t* __cdecl interaction_preemption_recv_detour(", "bool try_install_prefix(")):
+        hooks = adapter.rsplit(start, 1)[1].split(end, 1)[0]
+        assert "InteractionInfoManager" not in hooks and "read_interaction_name" not in hooks
+    assert "InteractionInfo::Lookup" not in adapter
+    install = section(adapter, "case Wave21EventKind::InteractionResult:", "g_w21.ready[idx] = ok;")
+    for stage in ("do_step", "do_interaction"):
+        assert f"interaction_result {stage} unavailable" in install
+    assert "(void)try_install_prefix" not in install and "ok = true;" in install
+    assert "g_w21.err_cache[idx] = ok ? std::string{} : error;" in adapter
+    poll = source("host.cpp").split("void poll_env_events(", 1)[1]
+    assert poll.index("drain_wave21_events(") < poll.index("read_interaction_name(") < poll.index("record_event_spy(ev)")
 
 
 def test_snapshot_fields_match_source():

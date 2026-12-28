@@ -955,6 +955,8 @@ export function compileFlow(doc: FlowDocument): CompiledFlowResult {
   }
 
   const activeRules = doc.rules.filter((r) => r.enabled);
+  const needsApi10 = activeRules.some((r) => r.trigger.kind === "on_mount_changed" || r.trigger.kind === "on_grab_changed");
+  if (needsApi10) addCap(caps, "snapshots");
   const usesHooks = activeRules.some((r) => r.trigger.kind === "on_hook" || r.actions.some((a) => a.kind === "add_hook"));
   const usesVfx = activeRules.some((r) => r.actions.some(actionUsesVfx));
   const usesAutoEat = activeRules.some((r) => r.actions.some((a) => a.kind === "auto_eat_check"));
@@ -1195,7 +1197,7 @@ export function compileFlow(doc: FlowDocument): CompiledFlowResult {
   const equipRules: { rule: FlowRule; fnName: string }[] = [];
   const saveLoadRules: { rule: FlowRule; fnName: string }[] = [];
   const weaponDrawRules: { rule: FlowRule; fnName: string; state: "any" | "drawn" | "sheathed" }[] = [];
-  const customEventRules: { eventName: string; fnName: string }[] = [];
+  const customEventRules: { eventName: string; fnName: string; interactionName?: string }[] = [];
   const hookSyncRules: { rule: FlowRule; condFnName: string; optsExpr: string; channel: string }[] = [];
 
   activeRules.forEach((rule, idx) => {
@@ -1339,6 +1341,15 @@ export function compileFlow(doc: FlowDocument): CompiledFlowResult {
       case "on_buff_removed":
         customEventRules.push({ eventName: "buff_removed", fnName });
         break;
+      case "on_interaction_request":
+      case "on_interaction_received":
+      case "on_interaction_result":
+        customEventRules.push({ eventName: rule.trigger.kind.slice(3), fnName, interactionName: rule.trigger.interaction_name });
+        break;
+      case "on_mount_changed":
+      case "on_grab_changed":
+        customEventRules.push({ eventName: rule.trigger.kind.slice(3), fnName });
+        break;
       case "weapon_draw":
         weaponDrawRules.push({ rule, fnName, state: rule.trigger.state ?? "any" });
         break;
@@ -1411,8 +1422,21 @@ export function compileFlow(doc: FlowDocument): CompiledFlowResult {
   }
 
   for (const ev of customEventRules) {
-    lines.push(`bsx.on(${luaQuote(ev.eventName)}, function()`);
-    lines.push(`  ${ev.fnName}()`);
+    if (ev.eventName === "mount_changed" || ev.eventName === "grab_changed") {
+      // Each layout is optional. Leave unrelated rules active on refusal.
+      lines.push("do");
+      lines.push(`  local ok, why = pcall(bsx.on, ${luaQuote(ev.eventName)}, ${ev.fnName})`);
+      lines.push("  if not ok then bsx.log(tostring(why)) end");
+      lines.push("end");
+      continue;
+    }
+    if (ev.interactionName) {
+      lines.push(`bsx.on(${luaQuote(ev.eventName)}, function(e)`);
+      lines.push(`  if e.interaction_name == ${luaQuote(ev.interactionName)} then ${ev.fnName}() end`);
+    } else {
+      lines.push(`bsx.on(${luaQuote(ev.eventName)}, function()`);
+      lines.push(`  ${ev.fnName}()`);
+    }
     lines.push("end)");
   }
   if (customEventRules.length > 0) lines.push("");
@@ -1608,6 +1632,9 @@ export function compileFlow(doc: FlowDocument): CompiledFlowResult {
     "on_groggy_changed",
     "on_buff_applied",
     "on_buff_removed",
+    "on_interaction_request",
+    "on_interaction_received",
+    "on_interaction_result",
   ]);
   const API8_GAMEPLAY_KEYS = new Set([
     ...API8_COMBAT_GAMEPLAY_KEYS,
@@ -1735,7 +1762,7 @@ export function compileFlow(doc: FlowDocument): CompiledFlowResult {
     lua: lines.join("\n"),
     uses,
     changes: needsChanges,
-    lua_api: needsApi9 ? 9 : needsApi8 ? 8 : needsApi7 ? 7 : needsApi6 ? 6 : 5,
+    lua_api: needsApi10 ? 10 : needsApi9 ? 9 : needsApi8 ? 8 : needsApi7 ? 7 : needsApi6 ? 6 : 5,
     warnings,
   };
 }

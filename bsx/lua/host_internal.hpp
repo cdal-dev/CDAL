@@ -74,7 +74,7 @@ struct Event {
     bool follows_save = false; // WORLD_READY (BSX API 3); actor stays native
     uint32_t actor_key = 0, other_key = 0, skill_key = 0, producer_thread = 0;
     uint64_t combat_sequence = 0;
-    std::array<char, 260> path{}; // MOVIE; longer paths are cut and marked truncated
+    std::array<char, 260> path{}; // movie path, language native name or complete interaction name
     bsx_key_event keyboard{};
     bool prev_bool0 = false, prev_bool1 = false, cur_bool0 = false, cur_bool1 = false;
     uint32_t prev_mask = 0;
@@ -84,6 +84,7 @@ struct Event {
     std::array<char, 64> sub_text{};
     std::array<char, 64> cur_display_text{};
     std::array<char, 64> prev_display_text{};
+    bool interaction_status_unreadable = false;
 };
 constexpr uint32_t BSX_EVENT_ZONE_CHANGED = BSX_EVENT_REVIVE + 1;
 constexpr uint32_t BSX_EVENT_WEATHER_CHANGED = BSX_EVENT_REVIVE + 2;
@@ -115,6 +116,8 @@ constexpr uint32_t BSX_EVENT_API8_LAST = BSX_EVENT_INTERACTION_RESULT;
 constexpr uint32_t BSX_EVENT_LANGUAGE_CHANGED = BSX_EVENT_INTERACTION_RESULT + 1u;
 constexpr uint32_t BSX_EVENT_CHARACTER_CHANGED = BSX_EVENT_LANGUAGE_CHANGED + 1u;
 constexpr uint32_t BSX_EVENT_APPEARANCE_READY = BSX_EVENT_CHARACTER_CHANGED + 1u;
+constexpr uint32_t BSX_EVENT_MOUNT_CHANGED = BSX_EVENT_APPEARANCE_READY + 1u;
+constexpr uint32_t BSX_EVENT_GRAB_CHANGED = BSX_EVENT_MOUNT_CHANGED + 1u;
 class DevBridge;
 struct AudioRuntime;
 struct AppearanceRuntime;
@@ -915,6 +918,7 @@ struct Runtime {
     bsx_companions_service_v2 companions_v2_api{};
     bsx_companions_service_v3 companions_v3_api{};
     companions::Session companion_session{};
+    bool interaction_name_warned = false;
     bool companion_snapshot(uint32_t selected, companions::Snapshot&, std::string&, companions::RosterDetails* = nullptr, bool inspect = false);
     // BSX_OK, BSX_E_NOT_FOUND (by hire number only), BSX_E_UNAVAILABLE or BSX_E_ARGS.
     bsx_result companion_select(uint32_t key, uint64_t number, uint32_t owner, companions::Snapshot&,
@@ -940,6 +944,7 @@ struct Runtime {
     ~Runtime();
     bool start();
     void ensure_state_subscriptions();
+    bool observes_world_ready() const noexcept;
     static void receive(uint32_t, const void*, void*) noexcept;
     static void state_receive(uint32_t, const void*, void*) noexcept;
     static void spy_receive(uint32_t, const void*, void*) noexcept;
@@ -958,6 +963,16 @@ struct Runtime {
     void set_script_paused(Script&, bool);
     void publish_status();
     void log(bsx_log_level, const std::string&) noexcept;
+    // Only FRAME touches the baseline. Lifecycle callbacks invalidate it even
+    // for a second WORLD_READY with the same world generation.
+    std::atomic<uint64_t> link_epoch{1};
+    struct LinkBaseline {
+        uint64_t epoch = 0, frame = 0, sequence = 0;
+        std::uintptr_t actor = 0;
+        uint32_t actor_key = 0;
+        uint16_t row = 0;
+        PlayerLinks links;
+    } link_baseline;
 };
 struct Host::Impl : Runtime { using Runtime::Runtime; };
 int setup_sandbox(lua_State*);

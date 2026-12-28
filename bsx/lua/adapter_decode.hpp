@@ -125,7 +125,7 @@ inline LightMgrReg decode_light_pack_alt_reg(const unsigned char* bytes, std::si
 struct InteractionPacketFields {
     std::uint32_t actor_key = 0;
     std::uint32_t target_key = 0;
-    std::uint32_t interaction_key = 0;
+    std::uint32_t interaction_key = 0; // Serialized InteractionInfo key, including all 32 bits (see LOOTING.md).
     std::uint32_t reason = 0;
     std::uint8_t route = 0;
 };

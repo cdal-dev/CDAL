@@ -208,12 +208,17 @@
       case "on_minigame_record": return { kind: "on_minigame_record" };
       case "on_boss_rush_event": return { kind: "on_boss_rush_event" };
       case "weapon_draw": return { kind: "weapon_draw", state: "drawn" };
+      case "on_mount_changed": return { kind };
+      case "on_grab_changed": return { kind };
       case "on_attack_hit": return { kind: "on_attack_hit" };
       case "on_kill": return { kind: "on_kill" };
       case "on_just_action": return { kind: "on_just_action" };
       case "on_groggy_changed": return { kind: "on_groggy_changed" };
       case "on_buff_applied": return { kind: "on_buff_applied" };
       case "on_buff_removed": return { kind: "on_buff_removed" };
+      case "on_interaction_request":
+      case "on_interaction_received":
+      case "on_interaction_result": return { kind };
       case "on_hook": return { kind: "on_hook", channel: "on_move_speed", mult: 1.35, add: 0, priority: 0 };
     }
   }
@@ -539,12 +544,17 @@
                     <option value="on_minigame_record">{t("Minigame Record")}</option>
                     <option value="on_boss_rush_event">{t("Boss Rush Phase")}</option>
                     <option value="weapon_draw">{t("Weapon Draw / Sheathe")}</option>
+                    <option value="on_mount_changed">{t("Mount Changed")}</option>
+                    <option value="on_grab_changed">{t("Held Target Changed")}</option>
                     <option value="on_attack_hit">{t("Attack Hit")}</option>
                     <option value="on_kill">{t("Enemy Killed")}</option>
                     <option value="on_just_action">{t("Just Guard / Dodge")}</option>
                     <option value="on_groggy_changed">{t("Groggy State Changed")}</option>
                     <option value="on_buff_applied">{t("Buff Applied")}</option>
                     <option value="on_buff_removed">{t("Buff Removed")}</option>
+                    {#each ["interaction_request", "interaction_received", "interaction_result"] as event}
+                      <option value={"on_" + event}>{event}</option>
+                    {/each}
                   </select>
                   {#if rule.trigger.kind === "weapon_draw"}
                     <select value={rule.trigger.state ?? "any"} onchange={(e) => commit((d) => { const tr = d.rules[ri].trigger; if (tr.kind === "weapon_draw") tr.state = (e.currentTarget as HTMLSelectElement).value as "any" | "drawn" | "sheathed"; })}>
@@ -552,6 +562,14 @@
                       <option value="drawn">{t("Drawn")}</option>
                       <option value="sheathed">{t("Sheathed")}</option>
                     </select>
+                  {:else if rule.trigger.kind === "on_interaction_request" || rule.trigger.kind === "on_interaction_received" || rule.trigger.kind === "on_interaction_result"}
+                    <input class="mono fb-id-inp" value={rule.trigger.interaction_name ?? ""}
+                      aria-label="interaction_name" placeholder={"interaction_name (" + t("Optional") + ")"}
+                      oninput={(e) => commit((d) => {
+                        const tr = d.rules[ri].trigger;
+                        if (tr.kind === "on_interaction_request" || tr.kind === "on_interaction_received" || tr.kind === "on_interaction_result")
+                          tr.interaction_name = (e.currentTarget as HTMLInputElement).value;
+                      })} />
                   {:else if rule.trigger.kind === "on_hotkey"}
                     <input class="mono fb-id-inp" value={rule.trigger.hotkey} placeholder="ctrl+f7" oninput={(e) => commit((d) => { const tr = d.rules[ri].trigger; if (tr.kind === "on_hotkey") tr.hotkey = (e.currentTarget as HTMLInputElement).value; })} />
                   {:else if rule.trigger.kind === "on_button"}

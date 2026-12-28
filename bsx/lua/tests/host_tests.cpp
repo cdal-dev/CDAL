@@ -8,9 +8,11 @@
 #endif
 #include "focus_view.hpp"
 #include "adapter_decode.hpp"
+#include "interaction_name.hpp"
 #include "terrain_ray.hpp"
 #include "hud_views.hpp"
 #include "action_reader.hpp"
+#include "player_links.hpp"
 #include "aggro_reader.hpp"
 #include "appearance_live.hpp"
 #include "tools/mock_look.hpp"
@@ -1138,6 +1140,7 @@ const std::string inventory_manifest = R"({"name":"Inventory","version":"1","lua
 #include "definition_browse_tests.inc"
 #include "scope_reads_tests.inc"
 #include "snapshot_provider_tests.inc"
+#include "player_links_tests.inc"
 #include "tracked_destination_tests.inc"
 #include "server_commands_tests.inc"
 #include "world_service_tests.inc"
@@ -2171,6 +2174,7 @@ int main(int argc, char** argv) {
         else if (which == "tracked_destination") tracked_destination_test(root);
         else if (which == "focused_player") focused_player_test(root);
         else if (which == "character_changed") character_changed_test(root);
+        else if (which == "player_links") player_links_test(root);
         else if (which == "server_commands") server_commands_test(root);
         else if (which == "world_service") world_service_test(root);
         else if (which == "api4") api4_test(root);

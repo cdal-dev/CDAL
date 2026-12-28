@@ -169,6 +169,35 @@ gate precede sender 335 with session **4**, outer flag **0**, selector **10**.
 Keep the native serializer, header, route and synchronous packet-copy lifetime.
 Do not turn the observed widths into a guessed public function signature.
 
+**Proven offline on 1.0.0.3479 only.** The third request field is the serialized
+InteractionInfo key. In 660 the zero-extended R9W ordinal selects a row through
+the manager at 1720. The caller passes the address of that row's key (452)
+as argument five to 669. Following the entry jump shows a four-byte copy
+from that argument immediately after the owner and target. Receiver 662
+passes the third dword by address to the server handler, which searches the
+manager by the full dword and extracts a u16 ordinal from a matching record.
+
+The client handlers reached through 6585, 6587 and 6588 search the same
+manager with the fourth dword. The failure handler reached through 6586
+uses the second dword of the nested failure record (third overall).
+The handler reached through 6588 also compares the packet key with the
+key read from a row. A low key must take exactly the same path as a high one.
+
+**Inferred for later builds** from the database packet contracts and table
+layouts. **Reported from the game** by a mod author on BSX 0.9.0 (game build
+not stated): `interaction_result` carried 1000029, 1000214, 170 and 153.
+The first two are above any u16 ordinal. The request and receipt events still
+need the same check.
+
+**Minigame records come from here too. Proven offline on 1.0.0.4014.**
+`MiniGameRecordState::ApplyGreaterRecord` (4048) has two callers: the record
+list acknowledgement (4053), and a wrapper at `0x2CF2D30` whose only caller,
+`0x2FEF340`, runs on the loot component (`components+0xC8`). It writes a record
+only when the float at `+0x68` of its R8 argument is above zero. The record key is the
+serialized key of the KnowledgeInfo row (3720) named by the looted actor's
+character row. What the float measures is unknown. The same mod author played
+the betting game and archery and got no `minigame_record` event.
+
 **Checked, all five:** 662/663 receive descriptor RCX, writable status RDX and
 native execution context R8, returning the status pointer. Context `+18` is
 the packet and `+10` its length. They check parsing/consumption before native

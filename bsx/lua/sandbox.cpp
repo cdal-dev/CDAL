@@ -341,8 +341,8 @@ constexpr const char* events[] = {"", "plugins_loaded", "frame", "save_load", "e
     "boss_rush_event", "combat_damage", "weapon_draw",
     "attack_hit", "kill", "just_action", "groggy_changed", "buff_applied", "buff_removed",
     "interaction_request", "interaction_received", "interaction_result", "language_changed", "character_changed",
-    "appearance_ready"};
-static_assert(std::size(events) == BSX_EVENT_APPEARANCE_READY + 1);
+    "appearance_ready", "mount_changed", "grab_changed"};
+static_assert(std::size(events) == BSX_EVENT_GRAB_CHANGED + 1);
 int on_event_by_id(lua_State* L, uint32_t event, int fn_idx) {
     if (self(L).console) return luaL_error(L, "console subscriptions are disabled");
     luaL_checktype(L, fn_idx, LUA_TFUNCTION);
@@ -355,8 +355,29 @@ int on_event_by_id(lua_State* L, uint32_t event, int fn_idx) {
     if (((event >= BSX_EVENT_WAVE21_FIRST && event <= BSX_EVENT_WAVE21_LAST) ||
          event == BSX_EVENT_WEAPON_DRAW) && s.manifest.lua_api < 7)
         return luaL_error(L, "%s requires Lua API 7", events[event]);
-    if (event == BSX_EVENT_APPEARANCE_READY && s.manifest.lua_api < 10)
+    const bool player_link = event == BSX_EVENT_MOUNT_CHANGED || event == BSX_EVENT_GRAB_CHANGED;
+    if ((event == BSX_EVENT_APPEARANCE_READY || player_link) && s.manifest.lua_api < 10)
         return luaL_error(L, "%s requires Lua API 10", events[event]);
+    if (player_link) {
+        const auto& req = s.owner.requirements;
+        if (!s.owner.limits.snapshot_provider || !req.snapshot_focused_player)
+            return luaL_error(L, "%s requires focused player snapshots (SnapshotProvider=1)", events[event]);
+        if (!s.owner.observes_world_ready())
+            return luaL_error(L, "%s requires WORLD_READY", events[event]);
+        if (s.owner.snapshot_hook_attempted && !s.owner.snapshot_hook_ready)
+            return luaL_error(L, "%s unavailable: %s", events[event], s.owner.snapshot_hook_error.c_str());
+        if (req.exact_build && !req.exact_build(req.user))
+            return luaL_error(L, "%s requires an exact game build", events[event]);
+        if (req.player_link_refusal) {
+            const char* why = nullptr;
+            {
+                Watchdog::HostPause pause(s.owner.watchdog);
+                try { why = req.player_link_refusal(req.user, event == BSX_EVENT_MOUNT_CHANGED); }
+                catch (...) { why = "component layout lookup failed"; }
+            }
+            if (why) return luaL_error(L, "%s unavailable: %s", events[event], why);
+        }
+    }
     if (event >= BSX_EVENT_API8_FIRST && event <= BSX_EVENT_API8_LAST && s.manifest.lua_api < 8)
         return luaL_error(L, "%s requires Lua API 8", events[event]);
     if (event == BSX_EVENT_WORLD_READY && s.owner.api.api_version < 3)
@@ -1184,6 +1205,7 @@ void push_event(lua_State* L, const Event& e) {
         number(L, "actor_key", e.actor_key);
         number(L, "target_key", e.other_key);
         number(L, "interaction_key", e.skill_key);
+        if (e.path[0]) { lua_pushstring(L, e.path.data()); lua_setfield(L, -2, "interaction_name"); }
         number(L, "route", e.stage);
         number(L, "tick_ms", double(e.key));
         break;
@@ -1191,8 +1213,9 @@ void push_event(lua_State* L, const Event& e) {
         number(L, "actor_key", e.actor_key);
         number(L, "target_key", e.other_key);
         number(L, "interaction_key", e.skill_key);
+        if (e.path[0]) { lua_pushstring(L, e.path.data()); lua_setfield(L, -2, "interaction_name"); }
         number(L, "route", e.stage);
-        number(L, "status", double(e.request_result));
+        if (!e.interaction_status_unreadable) number(L, "status", double(e.request_result));
         number(L, "tick_ms", double(e.key));
         break;
     case BSX_EVENT_INTERACTION_RESULT:
@@ -1201,8 +1224,9 @@ void push_event(lua_State* L, const Event& e) {
         number(L, "actor_key", e.actor_key);
         number(L, "target_key", e.other_key);
         number(L, "interaction_key", e.skill_key);
+        if (e.path[0]) { lua_pushstring(L, e.path.data()); lua_setfield(L, -2, "interaction_name"); }
         number(L, "reason", double(e.cause));
-        number(L, "status", double(e.request_result));
+        if (!e.interaction_status_unreadable) number(L, "status", double(e.request_result));
         number(L, "tick_ms", double(e.key));
         break;
     case BSX_EVENT_LANGUAGE_CHANGED: {
@@ -1219,6 +1243,19 @@ void push_event(lua_State* L, const Event& e) {
         number(L, "actor_key", double(e.actor_key));
         push_appearance_ready(L, self(L)); lua_setfield(L, -2, "parts");
         uint64(L, "generation", e.generation);
+        break;
+    case BSX_EVENT_MOUNT_CHANGED:
+        number(L, "actor_key", e.actor_key);
+        lua_pushboolean(L, e.argument != 0); lua_setfield(L, -2, "mounted");
+        if (e.argument) number(L, "mount_key", e.argument);
+        if (e.other_key) number(L, "previous_key", e.other_key);
+        break;
+    case BSX_EVENT_GRAB_CHANGED:
+        number(L, "actor_key", e.actor_key);
+        lua_pushboolean(L, e.argument != 0); lua_setfield(L, -2, "grabbed");
+        if (e.argument) number(L, "target_key", e.argument);
+        if (e.other_key) number(L, "previous_key", e.other_key);
+        if (e.cur_bool1) number(L, "catch_type", e.stage);
         break;
     case BSX_EVENT_CHARACTER_CHANGED: {
         push_character_identity(L, e.other_key, e.row, e.sub_text.data(), e.prev_display_text.data(),

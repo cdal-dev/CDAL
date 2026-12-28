@@ -76,12 +76,15 @@ export type FlowTrigger =
   | { kind: "on_minigame_record" }
   | { kind: "on_boss_rush_event" }
   | { kind: "weapon_draw"; state?: "any" | "drawn" | "sheathed" }
+  | { kind: "on_mount_changed" }
+  | { kind: "on_grab_changed" }
   | { kind: "on_attack_hit" }
   | { kind: "on_kill" }
   | { kind: "on_just_action" }
   | { kind: "on_groggy_changed" }
   | { kind: "on_buff_applied" }
   | { kind: "on_buff_removed" }
+  | { kind: "on_interaction_request" | "on_interaction_received" | "on_interaction_result"; interaction_name?: string }
   | {
       kind: "on_hook";
       channel: string;

@@ -124,6 +124,7 @@ $serverCmdMarkers = @(
 $snapshotMarkers = @(
     "game.companions", "game.actors", "game.position", "game.stats.read", "game.in_cutscene",
     "game.player_state", "game.focused_player", "game.player_position", "character_changed",
+    "mount_changed", "grab_changed",
     "appearance_ready", "game.appearance.state", "game.appearance.part_materials", "game.appearance.apply(",
     "game.appearance.set_mesh_part", "game.appearance.set_decoration", "game.appearance.set_material_color",
     "game.appearance.rebuild",

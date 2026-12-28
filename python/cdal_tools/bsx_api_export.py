@@ -278,7 +278,7 @@ def _infer_event_status(name: str) -> tuple[str, str]:
     if name in {"interaction_request", "interaction_received", "interaction_result"}:
         return (
             "preview",
-            "Public Alpha passive interaction pipeline observer (lua_api: 8, Safe tier).",
+            "Safe tier, Lua API 8+. interaction_name is absent when the loaded row cannot be matched on FRAME.",
         )
     if name in {
         "fishing_result",
@@ -301,6 +301,8 @@ def _infer_event_status(name: str) -> tuple[str, str]:
             "preview",
             "Fires after the HUD battle-state setter returns; carries no native success result.",
         )
+    if name in {"mount_changed", "grab_changed"}:
+        return ("preview", "Safe Lua API 10. Requires SnapshotProvider=1 and a checked layout. Brief states can be missed.")
     if name in {"zone_changed", "weather_changed", "character_changed", "appearance_ready"}:
         return (
             "preview",

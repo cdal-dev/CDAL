@@ -642,7 +642,8 @@ bsx_result Script::subscribe(uint32_t type) {
     if (stopping) return BSX_E_ARGS;
     if (type == BSX_EVENT_ZONE_CHANGED || type == BSX_EVENT_WEATHER_CHANGED ||
         type == BSX_EVENT_WEAPON_DRAW || type == BSX_EVENT_LANGUAGE_CHANGED ||
-        type == BSX_EVENT_CHARACTER_CHANGED || type == BSX_EVENT_APPEARANCE_READY)
+        type == BSX_EVENT_CHARACTER_CHANGED || type == BSX_EVENT_APPEARANCE_READY ||
+        type == BSX_EVENT_MOUNT_CHANGED || type == BSX_EVENT_GRAB_CHANGED)
         return BSX_OK;
     if (type >= BSX_EVENT_WAVE21_FIRST && type <= BSX_EVENT_WAVE21_LAST) {
         if (owner.requirements.enable_wave21_event) {
@@ -658,7 +659,8 @@ bsx_result Script::subscribe(uint32_t type) {
         if (owner.requirements.enable_wave21_event) {
             const auto kind = static_cast<Wave21EventKind>(11u + (type - BSX_EVENT_API8_FIRST));
             std::string err;
-            if (!owner.requirements.enable_wave21_event(owner.requirements.user, kind, err) && !err.empty()) {
+            const bool ready = owner.requirements.enable_wave21_event(owner.requirements.user, kind, err);
+            if (!err.empty() && (!ready || kind == Wave21EventKind::InteractionResult)) {
                 owner.log(BSX_LOG_WARN, std::string("API 8 observer notice: ") + err);
             }
         }
@@ -857,6 +859,8 @@ const char* lua_event_phase(uint32_t type) noexcept {
     case BSX_EVENT_LANGUAGE_CHANGED: return "language_changed";
     case BSX_EVENT_CHARACTER_CHANGED: return "character_changed";
     case BSX_EVENT_APPEARANCE_READY: return "appearance_ready";
+    case BSX_EVENT_MOUNT_CHANGED: return "mount_changed";
+    case BSX_EVENT_GRAB_CHANGED: return "grab_changed";
     default: return "event";
     }
 }
@@ -1079,6 +1083,8 @@ const char* spy_event_name(uint32_t type) noexcept {
     case BSX_EVENT_LANGUAGE_CHANGED: return "language_changed";
     case BSX_EVENT_CHARACTER_CHANGED: return "character_changed";
     case BSX_EVENT_APPEARANCE_READY: return "appearance_ready";
+    case BSX_EVENT_MOUNT_CHANGED: return "mount_changed";
+    case BSX_EVENT_GRAB_CHANGED: return "grab_changed";
     default: return nullptr;
     }
 }
@@ -1153,6 +1159,12 @@ std::string format_event_spy_summary(const Event& ev) {
         return buf;
     case BSX_EVENT_APPEARANCE_READY:
         std::snprintf(buf, sizeof buf, "reason=%s key=%u", ev.tag_text.data(), ev.actor_key);
+        return buf;
+    case BSX_EVENT_MOUNT_CHANGED:
+    case BSX_EVENT_GRAB_CHANGED:
+        std::snprintf(buf, sizeof buf, "actor=%u %s=%u previous=%u", ev.actor_key,
+                      ev.type == BSX_EVENT_MOUNT_CHANGED ? "mount" : "target", ev.argument, ev.other_key);
+        if (ev.cur_bool1) return std::string(buf) + " catch_type=" + std::to_string(ev.stage);
         return buf;
     case BSX_EVENT_WEATHER_CHANGED:
         std::snprintf(buf, sizeof buf, "mask=0x%X precip=%.2f", ev.argument, ev.precipitation);
@@ -1230,18 +1242,21 @@ std::string format_event_spy_summary(const Event& ev) {
                       ev.actor_key, ev.argument, ev.skill_key, static_cast<unsigned long long>(ev.key >> 32));
         return buf;
     case BSX_EVENT_INTERACTION_REQUEST:
-        std::snprintf(buf, sizeof buf, "actor=%u target=%u inter=%u route=%u",
-                      ev.actor_key, ev.other_key, ev.skill_key, unsigned(ev.stage));
-        return buf;
     case BSX_EVENT_INTERACTION_RECEIVED:
-        std::snprintf(buf, sizeof buf, "actor=%u target=%u inter=%u route=%u status=%d",
-                      ev.actor_key, ev.other_key, ev.skill_key, unsigned(ev.stage), ev.request_result);
-        return buf;
-    case BSX_EVENT_INTERACTION_RESULT:
-        std::snprintf(buf, sizeof buf, "%s accepted=%s actor=%u target=%u inter=%u reason=%u status=%d",
-                      ev.tag_text.data(), ev.cur_bool0 ? "true" : "false",
-                      ev.actor_key, ev.other_key, ev.skill_key, ev.cause, ev.request_result);
-        return buf;
+    case BSX_EVENT_INTERACTION_RESULT: {
+        if (ev.type == BSX_EVENT_INTERACTION_RESULT)
+            std::snprintf(buf, sizeof buf, "%s accepted=%s actor=%u target=%u inter=%u reason=%u",
+                          ev.tag_text.data(), ev.cur_bool0 ? "true" : "false",
+                          ev.actor_key, ev.other_key, ev.skill_key, ev.cause);
+        else
+            std::snprintf(buf, sizeof buf, "actor=%u target=%u inter=%u route=%u",
+                          ev.actor_key, ev.other_key, ev.skill_key, unsigned(ev.stage));
+        std::string summary(buf);
+        if (ev.type != BSX_EVENT_INTERACTION_REQUEST && !ev.interaction_status_unreadable)
+            summary += " status=" + std::to_string(ev.request_result);
+        if (ev.path[0]) summary += std::string(" interaction_name=") + ev.path.data();
+        return summary;
+    }
     case BSX_EVENT_MOVIE:
     case BSX_EVENT_MOVIE_AFTER:
         return ev.path[0] ? std::string(ev.path.data()) : std::string("movie");
@@ -1319,6 +1334,10 @@ Runtime::~Runtime() {
 void Runtime::log(bsx_log_level level, const std::string& msg) noexcept {
     try { if (api.log) api.log(api.self, level, msg.c_str()); } catch (...) {}
 }
+bool Runtime::observes_world_ready() const noexcept {
+    static_assert(snapshot_state_events.front() == BSX_EVENT_WORLD_READY);
+    return state_subscriptions.front();
+}
 void Runtime::ensure_state_subscriptions() {
     if (!started || !api.subscribe) return;
     for (std::size_t i = 0; i < snapshot_state_events.size(); ++i) {
@@ -1382,6 +1401,7 @@ void Runtime::state_receive(uint32_t type, const void* data, void* user) noexcep
     }
     switch (type) {
     case BSX_EVENT_WORLD_READY:
+        ++r.link_epoch;
         if (r.requirements.companion_boundary)
             r.requirements.companion_boundary(r.requirements.user, companions::CaptureKind::Ready);
         if (data) {
@@ -1397,6 +1417,7 @@ void Runtime::state_receive(uint32_t type, const void* data, void* user) noexcep
     case BSX_EVENT_TITLE_SCREEN:
     case BSX_EVENT_LOAD_REQUEST:
         r.world_ready.store(false, std::memory_order_release);
+        ++r.link_epoch;
         if (r.requirements.companion_boundary) {
             using Kind = companions::CaptureKind;
             r.requirements.companion_boundary(r.requirements.user, type == BSX_EVENT_TITLE_SCREEN ? Kind::Stop :
@@ -2045,6 +2066,7 @@ void Runtime::load(Script& s) {
             }
             if (has_read("game.companions") || has_read("game.stats.read") || has_read("game.actors") || has_read("game.player_state") ||
                 has_read("game.focused_player") || has_read("character_changed") ||
+                has_read("mount_changed") || has_read("grab_changed") ||
                 has_read("game.position") || has_read("game.player_position") ||
                 has_read("game.world.target") || has_read("game.world.map_marker") ||
                 has_read("game.world.tracked_destination") ||
@@ -2450,6 +2472,16 @@ void Runtime::frame(const Event& event) {
     };
     const auto frame_now = Clock::now();
     ++total_frames;
+    // Event Spy also listens without a script. The shared request sender
+    // must be installed on the bound FRAME thread, never during plugin start.
+    if (total_frames == 1 && limits.dev_mode && requirements.enable_wave21_event) {
+        for (const auto kind : {Wave21EventKind::InteractionRequest, Wave21EventKind::InteractionReceived,
+                                Wave21EventKind::InteractionResult}) {
+            std::string notice;
+            requirements.enable_wave21_event(requirements.user, kind, notice);
+            if (!notice.empty()) log(BSX_LOG_WARN, "Event Spy: " + notice);
+        }
+    }
     if (requirements.drain_companion_trace) {
         companions::CaptureBatch batch;
         if (requirements.drain_companion_trace(requirements.user, batch)) {
@@ -7978,8 +8010,58 @@ bool apply_tweaks_preview(Runtime& r, std::string_view json_text, std::size_t& a
     return true;
 }
 
+static void observe_player_links(Runtime& r, uint64_t epoch, uint64_t frame, const FocusedPlayerSnapshot& fp,
+                                 bool mount, bool grab, bool switched) {
+    auto& baseline = r.link_baseline;
+    const auto same_world = [&] {
+        return r.world_ready.load(std::memory_order_acquire) && epoch == r.link_epoch.load(std::memory_order_acquire);
+    };
+    if (!same_world() || !fp.sequence) { baseline = {}; return; }
+    const auto previous = baseline;
+    const bool same_actor = !switched && previous.epoch == epoch && previous.actor == fp.actor &&
+                            previous.actor_key == fp.key && previous.row == fp.character_row;
+    auto links = fp.links;
+    links.has_mount_key &= mount;
+    links.has_target_key &= grab;
+    if (same_actor && (previous.frame == frame ||
+                       (previous.frame + 1 == frame && previous.sequence == fp.sequence))) {
+        // A cached focus cannot confirm a new edge. A failed field still breaks continuity.
+        baseline.frame = frame;
+        baseline.links.has_mount_key &= links.has_mount_key;
+        baseline.links.has_target_key &= links.has_target_key;
+        return;
+    }
+    if (links.mount_key == UINT32_MAX) links.mount_key = 0;
+    if (links.target_key == UINT32_MAX) links.target_key = 0;
+    baseline = {epoch, frame, fp.sequence, fp.actor, fp.key, fp.character_row, links};
+    if (!same_actor || previous.frame + 1 != frame) return;
+
+    const auto changed = [&](uint32_t type, uint32_t before, uint32_t now) {
+        if (before == now || !same_world()) return;
+        Event ev{};
+        ev.type = type;
+        ev.actor_key = fp.key;
+        ev.other_key = before;
+        ev.argument = now;
+        if (type == BSX_EVENT_GRAB_CHANGED && now && links.has_catch_type) {
+            ev.cur_bool1 = true;
+            ev.stage = links.catch_type;
+        }
+        r.record_event_spy(ev);
+        for (auto& s : r.scripts) {
+            if (!same_world()) break;
+            r.emit(*s, ev);
+        }
+    };
+    if (previous.links.has_mount_key && links.has_mount_key)
+        changed(BSX_EVENT_MOUNT_CHANGED, previous.links.mount_key, links.mount_key);
+    if (previous.links.has_target_key && links.has_target_key)
+        changed(BSX_EVENT_GRAB_CHANGED, previous.links.target_key, links.target_key);
+}
+
 void poll_env_events(Runtime& r, uint64_t frame_num) {
     bool want_zone = false, want_weather = false, want_wave21 = false, want_weapon_draw = false, want_character = false;
+    bool want_mount = r.limits.dev_mode, want_grab = r.limits.dev_mode;
     for (const auto& s : r.scripts) {
         if (!s || s->state != "on" || s->paused.load(std::memory_order_relaxed)) continue;
         for (const auto& cb : s->callbacks) {
@@ -7990,6 +8072,8 @@ void poll_env_events(Runtime& r, uint64_t frame_num) {
                 (cb.event >= BSX_EVENT_API8_FIRST && cb.event <= BSX_EVENT_API8_LAST)) want_wave21 = true;
             if (cb.event == BSX_EVENT_WEAPON_DRAW) want_weapon_draw = true;
             if (cb.event == BSX_EVENT_CHARACTER_CHANGED) want_character = true;
+            if (cb.event == BSX_EVENT_MOUNT_CHANGED) want_mount = true;
+            if (cb.event == BSX_EVENT_GRAB_CHANGED) want_grab = true;
         }
     }
     if (!want_wave21 && !r.limits.dev_mode && r.requirements.take_wave21_dropped) {
@@ -8148,6 +8232,20 @@ void poll_env_events(Runtime& r, uint64_t frame_num) {
                 ev.key = rec.u64_a;
                 break;
             }
+            if (rec.kind == Wave21EventKind::InteractionRequest ||
+                rec.kind == Wave21EventKind::InteractionReceived ||
+                rec.kind == Wave21EventKind::InteractionResult) {
+                ev.interaction_status_unreadable = rec.interaction_status_unreadable;
+                if (r.requirements.read_interaction_name) {
+                    std::string name, reason;
+                    if (r.requirements.read_interaction_name(r.requirements.user, ev.skill_key, r.total_frames, name, reason)) {
+                        if (name.size() < ev.path.size()) std::copy(name.begin(), name.end(), ev.path.begin());
+                    } else if (!reason.empty() && !r.interaction_name_warned) {
+                        r.interaction_name_warned = true;
+                        r.log(BSX_LOG_WARN, "interaction_name unavailable: " + reason);
+                    }
+                }
+            }
             r.record_event_spy(ev);
             for (auto& s : r.scripts) r.emit(*s, ev);
         }
@@ -8155,7 +8253,9 @@ void poll_env_events(Runtime& r, uint64_t frame_num) {
     want_zone = want_zone || r.limits.dev_mode;
     want_weather = want_weather || r.limits.dev_mode;
     want_weapon_draw = want_weapon_draw || r.limits.dev_mode;
-    const bool track_character = want_character || r.limits.dev_mode;
+    const bool want_links = want_mount || want_grab;
+    const bool track_character = want_character || want_links;
+    if (!want_links) r.link_baseline = {};
     if (!track_character) {
         r.reset_focused_character_baseline();
     } else if (r.limits.snapshot_provider && r.requirements.snapshot_focused_player &&
@@ -8163,9 +8263,14 @@ void poll_env_events(Runtime& r, uint64_t frame_num) {
                (!r.requirements.exact_build || r.requirements.exact_build(r.requirements.user) != 0)) {
         FocusedPlayerSnapshot fp{};
         std::string fp_err;
-        if (!r.requirements.snapshot_focused_player(r.requirements.user, fp, fp_err) ||
+        const auto link_epoch = r.link_epoch.load(std::memory_order_acquire);
+        const bool observed = want_links && r.requirements.snapshot_focused_links
+            ? r.requirements.snapshot_focused_links(r.requirements.user, want_mount, want_grab, fp, fp_err)
+            : r.requirements.snapshot_focused_player(r.requirements.user, fp, fp_err);
+        if (!observed ||
             !fp.key || fp.key == UINT32_MAX || (fp.kind != 1 && fp.kind != 2) ||
             !std::isfinite(fp.position[0]) || !std::isfinite(fp.position[1]) || !std::isfinite(fp.position[2])) {
+            r.link_baseline = {};
             // Temporary loss of visibility cancels any unconfirmed candidate without losing the baseline.
             std::lock_guard<std::mutex> lock(r.focused_char_mutex);
             r.focused_char.candidate = {};
@@ -8265,7 +8370,10 @@ void poll_env_events(Runtime& r, uint64_t frame_num) {
                     r.emit(*s, ev);
                 }
             }
+            if (want_links) observe_player_links(r, link_epoch, frame_num, fp, want_mount, want_grab, emit_change);
         }
+    } else {
+        r.link_baseline = {};
     }
     if (!want_zone && !want_weather && !want_weapon_draw) return;
 

@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ 2a80c869 -->
+<!-- translated from STUDIO.md @ 4c2e2071 -->
 # CDAL Companion（旧 CDAL Studio）
 
 > このページは自動翻訳です。[英語版](../STUDIO.md)が正となります。誤りは CDAL の Discord の #porting-help でお知らせください。リンク先のページは、日本語と書かれたもの以外は英語です。
@@ -202,6 +202,8 @@ Studio の役目は、エージェントが起動したところで終わりで�
 
 Lua スクリプトでは `script.json`、同期された `uses`/`needs_ids` バンドル（`"photo"` を含む）、`locales/*.json` カタログ、`game.photo.*` 呼び出し、および欠落または廃止された ID をチェックします。`game.companions`、`game.focused_player()`、`game.world.tracked_destination()`、`game.appearance.state()`、`appearance_ready` または `character_changed` を使うスクリプトでは、Studio に必要な設定として `[Lua] SnapshotProvider=1` が表示されます。
 
+Visual Flow の `mount_changed` と `grab_changed` には Lua API 10 とスナップショットが必要です。データ構造が未確認の場合は該当するルールだけをスキップします。
+
 #### ビルドしてゲームに入れる
 
 チェックの下の**ビルドしてゲームに入れる**が、移植の後の 2 つの手順を行います：
@@ -229,7 +231,7 @@ Lua スクリプトでは `script.json`、同期された `uses`/`needs_ids` バ
   - 一番下にいる間、一覧は新しい行を追います。上にスクロールすれば読めて、**最新の行へ移動**で戻れます。
 - **Lua スクリプター。** [API 10 のアビリティ](../BSX_ABILITIES.md)と承認状況を確認します。テンプレート、[Crimson Frame](../../../bsx/lua/cookbook/crimson_frame/README.md)、Custom features、AI Assist から始められます。CodeMirror で Lua を編集し、Full API や Recipes を参照できます（**既知の問題**と**プレビュー**は、既知の制限がある項目を示します）。`tweaks.json` v7 のプレビューや、`flow.json` から `main.lua` へのコンパイルも可能です。スクリプトをインポート、有効化、承認、エクスポートしたり、`bsx-lua-run --mock-world` でテストしたりできます。インストール済みのスクリプトには[バージョンと競合に関する注意](../INTEROP.md#versions-optional-mods-and-known-conflicts)が表示されます。DevMode でゲーム内コンソールとライブツールが有効になります。
 - **[UI デザイナー](../../../bsx/overlay/README.md#design-a-player-page)。** プレビューにはゲームの解像度と BSX の表示倍率が自動で反映されます。変更した値は **Display → Match game** で戻せます。**Follow game** でオーバーレイのテーマを同期します。**Push Live** で直接反映するには、同じパッケージの BSX Lua と Overlay を使ってください。古い Lua ホストではファイルを再読み込みできます。ウィンドウの幅を変えて列の配置を確認し、行の区切り線を調整したり、マウスを合わせて説明を確認したりできます。ローカルの下書きには [MCP](../../../bsx/overlay/README.md#design-with-mcp) を使えます。[Custom UI スクリプトのテンプレート](../../../studio/core/templates/lua_custom_ui/README.md)から始めてください。
-- **インスペクター。** `[Lua] DevMode=1` が有効な間（ここでワンクリック有効化も可能、`[Lua] SnapshotProvider=1` は既定で有効、MCP `inspect_game` / `search_items` からも読み取り専用で利用可能）、プレイヤー・ワールド状態、**UI 状態**（`world_map_open`、`main_menu_open`、`menu_open`）、XYZ 座標、周辺アクター（`SnapshotProvider=1`）、ライブ **イベント監視**、全ライブ **テーブル** ページ検索（`items`、`recipes`、**Wwise オーディオ**、**観測オーディオ** など、`-> 調整` / `-> フロー`）、Lua 共有 `game.hooks` 優先度の上書き（`BSX/lua_overrides.ini`）、および C++ `.asi` 競合（`CDAL/hooks.log`）を確認できます。
+- **インスペクター。** `[Lua] DevMode=1` が有効な間（ここでワンクリック有効化も可能、`[Lua] SnapshotProvider=1` は既定で有効、MCP `inspect_game` / `search_items` からも読み取り専用で利用可能）、プレイヤー・ワールド状態、**UI 状態**（`world_map_open`、`main_menu_open`、`menu_open`）、XYZ 座標、周辺アクター（`SnapshotProvider=1`）、ライブ **イベント監視**（[インタラクション名](../../../bsx/lua/GAME_READS.md#interaction-names)）、全ライブ **テーブル** ページ検索（`items`、`recipes`、**Wwise オーディオ**、**観測オーディオ** など、`-> 調整` / `-> フロー`）、Lua 共有 `game.hooks` 優先度の上書き（`BSX/lua_overrides.ini`）、および C++ `.asi` 競合（`CDAL/hooks.log`）を確認できます。
 - **前回のゲーム実行**。`CDAL\session.json`、`CDAL\runs\*` に保存された実行、クラッシュ/ハング/終了ノート（コピー可能な `Signature:` 行と容疑モジュール付き）、無効な機能（`error_code` 付き）、フックモジュール、重複 ASI、外部フック、保存バイナリ、`hooks.log` / `bsx.log` の末尾を `bin64` から読み込み、概要をコピーできます。
 - **設定**。詳細モード、言語（[TRANSLATING.md](../../maintainers/TRANSLATING.md)）、ゲーム・SDK フォルダー、作者名、ID カタログ、テーマ、**表示倍率**（`75%–125%`）、**文字サイズ**、**MCP 設定をコピー**、Studio ログです。
 

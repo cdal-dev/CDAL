@@ -963,12 +963,17 @@
       if (n === "minigame_record") return { kind: "on_minigame_record" };
       if (n === "boss_rush_event") return { kind: "on_boss_rush_event" };
       if (n === "weapon_draw") return { kind: "weapon_draw", state: "any" };
+      if (n === "mount_changed") return { kind: "on_mount_changed" };
+      if (n === "grab_changed") return { kind: "on_grab_changed" };
       if (n === "attack_hit") return { kind: "on_attack_hit" };
       if (n === "kill") return { kind: "on_kill" };
       if (n === "just_action") return { kind: "on_just_action" };
       if (n === "groggy_changed") return { kind: "on_groggy_changed" };
       if (n === "buff_applied") return { kind: "on_buff_applied" };
       if (n === "buff_removed") return { kind: "on_buff_removed" };
+      if (n === "interaction_request" || n === "interaction_received" || n === "interaction_result") {
+        return { kind: `on_${n}`, interaction_name: summary?.match(/ interaction_name=(.+)$/)?.[1] };
+      }
       if (n === "key") return { kind: "on_hotkey", hotkey: "f8" };
       return { kind: "on_world_ready" };
     };

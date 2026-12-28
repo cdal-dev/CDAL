@@ -1,0 +1,2 @@
+- **BSX Lua interaction names** are available to Safe scripts on Lua API 8+. Read `interaction_name` on request, receipt and result events or call [`game.interaction.name(key)`](../bsx/lua/GAME_READS.md#interaction-names). An unreadable name or receiver status is omitted. If an optional result hook fails, the log names the missing stage once.
+  - Companion shows the name in Event Spy and can filter Visual Flow triggers by it.

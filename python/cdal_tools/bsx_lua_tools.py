@@ -270,6 +270,7 @@ HELPERS = {
     "game.minigames.set_ban_duration_days": (7, "changes", ()),
     "game.minigames.boss_rush_limit_scale": (7, None, ()),
     "game.minigames.set_boss_rush_limit_scale": (7, "changes", ()),
+    "game.interaction.name": (8, None, ()),
     "game.interaction.auto_pickup": (7, "changes", ()),
     "game.world.raycast_segment": (7, None, ()),
     "game.world.raycast_dir": (7, None, ()),
@@ -945,7 +946,7 @@ _API8_EVENTS = frozenset({
     "attack_hit", "kill", "just_action", "groggy_changed", "buff_applied", "buff_removed",
     "interaction_request", "interaction_received", "interaction_result",
 })
-_API10_EVENTS = frozenset({"appearance_ready"})
+_API10_EVENTS = frozenset({"appearance_ready", "mount_changed", "grab_changed"})
 
 
 def check(folder: Path, db_path: Path, *, db: sourcedb.SourceDB | None = None) -> dict:

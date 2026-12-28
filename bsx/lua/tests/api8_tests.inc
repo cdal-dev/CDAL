@@ -6,6 +6,7 @@ void api8_tests(const fs::path& root) {
         assert(game.audio == nil)
         assert(game.render == nil)
         assert(game.ui.state == nil)
+        assert(game.interaction.name == nil)
         assert(game.stats.find_by_name == nil)
         for _, ev in ipairs({'attack_hit', 'kill', 'just_action', 'groggy_changed', 'buff_applied', 'buff_removed', 'interaction_request', 'interaction_received', 'interaction_result'}) do
             local ok, err = pcall(bsx.on, ev, function() end)
@@ -24,6 +25,178 @@ void api8_tests(const fs::path& root) {
         fake.frame(1);
         on(host, 1);
         CHECK(fake.logged("v7_ok"));
+    }
+
+    // Key 1 is in slot 0. Slot 1 belongs to a different, full-width key.
+    {
+        struct Row { uint32_t key; std::uintptr_t name; };
+        struct Entry { std::uintptr_t name, row; };
+        struct Table { std::uintptr_t vt, entries; uint32_t count; };
+        struct Shape {
+            std::uintptr_t off_capacity = offsetof(Table, count), off_dir = offsetof(Table, entries);
+            std::uintptr_t stride = sizeof(Entry), off_entry_row = offsetof(Entry, row);
+            std::uintptr_t off_name = offsetof(Entry, name);
+            bool name_in_entry = true;
+        } shape;
+        const auto addr = [](const void* p) { return reinterpret_cast<std::uintptr_t>(p); };
+        std::uintptr_t low = addr("Low"), dog = addr("Dog_Stroke");
+        Row a{1, addr(&low)}, b{1000042, addr(&dog)};
+        Entry entries[]{{addr(&low), addr(&a)}, {addr(&dog), addr(&b)}};
+        Table first{7, addr(entries), 2}, second{7, addr(entries), 2};
+        std::uintptr_t manager = addr(&first);
+        InteractionNameCache cache;
+        std::string name;
+        int scans = 0;
+        bool unload = false;
+        char mutable_name[] = "Dog_Stroke";
+        std::uintptr_t fault = 0;
+        const auto lookup = [&](uint32_t key, uint64_t frame) {
+            return cache.lookup(addr(&manager), first.vt, shape, offsetof(Row, key), key, frame, name,
+                [&](std::uintptr_t at, auto& value) {
+                    if (at == fault) return false;
+                    if (at == addr(&entries[0].row)) ++scans;
+                    if (unload && at == dog) entries[1].row = 0;
+                    if (at == addr(mutable_name + 2)) mutable_name[0] = 'X';
+                    std::memcpy(&value, reinterpret_cast<const void*>(at), sizeof value);
+                    return true;
+                });
+        };
+        CHECK(lookup(1, 1) && name == "Low");
+        const int before = scans;
+        CHECK(lookup(1000042, 2) && name == "Dog_Stroke" && scans == before);
+        CHECK(!lookup(42, 2) && name.empty());
+        const int after = scans;
+        CHECK(!lookup(43, 2) && scans == after);
+        manager = addr(&second);
+        CHECK(lookup(1000042, 2) && scans > after);
+        unload = true;
+        CHECK(!lookup(1000042, 3) && name.empty());
+        unload = false;
+        CHECK(!lookup(1000042, 4)); // entry name still present
+        entries[1].row = addr(&b);
+        CHECK(lookup(1000042, 5));
+        fault = addr(&b.key);
+        CHECK(!lookup(1000042, 6) && name.empty());
+        fault = dog + 3;
+        CHECK(!lookup(1000042, 7) && name.empty());
+        fault = 0;
+        const std::string long_name(257, 'x');
+        dog = addr(long_name.c_str());
+        CHECK(!lookup(1000042, 8) && name.empty());
+        dog = addr("Dog_Stroke");
+        second.vt = 9;
+        CHECK(!lookup(1000042, 9));
+        second.vt = first.vt;
+        second.count = 65536;
+        CHECK(!lookup(1000042, 10));
+        second.count = 2;
+        manager = 0;
+        CHECK(!lookup(1, 11));
+        manager = addr(&first);
+        shape.name_in_entry = false;
+        shape.off_name = offsetof(Row, name);
+        entries[1].name = addr(&low);
+        CHECK(lookup(1000042, 12) && name == "Dog_Stroke");
+        b.key = 1;
+        CHECK(!lookup(1000042, 13));
+        manager = addr(&second);
+        CHECK(!lookup(1, 14)); // ambiguous loaded keys
+        b.key = 1000042;
+        fault = addr(&entries[1].row);
+        CHECK(!lookup(1, 15));
+        fault = 0;
+        CHECK(!lookup(1, 15)); // the failed scan cannot publish slot 0
+        CHECK(lookup(1, 16));
+        dog = addr(mutable_name);
+        CHECK(!lookup(1000042, 16) && name.empty());
+    }
+
+    // Safe scripts receive copied names and can retry a miss without Changes approval.
+    {
+        const auto dir = root / "interaction_names";
+        script(dir, "names", R"lua(
+            assert(game.interaction.auto_pickup == nil)
+            assert(game.interaction.name(1000042) == nil)
+            local seen = 0
+            for _, event in ipairs({"interaction_request", "interaction_received", "interaction_result"}) do
+                bsx.on(event, function(e)
+                    if e.interaction_key == 1000042 then
+                        assert(e.interaction_name == "Dog_Stroke")
+                        assert(game.interaction.name(e.interaction_key) == e.interaction_name)
+                    else
+                        assert(e.interaction_key == 170 and e.interaction_name == nil)
+                        local name, why = game.interaction.name(170)
+                        assert(name == nil and why == "missing layout")
+                        assert(e.status == nil)
+                    end
+                    if e.stage then assert(e.stage == "do_step" and e.accepted) end
+                    seen = seen + 1
+                    if seen == 6 then
+                        for _, bad in ipairs({-1, 1.5, 4294967296, "170"}) do
+                            assert(game.interaction.name(bad) == nil)
+                        end
+                        bsx.log("names verified")
+                    end
+                end)
+            end
+        )lua", R"({"name":"Names","version":"1","lua_api":8})");
+        Fake f;
+        f.settings["HotReload"] = 0;
+        f.settings["SnapshotProvider"] = 1;
+        Requirements r{};
+        bool drained = false;
+        r.user = &drained;
+        r.enable_wave21_event = [](void*, Wave21EventKind kind, std::string& msg) {
+            if (kind == Wave21EventKind::InteractionResult) msg = "interaction_result do_interaction unavailable";
+            return true;
+        };
+        r.drain_wave21_events = [](void* p, Wave21EventRecord* out, std::size_t cap, std::size_t& count) {
+            count = 0;
+            if (*static_cast<bool*>(p) || cap < 6) return;
+            *static_cast<bool*>(p) = true;
+            for (auto kind : {Wave21EventKind::InteractionRequest, Wave21EventKind::InteractionReceived,
+                              Wave21EventKind::InteractionResult}) {
+                for (uint32_t key : {1000042u, 170u}) {
+                    auto& ev = out[count++];
+                    ev.kind = kind;
+                    ev.u32_c = key;
+                    ev.b0 = 1;
+                    ev.interaction_status_unreadable = key == 170;
+                    std::snprintf(ev.text0, sizeof ev.text0, "do_step");
+                }
+            }
+        };
+        r.read_interaction_name = [](void* p, uint32_t key, uint64_t, std::string& name, std::string& why) {
+            CHECK(*static_cast<bool*>(p));
+            if (key == 1000042) { name = "Dog_Stroke"; return true; }
+            CHECK(key == 170);
+            name = "discard";
+            why = "missing layout";
+            return false;
+        };
+        Host h(f.api, dir, r, configured_limits(f.api));
+        CHECK(h.start());
+        f.send(BSX_EVENT_PLUGINS_LOADED);
+        f.frame(1);
+        // Inspect the spy ring in memory without starting a DevBridge pipe.
+        auto& rt = HostTestAccess::runtime(h);
+        rt.limits.dev_mode = true;
+        bsx_world_ready_event ready{sizeof ready, 1, nullptr, 1, 0};
+        f.send(BSX_EVENT_WORLD_READY, &ready);
+        f.frame(2);
+        on(h, 1);
+        CHECK(std::count_if(rt.event_spy_ring.begin(), rt.event_spy_ring.end(), [](const auto& entry) {
+            return entry.summary.find("interaction_name=Dog_Stroke") != std::string::npos;
+        }) == 3);
+        for (const auto& entry : rt.event_spy_ring) {
+            if (entry.summary.find("inter=170") == std::string::npos) continue;
+            CHECK(entry.summary.find("interaction_name=") == std::string::npos);
+            CHECK(entry.summary.find("status=") == std::string::npos);
+        }
+        CHECK(f.logged("names verified") && f.logged("interaction_result do_interaction unavailable"));
+        CHECK(std::count_if(f.logs.begin(), f.logs.end(), [](const auto& line) {
+            return line.find("interaction_name unavailable: missing layout") != std::string::npos;
+        }) == 1);
     }
 
     // 2. lua_api: 8 full surface, MockWorld callbacks, tweaks v5, close_panel(), and events.
@@ -60,14 +233,17 @@ void api8_tests(const fs::path& root) {
             saw.buff_removed = true
         end)
         bsx.on('interaction_request', function(e)
+            assert(e.interaction_name == nil)
             assert(e.actor_key == 1001 and e.target_key == 2002 and e.interaction_key == 42 and e.route == 1 and e.tick_ms == 5000)
             saw.interaction_request = true
         end)
         bsx.on('interaction_received', function(e)
+            assert(e.interaction_name == nil)
             assert(e.actor_key == 1001 and e.target_key == 2002 and e.interaction_key == 42 and e.route == 1 and e.status == 0 and e.tick_ms == 5002)
             saw.interaction_received = true
         end)
         bsx.on('interaction_result', function(e)
+            assert(e.interaction_name == nil)
             if e.accepted then
                 assert(e.stage == 'preemption' and e.actor_key == 1001 and e.target_key == 2002 and e.interaction_key == 42 and e.reason == 0 and e.status == 0 and e.tick_ms == 5005)
                 saw.interaction_result_ok = true
@@ -406,10 +582,10 @@ void api8_tests(const fs::path& root) {
         write_u16(req_pkt + 3, 25u);
         write_u32(req_pkt + 5, 0x10000001u);
         write_u32(req_pkt + 9, 0x20000002u);
-        write_u32(req_pkt + 13, 0x0000002Au);
+        write_u32(req_pkt + 13, 1000042u);
         CHECK(decode_interaction_preemption_req_packet(req_pkt, sizeof req_pkt, fields));
         CHECK(fields.route == 1u && fields.actor_key == 0x10000001u &&
-              fields.target_key == 0x20000002u && fields.interaction_key == 42u);
+              fields.target_key == 0x20000002u && fields.interaction_key == 1000042u);
         CHECK(!decode_interaction_preemption_req_packet(req_pkt, 29u, fields));
         CHECK(!decode_interaction_preemption_req_packet(req_pkt, 16u, fields));
 
