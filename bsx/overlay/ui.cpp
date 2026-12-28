@@ -516,13 +516,6 @@ void handle_overlay_command(App& a, std::string_view cmd) {
         }
         return;
     }
-    if (cmd.rfind("@approve:", 0) == 0) {
-        const std::string folder(cmd.substr(9));
-        if (!folder.empty() && a.pending_approvals.size() < 16) {
-            a.pending_approvals.push_back(folder);
-        }
-        return;
-    }
     if (cmd.rfind("@approve_caps:", 0) == 0) { // folder:mask or folder:mask:sha256
         const std::string_view rest = cmd.substr(14);
         const auto sep = rest.find(':');
@@ -2808,6 +2801,17 @@ void contents(App& a, const WidgetsV1& ui) {
         if (ui.colored_text) ui.colored_text(txt, col);
         else ui.text(txt);
     };
+    // For reasons of any length: colored text is one line and runs out of the window.
+    auto colored_wrapped = [&](const std::string& txt, const float col[4]) {
+        if (!ui.text_wrapped) {
+            colored(txt.c_str(), col);
+            return;
+        }
+        const bool tinted = ui.push_style_color && ui.pop_style_color;
+        if (tinted) ui.push_style_color(BSX_LUA_UI_COLOR_TEXT, col);
+        ui.text_wrapped(txt.c_str());
+        if (tinted) ui.pop_style_color(1);
+    };
     auto hover_tip = [&](std::string_view tip) {
         if (tip.empty()) return;
         if (recording) {
@@ -2930,7 +2934,13 @@ void contents(App& a, const WidgetsV1& ui) {
     const bool show_hotkeys = a.active_tab == 6;
 
     auto draw_pending_approvals = [&]() {
-        if (!a.approval_notice.empty()) colored(a.approval_notice.c_str(), c_ok);
+        for (const auto& n : a.approval_notices) {
+            using Phase = ApprovalNotice::Phase;
+            const bool failed = n.phase == Phase::Failed || n.phase == Phase::Inactive;
+            const bool waiting = n.phase == Phase::Queued || n.phase == Phase::Restart;
+            colored_wrapped(safe_label(n.text), failed ? c_err : waiting ? c_warn : c_ok);
+            if (!n.detail.empty()) colored_wrapped(safe_label(n.detail), c_warn);
+        }
         if (!a.model.pending_approvals_v2.empty()) {
             for (const auto& pa : a.model.pending_approvals_v2) {
                 if (pa.native == 0 && (pa.changes != 0 || pa.missing_caps_mask != 0)) {
@@ -2981,7 +2991,7 @@ void contents(App& a, const WidgetsV1& ui) {
                     const std::string msg = tr_fmt(lang, StrId::ApprovalPending, {{"name", safe_nm}, {"folder", safe_fl}});
                     colored(msg.c_str(), c_warn);
                     if (ui.same_line) ui.same_line();
-                    const std::string cmd = "@approve:" + std::string(pa.folder);
+                    const std::string cmd = "@approve_caps:" + std::string(pa.folder) + ":0:" + pa.sha256;
                     const std::string btn_label = with_id(tr(lang, StrId::ApprovalApproveReload), "approve_reload");
                     (void)cmd_button(btn_label.c_str(), cmd.c_str());
                     ui.pop_id();

@@ -126,6 +126,8 @@ INI files are UTF-8 (optional BOM), at most 64 KiB; core `bsx.ini` also retains
 BOM-marked UTF-16LE support. Use `;`/`#` comment lines.
 Language changes and overlay approvals for `CoSave` or `UncheckedBuild` preserve
 the encoding and update the first matching key in `bsx.ini` regardless of case.
+An overlay approval saves its keys and queues a reload; the **Mods** tab then shows
+[whether the script really runs](overlay/README.md#approving-a-script-in-mods).
 Malformed lines are warned. In `bsx.ini`, as with the Windows INI reader BSX used
 before, a value ends at the first `;` or `#` (so `Keys=0;off` means 0), and the
 first occurrence of a key wins, also across repeated `[BSX]` sections; a duplicate

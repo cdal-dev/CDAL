@@ -912,7 +912,8 @@ std::vector<bsx_lua_pending_approval_v2> snapshot_pending_approvals_v2(const bsx
     return out;
 }
 bool approve_script_with_caps(const bsx_interface& api, const std::string& folder, uint32_t caps_mask, std::string& notice_out,
-                              size_t lang_idx, const std::string& sha256) {
+                              size_t lang_idx, const std::string& sha256, bool* restart_out) {
+    if (restart_out) *restart_out = false;
     const auto* as3 = approval_service_v3(api);
     const auto* as2 = as3 ? nullptr : approval_service_v2(api);
     if (!as3 && !as2) return approve_script_changes(api, folder, notice_out, lang_idx);
@@ -926,12 +927,145 @@ bool approve_script_with_caps(const bsx_interface& api, const std::string& folde
         ? as3->approve(as3->context, folder.c_str(), sha256.c_str(), caps_mask, &restart, err, sizeof err)
         : as2->approve_and_enable_caps(as2->context, folder.c_str(), caps_mask, &restart, err, sizeof err);
     if (result == BSX_OK) {
-        notice_out = tr_fmt(lang_idx, restart ? StrId::NoticeApprovedRestart : StrId::NoticeApprovedActive,
+        if (restart_out) *restart_out = restart != 0;
+        notice_out = tr_fmt(lang_idx, restart ? StrId::NoticeApprovedRestart : StrId::NoticeApprovedReload,
                             {{"folder", folder}});
         return true;
     }
     notice_out = err[0] ? std::string(err) : tr_fmt(lang_idx, StrId::NoticeApproveFailed, {{"folder", folder}});
     return false;
+}
+namespace {
+// A fixed buffer can end in the middle of a character.
+void trim_utf8(std::string& text) {
+    size_t lead = text.size();
+    while (lead && (static_cast<unsigned char>(text[lead - 1]) & 0xC0u) == 0x80u) --lead;
+    if (!lead) return;
+    const auto c = static_cast<unsigned char>(text[lead - 1]);
+    const size_t length = c >= 0xF0 ? 4 : c >= 0xE0 ? 3 : c >= 0xC0 ? 2 : 1;
+    if (text.size() - lead + 1 < length) text.resize(lead - 1);
+}
+ScriptStanding script_standing(const Model& m, const std::string& folder) {
+    ScriptStanding out;
+    for (const auto& row : m.script_rows) {
+        if (row.folder != folder) continue;
+        out.state = row.state.substr(0, row.state.find("; errors="));
+        out.on = row.is_on;
+        out.active = row.is_on && !row.is_paused && out.state.find("(read-only") == out.state.npos;
+        break;
+    }
+    for (const auto& pa : m.pending_approvals_v2) {
+        if (folder != pa.folder) continue;
+        out.sha256 = pa.sha256;
+        out.missing_caps = pa.missing_caps_mask;
+        break;
+    }
+    out.approved = std::find(m.approved_scripts.begin(), m.approved_scripts.end(), folder) != m.approved_scripts.end();
+    return out;
+}
+// True when a click could approve files the player was not shown. Approval/3 compares the click's hash with
+// the files itself. Older services take no hash and approve what is on disk, so the row the player clicked
+// must still be listed with the same hash. A click without a hash asked for capabilities only.
+bool click_outdated(const bsx_interface& api, const std::string& folder, const std::string& sha256) {
+    const bool v3 = approval_service_v3(api) != nullptr;
+    if (v3 && !sha256.empty()) return false;
+    if (!v3 && !approval_service_v2(api) && !approval_service(api)) return false; // reported as unavailable
+    const auto waiting = snapshot_pending_approvals_v2(api);
+    const auto row = std::find_if(waiting.begin(), waiting.end(), [&](const auto& pa) { return folder == pa.folder; });
+    if (!v3) return row == waiting.end() || sha256 != row->sha256;
+    if (row != waiting.end() && row->sha256[0]) return true;
+    const auto approved = snapshot_approved_scripts(api);
+    return std::find(approved.begin(), approved.end(), folder) == approved.end();
+}
+// Worded from the phase, so a notice follows the language. A refusal keeps the words the host gave.
+void word_notice(ApprovalNotice& n, size_t lang_idx) {
+    using Phase = ApprovalNotice::Phase;
+    if (n.phase == Phase::Failed) return;
+    // Short enough to read at a glance. The mod's own state tooltip has the rest.
+    constexpr size_t limit = 160;
+    std::string state = n.seen.state;
+    if (state.size() > limit) {
+        state.resize(limit);
+        trim_utf8(state);
+        state += "...";
+    }
+    const auto id = n.phase == Phase::Active ? StrId::NoticeApprovedActive
+        : n.phase == Phase::Inactive ? StrId::NoticeApprovedInactive
+        : n.phase == Phase::Revoked ? StrId::NoticeRevoked
+        : n.restart ? StrId::NoticeApprovedRestart : StrId::NoticeApprovedReload;
+    n.text = tr_fmt(lang_idx, id, {{"folder", n.folder}, {"state", state}});
+    if (n.phase == Phase::Inactive && n.restart)
+        n.detail = tr_fmt(lang_idx, StrId::NoticeApprovedRestart, {{"folder", n.folder}});
+}
+// True while the host has not reloaded the script for this click yet.
+bool reload_pending(const ApprovalNotice& n, const ScriptStanding& now) {
+    if (now.state.empty() || now.state == "pending") return true;
+    if (n.phase == ApprovalNotice::Phase::Revoked) return now.same(n.seen) || (now.approved && now.on);
+    // The host lists what was approved as waiting until the reload.
+    return n.sha256.empty() ? (now.missing_caps & n.caps) != 0 : now.sha256 == n.sha256;
+}
+// False when the notice no longer describes the script.
+bool follow_approval(ApprovalNotice& n, const Model& m, size_t lang_idx) {
+    using Phase = ApprovalNotice::Phase;
+    auto now = script_standing(m, n.folder);
+    if (n.settled) {
+        if (!now.same(n.seen)) return false;
+    } else if (n.phase == Phase::Failed) {
+        // The page the player clicked can be older than the host, which is often why it refused. The first
+        // snapshot after the click has the state it refused in; only a later change ends the refusal.
+        if (now.state.empty() && !n.seen.state.empty()) return false; // no row left that could change
+        n.settled = true;
+        n.seen = std::move(now);
+    } else {
+        // The host keeps a removed folder's row, and its pending hash, until another script takes the slot.
+        if (now.state == "off: folder removed" || (now.state.empty() && !n.seen.state.empty())) return false;
+        if (!reload_pending(n, now)) {
+            // A withdrawn approval leaves the script on and read-only. Off or changed means something else happened.
+            if (n.phase == Phase::Revoked && (!now.on || now.state.find("(read-only") == now.state.npos)) return false;
+            if (n.phase == Phase::Queued)
+                n.phase = !now.active ? Phase::Inactive : n.restart ? Phase::Restart : Phase::Active;
+            n.settled = true;
+            n.seen = std::move(now);
+        }
+    }
+    word_notice(n, lang_idx);
+    return true;
+}
+}
+ApprovalNotice request_approval(const bsx_interface& api, const Model& model, const std::string& folder, uint32_t caps_mask,
+                                size_t lang_idx, const std::string& sha256) {
+    ApprovalNotice n;
+    n.folder = folder;
+    n.caps = caps_mask;
+    n.sha256 = sha256;
+    n.seen = script_standing(model, folder);
+    const bool outdated = click_outdated(api, folder, sha256);
+    if (outdated) n.text = tr_fmt(lang_idx, StrId::NoticeApproveFailed, {{"folder", folder}});
+    if (outdated || !approve_script_with_caps(api, folder, caps_mask, n.text, lang_idx, sha256, &n.restart))
+        n.phase = ApprovalNotice::Phase::Failed;
+    return n;
+}
+ApprovalNotice request_revoke(const bsx_interface& api, const Model& model, const std::string& folder, size_t lang_idx) {
+    ApprovalNotice n;
+    n.folder = folder;
+    n.seen = script_standing(model, folder);
+    n.phase = revoke_script_approval(api, folder, n.text, lang_idx) ? ApprovalNotice::Phase::Revoked
+                                                                    : ApprovalNotice::Phase::Failed;
+    return n;
+}
+void put_approval_notice(std::vector<ApprovalNotice>& notices, ApprovalNotice notice) {
+    notices.erase(std::remove_if(notices.begin(), notices.end(),
+        [&](const auto& n) { return n.folder == notice.folder; }), notices.end());
+    notices.push_back(std::move(notice));
+}
+void update_approval_notices(std::vector<ApprovalNotice>& notices, const Model& model, size_t lang_idx) {
+    notices.erase(std::remove_if(notices.begin(), notices.end(),
+        [&](auto& n) { return !follow_approval(n, model, lang_idx); }), notices.end());
+}
+void drop_refusals_on_reload(std::vector<ApprovalNotice>& notices, std::string_view command) {
+    notices.erase(std::remove_if(notices.begin(), notices.end(), [&](const auto& n) {
+        return n.phase == ApprovalNotice::Phase::Failed && (command == ":reload-all" || command == ":reload " + n.folder);
+    }), notices.end());
 }
 const bsx_lua_settings_service_v1* settings_service(const bsx_interface& api) {
     if (!api.get_service) return nullptr;
@@ -1681,6 +1815,59 @@ bool clear_hook_overrides(const bsx_interface& api, std::string& notice_out, siz
     return false;
 }
 
+namespace {
+// BSX.Status/1 has a script's diagnostics before its state: "errors=1; last error: ...; off: reason".
+// A long error can fill the row, so that the state at its end is cut off or missing.
+std::string state_first(const bsx_status_row_v1& row, bool on) {
+    std::string status(row.status, strnlen(row.status, sizeof row.status));
+    std::string reason(row.reason, strnlen(row.reason, sizeof row.reason));
+    trim_utf8(status);
+    trim_utf8(reason);
+    if (status.empty()) return reason;
+    const auto split = [&](size_t sep) {
+        std::string out = status.substr(sep + 2) + "; " + status.substr(0, sep);
+        trim_utf8(out);
+        return out;
+    };
+    if (on) {
+        const auto sep = status.rfind("; on");
+        return sep == status.npos ? status : split(sep);
+    }
+    // The last "; off:" whose text, up to the end of the row, is how `known` starts.
+    constexpr std::string_view off = "; off:", loading = "; pending", last_error = "; last error: ";
+    const auto off_state = [&](std::string_view known) {
+        auto sep = status.rfind(off);
+        while (sep != status.npos) {
+            const auto tail = std::string_view(status).substr(sep + 2);
+            if (known.substr(0, tail.size()) == tail) break;
+            sep = sep ? status.rfind(off, sep - 1) : status.npos;
+        }
+        return sep;
+    };
+    if (reason.rfind("off:", 0) == 0) // the same state, in a field of its own
+        return reason + "; " + status.substr(0, off_state(reason));
+    const bool loads = status.size() >= loading.size() &&
+        status.compare(status.size() - loading.size(), loading.size(), loading) == 0;
+    if (loads && reason == "pending") return split(status.size() - loading.size());
+    // The reason can ask for an approval instead. Then only the error, which starts with why the script went
+    // off, tells the row's state from a state that an older error quotes.
+    const auto error = status.find(last_error);
+    if (error == status.npos) {
+        if (const auto sep = status.rfind(off); sep != status.npos) return split(sep);
+    } else {
+        if (const auto sep = off_state("off: " + status.substr(error + last_error.size())); sep != status.npos) return split(sep);
+    }
+    if (loads) return split(status.size() - loading.size());
+    if (const auto sep = status.rfind(off); sep != status.npos) return split(sep);
+    if (error != status.npos) {
+        const auto start = error + last_error.size();
+        std::string why = status.substr(start, status.find('\n', start) - start);
+        trim_utf8(why);
+        return "off: " + why + "; " + status;
+    }
+    return status;
+}
+}
 Model snapshot(const bsx_interface& api, const Config& config, const std::string& version, const std::string& build, bool full, size_t lang_idx) {
     Model m;
     const std::string api_ver_str = std::to_string(api.api_version);
@@ -1706,11 +1893,8 @@ Model snapshot(const bsx_interface& api, const Config& config, const std::string
                 const std::string folder(file.substr(prefix.size()));
                 if (folder.empty() || folder == "<console>") continue;
                 const bool on = row.state == BSX_PLUGIN_LOADED;
-                std::string state = row.status[0] ? row.status : row.reason;
-                // The status service puts diagnostics first. Keep the script
-                // state first in the UI and ignore pause text in errors.
-                const auto sep = state.rfind(on ? "; on" : "; off:");
-                if (sep != state.npos) state = state.substr(sep + 2) + "; " + state.substr(0, sep);
+                // Keep the script state first in the UI and ignore pause text in errors.
+                const std::string state = state_first(row, on);
                 const bool is_paused = on && state.find(" [paused]") < state.find("; errors=");
                 m.script_rows.push_back({folder, row.name[0] ? row.name : folder, state, on, is_paused});
             }

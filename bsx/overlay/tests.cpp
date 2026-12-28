@@ -1310,7 +1310,10 @@ int main(int argc, char** argv) {
             std::string notice2;
             CHECK(approve_script_with_caps(v2_api, v2_app.pending_cap_approvals[0].folder, v2_app.pending_cap_approvals[0].caps, notice2));
             CHECK(seen_v2_folder == "cam_mod" && seen_caps_mask == (BSX_LUA_CAP_SERVER_COMMANDS | BSX_LUA_CAP_SNAPSHOT_PROVIDER));
-            CHECK(notice2.find("active now") != std::string::npos);
+            CHECK(notice2 == "Approved and queued reload for cam_mod"); // BSX_OK is not proof that the script runs
+            bool needs_restart = false;
+            CHECK(approve_script_with_caps(v2_api, "cam_mod", BSX_LUA_CAP_COSAVE, notice2, 0, {}, &needs_restart) && needs_restart);
+            CHECK(notice2 == "Approved cam_mod (restart the game once to activate Co-Save)");
 
             // Approval/3: the click carries the file hash the player saw, and an approval can be withdrawn.
             static std::string v3_folder, v3_sha, v3_revoked;
@@ -1341,6 +1344,421 @@ int main(int argc, char** argv) {
             CHECK(!revoke_script_approval(v2_api, "cam_mod", notice2, 0) && v3_revoked.empty());
             CHECK(revoke_script_approval(v3_api, "cam_mod", notice2, 0) && v3_revoked == "cam_mod");
             CHECK(notice2.find("approval withdrawn") != std::string::npos);
+
+            // The Mods notice follows an approval: queued first, then only what the runtime reports.
+            {
+                using Phase = ApprovalNotice::Phase;
+                const auto pending_row = [](const char* sha, uint32_t missing) {
+                    bsx_lua_pending_approval_v2 pa{};
+                    strcpy_s(pa.folder, "cam_mod"); strcpy_s(pa.sha256, sha);
+                    pa.changes = 1; pa.missing_caps_mask = missing;
+                    return pa;
+                };
+                const auto script_state = [](const char* state, bool on, bool paused = false) {
+                    return std::vector<ScriptRow>{{"cam_mod", "Camera Mod", state, on, paused}};
+                };
+                Model before;
+                before.pending_approvals_v2 = {pending_row("abc123", 0)};
+                before.script_rows = script_state("on (read-only: changes not allowed in BSX.Lua.dll.ini); errors=0", true);
+                const auto queued = request_approval(v3_api, before, "cam_mod", 0, 0, "abc123");
+                CHECK(queued.phase == Phase::Queued && queued.text == "Approved and queued reload for cam_mod");
+                CHECK(queued.sha256 == "abc123" && !queued.settled);
+                {
+                    // A click approves the files it was shown for, never newer ones that wait by now.
+                    static std::string waiting, approved_with;
+                    static bool was_approved, listed = true;
+                    static int approvals;
+                    static bsx_lua_approval_service_v2 pin2{sizeof pin2, BSX_LUA_APPROVAL_V2_VERSION, nullptr,
+                        [](void*, bsx_lua_pending_approval_v2* out, size_t cap) -> size_t {
+                            if (out && cap) { out[0] = {}; strcpy_s(out[0].folder, listed ? "cam_mod" : "other"); strcpy_s(out[0].sha256, waiting.c_str()); }
+                            return 1;
+                        },
+                        [](void*, const char*, uint32_t, uint8_t*, char*, size_t) -> int32_t { ++approvals; return BSX_OK; }};
+                    static bsx_lua_approval_service_v3 pin3{sizeof pin3, BSX_LUA_APPROVAL_V3_VERSION, nullptr, pin2.list_pending,
+                        [](void*, const char*, const char* sha, uint32_t, uint8_t*, char*, size_t) -> int32_t {
+                            ++approvals; approved_with = sha; return BSX_OK;
+                        },
+                        [](void*, bsx_lua_approved_script_v1* out, size_t cap) -> size_t {
+                            if (was_approved && out && cap) strcpy_s(out[0].folder, "cam_mod");
+                            return was_approved ? 1 : 0;
+                        },
+                        [](void*, const char*, char*, size_t) -> int32_t { return BSX_OK; }};
+                    static bsx_lua_approval_service_v1 pin1{sizeof pin1, BSX_LUA_APPROVAL_VERSION, nullptr,
+                        [](void*, bsx_lua_pending_approval_v1* out, size_t cap) -> size_t {
+                            if (out && cap) { out[0] = {}; strcpy_s(out[0].folder, listed ? "cam_mod" : "other"); strcpy_s(out[0].sha256, waiting.c_str()); }
+                            return 1;
+                        },
+                        [](void*, const char*, char*, size_t) -> int32_t { ++approvals; return BSX_OK; }};
+                    bsx_interface oldest_host{}, old_host{}, new_host{};
+                    oldest_host.get_service = [](const char* name) -> void* {
+                        return std::strcmp(name, BSX_LUA_APPROVAL_SERVICE) == 0 ? &pin1 : nullptr;
+                    };
+                    old_host.get_service = [](const char* name) -> void* {
+                        return std::strcmp(name, BSX_LUA_APPROVAL_SERVICE_V2) == 0 ? &pin2 : nullptr;
+                    };
+                    new_host.get_service = [](const char* name) -> void* {
+                        return std::strcmp(name, BSX_LUA_APPROVAL_SERVICE_V2) == 0 ? static_cast<void*>(&pin2)
+                             : std::strcmp(name, BSX_LUA_APPROVAL_SERVICE_V3) == 0 ? static_cast<void*>(&pin3) : nullptr;
+                    };
+                    const auto click = [&](const bsx_interface& host, const char* shown, const char* now, bool approved) {
+                        waiting = now; was_approved = approved; approvals = 0; approved_with.clear();
+                        // The model can be as new as the host. Its hash is still not what the player saw.
+                        Model m;
+                        m.pending_approvals_v2 = {pending_row(now, BSX_LUA_CAP_SERVER_COMMANDS)};
+                        const auto n = request_approval(host, m, "cam_mod", BSX_LUA_CAP_SERVER_COMMANDS, 0, shown);
+                        CHECK(n.sha256 == shown && (n.phase == Phase::Failed) == (approvals == 0));
+                        CHECK(approvals || n.text == "Failed to approve cam_mod");
+                        CHECK(!n.settled); // also a refusal waits for the first snapshot after the click
+                        return approvals == 1;
+                    };
+                    CHECK(click(new_host, "", "", true) && approved_with.empty()); // only a capability was missing
+                    CHECK(click(old_host, "", "", true));
+                    CHECK(!click(new_host, "", "def456", true) && !click(old_host, "", "def456", true));
+                    CHECK(!click(new_host, "", "", false)); // never approved, and no hash was shown
+                    CHECK(click(old_host, "abc123", "abc123", false) && !click(old_host, "abc123", "def456", false));
+                    CHECK(click(oldest_host, "abc123", "abc123", false) && !click(oldest_host, "abc123", "def456", false));
+                    // The row the player clicked is gone. An older host would approve whatever is on disk.
+                    listed = false;
+                    for (const auto* host : {&oldest_host, &old_host})
+                        CHECK(!click(*host, "abc123", "abc123", false) && !click(*host, "abc123", "", true) && !click(*host, "", "", true));
+                    CHECK(click(new_host, "", "", true) && !click(new_host, "", "", false));
+                    listed = true;
+                    // Approval/3 compares the shown hash with the files and says what is wrong.
+                    CHECK(click(new_host, "abc123", "def456", false) && approved_with == "abc123");
+                }
+                // Settles one queued approval on a model and returns what the Mods tab shows.
+                const auto settle = [&](ApprovalNotice n, const Model& m, size_t lang = 0) {
+                    std::vector<ApprovalNotice> list{std::move(n)};
+                    update_approval_notices(list, m, lang);
+                    CHECK(list.size() == 1);
+                    return list[0];
+                };
+                const auto gone = [](ApprovalNotice n, const Model& m) {
+                    std::vector<ApprovalNotice> list{std::move(n)};
+                    update_approval_notices(list, m);
+                    return list.empty();
+                };
+                CHECK(settle(queued, before).phase == Phase::Queued); // the host has not reloaded it yet
+                CHECK(settle(request_approval(v3_api, {}, "cam_mod", 0, 0, "abc123"), {}).phase == Phase::Queued); // no status service
+
+                // One script's row as BSX.Status/1 has it: cut at the size of its fields, diagnostics before the state.
+                static std::string row_reason, row_status;
+                static bool row_on;
+                static bsx_status_service_v1 row_service{sizeof row_service, 1, []() -> uint32_t { return 1; },
+                    [](uint32_t, bsx_status_row_v1* row) -> bsx_result {
+                        *row = {};
+                        strcpy_s(row->file, "scripts/cam_mod"); strcpy_s(row->name, "Camera Mod");
+                        row->state = row_on ? BSX_PLUGIN_LOADED : BSX_PLUGIN_DISABLED;
+                        std::memcpy(row->reason, row_reason.data(), (std::min)(row_reason.size(), sizeof row->reason - 1));
+                        std::memcpy(row->status, row_status.data(), (std::min)(row_status.size(), sizeof row->status - 1));
+                        return BSX_OK;
+                    }};
+                bsx_interface row_api{};
+                row_api.get_service = [](const char* name) -> void* {
+                    return std::strcmp(name, "BSX.Status/1") == 0 ? &row_service : nullptr;
+                };
+                const auto reported = [&](std::string reason, std::string status, bool on = false) {
+                    row_reason = std::move(reason); row_status = std::move(status); row_on = on;
+                    auto m = snapshot(row_api, c, "test", "test");
+                    CHECK(m.script_rows.size() == 1 && m.script_rows[0].folder == "cam_mod" && m.script_rows[0].is_on == on);
+                    return m;
+                };
+                const auto on_console = [](const char* line) {
+                    Model m;
+                    m.script_rows = parse_script_rows(line);
+                    CHECK(m.script_rows.size() == 1);
+                    return m;
+                };
+
+                // Loading is a state of its own, not a word at the end of some other state.
+                Model after = reported("pending", "errors=0; pending");
+                CHECK(after.script_rows[0].state == "pending; errors=0");
+                CHECK(settle(queued, after).phase == Phase::Queued);
+                CHECK(settle(queued, reported("waiting for changes approval", "errors=1; last error: old; pending")).phase == Phase::Queued);
+                CHECK(settle(queued, on_console("[cam_mod] Camera Mod: pending; errors=0")).phase == Phase::Queued);
+                // An older error can quote a state. Loading is still what the row ends with.
+                for (const char* reason : {"pending", "waiting for changes approval", ""}) {
+                    const auto m = reported(reason, "errors=1; last error: prev; off: x; pending");
+                    CHECK(m.script_rows[0].state == "pending; errors=1; last error: prev; off: x");
+                    CHECK(settle(queued, m).phase == Phase::Queued);
+                }
+                CHECK(reported("pending", "errors=1; last error: a; pending; off: a; pending").script_rows[0].state ==
+                      "pending; errors=1; last error: a; pending; off: a");
+                for (const auto& m : {reported("off: action pending", "errors=1; last error: action pending; off: action pending"),
+                                      reported("off: a; pending", "errors=1; last error: a; pending; off: a; pending"),
+                                      reported("waiting for changes approval", "errors=1; last error: action pending; off: action pending"),
+                                      reported("waiting for changes approval", "errors=1; last error: a; pending; off: a; pending"),
+                                      reported("waiting for changes approval", "errors=1; last error: a; pending\nstack traceback:\n  main.lua:4; off: a; pending"),
+                                      on_console("[cam_mod] Camera Mod: off: action pending; errors=1; last error: action pending")}) {
+                    const auto off = settle(queued, m);
+                    CHECK(off.phase == Phase::Inactive && off.text.find("aren't active: off: a") != std::string::npos &&
+                          off.text.compare(off.text.size() - 7, 7, "pending") == 0);
+                }
+
+                // A long error fills the row before its state. The notice and the Mods list still start with the state.
+                {
+                    const std::string why = "main.lua:4: " + std::string(200, 'x');
+                    std::string trace = "stack traceback:";
+                    for (int i = 0; i < 20; ++i) trace += "\n  main.lua:" + std::to_string(100 + i) + " in update_every_companion_close_by";
+                    const auto long_status = "errors=1; last error: " + why + "\n" + trace + "; off: " + why;
+                    CHECK(long_status.find("; off:") > 1024 - 6);
+                    auto m = reported("off: " + why, long_status);
+                    CHECK(m.script_rows[0].state.rfind("off: " + why + "; errors=1; last error: main.lua:4: ", 0) == 0);
+                    auto cut = settle(queued, m);
+                    CHECK(cut.phase == Phase::Inactive && cut.text.find("aren't active: off: main.lua:4: xxx") != std::string::npos);
+                    CHECK(cut.text.find("errors=") == std::string::npos && cut.text.find("last error") == std::string::npos);
+                    // The reason asks for an approval when the files changed again.
+                    m = reported("waiting for changes approval (read-only if otherwise eligible); BSX/plugins/BSX.Lua.dll.ini:\n[Changes]", long_status);
+                    CHECK(m.script_rows[0].state.rfind("off: " + why + "; errors=1; ", 0) == 0);
+                    CHECK(settle(queued, m).text == cut.text);
+                    // The host cuts by bytes. No field may leave half a character behind.
+                    for (size_t pad = 0; pad < 4; ++pad) {
+                        std::string accents(pad, 'x');
+                        while (accents.size() < 1100) accents += "\xE2\x82\xAC";
+                        const auto state = reported("off: " + accents, "errors=1; last error: " + accents + "; off: " + accents).script_rows[0].state;
+                        const auto end = state.find("; errors=1");
+                        CHECK(end != state.npos && state.rfind("off: ", 0) == 0);
+                        CHECK(state.compare(end - 3, 3, "\xE2\x82\xAC") == 0 && state.compare(state.size() - 3, 3, "\xE2\x82\xAC") == 0);
+                    }
+                    // Errors that quote a state don't replace the real one, on or off.
+                    CHECK(reported("off: b; off: c", "errors=1; last error: b; off: c; off: b; off: c").script_rows[0].state ==
+                          "off: b; off: c; errors=1; last error: b; off: c");
+                    CHECK(reported("", "errors=1; off: needs ID").script_rows[0].state == "off: needs ID; errors=1");
+                    CHECK(reported("waiting for native approval", "errors=1; last error: b; off: c; off: not approved").script_rows[0].state ==
+                          "off: not approved; errors=1; last error: b; off: c"); // not every state is logged as an error
+                    m = reported("on (read-only: changes approval withdrawn)",
+                                 "errors=1; last error: a; off: b; on (read-only: changes approval withdrawn)", true);
+                    CHECK(m.script_rows[0].state == "on (read-only: changes approval withdrawn); errors=1; last error: a; off: b");
+                    CHECK(settle(queued, m).phase == Phase::Inactive);
+                }
+
+                after.script_rows = script_state("on; errors=0", true);
+                auto shown = settle(queued, after);
+                CHECK(shown.phase == Phase::Active && shown.text == "Approved and enabled cam_mod (active now)");
+                after.script_rows = script_state("on; errors=1; last error: main.lua:4: (read-only", true);
+                CHECK(settle(queued, after).phase == Phase::Active); // a logged error is not the state
+
+                // The reload fails: never a success, and the reason is the runtime's own.
+                Model failed;
+                failed.script_rows = script_state("off: file size limit; errors=7; last error: file size limit main.lua:0", false);
+                shown = settle(queued, failed);
+                CHECK(shown.phase == Phase::Inactive && shown.detail.empty() &&
+                      shown.text == "Approved cam_mod, but its changes aren't active: off: file size limit");
+                shown = settle(queued, failed, locale_index_from_code("FRE"));
+                CHECK(shown.text == "cam_mod approuv\xC3\xA9, mais ses modifications ne sont pas actives : off: file size limit");
+                for (size_t lang = 0; lang < i18n_data::kLocaleCount; ++lang) {
+                    shown = settle(queued, failed, lang);
+                    CHECK(shown.text.find("cam_mod") != std::string::npos && shown.text.find("off: file size limit") != std::string::npos);
+                }
+                // On, but the files changed again before the reload, or the player paused it.
+                Model read_only;
+                read_only.pending_approvals_v2 = {pending_row("def456", 0)};
+                read_only.script_rows = script_state("on (read-only: changes approval hash missing or mismatched); errors=0", true);
+                shown = settle(queued, read_only);
+                CHECK(shown.phase == Phase::Inactive && shown.text.find("missing or mismatched") != std::string::npos);
+                Model paused;
+                paused.script_rows = script_state("on [paused]; errors=0", true, true);
+                CHECK(settle(queued, paused).phase == Phase::Inactive);
+                // A long state is cut between characters.
+                Model wordy;
+                std::string long_state = "off: ";
+                while (long_state.size() < 400) long_state += "\xC3\xA9";
+                wordy.script_rows = script_state(long_state.c_str(), false);
+                shown = settle(queued, wordy);
+                CHECK(shown.text.size() < 240 && shown.text.compare(shown.text.size() - 5, 5, "\xC3\xA9...") == 0);
+
+                // Only a capability was missing: the row goes once the host has turned it on.
+                Model caps;
+                caps.pending_approvals_v2 = {pending_row("", BSX_LUA_CAP_SERVER_COMMANDS)};
+                caps.script_rows = script_state("on; errors=0", true);
+                const auto caps_queued = request_approval(v2_api, caps, "cam_mod", BSX_LUA_CAP_SERVER_COMMANDS);
+                CHECK(settle(caps_queued, caps).phase == Phase::Queued);
+                after.script_rows = script_state("on; errors=0", true);
+                CHECK(settle(caps_queued, after).phase == Phase::Active);
+
+                // Co-Save waits for a restart, also when the script fails to load.
+                const auto save_queued = request_approval(v2_api, caps, "cam_mod", BSX_LUA_CAP_COSAVE);
+                CHECK(save_queued.restart && save_queued.phase == Phase::Queued);
+                shown = settle(save_queued, after);
+                CHECK(shown.phase == Phase::Restart && shown.text.find("restart the game once") != std::string::npos);
+                shown = settle(save_queued, failed);
+                CHECK(shown.phase == Phase::Inactive && shown.detail.find("restart the game once") != std::string::npos);
+                // Another language before or after the result came in: the notice follows it.
+                {
+                    const size_t french = locale_index_from_code("FRE");
+                    const auto restart_in = [&](size_t lang) { return tr_fmt(lang, StrId::NoticeApprovedRestart, {{"folder", "cam_mod"}}); };
+                    CHECK(restart_in(0) != restart_in(french));
+                    CHECK(settle(save_queued, caps, french).text == restart_in(french)); // still queued
+                    shown = settle(save_queued, after, french);
+                    CHECK(shown.phase == Phase::Restart && shown.text == restart_in(french));
+                    CHECK(settle(shown, after).text == restart_in(0));
+                    shown = settle(settle(save_queued, failed), failed, french);
+                    CHECK(shown.detail == restart_in(french) && shown.text.find("ne sont pas actives : off: file size limit") != std::string::npos);
+                }
+
+                // A refused approval shows the host's reason until something about the script changes.
+                const auto clicked = request_approval(v3_api, before, "cam_mod", 0, 0, "old");
+                CHECK(clicked.phase == Phase::Failed && clicked.text == "script files changed" && !clicked.settled);
+                const auto refused = settle(clicked, before);
+                CHECK(refused.settled && settle(refused, before, locale_index_from_code("FRE")).text == "script files changed");
+                Model reloaded = before;
+                reloaded.script_rows = script_state("on (read-only: changes not allowed in BSX.Lua.dll.ini); errors=3; last error: x", true);
+                CHECK(!gone(refused, reloaded)); // another logged error is not a change
+                reloaded.pending_approvals_v2 = {pending_row("def456", 0)};
+                CHECK(gone(refused, reloaded));  // reloaded: other files wait now
+                reloaded.pending_approvals_v2 = {pending_row("abc123", BSX_LUA_CAP_SERVER_COMMANDS)};
+                CHECK(gone(refused, reloaded));  // it asks for something else
+                reloaded = before;
+                reloaded.approved_scripts = {"cam_mod"};
+                CHECK(gone(refused, reloaded));  // approved in another way
+                CHECK(gone(refused, after) && gone(refused, failed) && gone(refused, {})); // on, off, removed
+                {
+                    // The page was older than the host at the click: its first snapshot differs, and the refusal stays.
+                    Model newer_files = before, other_caps = before, approved_since = after, folder_gone = before;
+                    newer_files.pending_approvals_v2 = {pending_row("def456", 0)};
+                    other_caps.pending_approvals_v2 = {pending_row("abc123", BSX_LUA_CAP_SERVER_COMMANDS)};
+                    approved_since.approved_scripts = {"cam_mod"};
+                    folder_gone.script_rows = script_state("off: folder removed; errors=0", false); // the host still lists it
+                    const Model* const states[]{&before, &newer_files, &other_caps, &approved_since, &failed, &folder_gone};
+                    for (const auto* first : states) {
+                        const auto kept = settle(settle(clicked, *first), *first);
+                        CHECK(kept.phase == Phase::Failed && kept.text == clicked.text && kept.settled);
+                        for (const auto* later : states) CHECK(gone(kept, *later) == (later != first));
+                        CHECK(gone(kept, {}));
+                    }
+                    CHECK(gone(clicked, {})); // no row left that could end it
+                    const auto no_status = request_approval(v3_api, {}, "cam_mod", 0, 0, "old");
+                    CHECK(settle(settle(no_status, {}), {}).text == "script files changed");
+                }
+                {
+                    // Reload answers "reload before approving", also when the files are the same again.
+                    std::vector<ApprovalNotice> list{refused, queued};
+                    list[1].folder = "other";
+                    drop_refusals_on_reload(list, ":reload other");
+                    drop_refusals_on_reload(list, ":pause cam_mod");
+                    CHECK(list.size() == 2);
+                    drop_refusals_on_reload(list, ":reload cam_mod");
+                    CHECK(list.size() == 1 && list[0].phase == Phase::Queued);
+                    list.push_back(refused);
+                    list.push_back(clicked);
+                    drop_refusals_on_reload(list, ":reload-all");
+                    CHECK(list.size() == 1 && list[0].phase == Phase::Queued);
+                }
+                // No approval service at all.
+                const auto absent = request_approval(api, before, "cam_mod", 0);
+                CHECK(absent.phase == Phase::Failed && !absent.text.empty());
+
+                // A result goes away when the script's state moves on, in both directions.
+                std::vector<ApprovalNotice> list{settle(queued, after)};
+                update_approval_notices(list, after);
+                CHECK(list.size() == 1);
+                update_approval_notices(list, failed);
+                CHECK(list.empty());
+                list = {settle(queued, failed)};
+                update_approval_notices(list, after);
+                CHECK(list.empty());
+                put_approval_notice(list, queued);
+                put_approval_notice(list, request_revoke(v3_api, after, "cam_mod"));
+                CHECK(list.size() == 1 && list[0].phase == Phase::Revoked);
+                // Removed before or after the reload. The host keeps the row and the pending hash of a removed folder.
+                Model removed = before;
+                removed.script_rows = script_state("off: folder removed; errors=0", false);
+                CHECK(gone(queued, removed) && gone(queued, {}));
+                CHECK(gone(settle(queued, after), removed) && gone(settle(queued, failed), {}));
+                // Newer files wait: "approved" is no longer about them, even when the state reads the same.
+                Model newer = failed;
+                newer.pending_approvals_v2 = {pending_row("def456", 0)};
+                CHECK(gone(settle(queued, failed), newer));
+
+                // A withdrawn approval: kept while the reload is queued and while the script runs read-only.
+                Model approved_on = after;
+                approved_on.approved_scripts = {"cam_mod"};
+                const auto revoked = request_revoke(v3_api, approved_on, "cam_mod");
+                CHECK(revoked.phase == Phase::Revoked && settle(revoked, approved_on).phase == Phase::Revoked);
+                Model withdrawn;
+                withdrawn.script_rows = script_state("on (read-only: changes approval withdrawn); errors=0", true);
+                withdrawn.pending_approvals_v2 = {pending_row("abc123", 0)};
+                shown = settle(revoked, withdrawn);
+                CHECK(shown.phase == Phase::Revoked && shown.settled && settle(shown, withdrawn).text == revoked.text);
+                CHECK(settle(shown, withdrawn, locale_index_from_code("FRE")).text ==
+                      tr_fmt(locale_index_from_code("FRE"), StrId::NoticeRevoked, {{"folder", "cam_mod"}}));
+                // Never green over a script that failed, went away, was approved again or got newer files.
+                Model crashed = approved_on;
+                crashed.script_rows = failed.script_rows;
+                CHECK(gone(revoked, crashed) && gone(revoked, failed) && gone(revoked, removed) && gone(revoked, {}));
+                CHECK(gone(shown, failed) && gone(shown, {}) && gone(shown, approved_on));
+                Model withdrawn_newer = withdrawn;
+                withdrawn_newer.pending_approvals_v2 = {pending_row("def456", 0)};
+                CHECK(gone(shown, withdrawn_newer));
+                // A refused withdrawal is a failure like any other.
+                const auto not_revoked = request_revoke(v2_api, approved_on, "cam_mod");
+                CHECK(not_revoked.phase == Phase::Failed && !not_revoked.settled);
+                CHECK(gone(settle(not_revoked, approved_on), withdrawn) && !gone(settle(not_revoked, withdrawn), withdrawn));
+
+                // Each result has its own colour: only a confirmed one looks like a success.
+                // Only wrapped text counts: a line of colored_text runs out of the window.
+                using Color = std::array<float, 4>;
+                static std::vector<std::pair<std::string, Color>> notice_lines;
+                static std::vector<std::pair<int, Color>> style;
+                static std::string plain_lines;
+                WidgetsV1 color_widgets = v2_widgets;
+                color_widgets.text = [](const char* text) { plain_lines += text; plain_lines += '\n'; };
+                color_widgets.button = [](const char*) { return false; };
+                color_widgets.colored_text = [](const char* text, const float*) { plain_lines += text; plain_lines += '\n'; };
+                color_widgets.push_style_color = [](int idx, const float* c) { style.push_back({idx, {c[0], c[1], c[2], c[3]}}); };
+                color_widgets.pop_style_color = [](int count) {
+                    CHECK(count >= 0 && style.size() >= static_cast<size_t>(count));
+                    style.resize(style.size() - static_cast<size_t>(count));
+                };
+                color_widgets.text_wrapped = [](const char* text) {
+                    CHECK(!style.empty() && style.back().first == BSX_LUA_UI_COLOR_TEXT);
+                    notice_lines.push_back({text, style.back().second});
+                };
+                const auto draw_notice = [&](const ApprovalNotice& n, const WidgetsV1& widgets, bool replay, size_t lang = 0) {
+                    App notice_app;
+                    notice_app.active_tab = 1;
+                    notice_app.locale.display_index = lang;
+                    notice_app.approval_notices = {n};
+                    notice_lines.clear(); style.clear(); plain_lines.clear();
+                    if (replay) { record_ui(notice_app); replay_ui(notice_app, widgets); }
+                    else contents(notice_app, widgets);
+                    CHECK(style.empty()); // as many pops as pushes
+                };
+                const auto color_of = [&](const ApprovalNotice& n) {
+                    draw_notice(n, color_widgets, true);
+                    for (const auto& [text, color] : notice_lines) if (text == n.text) return color;
+                    throw std::runtime_error("approval notice not drawn wrapped: " + n.text);
+                };
+                const auto active_color = color_of(settle(queued, after)), failed_color = color_of(settle(queued, failed));
+                CHECK(color_of(queued) != active_color && color_of(queued) != failed_color && active_color != failed_color);
+                CHECK(color_of(refused) == failed_color);
+                // A long reason in French with its Co-Save detail: both lines wrap, in full, on both drawing paths.
+                {
+                    const size_t french = locale_index_from_code("FRE");
+                    std::string why = "off: ";
+                    while (why.size() < 150) why += "param\xC3\xA8tre refus\xC3\xA9 ";
+                    Model long_off;
+                    long_off.script_rows = script_state(why.c_str(), false);
+                    const auto long_notice = settle(save_queued, long_off, french);
+                    CHECK(long_notice.text.size() > 200 && long_notice.text.find(why) != std::string::npos && !long_notice.detail.empty());
+                    for (const bool replay : {true, false}) {
+                        draw_notice(long_notice, color_widgets, replay, french);
+                        CHECK(notice_lines.size() == 2 && notice_lines[0].first == long_notice.text && notice_lines[1].first == long_notice.detail);
+                        CHECK(notice_lines[0].second == failed_color && notice_lines[1].second == color_of(queued));
+                        CHECK(plain_lines.find(why) == std::string::npos);
+                    }
+                    // Widget tables without wrapping, and without style colours, still show both lines.
+                    auto no_wrap = color_widgets, no_style = color_widgets;
+                    no_wrap.text_wrapped = nullptr;
+                    no_style.push_style_color = nullptr;
+                    no_style.text_wrapped = [](const char* text) { CHECK(style.empty()); plain_lines += text; plain_lines += '\n'; };
+                    for (const auto& widgets : {no_wrap, no_style}) for (const bool replay : {true, false}) {
+                        draw_notice(long_notice, widgets, replay, french);
+                        CHECK(notice_lines.empty() && plain_lines.find(long_notice.text + "\n") != std::string::npos &&
+                              plain_lines.find(long_notice.detail + "\n") != std::string::npos);
+                    }
+                }
+            }
 
             // Wave 10: BSX.Lua.Conflicts/1 snapshot parsing, UI buttons, and override callbacks
             static std::string c_seen_ch, c_seen_sid;

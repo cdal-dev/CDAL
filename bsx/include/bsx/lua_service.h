@@ -571,7 +571,10 @@ typedef struct bsx_lua_approval_service_v2 {
 /* get_service("BSX.Lua.Approval/3"). Approval/2 where a click approves only the files
  * the player saw, plus a list of approved scripts and a way to withdraw one.
  * approve: sha256 is the value list_pending gave ("" when only capabilities are
- * missing); BSX_E_UNAVAILABLE when the files are different now.
+ * missing); BSX_E_UNAVAILABLE when the files are different now. BSX_OK, here and in
+ * Approval/1 and /2, means the approval is saved and a reload is queued for the next
+ * FRAME, not that the script runs: list_pending keeps the hash until then, and the
+ * script's row in BSX.Status/1 has the result.
  * revoke: clears the saved and the session approval and reloads the script on the
  * next FRAME. Settings shared by all scripts (ServerCommands and others) stay. */
 #define BSX_LUA_APPROVAL_SERVICE_V3 "BSX.Lua.Approval/3"

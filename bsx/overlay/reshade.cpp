@@ -230,13 +230,13 @@ void draw(reshade::api::effect_runtime* runtime) {
                 }
             },
             [](int idx, const float col[4]) {
-                if (table->PushStyleColor2) {
+                if (table->PushStyleColor2 && table->PopStyleColor) {
                     const ImVec4 v = col ? ImVec4(col[0], col[1], col[2], col[3]) : ImVec4(1.0f, 1.0f, 1.0f, 1.0f);
                     table->PushStyleColor2(map_overlay_style_color(idx), v);
                 }
             },
             [](int count) {
-                if (table->PopStyleColor) table->PopStyleColor(count);
+                if (table->PushStyleColor2 && table->PopStyleColor) table->PopStyleColor(count);
             },
             [](const char* label, char* data, size_t size) {
                 const auto s = shape_imgui_label(label);

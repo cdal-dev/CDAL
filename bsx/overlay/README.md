@@ -99,7 +99,21 @@ stay in the file and can be edited directly in `settings.ini`.
 
 C and C++ plugins that [describe their settings](../README.md#settings-for-c-and-c-plugins) get a page in the same list, saved as you change it, with **Reset Defaults**. The page says when a change only applies at the next game start, and why a save failed.
 
-Restart the game after approving a change to `CoSave` in `BSX/bsx.ini`.
+### Approving a script in Mods
+
+After a click on **Approve & Enable** or **Approve Changes & Reload**, the line at the top of **Mods** says what happened:
+
+1. **Approved and queued reload** (yellow): the approval is saved and the script is about to reload. Nothing has run yet.
+2. **Approved and enabled ... (active now)** (green): the script has reloaded and is on, with its changes.
+3. **Approved ..., but its changes aren't active** (red): the approval is saved, but the script is off, paused or read-only. The line ends with the reason, for example `off: requires missing script 'base'`. Point at the script's state for the full error, fix it, then press **Reload**. You don't need to approve again unless the files change.
+
+If the approval itself is refused, the reason is shown in red and nothing changes. An approval only covers the files the line was shown for: when newer files wait by the time you click, it is refused, and you can look again and approve those. With an older BSX Lua, a click on a line that is no longer waiting is refused too.
+
+**Revoke approval** answers in the same place, in green, while the script reloads and runs read-only.
+
+Each line goes away by itself when it no longer describes the script: its state changes, other files wait for approval, the script is removed, or, for a refusal, you press **Reload**. A refusal stays while the page catches up with what made it fail; only a change after that ends it. Long reasons wrap. The line follows the overlay's language, except for the script's own error and a refusal's reason, which stay as they were reported.
+
+Restart the game after approving a change to `CoSave` in `BSX/bsx.ini`; the line says so when the script asked for it.
 In interactive mode, both DX12 and ReShade provide cursor position, buttons and hover
 state to scripts through `bsx.ui.mouse()`.
 

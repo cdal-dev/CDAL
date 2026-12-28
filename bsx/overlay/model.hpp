@@ -82,6 +82,7 @@ public:
     void erase(uintptr_t chain);
 };
 struct Plugin { std::string name, version, state, reason, status; };
+// state starts with the script's own state ("on", "off: reason", "pending"); "; errors=N" and diagnostics follow.
 struct ScriptRow { std::string folder, name, state; bool is_on = false, is_paused = false; };
 struct SettingEditRow { std::string section, key, value; };
 struct HookConflictEntry {
@@ -167,8 +168,40 @@ const bsx_lua_approval_service_v2* approval_service_v2(const bsx_interface&);
 std::vector<bsx_lua_pending_approval_v2> snapshot_pending_approvals_v2(const bsx_interface&);
 std::vector<std::string> snapshot_approved_scripts(const bsx_interface&);
 bool revoke_script_approval(const bsx_interface&, const std::string& folder, std::string& notice_out, size_t lang_idx = 0);
+// BSX_OK from an approval service means "saved, reload queued". It never means the script runs.
 bool approve_script_with_caps(const bsx_interface&, const std::string& folder, uint32_t caps_mask, std::string& notice_out,
-                              size_t lang_idx = 0, const std::string& sha256 = {});
+                              size_t lang_idx = 0, const std::string& sha256 = {}, bool* restart_out = nullptr);
+// What a full snapshot says about one script's approval.
+struct ScriptStanding {
+    std::string state;         // ScriptRow::state without its diagnostics; empty when the script has no row
+    std::string sha256;        // the files that wait for approval
+    uint32_t missing_caps = 0;
+    bool approved = false;     // Approval/3 lists it as approved
+    bool on = false, active = false; // active: on, not paused and not read-only
+    bool same(const ScriptStanding& o) const {
+        return state == o.state && sha256 == o.sha256 && missing_caps == o.missing_caps && approved == o.approved;
+    }
+};
+// What the Mods tab says about one approval, from the click until it no longer describes the script.
+struct ApprovalNotice {
+    enum class Phase : uint8_t { Queued, Active, Restart, Inactive, Failed, Revoked };
+    Phase phase = Phase::Queued;
+    std::string folder, text, detail;
+    std::string sha256; // the files the player approved; empty when only capabilities were missing
+    uint32_t caps = 0;
+    bool restart = false;
+    bool settled = false; // false while the reload, or a refusal's first snapshot, is still to come
+    ScriptStanding seen;  // at the click, then in the snapshot that settled it; a result goes away when it changes
+};
+ApprovalNotice request_approval(const bsx_interface&, const Model&, const std::string& folder, uint32_t caps_mask,
+                                size_t lang_idx = 0, const std::string& sha256 = {});
+ApprovalNotice request_revoke(const bsx_interface&, const Model&, const std::string& folder, size_t lang_idx = 0);
+// Adds a notice in place of an older one for the same folder.
+void put_approval_notice(std::vector<ApprovalNotice>&, ApprovalNotice);
+// Follows a full snapshot: settles what was queued and drops what no longer holds.
+void update_approval_notices(std::vector<ApprovalNotice>&, const Model&, size_t lang_idx = 0);
+// A ":reload" command answers a refusal ("reload before approving"), even when it changes nothing else.
+void drop_refusals_on_reload(std::vector<ApprovalNotice>&, std::string_view command);
 const bsx_lua_settings_service_v1* settings_service(const bsx_interface&);
 std::vector<SettingEditRow> list_script_settings(const bsx_interface&, const std::string& folder);
 bool save_script_setting(const bsx_interface&, const std::string& folder,

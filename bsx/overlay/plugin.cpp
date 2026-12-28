@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #include "overlay.hpp"
 #include <cdal/cdal.h>
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 
@@ -252,6 +253,7 @@ void App::frame() {
                 console_notice = tr(lang_idx, StrId::NoticeConsoleUnavail);
                 break;
             }
+            drop_refusals_on_reload(approval_notices, pending_commands[sent]);
             ++sent;
         }
         if (sent > 0) {
@@ -266,24 +268,20 @@ void App::frame() {
         pending_ui.clear();
         submitted_to_lua = true;
     }
-    if (!pending_approvals.empty()) {
-        for (const auto& folder : pending_approvals) {
-            (void)approve_script_changes(api, folder, approval_notice, lang_idx);
-        }
-        pending_approvals.clear();
-        submitted_to_lua = true;
+    if (!pending_cap_approvals.empty() || !pending_revokes.empty()) {
+        // A new click replaces older results. Notices still waiting for their reload stay.
+        approval_notices.erase(std::remove_if(approval_notices.begin(), approval_notices.end(),
+            [](const auto& n) { return n.settled || n.phase == ApprovalNotice::Phase::Failed; }), approval_notices.end());
     }
     if (!pending_cap_approvals.empty()) {
-        for (const auto& request : pending_cap_approvals) {
-            (void)approve_script_with_caps(api, request.folder, request.caps, approval_notice, lang_idx, request.sha256);
-        }
+        for (const auto& request : pending_cap_approvals)
+            put_approval_notice(approval_notices, request_approval(api, model, request.folder, request.caps, lang_idx, request.sha256));
         pending_cap_approvals.clear();
         submitted_to_lua = true;
     }
     if (!pending_revokes.empty()) {
-        for (const auto& folder : pending_revokes) {
-            (void)revoke_script_approval(api, folder, approval_notice, lang_idx);
-        }
+        for (const auto& folder : pending_revokes)
+            put_approval_notice(approval_notices, request_revoke(api, model, folder, lang_idx));
         pending_revokes.clear();
         submitted_to_lua = true;
     }
@@ -456,6 +454,7 @@ void App::frame() {
             next_model.conflicts_available = model.conflicts_available;
             next_model.conflict_channels = std::move(model.conflict_channels);
         } else {
+            update_approval_notices(approval_notices, next_model, lang_idx);
             std::vector<std::pair<uint64_t, uint64_t>> live_listboxes;
             for (const auto& sp : next_model.script_panels) {
                 const uint32_t wc = (std::min)(sp.widget_count, uint32_t(BSX_LUA_UI_V6_MAX_WIDGETS));

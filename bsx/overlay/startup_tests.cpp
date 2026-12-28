@@ -35,6 +35,47 @@ bsx_hotkeys_service_v1 hotkeys{sizeof hotkeys, 1,
     [](bsx_plugin*, uint32_t key, uint32_t modifiers, bsx_event_fn fn, void*, const char*, uint64_t* token) {
         check_thread(); CHECK(key == 0x79 && modifiers == 0); toggle = fn; *token = 1; return BSX_OK;
     }, [](bsx_plugin*, uint64_t) { return BSX_OK; }};
+// The Lua host as the overlay sees it: an approval is only queued until reload() runs, like its next FRAME.
+struct FakeLua {
+    std::string pending = "abc123", state = "errors=0; on (read-only: changes not allowed in BSX.Lua.dll.ini)", queued, commands;
+    bool on = true, refuse = false, approved = false, older = false; // older: a host without Approval/3
+    void reload(const char* next, bool is_on) { approved = !queued.empty(); pending.clear(); queued.clear(); state = next; on = is_on; }
+} lua;
+size_t lua_pending(void*, bsx_lua_pending_approval_v2* out, size_t cap) {
+    if (lua.pending.empty()) return 0;
+    if (out && cap) {
+        out[0] = {}; out[0].changes = 1;
+        strcpy_s(out[0].folder, "cam_mod"); strcpy_s(out[0].sha256, lua.pending.c_str());
+    }
+    return 1;
+}
+bsx_lua_approval_service_v2 approval2{sizeof approval2, BSX_LUA_APPROVAL_V2_VERSION, nullptr, lua_pending,
+    [](void*, const char*, uint32_t, uint8_t*, char*, size_t) -> int32_t {
+        CHECK(lua.older); lua.queued = lua.pending.empty() ? "files on disk" : lua.pending; return BSX_OK;
+    }};
+bsx_lua_approval_service_v3 approval3{sizeof approval3, BSX_LUA_APPROVAL_V3_VERSION, nullptr, lua_pending,
+    [](void*, const char* folder, const char* sha, uint32_t, uint8_t*, char* err, size_t cap) -> int32_t {
+        if (lua.refuse) { strcpy_s(err, cap, "script files changed since load; reload before approving"); return BSX_E_UNAVAILABLE; }
+        CHECK(std::strcmp(folder, "cam_mod") == 0); lua.queued = sha; return BSX_OK;
+    },
+    [](void*, bsx_lua_approved_script_v1* out, size_t cap) -> size_t {
+        if (lua.approved && out && cap) strcpy_s(out[0].folder, "cam_mod");
+        return lua.approved ? 1 : 0;
+    },
+    [](void*, const char*, char* err, size_t cap) -> int32_t {
+        if (lua.refuse) { strcpy_s(err, cap, "cannot save the approval list"); return BSX_E_UNAVAILABLE; }
+        return BSX_OK;
+    }};
+bsx_lua_console_service_v1 lua_console{sizeof lua_console, 1, nullptr,
+    [](void*, char* out, size_t cap) -> size_t { if (cap) *out = 0; return 1; },
+    [](void*, const char* text, size_t size) -> int { lua.commands.append(text, size); return 1; },
+    [](void*, char* out, size_t cap) -> size_t { if (cap) *out = 0; return 1; }};
+bsx_status_service_v1 statuses{sizeof statuses, 1, [] { return uint32_t{1}; }, [](uint32_t, bsx_status_row_v1* row) -> bsx_result {
+    *row = {};
+    strcpy_s(row->file, "scripts/cam_mod"); strcpy_s(row->name, "Camera Mod"); strcpy_s(row->status, lua.state.c_str());
+    row->state = lua.on ? BSX_PLUGIN_LOADED : BSX_PLUGIN_DISABLED;
+    return BSX_OK;
+}};
 }
 namespace bsx::overlay {
 void start_frame_generation(App&) {
@@ -109,6 +150,12 @@ int main(int argc, char** argv) {
         };
         api.get_service = [](const char* name) -> void* {
             if (std::strcmp(name, BSX_OVERLAY_HOST_SERVICE_V1) == 0) return nullptr; // a table in BSX.asi: no wait, fine at load
+            if (mode == "approval") {
+                if (std::strcmp(name, BSX_LUA_APPROVAL_SERVICE_V2) == 0) return &approval2;
+                if (std::strcmp(name, BSX_LUA_APPROVAL_SERVICE_V3) == 0) return lua.older ? nullptr : &approval3;
+                if (std::strcmp(name, "BSX.Status/1") == 0) return &statuses;
+                if (std::strcmp(name, "BSX.Lua.Console/1") == 0) return &lua_console;
+            }
             check_thread(); return mode != "no_keys" && std::strcmp(name, BSX_HOTKEYS_SERVICE) == 0 ? &hotkeys : nullptr;
         };
         api.subscribe = [](bsx_plugin*, uint32_t, bsx_event_fn, void*) { check_thread(); return BSX_OK; };
@@ -231,6 +278,98 @@ int main(int argc, char** argv) {
             toggle(BSX_EVENT_KEY, nullptr, nullptr); CHECK(!app->open);
             pointer_service->mouse_state(pointer_service->context, &x, &y, &buttons);
             CHECK(!buttons && !pointer_service->is_ui_hovered(pointer_service->context));
+        }
+        if (mode == "approval") {
+            // The whole path through FRAME: a click, the service's answer, then the state the runtime reports.
+            using Phase = ApprovalNotice::Phase;
+            const auto frame = [] { frame_callback(BSX_EVENT_FRAME, nullptr, nullptr); };
+            const auto click = [&] {
+                app->pending_cap_approvals.push_back({"cam_mod", 0, "abc123"});
+                frame();
+                CHECK(app->pending_cap_approvals.empty() && app->approval_notices.size() == 1);
+                return app->approval_notices[0];
+            };
+            const auto next = [&] { app->force_refresh = true; frame(); CHECK(app->approval_notices.size() == 1); return app->approval_notices[0]; };
+            app->open = true;
+            for (const bool works : {false, true}) {
+                lua = {};
+                CHECK(click().phase == Phase::Queued && lua.queued == "abc123");
+                CHECK(next().phase == Phase::Queued && next().text.find("active now") == std::string::npos);
+                if (works) lua.reload("errors=0; on", true);
+                else lua.reload("errors=1; last error: file size limit; off: file size limit", false);
+                const auto shown = next();
+                CHECK(shown.phase == (works ? Phase::Active : Phase::Inactive));
+                CHECK((shown.text.find("active now") != std::string::npos) == works);
+                CHECK((shown.text.find("off: file size limit") != std::string::npos) != works);
+            }
+            lua = {}; lua.refuse = true;
+            app->force_refresh = true; frame(); // the player sees this state when they click
+            CHECK(click().phase == Phase::Failed && lua.queued.empty());
+            CHECK(next().text == "script files changed since load; reload before approving");
+            // It has done its job once the script was reloaded with the newer files, or Reload was pressed.
+            const auto left = [&] { app->force_refresh = true; frame(); return app->approval_notices.size(); };
+            lua.pending = "def456";
+            CHECK(left() == 0);
+            lua.pending = "abc123"; CHECK(left() == 0);
+            CHECK(click().phase == Phase::Failed && left() == 1);
+            app->pending_commands.push_back(":reload cam_mod");
+            CHECK(left() == 0 && lua.commands == ":reload cam_mod" && left() == 0);
+            // The page can be older than the host at the click. The refusal has to outlive the refresh that catches up.
+            enum class Click { OlderHost, OlderHostGone, NewerFiles, Revoke };
+            for (const auto what : {Click::OlderHost, Click::OlderHostGone, Click::NewerFiles, Click::Revoke}) {
+                const bool revoke = what == Click::Revoke, older = what == Click::OlderHost || what == Click::OlderHostGone;
+                for (int end = 0; end < 5; ++end) {
+                    lua = {}; lua.older = older;
+                    if (revoke) { lua.pending.clear(); lua.approved = true; lua.state = "errors=0; on"; }
+                    app->approval_notices.clear();
+                    CHECK(left() == 0);
+                    const auto shown = app->model.pending_approvals_v2;
+                    CHECK(revoke ? shown.empty() : shown.size() == 1 && std::strcmp(shown[0].sha256, "abc123") == 0);
+                    // The host moves on, and the page still shows the old row.
+                    lua.refuse = !older;
+                    lua.pending = what == Click::OlderHostGone ? "" : "def456";
+                    if (revoke) { lua.approved = false; lua.state = "errors=0; on (read-only: changes approval hash missing or mismatched)"; }
+                    if (revoke) { app->pending_revokes.push_back("cam_mod"); frame(); }
+                    else (void)click();
+                    CHECK(app->model.pending_approvals_v2.size() == shown.size() && lua.queued.empty());
+                    const std::string text = older ? "Failed to approve cam_mod"
+                        : revoke ? "cannot save the approval list" : "script files changed since load; reload before approving";
+                    const auto readable = [&] {
+                        return app->approval_notices.size() == 1 && app->approval_notices[0].phase == Phase::Failed &&
+                               app->approval_notices[0].text == text;
+                    };
+                    CHECK(readable());
+                    if (end == 4) { // another click right away takes its place
+                        lua.refuse = false; lua.older = false;
+                        app->pending_revokes.push_back("other_mod"); frame();
+                        CHECK(app->approval_notices.size() == 1 && app->approval_notices[0].folder == "other_mod");
+                        continue;
+                    }
+                    frame(); // the refresh that FRAME put off at the click
+                    const auto& now = app->model.pending_approvals_v2;
+                    CHECK(lua.pending.empty() ? now.empty() : now.size() == 1 && lua.pending == now[0].sha256);
+                    CHECK(readable());
+                    CHECK(left() == 1 && readable() && left() == 1 && readable());
+                    lua.state.replace(0, 8, "errors=2"); // one more logged error is not another state
+                    CHECK(left() == 1 && readable());
+                    if (end == 0) lua.pending = "fed789";
+                    if (end == 1) lua.approved = !lua.approved, lua.older = false;
+                    if (end == 2) lua.state = "errors=1; last error: boom; off: boom", lua.on = false;
+                    if (end == 3) app->pending_commands.push_back(":reload cam_mod");
+                    CHECK(left() == 0 && left() == 0);
+                }
+            }
+            lua = {}; app->approval_notices.clear();
+            // Withdrawing: kept while the script runs read-only, gone when it fails.
+            lua = {}; lua.approved = true; lua.pending.clear(); lua.state = "errors=0; on";
+            CHECK(left() == 0);
+            app->pending_revokes.push_back("cam_mod");
+            CHECK(left() == 1 && left() == 1 && app->approval_notices[0].phase == Phase::Revoked);
+            lua.reload("errors=0; on (read-only: changes approval withdrawn)", true); lua.pending = "abc123";
+            CHECK(left() == 1 && left() == 1);
+            lua.state = "errors=1; last error: boom; off: boom"; lua.on = false;
+            CHECK(left() == 0);
+            app->open = false;
         }
         if (app->startup.ready() && mode != "success") {
             // A mod hotkey never waits for a renderer that holds the lock; the next free FRAME acts on it.

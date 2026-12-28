@@ -75,7 +75,68 @@ void approve(Fake& fake, const fs::path& root, const std::string& folder) {
     fake.settings["Changes/" + folder] = 1;
     fake.strings["Changes.SHA256/" + folder] = changes_fingerprint(Directory(root / folder).changes_snapshot());
 }
+// What an approval client may conclude, and when: BSX_OK only queues the reload. The hash stays in the
+// pending list until FRAME has reloaded the script; only then does the state say how it went.
+void approval_outcomes(const fs::path& root) {
+    const auto dir = root / "approval-outcomes", plugins = root / "approval-outcomes-plugins";
+    const char* changes = R"({"name":"Outcome","version":"1","lua_api":3,"changes":true})";
+    script(dir, "works", "bsx.log('works ran')", changes);
+    script(dir, "breaks", "error('boom at load')", changes);
+    script(dir, "refused", "bsx.log('refused ran')", changes);
+    const std::string name = "update_every_companion_that_is_close_enough_to_the_player_and_not_busy_with_a_task";
+    script(dir, "deep", "local function " + name + "(n) if n == 0 then error(string.rep('x', 200)) end local r = " + name +
+        "(n - 1) return r end " + name + "(20)", changes);
+    fs::create_directories(plugins);
+    const auto plugins_utf8 = plugins.u8string();
+    Fake fake; fake.api.plugin_dir_utf8 = plugins_utf8.c_str();
+    Host host(fake.api, dir); CHECK(host.start()); fake.frame();
+    auto* service = host.approval_v3_service();
+    const auto pending = [&] {
+        bsx_lua_pending_approval_v2 rows[4]{};
+        std::map<std::string, std::string> out;
+        const auto count = service->list_pending(service->context, rows, 4);
+        CHECK(count <= 4);
+        for (size_t i = 0; i < count; ++i) out[rows[i].folder] = rows[i].sha256;
+        return out;
+    };
+    const auto approved = [&](const std::string& folder) {
+        bsx_lua_approved_script_v1 rows[4]{};
+        const auto count = service->list_approved(service->context, rows, 4);
+        for (size_t i = 0; i < count && i < 4; ++i) if (folder == rows[i].folder) return true;
+        return false;
+    };
+    const auto state = [&](const std::string& folder) {
+        for (const auto& s : host.status()) if (s.folder == folder) return s.state;
+        return std::string("missing");
+    };
+    const auto before = pending();
+    CHECK(before.size() == 4);
+    uint8_t restart = 0; char err[256]{};
+    for (const char* folder : {"works", "breaks", "deep"})
+        CHECK(service->approve(service->context, folder, before.at(folder).c_str(), 0, &restart, err, sizeof err) == BSX_OK);
+    CHECK(service->approve(service->context, "refused", std::string(64, '0').c_str(), 0, &restart, err, sizeof err) != BSX_OK);
+    CHECK(std::string(err).find("changed since load") != std::string::npos);
+    CHECK(pending() == before && !approved("works") && !approved("breaks")); // queued, not reloaded
+    fake.frame();
+    const auto after = pending();
+    CHECK(after.size() == 1 && after.count("refused") && !approved("refused"));
+    CHECK(approved("works") && state("works") == "on");
+    CHECK(approved("breaks") && state("breaks").rfind("off: ", 0) == 0 && state("breaks").find("boom at load") != std::string::npos);
+    // A long traceback fills the status field before the state, so the overlay takes the state from the reason.
+    auto* rows = host.script_status_service();
+    uint32_t count = 0, deep = 0; bsx_status_row_v1 row{};
+    CHECK(rows->count(rows->context, &count) == BSX_OK);
+    for (uint32_t i = 0; i < count; ++i) {
+        CHECK(rows->at(rows->context, i, &row) == BSX_OK);
+        if (std::string(row.file) != "scripts/deep") continue;
+        ++deep;
+        CHECK(std::string(row.status).size() == sizeof row.status - 1 && std::string(row.status).find("; off:") == std::string::npos);
+        CHECK(row.reason == state("deep") && std::string(row.reason).rfind("off: ", 0) == 0);
+    }
+    CHECK(deep == 1);
+}
 void changes_permissions(const fs::path& root) {
+    approval_outcomes(root);
     // Independent Python hashlib vector for the documented length-prefixed format.
     CHECK(changes_fingerprint({{"a", "bc"}, {"ab", "c"}}) ==
           "c1a2fece94a87eb44747fa8618accf5ea6c2cee0aac14606c103317b5fe63523");

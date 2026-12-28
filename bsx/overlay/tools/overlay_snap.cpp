@@ -99,6 +99,7 @@ struct SnapOptions {
     std::string out_path;
     std::string self_test_dir;
     std::string design_path;
+    std::vector<ApprovalNotice> approval_notices; // self-test only
 };
 
 struct SnapResult {
@@ -120,6 +121,7 @@ struct SnapResult {
 
 // Final-frame bounds, in physical viewport pixels. Capture pointers never leave this thread.
 thread_local SnapResult* capture = nullptr;
+thread_local void (*wrapped_text)(const char*) = nullptr; // the widget table's own, while the self-test measures it
 // Game Lua callbacks do not run in a snapshot. A preset can describe their
 // local effect using set_state on a button. Reflect those same values in the
 // in-memory panel so its bound controls and the state inspector agree.
@@ -1059,6 +1061,7 @@ SnapResult run_snapshot(const SnapOptions& opt) {
     });
     snap_app.model.console_available = true;
     snap_app.model.settings_available = true;
+    snap_app.approval_notices = opt.approval_notices;
 
     SnapLuaUiShim ui_shim{};
     ui_shim.init(&panels, &lists);
@@ -1298,6 +1301,13 @@ SnapResult run_snapshot(const SnapOptions& opt) {
         if (capture) inspect_rect("widget", std::to_string(panel).c_str(), key,
                                   ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
     };
+    if (!opt.approval_notices.empty()) {
+        wrapped_text = ui.text_wrapped;
+        ui.text_wrapped = [](const char* text) {
+            wrapped_text(text);
+            inspect_rect("wrapped", "", text, ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
+        };
+    }
     tls_skin_env.inspect = inspect_rect;
     tls_skin_env.simulate_action = simulate_action;
     install_player_controls(ui);
@@ -2184,6 +2194,45 @@ int run_self_test(const std::string& dir_utf8) {
             const auto* hit=result.state.find("hit");
             if (!result.ok || !hit || hit->str_val!=(covered ? "above" : "below")) {
                 std::cerr << "wrong layer hit: " << result.error << " " << serialize_json(result.state) << "\n";
+                return 1;
+            }
+        }
+    }
+
+    // A long reason after an approval stays inside the window, at any width, scale and script.
+    {
+        std::string why = "off: ";
+        while (why.size() < 150) why += "param\xC3\xA8tre refus\xC3\xA9 ";
+        struct NoticeCase { const char* language; int width, height, scale; };
+        for (const auto& c : {NoticeCase{"FRE", 1280, 720, 100}, NoticeCase{"FRE", 640, 720, 100},
+                              NoticeCase{"FRE", 640, 900, 175}, NoticeCase{"FRE", 1280, 1080, 175}, NoticeCase{"JPN", 640, 720, 150}}) {
+            const size_t lang = locale_index_from_code(c.language);
+            ApprovalNotice n;
+            n.folder = "demo_mod";
+            n.phase = ApprovalNotice::Phase::Inactive;
+            n.text = tr_fmt(lang, StrId::NoticeApprovedInactive, {{"folder", n.folder}, {"state", why}});
+            n.detail = tr_fmt(lang, StrId::NoticeApprovedRestart, {{"folder", n.folder}});
+            SnapOptions o{};
+            o.owner = "demo_mod"; o.language = c.language;
+            o.width = c.width; o.height = c.height; o.ui_scale_pct = c.scale;
+            o.panels_path = panels_file.u8string();
+            o.approval_notices = {n};
+            o.out_path = (root / ("notice-" + std::string(c.language) + "-" + std::to_string(c.width) + "-" + std::to_string(c.scale) + ".png")).u8string();
+            const auto r = run_snapshot(o);
+            std::array<double, 4> text{}, detail{};
+            for (const auto& item : r.items.arr_val) {
+                const auto* id = item.find("id");
+                const auto* rect = item.find("rect");
+                if (!id || !rect || rect->arr_val.size() != 4 || item.find("full")) continue; // "full": part of it was clipped
+                auto* out = id->str_val == n.text ? &text : id->str_val == n.detail ? &detail : nullptr;
+                if (out) for (size_t i = 0; i < 4; ++i) (*out)[i] = rect->arr_val[i].num_val;
+            }
+            const double line = 10.0 * r.scale; // less than one line of text
+            if (!r.ok || std::abs(r.scale * 100 - c.scale) > 1 || text[2] <= 0 || detail[2] <= 0 || text[3] < 2 * line || detail[1] < text[1] + text[3] ||
+                text[0] < r.window_rect[0] || text[0] + text[2] > r.window_rect[0] + r.window_rect[2] ||
+                detail[0] + detail[2] > r.window_rect[0] + r.window_rect[2]) {
+                std::cerr << "approval notice clipped: " << c.language << " " << c.width << " at " << c.scale << "% " << r.error << " "
+                          << serialize_json(r.items) << "\n";
                 return 1;
             }
         }
