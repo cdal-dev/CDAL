@@ -1,0 +1,1 @@
+- **BSX Overlay: long Arabic texts read from top to bottom.** When a message, tooltip, label or button text took more than one line, the end of the sentence came first. Lines now follow the sentence, and a line that starts with a file name keeps the right-to-left order ([languages](../bsx/overlay/README.md#multi-language-support-fonts-and-rtl)).

@@ -100,6 +100,8 @@ struct SnapOptions {
     std::string self_test_dir;
     std::string design_path;
     std::vector<ApprovalNotice> approval_notices; // self-test only
+    std::vector<bsx_lua_pending_approval_v2> pending_approvals; // self-test only
+    bool settings_tab = false; // self-test only
 };
 
 struct SnapResult {
@@ -122,6 +124,7 @@ struct SnapResult {
 // Final-frame bounds, in physical viewport pixels. Capture pointers never leave this thread.
 thread_local SnapResult* capture = nullptr;
 thread_local void (*wrapped_text)(const char*) = nullptr; // the widget table's own, while the self-test measures it
+thread_local bool (*plain_player_button)(const char*, const char*, bool, float, const float*) = nullptr; // likewise
 // Game Lua callbacks do not run in a snapshot. A preset can describe their
 // local effect using set_state on a button. Reflect those same values in the
 // in-memory panel so its bound controls and the state inspector agree.
@@ -804,9 +807,7 @@ WidgetsV1 make_snap_widgets_table() {
             return ImGui::SliderInt(s.c_str(), v, vmin, vmax, (fmt && fmt[0]) ? fmt : "%d");
         },
         [](const char* text) {
-            ImGui::PushTextWrapPos(0.0f);
-            ImGui::TextUnformatted(shape_imgui_text(text).c_str());
-            ImGui::PopTextWrapPos();
+            draw_wrapped_text(text);
         },
         [](const char* label) { ImGui::SeparatorText(shape_imgui_label(label).c_str()); },
         [] { ImGui::Spacing(); },
@@ -1062,6 +1063,8 @@ SnapResult run_snapshot(const SnapOptions& opt) {
     snap_app.model.console_available = true;
     snap_app.model.settings_available = true;
     snap_app.approval_notices = opt.approval_notices;
+    snap_app.model.pending_approvals_v2 = opt.pending_approvals;
+    for (const auto& pa : opt.pending_approvals) snap_app.model.approved_scripts.push_back(pa.folder);
 
     SnapLuaUiShim ui_shim{};
     ui_shim.init(&panels, &lists);
@@ -1182,7 +1185,7 @@ SnapResult run_snapshot(const SnapOptions& opt) {
     if (opt.mode == SnapMode::Hub) {
         snap_app.open.store(true, std::memory_order_relaxed);
         snap_app.play_through.store(false, std::memory_order_relaxed);
-        snap_app.active_tab = 1;
+        snap_app.active_tab = opt.settings_tab ? 5 : 1;
         snap_app.mods_stacked_view = false;
         snap_app.structured_ui = true;
         snap_app.selected_mod_owner = owner;
@@ -1301,7 +1304,8 @@ SnapResult run_snapshot(const SnapOptions& opt) {
         if (capture) inspect_rect("widget", std::to_string(panel).c_str(), key,
                                   ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
     };
-    if (!opt.approval_notices.empty()) {
+    const bool self_measure = !opt.approval_notices.empty() || !opt.pending_approvals.empty() || opt.settings_tab;
+    if (self_measure) {
         wrapped_text = ui.text_wrapped;
         ui.text_wrapped = [](const char* text) {
             wrapped_text(text);
@@ -1311,6 +1315,14 @@ SnapResult run_snapshot(const SnapOptions& opt) {
     tls_skin_env.inspect = inspect_rect;
     tls_skin_env.simulate_action = simulate_action;
     install_player_controls(ui);
+    if (self_measure) {
+        plain_player_button = ui.player_button;
+        ui.player_button = [](const char* label, const char* tag, bool active, float scale, const float* tint) {
+            const bool pressed = plain_player_button(label, tag, active, scale, tint);
+            if (!std::strcmp(tag, "text")) inspect_rect("text_button", "", label, ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
+            return pressed;
+        };
+    }
     ui.title_font = draw_fonts[BSX_LUA_FONT_CLEAN];
     page_host.attach(ui, tls_skin_env);
     struct CaptureGuard { ~CaptureGuard() { capture = nullptr; } } guard;
@@ -2234,6 +2246,46 @@ int run_self_test(const std::string& dir_utf8) {
                 std::cerr << "approval notice clipped: " << c.language << " " << c.width << " at " << c.scale << "% " << r.error << " "
                           << serialize_json(r.items) << "\n";
                 return 1;
+            }
+        }
+    }
+
+    // A script that waits for approval, and the texts in Settings: nothing is cut off at the window's right edge,
+    // and the plain buttons move to a new row when they don't fit. Settings can end below the fold, so only its first
+    // texts count.
+    for (const bool settings : {false, true}) {
+        for (const char* language : {"ENG", "FRE", "JPN", "ARA"}) {
+            for (const int width : {1280, 560}) {
+                SnapOptions o{};
+                o.owner = "demo_mod"; o.language = language;
+                o.width = width; o.height = 1600; o.ui_scale_pct = 175;
+                o.panels_path = panels_file.u8string();
+                o.settings_tab = settings;
+                if (!settings) {
+                    bsx_lua_pending_approval_v2 pa{};
+                    strcpy_s(pa.folder, "demo_mod");
+                    strcpy_s(pa.name, "A demonstration script with a rather long name");
+                    strcpy_s(pa.summary, "Approve script hash, Gameplay & World Changes, Live Game Reads");
+                    pa.changes = 1;
+                    pa.missing_caps_mask = BSX_LUA_CAP_SERVER_COMMANDS | BSX_LUA_CAP_SNAPSHOT_PROVIDER;
+                    o.pending_approvals = {pa};
+                }
+                o.out_path = (root / (std::string(settings ? "settings-" : "approval-") + language + "-" + std::to_string(width) + ".png")).u8string();
+                const auto r = run_snapshot(o);
+                size_t texts = 0, buttons = 0;
+                bool cut = false;
+                for (const auto& item : r.items.arr_val) {
+                    const auto* kind = item.find("kind");
+                    if (!kind || (kind->str_val != "wrapped" && kind->str_val != "text_button")) continue;
+                    ++(kind->str_val == "wrapped" ? texts : buttons);
+                    const auto* rect = item.find("full") ? item.find("full") : item.find("rect");
+                    cut = cut || rect->arr_val[0].num_val + rect->arr_val[2].num_val > r.window_rect[0] + r.window_rect[2];
+                }
+                if (!r.ok || cut || texts < (settings ? 2u : 3u) || buttons < (settings ? 1u : 2u)) {
+                    std::cerr << (settings ? "settings" : "approval") << " text cut off: " << language << " " << width << " texts "
+                              << texts << " buttons " << buttons << " " << r.error << " " << serialize_json(r.items) << "\n";
+                    return 1;
+                }
             }
         }
     }

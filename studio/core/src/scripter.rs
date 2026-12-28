@@ -494,6 +494,9 @@ pub fn set_script_approval(bin64: &Path, id: &str, approved: bool) -> Result<Ins
     };
     let (_, _, _, changes, native) = manifest_summary(&script_dir, id)
         .ok_or_else(|| Error::new(format!("{id}/script.json is missing required fields")))?;
+    if approved {
+        crate::check::refuse_oversized(&script_dir)?;
+    }
     let sha256 = changes_sha256(&script_dir)?;
     let ini_path = bin64.join("BSX").join("plugins").join("BSX.Lua.dll.ini");
     if let Some(parent) = ini_path.parent() {
@@ -551,6 +554,7 @@ pub fn approve_with_capabilities(bin64: &Path, id: &str) -> Result<ConsentOutcom
         ));
     }
 
+    crate::check::refuse_oversized(&script_dir)?;
     let pre = deploy_preflight(&script_dir, &bin64)?;
     let updates: Vec<(String, String)> = pre
         .items
@@ -598,6 +602,9 @@ pub fn deploy_and_approve(source_dir: &Path, bin64: &Path, script_id: Option<&st
     }
     let (_, _, _, changes, native) = manifest_summary(source_dir, &id)
         .ok_or_else(|| Error::new("script.json is missing required name/version fields"))?;
+    if changes || native {
+        crate::check::refuse_oversized(source_dir)?;
+    }
 
     let target = bin64.join("BSX").join("scripts").join(&id);
     fs::create_dir_all(&target)?;
@@ -2366,9 +2373,10 @@ struct StagedDropScript {
 }
 
 pub(crate) fn is_symlink_or_junction(path: &Path) -> bool {
-    let Ok(meta) = fs::symlink_metadata(path) else {
-        return false;
-    };
+    fs::symlink_metadata(path).is_ok_and(|meta| is_link(&meta))
+}
+
+pub(crate) fn is_link(meta: &fs::Metadata) -> bool {
     if meta.file_type().is_symlink() {
         return true;
     }
@@ -5104,6 +5112,34 @@ mod tests {
         let ini = fs::read_to_string(bin64.join("BSX/plugins/BSX.Lua.dll.ini")).unwrap();
         assert!(ini.contains("ServerCommands=1"));
         assert!(ini.contains("[Changes.SHA256]"));
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn oversized_scripts_are_not_approved() {
+        let root = temp_dir("oversized");
+        let src = root.join("big");
+        let bin64 = root.join("bin64");
+        let ini = bin64.join("BSX/plugins/BSX.Lua.dll.ini");
+        fs::create_dir_all(src.join("lib")).unwrap();
+        fs::create_dir_all(bin64.join("BSX/plugins")).unwrap();
+        fs::write(src.join("script.json"), br#"{"name":"Big","version":"1.0","lua_api":4,"changes":true}"#).unwrap();
+        fs::write(src.join("main.lua"), b"return true").unwrap();
+        fs::write(src.join("lib/not-code.lua"), vec![b' '; 262145]).unwrap();
+        fs::write(src.join("lib/kit.lua"), vec![b' '; 262145]).unwrap();
+        let refused = |e: Error| assert!(["lib/kit.lua", "262145", "262144"].iter().all(|s| e.to_string().contains(s)), "{e}");
+        refused(deploy_and_approve(&src, &bin64, Some("big")).unwrap_err());
+        assert!(!bin64.join("BSX/scripts/big").exists() && !ini.exists());
+
+        // At the limit it is approved. A file that grew after that is refused, and taking the approval back works.
+        fs::write(src.join("lib/kit.lua"), vec![b' '; 262144]).unwrap();
+        deploy_and_approve(&src, &bin64, Some("big")).unwrap();
+        let before = fs::read_to_string(&ini).unwrap();
+        fs::write(bin64.join("BSX/scripts/big/lib/kit.lua"), vec![b' '; 262145]).unwrap();
+        refused(set_script_approval(&bin64, "big", true).unwrap_err());
+        refused(approve_with_capabilities(&bin64, "big").unwrap_err());
+        assert_eq!(fs::read_to_string(&ini).unwrap(), before);
+        set_script_approval(&bin64, "big", false).unwrap();
         let _ = fs::remove_dir_all(&root);
     }
 

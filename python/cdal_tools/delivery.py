@@ -270,7 +270,9 @@ def publish(builds: list[str], verified: dict[str, dict], repository: str, token
                 if attempt == PUSH_TRIES:
                     raise
                 time.sleep(2 * attempt)
-                git.run("fetch", "--quiet", "--depth", "1", "origin", "+main:refs/remotes/origin/main", net=True)
+                # The full name: with fetch.prune on, Git 2.55 deletes origin/main when the source is only `main`.
+                git.run("fetch", "--quiet", "--depth", "1", "origin", "+refs/heads/main:refs/remotes/origin/main",
+                        net=True)
     raise AssertionError("unreachable")
 
 

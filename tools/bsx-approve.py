@@ -126,6 +126,18 @@ def snapshot(folder: Path) -> dict[str, bytes]:
     return files
 
 
+def refuse_oversized(files: dict[str, bytes]) -> None:
+    """The game would not load these after an approval: a Lua source (main.lua, or a module `require` can name)
+    over 256 KiB, or a settings.ini over 64 KiB. The same rule as `bsx_doctor.refuse_oversized`."""
+    for name in sorted(files):
+        lower = name.lower()
+        source = (len(name) <= 68 and re.fullmatch(r"[a-z0-9_]+(/[a-z0-9_]+){0,2}\.lua", lower)
+                  and lower != "data.lua" and not lower.startswith("data/"))
+        limit = 262144 if source else 65536 if lower == "settings.ini" else None
+        if limit and len(files[name]) > limit:
+            raise ValueError(f"{name} is {len(files[name])} bytes (maximum {limit} bytes)")
+
+
 def fingerprint(files: dict[str, bytes]) -> str:
     digest = hashlib.sha256(b"BSX changes v1\n")
     for name in sorted(n for n in files if n.lower() != "settings.ini"):
@@ -344,6 +356,7 @@ def approve(bin64: Path, names: list[str], ask=None, log=print) -> int:
 
     values: dict[tuple[str, str], str] = {}
     approved = 0
+    left = False  # something was refused or declined
     cap_requesters: dict[str, list[str]] = {}
     for folder in chosen:
         try:
@@ -351,8 +364,10 @@ def approve(bin64: Path, names: list[str], ask=None, log=print) -> int:
                 raise ValueError("unsafe script folder name")
             files = snapshot(folder)
             obj = manifest(next((d for n, d in files.items() if n.lower() == "script.json"), b""))
+            refuse_oversized(files)
         except (OSError, ValueError, UnicodeError, RecursionError) as error:
             log(f"{folder.name}: not approved: {error}")
+            left = True
             continue
         tiers = [t for f, t in (("changes", "Changes"), ("native", "Native")) if obj.get(f)]
         digest = fingerprint(files)
@@ -377,6 +392,7 @@ def approve(bin64: Path, names: list[str], ask=None, log=print) -> int:
                 log(f"  SHA-256 {digest}")
                 if ask is not None and not ask(f"Approve {folder.name}? [y/N] "):
                     log(f"{folder.name}: not approved.")
+                    left = True
                 else:
                     for tier in tiers:
                         values[(tier, folder.name)] = "1"
@@ -417,6 +433,7 @@ def approve(bin64: Path, names: list[str], ask=None, log=print) -> int:
         log(f"Capability {sec}.{ini_key}=1 needed by {req_str}: enables {desc}.")
         if ask is not None and not ask(f"Enable {ini_key}=1 in {target_path.name}? [y/N] "):
             log(f"  {sec}.{ini_key} left unchanged.")
+            left = True
             continue
         if target_path == lua_ini_path:
             values[(sec, ini_key)] = "1"
@@ -447,7 +464,7 @@ def approve(bin64: Path, names: list[str], ask=None, log=print) -> int:
         log(f"Wrote {approved} script approval(s) and updated BSX settings. Restart the game to load them. "
             "A change to a script's files (other than settings.ini and data/) needs a new approval.")
     else:
-        log("Everything installed is already approved and configured.")
+        log("Nothing was changed." if left else "Everything installed is already approved and configured.")
     return approved
 
 

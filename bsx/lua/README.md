@@ -154,7 +154,7 @@ bsx.log(labels.slot(1))
 
 Run `lua-check` or Companion's **Check** before shipping. These and `bsx-doctor` check even modules selected by a computed name. They warn above 240,000 bytes and report the path, size and maximum above the limit. The host checks a module when required. After editing or adding source, review the changed files and approve Changes or Native scripts again. An old approval cannot grant permission to the edited code.
 
-`script.json` and the optional `settings.ini` each have a separate **64 KiB (65,536 bytes)** limit, including in `data_only` packs. If either is too large, `cdal-studio check <folder> --json` returns a failed checklist item and exits with code 1. Reduce the named file and check again. Studio cannot determine requirements until it can read the manifest.
+`script.json` and the optional `settings.ini` each have a separate **64 KiB (65,536 bytes)** limit, including in `data_only` packs. If either is too large, `cdal-studio check <folder> --json` returns a failed checklist item and exits with code 1. Reduce the named file and check again. `settings.ini` must also be a regular file: Companion, `lua-check` and `bsx-doctor` report a link, junction or folder with that name. Studio cannot determine requirements until it can read the manifest.
 
 `require('name')` loads `name.lua` from the script's own folder, and `require('lib.name')` loads `lib/name.lua`. Use 1 to 3 parts of letters, digits and `_`, at most 64 bytes including dots, matched without case. Each module runs once, with the same sandbox as `main.lua`, and `require` returns what it returned (`true` if nothing). Later calls return the same value. A module that requires itself, directly or through another, fails with `requires itself (a loop)`. A script loads at most 64 modules. `main`, `data` and anything in the top-level `data/` can't be loaded. A script with changes or native approval loads only files from its approved snapshot, so the approval covers every module. In the native tier, `require('ffi')` and `require('bit')` still return those libraries. `lua-check` reports a module that isn't in the folder. The console has no folder, so it has no `require`. Source and manifest files must be regular files without links/reparse points.
 
@@ -597,6 +597,8 @@ Every example script, its default hotkey and what it shows is listed in [Example
    shows each script's name, author, tier, files and SHA-256, asks before each
    one, and writes the lines into `BSX/plugins/BSX.Lua.dll.ini`, keeping the
    file's other lines. `--yes` skips the question, for automated test runs.
+   These tools and Companion refuse a script that is too big to load ([limits](#lua-source-files-and-modules)):
+   they name the file, its size and the maximum, and write no approval for it.
 3. To reload `hello` and its dependents, submit **`:reload hello`** through
    `BSX.Lua.Console/1` (for example, the overlay console when already enabled).
    Use the folder name, not the manifest display name. The existing bounded

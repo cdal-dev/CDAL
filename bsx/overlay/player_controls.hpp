@@ -65,6 +65,7 @@ inline bool player_button(const char* label, const char* tag, bool active, float
     const bool row = key == "mod" || key == "camera";
     const bool nav = key.substr(0,4) == "nav_";
     const bool status = key == "status";
+    const bool plain = key == "text"; // no symbol, only the row wrapping
     const bool toolbar = nav || key == "language" || key == "top_pinned" || key == "pin_play";
     const auto text = shape_imgui_label(label);
     const std::string_view view(text.c_str());
@@ -73,7 +74,7 @@ inline bool player_button(const char* label, const char* tag, bool active, float
     const float s = scale;
     const float margin = std::round((row ? 11 : nav ? 8 : 9)*s);
     const float icon = std::round(16*s);
-    const float lead = margin + icon + std::round(7*s);
+    const float lead = plain ? margin : margin + icon + std::round(7*s);
     const float height = (std::max)(std::round((toolbar ? 32 : row ? 32 : 28)*s), size.y+6*s);
     const float width = row ? ImGui::GetContentRegionAvail().x : std::ceil(lead + size.x + margin);
     if (!row && ImGui::GetContentRegionAvail().x < width && ImGui::GetCursorPosX() > ImGui::GetStyle().WindowPadding.x + 1)
@@ -107,7 +108,7 @@ inline bool player_button(const char* label, const char* tag, bool active, float
     if (!ImGui::IsItemVisible()) return pressed;
     auto* dl = ImGui::GetWindowDrawList();
     dl->PushClipRect(pos, {pos.x+width, pos.y+height}, true);
-    player_symbol(dl, key, {pos.x + margin, pos.y+std::round((height-icon)*.5f)}, s, mark);
+    if (!plain) player_symbol(dl, key, {pos.x + margin, pos.y+std::round((height-icon)*.5f)}, s, mark);
     dl->AddText({pos.x + lead, pos.y+std::round((height-size.y)*.5f)}, color, text.c_str(), end);
     dl->PopClipRect();
     return pressed;

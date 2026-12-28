@@ -72,6 +72,20 @@ function Get-Snapshot([string]$folder) {
     return $files
 }
 
+# The game would not load these after an approval: a Lua source (main.lua, or a module require can name)
+# over 256 KiB, or a settings.ini over 64 KiB. The same rule as bsx_doctor.refuse_oversized.
+function Assert-FileSizes($files) {
+    foreach ($name in ($files.Keys | Sort-Object)) {
+        $limit = 0
+        if ($name -ieq "settings.ini") { $limit = 65536 }
+        elseif ($name.Length -le 68 -and $name -cmatch '\A[A-Za-z0-9_]+(/[A-Za-z0-9_]+){0,2}\.[Ll][Uu][Aa]\z' -and
+                $name -notmatch '^data(/|\.lua$)' -and
+                $name -notmatch '(^|/)(CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9])(/|\.lua$)') { $limit = 262144 }
+        $size = ([byte[]]$files[$name]).Length
+        if ($limit -and $size -gt $limit) { throw "$name is $size bytes (maximum $limit bytes)" }
+    }
+}
+
 function Get-Fingerprint($files) {
     $sha = [Security.Cryptography.SHA256]::Create()
     $buffer = New-Object System.IO.MemoryStream
@@ -275,6 +289,7 @@ $overlayValues = New-Object System.Collections.Generic.List[object]
 $coreValues = New-Object System.Collections.Generic.List[object]
 $capRequesters = @{}
 $approved = 0
+$left = $false  # something was refused or declined
 
 foreach ($folder in $folders) {
     try {
@@ -283,8 +298,10 @@ foreach ($folder in $folders) {
         $manifestName = @($files.Keys | Where-Object { $_ -ieq "script.json" }) | Select-Object -First 1
         if (-not $manifestName) { throw "no script.json" }
         $manifest = $utf8.GetString([byte[]]$files[$manifestName]) | ConvertFrom-Json
+        Assert-FileSizes $files
     } catch {
         Write-Host "$($folder.Name): not approved: $($_.Exception.Message)"
+        $left = $true
         continue
     }
     $tiers = @()
@@ -314,6 +331,7 @@ foreach ($folder in $folders) {
             }
             if (-not $okApprove) {
                 Write-Host "$($folder.Name): not approved."
+                $left = $true
             } else {
                 foreach ($tier in $tiers) {
                     $values.Add(@{ section = $tier; key = $folder.Name; value = "1" })
@@ -356,6 +374,7 @@ foreach ($spec in $capSpecs) {
         $ans = Read-Host "Enable $($spec.key)=1 in ${fileLeaf}? [y/N]"
         if ($ans.Trim().ToLowerInvariant() -notin @("y", "yes")) {
             Write-Host "  $($spec.sec).$($spec.key) left unchanged."
+            $left = $true
             continue
         }
     }
@@ -389,6 +408,8 @@ if ($values.Count -or $wroteAny) {
     Write-Host ""
     Write-Host "Wrote $approved script approval(s) and updated BSX settings. Restart the game to load them."
     Write-Host "A change to a script's files (other than settings.ini and data\) needs a new approval."
+} elseif ($left) {
+    Write-Host "Nothing was changed."
 } else {
     Write-Host "Everything installed is already approved and configured."
 }

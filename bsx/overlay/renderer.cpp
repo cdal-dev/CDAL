@@ -1609,9 +1609,7 @@ struct Renderer {
                     return ImGui::SliderInt(s.c_str(), v, vmin, vmax, (fmt && fmt[0]) ? fmt : "%d");
                 },
                 [](const char* text) {
-                    ImGui::PushTextWrapPos(0.0f);
-                    ImGui::TextUnformatted(shape_imgui_text(text).c_str());
-                    ImGui::PopTextWrapPos();
+                    draw_wrapped_text(text);
                 },
                 [](const char* label) { ImGui::SeparatorText(shape_imgui_label(label).c_str()); },
                 [] { ImGui::Spacing(); },

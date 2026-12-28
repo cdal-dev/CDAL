@@ -2723,6 +2723,34 @@ int main(int argc, char** argv) {
                 CHECK(!shaped_nul.owned.empty());
                 CHECK(std::string(shaped_nul.c_str()) == "\xEF\xBB\xBB");
                 CHECK(std::string(shaped_nul.c_str() + 4) == "OK");
+
+                // Wrapped lines follow the sentence: they are cut before the text is put in visual order.
+                // Every character counts as one unit wide. Beh, Teh and Alef stand for three words.
+                std::string wrapped;
+                const auto wraps = [&](const char* text, float width, const char* expected) {
+                    const auto units = [](const char* s) {
+                        std::vector<uint32_t> cp;
+                        bidi_detail::decode_utf8(s, cp);
+                        return static_cast<float>(cp.size());
+                    };
+                    return wrap_arabic(text, width, units, wrapped) && wrapped == expected;
+                };
+                CHECK(wraps("\u0628 \u062A \u0627", 1, "\uFE8F\n\uFE95\n\uFE8D"));
+                CHECK(wraps("\u0628 \u062A \u0627", 3, "\uFE95 \uFE8F\n\uFE8D"));
+                CHECK(wraps("\u0628 \u062A \u0627", 5, shape_imgui_text("\u0628 \u062A \u0627").c_str()));
+                CHECK(wraps("\u0628\n\n\u062A\n", 8, "\uFE8F\n\n\uFE95\n"));
+                // A word wider than the line is cut and keeps its joined forms. Lam-Alef stays one character.
+                CHECK(wraps("\u0628\u0628\u0628", 2, "\uFE92\uFE91\n\uFE90"));
+                CHECK(wraps("\u0644\u064E\u0627 \u0628", 1, "\uFEFB\n\uFE8F"));
+                CHECK(wraps("\u0628\u062A", .5f, "\uFE91\n\uFE96"));
+                // File names and numbers stay readable. A line that starts with one keeps the paragraph's direction.
+                CHECK(wraps("\u0628 settings.ini 12/34 \u062A", 20, "settings.ini 12/34 \uFE8F\n\uFE95"));
+                CHECK(wraps("\u0628 settings.ini \u062A", 14, "settings.ini \uFE8F\n\uFE95"));
+                CHECK(wraps("\u0628 a.lua \u062A", 7, "a.lua \uFE8F\n\uFE95"));
+                CHECK(wraps("\u0628\u0628\u0628\u0628\u0628 a.lua \u062A", 7, "\uFE90\uFE92\uFE92\uFE92\uFE91\n\uFE95 a.lua"));
+                CHECK(wraps("\u0628\u0628\u0628\u0628\u0628 a.lua:", 6, "\uFE90\uFE92\uFE92\uFE92\uFE91\n:a.lua"));
+                wrapped = "kept";
+                CHECK(!wrap_arabic("ordinary text", 4, [](const char*) { return 1.f; }, wrapped) && wrapped == "kept");
             }
         }
         // Phase 1 & Phase 3: new [Overlay] config keys, full HUD/window/favorites/placement persistence,

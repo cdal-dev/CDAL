@@ -38,6 +38,27 @@ inline void forward_nested_wheel() {
 
 namespace panel {
 
+// A label that may take several lines. Arabic comes with its line breaks in place; ImGui wraps the rest.
+// Widget IDs keep using the unbroken label, so they don't change with the width.
+struct Caption {
+    std::string lines;
+    const char* begin;
+    const char* end;
+    float wrap;
+    Caption(const char* label, const ShapedUtf8& text, float width)
+        : begin(text.c_str()), end(ImGui::FindRenderedTextEnd(begin)), wrap(width) {
+        if (!label || width <= 0) return;
+        const std::string_view raw(label);
+        if (!wrap_for_font(raw.substr(0, raw.find("##")), width, ImGui::GetFont(), ImGui::GetFontSize(), lines)) return;
+        begin = lines.c_str();
+        end = begin + lines.size();
+        wrap = 0;
+    }
+    Caption(const Caption&) = delete;
+    Caption& operator=(const Caption&) = delete;
+    ImVec2 size() const { return ImGui::CalcTextSize(begin, end, false, wrap); }
+};
+
 inline float scale() { return (std::max)(0.5f, ImGui::GetFontSize() / 15.0f); }
 inline void wrap(float width) {
     if (ImGui::GetCurrentWindow()->DC.IsSameLine && ImGui::GetContentRegionAvail().x < width)
@@ -77,7 +98,8 @@ inline bool toggle(const char* label, bool* state) {
     wrap(track + (size.x ? 8*s + size.x : 0));
     const float room = (std::max)(1.f, ImGui::GetContentRegionAvail().x - track - 8*s);
     const float wrap_at = size.x > room ? room : 0.f;
-    if (wrap_at) size = ImGui::CalcTextSize(text.c_str(), end, false, wrap_at);
+    const Caption lines(label, text, wrap_at);
+    if (wrap_at) size = lines.size();
     const float width = track + (size.x ? 8*s + (std::min)(room, size.x) : 0);
     const float height = (std::max)({ImGui::GetFrameHeight(), radius*2, size.y});
     const auto p = ImGui::GetCursorScreenPos();
@@ -97,14 +119,13 @@ inline bool toggle(const char* label, bool* state) {
         dl->AddCircleFilled({p.x + (*state ? track-radius : radius), y}, radius-2.5f*s,
                             ImGui::GetColorU32(thumb), 24);
         dl->AddText(nullptr, 0, {p.x+track+8*s, y-std::floor(size.y*0.5f)},
-                    ImGui::GetColorU32(ImGuiCol_Text), text.c_str(), end, wrap_at);
+                    ImGui::GetColorU32(ImGuiCol_Text), lines.begin, lines.end, lines.wrap);
     }
     return clicked;
 }
 
 inline bool section(const char* label, bool initial) {
     const auto text = shape_imgui_label(label);
-    const auto end = ImGui::FindRenderedTextEnd(text.c_str());
     const auto id = ImGui::GetID(text.c_str());
     auto* storage = ImGui::GetStateStorage();
     // When the wide layout reveals a group, keep its controls visible on
@@ -115,7 +136,8 @@ inline bool section(const char* label, bool initial) {
     const float s = scale();
     const float width = (std::max)(1.0f, ImGui::GetContentRegionAvail().x);
     const float room = (std::max)(1.f, width-38*s);
-    const auto size = ImGui::CalcTextSize(text.c_str(), end, false, room);
+    const Caption lines(label, text, room);
+    const auto size = lines.size();
     const float h = (std::max)(std::round(32*s), size.y+10*s);
     const auto p = ImGui::GetCursorScreenPos();
     if (ImGui::InvisibleButton(text.c_str(), {width,h}, ImGuiButtonFlags_EnableNav)) {
@@ -133,7 +155,7 @@ inline bool section(const char* label, bool initial) {
     dl->AddLine({x-4*s,mid-d}, {x,mid+d}, ink, 1.6f*s);
     dl->AddLine({x,mid+d}, {x+4*s,mid-d}, ink, 1.6f*s);
     dl->AddText(nullptr, 0, {p.x+12*s, mid-size.y*0.5f}, ImGui::GetColorU32(ImGuiCol_Text),
-                text.c_str(), end, room);
+                lines.begin, lines.end, lines.wrap);
     return expanded;
 }
 
@@ -170,9 +192,10 @@ inline bool combo(const char* label, int* value, const char* items) {
     ImGui::BeginGroup();
     if (caption > 0) {
         ImGui::AlignTextToFramePadding();
-        if (caption > width) ImGui::PushTextWrapPos(ImGui::GetCursorPosX()+width);
-        ImGui::TextUnformatted(text.c_str(), ImGui::FindRenderedTextEnd(text.c_str()));
-        if (caption > width) ImGui::PopTextWrapPos();
+        const Caption lines(label, text, caption > width ? width : 0.f);
+        if (lines.wrap) ImGui::PushTextWrapPos(ImGui::GetCursorPosX()+width);
+        ImGui::TextUnformatted(lines.begin, lines.end);
+        if (lines.wrap) ImGui::PopTextWrapPos();
         if (!above) ImGui::SameLine(0,column-caption);
     }
     const float lead = caption > 0 && !above ? column : 0;
@@ -204,7 +227,8 @@ inline bool slider_as(const char* label, float* value, float lo, float hi, const
     const float left = stacked || caption == 0 ? 0 : label_column(width,caption,s);
     const auto origin = ImGui::GetCursorScreenPos();
     const bool multiline = stacked && caption > width;
-    const float label_height = multiline ? ImGui::CalcTextSize(text.c_str(), end, false, width).y
+    const Caption lines(label, text, multiline ? width : 0.f);
+    const float label_height = multiline ? lines.size().y
                                          : ImGui::GetTextLineHeight();
     const float top = stacked ? label_height+2*s : 0;
     if (width-left-field < 55*s) field = 0;
@@ -245,7 +269,8 @@ inline bool slider_as(const char* label, float* value, float lo, float hi, const
         dl->AddCircleFilled({thumb,mid}, 3.5f*s, ImGui::GetColorU32(center), 24);
     }
     if (multiline)
-        dl->AddText(nullptr, 0, origin, ImGui::GetColorU32(ImGuiCol_Text), text.c_str(), end, width);
+        dl->AddText(nullptr, 0, origin, ImGui::GetColorU32(ImGuiCol_Text),
+                    lines.begin, lines.end, lines.wrap);
     else if (caption > 0)
         ImGui::RenderTextClipped(origin, {origin.x+(stacked ? width : left-5*s), origin.y+(stacked ? top : h)},
                                  text.c_str(), end, nullptr, {0,0.5f});

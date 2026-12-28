@@ -350,6 +350,10 @@ def test_data_release_tries_again_when_the_site_was_published_in_between(status_
     commit, git = status_repo
     _only_out(monkeypatch, NEW, OLDER)
     commit([OK, OLDER])
+    # With pruning on, Git 2.55 deleted origin/main when the fetch named the branch only as `main`.
+    monkeypatch.setenv("GIT_CONFIG_COUNT", "1")
+    monkeypatch.setenv("GIT_CONFIG_KEY_0", "fetch.prune")
+    monkeypatch.setenv("GIT_CONFIG_VALUE_0", "true")
     run, raced = publish._Git.run, []
 
     def race(self, *args, **kwargs):

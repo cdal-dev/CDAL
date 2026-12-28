@@ -787,7 +787,7 @@ def _chord(value: str) -> str:
 def _settings(path: Path) -> dict[tuple[str, str], str]:
     result: dict[tuple[str, str], str] = {}
     section = ""
-    if not path.is_file():
+    if not bsx_doctor.present(path):
         return result
     for line in bsx_doctor.read_file(path, 65536).decode("utf-8-sig").splitlines():
         line = line.strip()
@@ -983,7 +983,7 @@ def check(folder: Path, db_path: Path, *, db: sourcedb.SourceDB | None = None) -
     try:
         settings = _settings(folder / "settings.ini")
     except (OSError, ValueError) as e:
-        _add(issues, "error", "settings", f"Cannot read settings.ini: {e}", "Save settings.ini as UTF-8 text of at most 65536 bytes.", "settings.ini")
+        _add(issues, "error", "settings", f"Cannot read settings.ini: {e}", "Save settings.ini as a regular UTF-8 text file of at most 65536 bytes, not a link or a folder.", "settings.ini")
         settings = {}
     try:
         paths = bsx_doctor.lua_sources(folder)

@@ -129,6 +129,17 @@ def checked_stat(path: Path):
     return s
 
 
+def present(path: Path) -> bool:
+    """False only when nothing has this name. A link to a missing file is there, and `read_file` refuses it."""
+    try:
+        path.lstat()
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+    except OSError:
+        pass  # there, but unreadable: read_file reports why
+    return True
+
+
 def read_file(path: Path, limit: int) -> bytes:
     before = checked_stat(path)
     if not stat.S_ISREG(before.st_mode) or before.st_size > limit:
@@ -210,6 +221,14 @@ def check_lua_sources(folder: Path, obj: dict, files: dict[str, bytes] | None, r
         if files is None:
             read_file(folder / rel, SOURCE_LIMIT)
     return valid
+
+
+def refuse_oversized(files: dict[str, bytes]) -> None:
+    """Before an approval is offered: the game would refuse a Lua source or settings.ini over its limit."""
+    for name in sorted(files):
+        limit = SOURCE_LIMIT if is_lua_source(name) else 65536 if name.lower() == "settings.ini" else None
+        if limit and len(files[name]) > limit:
+            raise ValueError(f"{name} is {len(files[name])} bytes (maximum {limit} bytes)")
 
 
 def snapshot(folder: Path) -> dict[str, bytes]:
@@ -360,7 +379,7 @@ class Report:
 
 
 def ini(path: Path, report: Report, schema=None, *, core=False) -> dict:
-    if not path.exists():
+    if not present(path):
         return {}
     try:
         data = read_file(path, 65536)
@@ -790,6 +809,7 @@ def approve(bin64: Path, names: list[str], ask=None, log=print) -> int:
                 raise ValueError("unsafe script folder name")
             files = snapshot(folder)
             obj = manifest(next((d for n, d in files.items() if n.lower() == "script.json"), b""))
+            refuse_oversized(files)
         except (OSError, ValueError, UnicodeError, RecursionError) as error:
             log(f"{folder.name}: not approved: {error}")
             continue

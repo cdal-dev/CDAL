@@ -754,6 +754,32 @@ def test_every_id_refused_means_nothing_is_committed(repo, monkeypatch):
     assert remote_log(repo) == [] and "nothing repaired" in log_text(repo)
 
 
+def test_the_daemon_picks_its_own_port(repo):
+    # A port picked by the runner could be taken by another program while the daemon loads (WinError 10048).
+    dq = ar.DiffQuery(repo["work"], repo["old_image"], repo["new_image"], OLD, NEW, lambda s: None, 60, wait=False)
+    try:
+        assert dq.p.args[-2:] == ["--port", "0"]
+        dq.wait()
+        assert dq.port > 0
+        client = {"__name__": "dq"}
+        exec(ar.DQ_CLIENT.format(port=dq.port), client)
+        assert client["ask"]({"cmd": "info"})["ok"]
+    finally:
+        dq.stop()
+
+
+def test_a_daemon_that_reports_no_port_is_refused():
+    dq = object.__new__(ar.DiffQuery)
+    dq.port, dq.log, dq.timeout, dq._started, dq._announced = 0, lambda s: None, 5, ar.time.monotonic(), False
+    dq.ready = ar.threading.Event()
+    dq.p = subprocess.Popen([sys.executable, "-c", "import sys; print('[diff-query] ready: x', file=sys.stderr, "
+                             "flush=True); sys.stdin.read()"], stdin=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    ar.threading.Thread(target=dq._read, daemon=True).start()
+    with pytest.raises(RuntimeError, match="reported no port"):
+        dq.wait()
+    assert dq.p.poll() is not None
+
+
 # --- Applying proposals (no images needed) ------------------------------------------------------------------
 
 def test_new_signatures_go_first_and_game_code_keeps_naming_its_signature():

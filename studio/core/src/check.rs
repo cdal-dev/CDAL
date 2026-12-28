@@ -1465,6 +1465,19 @@ fn lua_source_paths(root: &Path) -> Result<Vec<std::path::PathBuf>> {
     Ok(paths)
 }
 
+/// Refuses to approve a script that BSX Lua would then not load: a Lua source or settings.ini over its limit.
+pub(crate) fn refuse_oversized(root: &Path) -> Result<()> {
+    let mut files: Vec<_> = lua_source_paths(root)?.into_iter().map(|p| (p, LUA_SOURCE_LIMIT)).collect();
+    files.push((root.join("settings.ini"), LUA_CONFIG_LIMIT));
+    for (path, limit) in files {
+        let bytes = std::fs::symlink_metadata(&path).map(|m| if m.is_file() { m.len() } else { 0 }).unwrap_or(0);
+        if bytes > limit {
+            return Err(crate::Error::new(format!("Not approved: {}", size_detail(&text::rel(root, &path), bytes, limit))));
+        }
+    }
+    Ok(())
+}
+
 fn lua_fixes(items: &[Item]) -> Vec<Left> {
     items.iter().filter(|i| i.state == State::Fail).map(|i| Left {
         text: tr("Fix: {title}. {detail}", &[("title", i.title.clone()), ("detail", i.detail.clone())]),
@@ -1509,18 +1522,27 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, raw: &[u8], latest:
         }),
         vec!["script.json".into()],
     ));
-    // settings.ini is optional, including for data_only packs. Check its raw
-    // length without opening it, following a link or interpreting the INI.
-    if let Ok(meta) = std::fs::symlink_metadata(root.join("settings.ini")) {
-        if meta.is_file() && meta.len() > LUA_CONFIG_LIMIT {
-            items.push(item(
-                "settings_size",
-                "settings.ini fits BSX.Lua's 64 KiB limit",
-                State::Fail,
-                size_detail("settings.ini", meta.len(), LUA_CONFIG_LIMIT),
-                vec!["settings.ini".into()],
-            ));
+    // settings.ini is optional, including for data_only packs: only a missing one passes unseen. Check the entry
+    // and its raw length without opening it, following a link or interpreting the INI.
+    let problem = match std::fs::symlink_metadata(root.join("settings.ini")) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+        Err(e) => Some(("settings_file", format!("settings.ini: {e}"))),
+        Ok(meta) if crate::scripter::is_link(&meta) => {
+            Some(("settings_file", "settings.ini: links and junctions are not allowed.".into()))
         }
+        Ok(meta) if !meta.is_file() => Some(("settings_file", "settings.ini: expected a regular file.".into())),
+        Ok(meta) if meta.len() > LUA_CONFIG_LIMIT => {
+            Some(("settings_size", size_detail("settings.ini", meta.len(), LUA_CONFIG_LIMIT)))
+        }
+        Ok(_) => None,
+    };
+    if let Some((id, detail)) = problem {
+        let title = if id == "settings_size" {
+            "settings.ini fits BSX.Lua's 64 KiB limit"
+        } else {
+            "settings.ini is a regular file"
+        };
+        items.push(item(id, title, State::Fail, detail, vec!["settings.ini".into()]));
     }
     items.push(if has_main {
         item("entry", "main.lua or data_only tweaks.json exists", State::Ok, "main.lua present.", vec!["main.lua".into()])
@@ -2630,6 +2652,11 @@ mod tests {
         assert_eq!(oversized.left.len(), 1);
         assert_eq!(oversized.left[0].at, ["settings.ini"]);
         assert!(oversized.left[0].text.contains("65537 bytes (maximum 65536 bytes)"));
+        std::fs::remove_file(pack_dir.join("settings.ini")).unwrap();
+        std::fs::create_dir(pack_dir.join("settings.ini")).unwrap();
+        let folder = run(&cat, &pack_dir.join("script.json")).unwrap();
+        assert_eq!(folder.left.len(), 1);
+        assert!(folder.left[0].text.contains("settings.ini: expected a regular file."));
 
         // Verify Lua API 7 check + missing changes approval.
         std::fs::write(

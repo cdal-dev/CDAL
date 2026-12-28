@@ -302,7 +302,7 @@ def command(args) -> int:
     s = Session(pe.load_image(args.old_image), pe.load_image(args.new_image), args.old_build, args.new_build, db,
                 log=log)
     lock = threading.Lock()
-    if args.port:
+    if args.port is not None:
         srv = serve_tcp(s, args.port, lock)
         log(f"listening on 127.0.0.1:{srv.server_address[1]}")
     log("ready: one JSON request per line on stdin ({\"cmd\": \"info\"}; {\"cmd\": \"quit\"} ends it)")
@@ -317,5 +317,5 @@ def add_parser(sub) -> None:
     p.add_argument("new_image", help="the new build's exe or cdal-dump")
     p.add_argument("--old-build", help="the previous build's name, for ID values (`sym`)")
     p.add_argument("--new-build", help="the new build's name, for ID values (`sym`)")
-    p.add_argument("--port", type=int, default=0, help="also serve on 127.0.0.1:PORT")
+    p.add_argument("--port", type=int, help="also serve on 127.0.0.1:PORT (0: a free port, reported on stderr)")
     p.set_defaults(fn=command)

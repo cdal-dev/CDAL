@@ -2957,15 +2957,15 @@ void contents(App& a, const WidgetsV1& ui) {
                     const std::string safe_fl = safe_label(pa.folder);
                     const std::string msg = tr_fmt(lang, StrId::ApprovalConsentNeeded, {{"name", safe_nm}, {"folder", safe_fl}}) +
                         (caps_line.empty() ? "" : (" - " + caps_line));
-                    colored(msg.c_str(), c_warn);
+                    colored_wrapped(msg, c_warn);
                     if (pa.summary[0]) {
                         const std::string safe_sum = safe_label(pa.summary);
-                        const std::string det = "  " + tr_fmt(lang, StrId::ApprovalRequests, {{"summary", safe_sum}});
-                        colored(det.c_str(), c_muted);
+                        const std::string det = tr_fmt(lang, StrId::ApprovalRequests, {{"summary", safe_sum}});
+                        colored_wrapped(det, c_muted);
                     }
                     if (pa.missing_caps_mask & BSX_LUA_CAP_SERVER_COMMANDS) {
-                        const std::string shared = std::string("  ") + tr(lang, StrId::ApprovalGameplayShared);
-                        colored(shared.c_str(), c_muted);
+                        const std::string shared = tr(lang, StrId::ApprovalGameplayShared);
+                        colored_wrapped(shared, c_muted);
                     }
                     if (structured && ui.same_line) ui.same_line();
                     const std::string cmd = "@approve_caps:" + std::string(pa.folder) + ":" + std::to_string(pa.missing_caps_mask) +
@@ -2973,12 +2973,12 @@ void contents(App& a, const WidgetsV1& ui) {
                     const std::string btn_label = with_id(
                         tr(lang, pa.missing_caps_mask ? StrId::ApprovalApproveEnable : StrId::ApprovalApproveReload),
                         "approve_caps");
-                    (void)cmd_button(btn_label.c_str(), cmd.c_str());
+                    (void)cmd_button(btn_label.c_str(), cmd.c_str(), "text");
                     ui.pop_id();
                 } else if (pa.native != 0) {
                     const std::string safe_fl = safe_label(pa.folder);
                     const std::string msg = tr_fmt(lang, StrId::ApprovalWaitingNative, {{"folder", safe_fl}});
-                    colored(msg.c_str(), c_warn);
+                    colored_wrapped(msg, c_warn);
                 }
             }
             if (structured) ui.separator();
@@ -2989,16 +2989,16 @@ void contents(App& a, const WidgetsV1& ui) {
                     const std::string safe_nm = safe_label(pa.name);
                     const std::string safe_fl = safe_label(pa.folder);
                     const std::string msg = tr_fmt(lang, StrId::ApprovalPending, {{"name", safe_nm}, {"folder", safe_fl}});
-                    colored(msg.c_str(), c_warn);
+                    colored_wrapped(msg, c_warn);
                     if (ui.same_line) ui.same_line();
                     const std::string cmd = "@approve_caps:" + std::string(pa.folder) + ":0:" + pa.sha256;
                     const std::string btn_label = with_id(tr(lang, StrId::ApprovalApproveReload), "approve_reload");
-                    (void)cmd_button(btn_label.c_str(), cmd.c_str());
+                    (void)cmd_button(btn_label.c_str(), cmd.c_str(), "text");
                     ui.pop_id();
                 } else if (pa.native != 0) {
                     const std::string safe_fl = safe_label(pa.folder);
                     const std::string msg = tr_fmt(lang, StrId::ApprovalWaitingNative, {{"folder", safe_fl}});
-                    colored(msg.c_str(), c_warn);
+                    colored_wrapped(msg, c_warn);
                 }
             }
             if (structured) ui.separator();
@@ -3136,10 +3136,10 @@ void contents(App& a, const WidgetsV1& ui) {
         const StrId src_id = a.locale.source == BSX_LOCALE_SOURCE_GAME
             ? StrId::OverlayLangSourceGame
             : (a.locale.source == BSX_LOCALE_SOURCE_OVERRIDE ? StrId::OverlayLangSourceOverride : StrId::OverlayLangSourceDefault);
-        colored(tr_fmt(lang, src_id, {{"lang", active_lbl}}).c_str(), c_muted);
-        if (!a.locale.notice.empty()) colored(a.locale.notice.c_str(), c_ok);
+        colored_wrapped(tr_fmt(lang, src_id, {{"lang", active_lbl}}), c_muted);
+        if (!a.locale.notice.empty()) colored_wrapped(a.locale.notice, c_ok);
         if (a.locale.reshade_glyph_fallback) {
-            colored(tr_fmt(lang, StrId::OverlayReshadeFontFallback, {{"lang", active_lbl}}).c_str(), c_warn);
+            colored_wrapped(tr_fmt(lang, StrId::OverlayReshadeFontFallback, {{"lang", active_lbl}}), c_warn);
         }
     };
 
@@ -3185,7 +3185,7 @@ void contents(App& a, const WidgetsV1& ui) {
                 : ((ab == OverlayBackend::ReShade || a.reshade) ? tr(lang, StrId::OverlayBackendReshade)
                    : (ab == OverlayBackend::Dx12 ? tr(lang, StrId::OverlayBackendDx12)
                       : tr(lang, StrId::OverlayBackendAuto)));
-            colored(tr_fmt(lang, StrId::OverlayBackendActive, {{"backend", active_lbl}}).c_str(), c_muted);
+            colored_wrapped(tr_fmt(lang, StrId::OverlayBackendActive, {{"backend", active_lbl}}), c_muted);
             if (!a.backend_notice.empty()) colored(a.backend_notice.c_str(), c_warn);
         }
         {
@@ -3305,7 +3305,7 @@ void contents(App& a, const WidgetsV1& ui) {
         hover_tip(tr(lang, StrId::OverlayKeepVisibleTip));
         if (ui.same_line) ui.same_line();
         const std::string pin_now_lbl = with_id(tr(lang, StrId::OverlayPinPlayNow), "pin_play_now");
-        (void)cmd_button(pin_now_lbl.c_str(), "@pin_play");
+        (void)cmd_button(pin_now_lbl.c_str(), "@pin_play", "text");
 
         bool dev_tabs = a.config.show_dev_tabs;
         const std::string dev_lbl = with_id(tr(lang, StrId::OverlayShowDevTabs), "show_dev_tabs");
@@ -3325,10 +3325,10 @@ void contents(App& a, const WidgetsV1& ui) {
         if (!a.layout_notice.empty()) colored(a.layout_notice.c_str(), c_ok);
 
         ui.separator();
-        colored(tr(lang, StrId::OverlayTipStacked), c_muted);
-        colored(tr(lang, StrId::OverlayTipSubtabs), c_muted);
-        colored(tr_fmt(lang, StrId::OverlayTipHudDrag, {{"key", tk}}).c_str(), c_muted);
-        colored(a.model.versions.c_str(), c_muted);
+        colored_wrapped(tr(lang, StrId::OverlayTipStacked), c_muted);
+        colored_wrapped(tr(lang, StrId::OverlayTipSubtabs), c_muted);
+        colored_wrapped(tr_fmt(lang, StrId::OverlayTipHudDrag, {{"key", tk}}), c_muted);
+        colored_wrapped(a.model.versions, c_muted);
         ui.pop_id();
     };
 
@@ -3722,7 +3722,7 @@ void contents(App& a, const WidgetsV1& ui) {
                             const std::string scmd = "@settings:" + selected->owner;
                             const std::string s_lbl = with_id(
                                 tr(lang, a.settings_folder == selected->owner ? StrId::ModsHideIni : (player ? StrId::ModsOptions : StrId::ModsIniSettings)), "mod_ini");
-                            (void)cmd_button(s_lbl.c_str(), scmd.c_str());
+                            (void)cmd_button(s_lbl.c_str(), scmd.c_str(), "text");
                         }
                         if (selected->is_on) {
                             if (ui.same_line) ui.same_line();
@@ -3734,13 +3734,13 @@ void contents(App& a, const WidgetsV1& ui) {
                             if (ui.same_line) ui.same_line();
                             const std::string rcmd = ":reload " + selected->owner;
                             const std::string rel_lbl = with_id(tr(lang, StrId::ModsReload), "mod_reload");
-                            (void)cmd_button(rel_lbl.c_str(), rcmd.c_str());
+                            (void)cmd_button(rel_lbl.c_str(), rcmd.c_str(), "text");
                         }
                         if (std::find(a.model.approved_scripts.begin(), a.model.approved_scripts.end(), selected->owner) !=
                             a.model.approved_scripts.end()) {
                             if (ui.same_line) ui.same_line();
                             const std::string revoke = with_id(tr(lang, StrId::ModsRevoke), "mod_revoke");
-                            (void)cmd_button(revoke.c_str(), ("@revoke:" + selected->owner).c_str());
+                            (void)cmd_button(revoke.c_str(), ("@revoke:" + selected->owner).c_str(), "text");
                         }
                     }
                     ui.pop_id();

@@ -1750,8 +1750,9 @@ void CustomUiRenderer::render_node(RenderCtx& rctx, const UiNode& node,
                 ImGui::GetFontSize()*(node.kind == UiNodeKind::Heading ? 1.25f : 1.f);
             const auto& mode = node.style.text_overflow;
             const bool wrap = mode.empty() || mode == "wrap";
-            const float wrap_width = wrap ? target_w : 0.f;
             fit_caption(font, shaped, px, target_w, mode, s);
+            const bool ready = wrap && wrap_for_font(txt, target_w, font, px, shaped);
+            const float wrap_width = wrap && !ready ? target_w : 0.f;
             const auto sz = font->CalcTextSizeA(px, FLT_MAX, wrap_width, shaped.c_str());
             const float factor = node.style.text_align == "center" ? .5f : node.style.text_align == "right" ? 1.f : 0.f;
             const float bh = !node.has_h ? sz.y : wrap ? (std::max)(sz.y,node.h*s) : node.h*s;
@@ -1768,9 +1769,7 @@ void CustomUiRenderer::render_node(RenderCtx& rctx, const UiNode& node,
             ImGui::Dummy(ImVec2((std::min)(target_w, sz.x), sz.y + 2.0f * s));
         } else {
             ImGui::PushStyleColor(ImGuiCol_Text, to_imvec4(col, node_alpha));
-            ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + target_w);
-            ImGui::TextUnformatted(shaped.c_str());
-            ImGui::PopTextWrapPos();
+            draw_wrapped_text(txt.c_str(), target_w);
             ImGui::PopStyleColor();
         }
         maybe_tooltip();
@@ -1901,7 +1900,8 @@ void CustomUiRenderer::render_node(RenderCtx& rctx, const UiNode& node,
             const float gap = side>0 && caption ? 7.f*s : 0.f;
             const float available = bw - 20.f*s - side - gap;
             if (caption) fit_caption(ImGui::GetFont(), lbl, size, available, node.style.text_overflow, s);
-            const float wrap_width = node.style.text_overflow=="wrap" ? (std::max)(1.f,available) : 0.f;
+            float wrap_width = node.style.text_overflow=="wrap" ? (std::max)(1.f,available) : 0.f;
+            if (caption && wrap_width > 0 && wrap_for_font(raw_lbl, wrap_width, ImGui::GetFont(), size, lbl)) wrap_width = 0.f;
             const auto dim = ImGui::GetFont()->CalcTextSizeA(size, FLT_MAX, wrap_width, lbl.c_str());
             const float v = align_vertical(node.style);
             const float width = side + gap + (caption ? dim.x : 0.f);

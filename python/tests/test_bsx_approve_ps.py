@@ -3,7 +3,12 @@
 This checks that both keep the same approval-hash rules, INI settings, and capability markers as the
 Python tool and the host."""
 import importlib.util
+import os
+import shutil
+import subprocess
 from pathlib import Path
+
+import pytest
 
 from cdal_tools import bsx_doctor
 
@@ -43,6 +48,46 @@ def test_same_ini_and_tiers_as_python():
     note = "was UTF-16, which BSX can't read: saved it as UTF-8."
     assert note in PS and note in doctor and note in PY
     assert "[Text.Encoding]::Unicode.GetBytes" not in PS
+
+
+@pytest.mark.parametrize("tool", ["cli", "linux", "windows"])
+def test_a_script_too_big_to_load_is_not_offered(tmp_path, tool):
+    plugins = tmp_path / "BSX" / "plugins"
+    plugins.mkdir(parents=True)
+    (plugins / "BSX.Lua.dll").write_bytes(b"")
+    # fits: at the limit, and big files the game never loads as Lua source
+    sizes = {"fits": {"lib/ui/Menu.LUA": 262144, "bad-name.lua": 262145, "a/b/c/deep.lua": 262145, "data.lua": 262145,
+                      "settings.ini": 65536},
+             "entry": {"main.lua": 262145}, "module": {"lib/ui/Menu.LUA": 262145}, "config": {"settings.ini": 65537}}
+    for script, files in sizes.items():
+        folder = tmp_path / "BSX" / "scripts" / script
+        folder.mkdir(parents=True)
+        (folder / "script.json").write_text('{"name":"Demo","version":"1","lua_api":4,"changes":true}')
+        for name, size in {"main.lua": 20, **files}.items():
+            (folder / name).parent.mkdir(parents=True, exist_ok=True)
+            (folder / name).write_bytes(b"--".ljust(size))
+
+    def approve(*names):
+        if tool == "windows":
+            ps = shutil.which("powershell")
+            if os.name != "nt" or not ps:
+                pytest.skip("needs Windows PowerShell")
+            cmd = [ps, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(ROOT / "tools" / "bsx-approve.ps1"),
+                   "-Bin64", str(tmp_path), "-Yes"]
+            return subprocess.run(cmd + (["-Script", *names] if names else []), check=True, capture_output=True,
+                                  text=True, timeout=60).stdout
+        lines = []
+        (bsx_doctor if tool == "cli" else _load_standalone_py()).approve(tmp_path, names or ["*"], log=lines.append)
+        return "\n".join(lines)
+
+    out = approve("entry")
+    assert "entry: not approved: main.lua is 262145 bytes (maximum 262144 bytes)" in out
+    assert "already approved" not in out and "SHA-256" not in out and not (plugins / "BSX.Lua.dll.ini").exists()
+    out = approve()
+    assert "module: not approved: lib/ui/Menu.LUA is 262145 bytes (maximum 262144 bytes)" in out
+    assert "config: not approved: settings.ini is 65537 bytes (maximum 65536 bytes)" in out
+    ini = (plugins / "BSX.Lua.dll.ini").read_text(encoding="utf-8")
+    assert "fits=1" in ini and not any(f"{s}=" in ini for s in ("entry", "module", "config"))
 
 
 def test_the_bsx_zip_ships_it():

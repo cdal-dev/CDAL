@@ -276,29 +276,37 @@ inline uint32_t mirror_bracket(uint32_t cp) noexcept {
     }
 }
 
-inline void reorder_visual_line(std::vector<uint32_t>& cps) {
+// 1 when the first strong character is right-to-left, -1 when it is left-to-right, 0 without one.
+inline int first_strong_direction(const std::vector<uint32_t>& cps) noexcept {
+    for (uint32_t cp : cps) {
+        if (is_rtl_codepoint(cp)) return 1;
+        if (is_ltr_strong_cp(cp)) return -1;
+    }
+    return 0;
+}
+
+// `paragraph` is the direction of the paragraph a wrapped line belongs to. 0 takes it from the line itself.
+inline void reorder_visual_line(std::vector<uint32_t>& cps, int paragraph = 0) {
     const size_t n = cps.size();
     if (n <= 1) return;
 
     std::vector<BidiClass> cls(n, BidiClass::N);
     bool has_rtl = false;
-    int first_strong = 0; // 1 = R, -1 = L
     for (size_t i = 0; i < n; ++i) {
         const uint32_t cp = cps[i];
         if (is_rtl_codepoint(cp)) {
             cls[i] = BidiClass::R;
             has_rtl = true;
-            if (first_strong == 0) first_strong = 1;
         } else if (is_ltr_strong_cp(cp)) {
             cls[i] = BidiClass::L;
-            if (first_strong == 0) first_strong = -1;
         } else if (is_digit_cp(cp)) {
             cls[i] = BidiClass::EN;
         } else {
             cls[i] = BidiClass::N;
         }
     }
-    if (!has_rtl) return;
+    if (!has_rtl && paragraph <= 0) return;
+    const int first_strong = paragraph ? paragraph : first_strong_direction(cps);
 
     // Keep technical LTR tokens intact (BSX.Lua.Console/1, settings.ini, F1-F12, Shift+F10, 1/3, 50%).
     for (size_t i = 0; i < n; ++i) {
@@ -386,6 +394,70 @@ inline std::string shape_plain_utf8(std::string_view text) {
 }
 
 } // namespace bidi_detail
+
+// Breaks Arabic text into lines no wider than `width` and puts each line in visual order. The lines are cut
+// from the logical text: ImGui wraps from the start of the string it gets, and in a paragraph that is already
+// in visual order that start is the end of the sentence. measure(const char*) returns the width of shaped text.
+// Returns false, and leaves `out` alone, for text without Arabic: ImGui wraps that correctly.
+template<class Measure>
+inline bool wrap_arabic(std::string_view text, float width, Measure measure, std::string& out) {
+    using namespace bidi_detail;
+    if (!(width > 0.0f) || !has_arabic_utf8(text)) return false;
+    out.clear();
+    out.reserve(text.size() + text.size() / 2);
+    std::vector<uint32_t> raw, cps, line;
+    std::string probe;
+    const auto blank = [](uint32_t cp) { return cp == ' ' || cp == '\t'; };
+    // A space ends every joined run and the measured fonts have no kerning, so words can be measured one by one.
+    const auto span = [&](size_t from, size_t to) {
+        probe.clear();
+        for (size_t i = from; i < to; ++i) append_utf8(probe, cps[i]);
+        return from < to ? static_cast<float>(measure(probe.c_str())) : 0.0f;
+    };
+    for (size_t pos = 0;;) {
+        const size_t nl = text.find('\n', pos);
+        decode_utf8(text.substr(pos, nl == std::string_view::npos ? nl : nl - pos), raw);
+        shape_arabic_line(raw, cps);
+        const int direction = first_strong_direction(cps);
+        const size_t n = cps.size();
+        const auto emit = [&](size_t from, size_t to, bool more) {
+            line.assign(cps.begin() + static_cast<std::ptrdiff_t>(from), cps.begin() + static_cast<std::ptrdiff_t>(to));
+            reorder_visual_line(line, direction);
+            for (uint32_t cp : line) append_utf8(out, cp);
+            if (more) out.push_back('\n');
+        };
+        size_t first = 0, last = 0; // the current line is [first, last)
+        float used = 0.0f;
+        for (;;) {
+            size_t word = last;
+            while (word < n && blank(cps[word])) ++word;
+            if (word == n) break;
+            size_t end = word;
+            while (end < n && !blank(cps[end])) ++end;
+            const float gap = span(last, word);
+            const float advance = gap + span(word, end);
+            if (used + advance <= width) {
+                used += advance;
+                last = end;
+            } else if (last > first) {
+                emit(first, last, true);
+                first = last = word;
+                used = 0.0f;
+            } else {
+                // One word is wider than the line. Cut it where the line is full, after one character at least.
+                size_t cut = word + 1;
+                while (cut < end && gap + span(word, cut + 1) <= width) ++cut;
+                emit(first, cut, cut < n);
+                first = last = cut;
+                used = 0.0f;
+            }
+        }
+        emit(first, last, false);
+        if (nl == std::string_view::npos) return true;
+        out.push_back('\n');
+        pos = nl + 1;
+    }
+}
 
 struct ShapedUtf8 {
     const char* raw = nullptr;

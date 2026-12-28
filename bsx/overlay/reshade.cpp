@@ -261,9 +261,13 @@ void draw(reshade::api::effect_runtime* runtime) {
                 return table->SliderInt && table->SliderInt(s.c_str(), v, vmin, vmax, (fmt && fmt[0]) ? fmt : "%d", 0);
             },
             [](const char* text) {
-                const auto s = shape_imgui_text(text);
+                std::string lines;
+                const bool ready = text && table->PushTextWrapPos && table->CalcTextSize && table->GetContentRegionAvail &&
+                    wrap_arabic(text, (std::max)(1.0f, table->GetContentRegionAvail().x),
+                                [](const char* s) { return table->CalcTextSize(s, nullptr, false, -1.0f).x; }, lines);
+                const auto s = ready ? ShapedUtf8{lines.c_str(), {}} : shape_imgui_text(text);
                 if (table->PushTextWrapPos && table->PopTextWrapPos) {
-                    table->PushTextWrapPos(0.0f);
+                    table->PushTextWrapPos(ready ? -1.0f : 0.0f);
                     table->TextUnformatted(s.c_str(), nullptr);
                     table->PopTextWrapPos();
                 } else if (table->TextUnformatted) {

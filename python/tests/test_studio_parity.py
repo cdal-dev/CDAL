@@ -69,6 +69,41 @@ def test_lua_config_size_report_matches_python(tmp_path, monkeypatch, filename):
                 assert report["requires_cdal"] == "unknown"
 
 
+@pytest.mark.parametrize("kind", ["folder", "file link", "folder link", "dangling link", "junction"])
+def test_a_settings_ini_that_is_no_regular_file_is_an_error(tmp_path, monkeypatch, kind):
+    from cdal_tools import bsx_doctor, bsx_lua_tools
+
+    monkeypatch.setattr(bsx_lua_tools.shutil, "which", lambda _: None)
+    folder, target = tmp_path / "demo", tmp_path / "target"
+    folder.mkdir()
+    (folder / "script.json").write_text('{"name":"Demo","version":"1"}', encoding="utf-8")
+    (folder / "main.lua").write_text("return true", encoding="utf-8")
+    path = folder / "settings.ini"
+    if kind == "folder":
+        path.mkdir()
+    elif kind == "junction":
+        if os.name != "nt":
+            pytest.skip("Windows only")
+        target.mkdir()
+        subprocess.run(["cmd", "/c", "mklink", "/J", str(path), str(target)], check=True, capture_output=True)
+    else:
+        if kind == "file link":
+            target.write_text("[A]\n", encoding="utf-8")
+        elif kind == "folder link":
+            target.mkdir()
+        try:
+            path.symlink_to(target, target_is_directory=kind == "folder link")
+        except OSError:
+            pytest.skip("this account can't make symlinks")
+    issue, = bsx_lua_tools.check(folder, ROOT / "db")["issues"]
+    assert (issue["code"], issue["location"]) == ("settings", "settings.ini")
+    result = subprocess.run([str(EXE), "check", str(folder), "--json"], capture_output=True, text=True, encoding="utf-8")
+    failure, = [i for i in json.loads(result.stdout)["items"] if i["state"] == "fail"]
+    assert result.returncode == 1 and (failure["id"], failure["at"]) == ("settings_file", ["settings.ini"])
+    report = bsx_doctor.Report()
+    assert bsx_doctor.ini(path, report) == {} and report.problems == 1
+
+
 def test_malformed_lua_manifest_remains_an_input_error(tmp_path):
     (tmp_path / "script.json").write_bytes(b"{")
     result = subprocess.run([str(EXE), "check", str(tmp_path), "--json"], capture_output=True, text=True, encoding="utf-8")
