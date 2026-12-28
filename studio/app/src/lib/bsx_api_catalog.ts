@@ -28747,7 +28747,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         {
           "name": "key",
           "type": "integer",
-          "doc": "KnowledgeInfo key on the looting path, not a minigame."
+          "doc": "KnowledgeInfo key on the looting path, not a minigame. A caught bass sends 2006 (`Knowledge_Bass`)."
         },
         {
           "name": "value",

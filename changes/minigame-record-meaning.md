@@ -1,0 +1,1 @@
+- **BSX Lua, `minigame_record`**: The Lua types now say what the event reports. It fires when the player takes a catch that carries a value, not when a minigame starts or ends. The key names the creature's knowledge entry: a caught bass sends 2006.

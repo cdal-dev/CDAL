@@ -277,7 +277,7 @@
 ---@field clear boolean
 
 ---@class BsxMiniGameRecordEvent # Not a minigame start or result. The game applies these records when looting a character that carries a value, and from a record list.
----@field key integer # KnowledgeInfo key on the looting path, not a minigame.
+---@field key integer # KnowledgeInfo key on the looting path, not a minigame. A caught bass sends 2006 (`Knowledge_Bass`).
 ---@field value number
 ---@field updated boolean # True when the value was new or greater than the stored record.
 

@@ -193,10 +193,17 @@ need the same check.
 `MiniGameRecordState::ApplyGreaterRecord` (4048) has two callers: the record
 list acknowledgement (4053), and a wrapper at `0x2CF2D30` whose only caller,
 `0x2FEF340`, runs on the loot component (`components+0xC8`). It writes a record
-only when the float at `+0x68` of its R8 argument is above zero. The record key is the
-serialized key of the KnowledgeInfo row (3720) named by the looted actor's
-character row. What the float measures is unknown. The same mod author played
-the betting game and archery and got no `minigame_record` event.
+only when the float at `+0x68` of the loot component in RCX is above zero. RCX
+belongs to the looted actor and R8 is the looter, whose record state receives
+the value. The record key is the serialized key of the KnowledgeInfo row (3720)
+named by the looted actor's character row. What the float measures is unknown.
+**Reported from the game** by the same mod author on BSX 0.9.0: the betting game
+and archery sent no `minigame_record`. One caught fish sent `fishing_result` with
+`matched` true and, about six seconds later, `minigame_record` with key 2006 and
+value 36.0656. A missed fish sent none. In the 1.0.0.4090 tables, key 2006 is
+`Knowledge_Bass`, which the `Animal_Normal_Bass_Wild_1` and
+`Animal_Normal_Yellow_Bass_Wild_1` character rows name. **Needs a game test:**
+whether the value is the size the game shows for the fish.
 
 **Checked, all five:** 662/663 receive descriptor RCX, writable status RDX and
 native execution context R8, returning the status pointer. Context `+18` is
