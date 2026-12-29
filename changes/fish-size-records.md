@@ -1,0 +1,1 @@
+- **BSX Lua, `minigame_record`** gives the size of a caught fish in centimetres, and `updated` is true for a new size record. The game repeats it, so a script should act once for each key and value ([guide](../bsx/lua/GAME_READS.md#fish-size-records)).

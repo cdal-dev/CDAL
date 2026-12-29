@@ -460,7 +460,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
     {
       "name": "minigame_record",
       "payload": "BsxMiniGameRecordEvent",
-      "doc": "Payload BsxMiniGameRecordEvent (Not a minigame start or result. The game applies these records when looting a character that carries a value, and from a record list.): { key, value, updated }",
+      "doc": "Payload BsxMiniGameRecordEvent (Not a minigame start or result. The game applies these records when the player takes a catch, and from a record list. The same record can arrive many times.): { key, value, updated }",
       "status": "preview",
       "statusNote": "Public Alpha passive gameplay event (lua_api: 7+)."
     },
@@ -28742,7 +28742,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
     },
     "BsxMiniGameRecordEvent": {
       "base": "",
-      "doc": "Not a minigame start or result. The game applies these records when looting a character that carries a value, and from a record list.",
+      "doc": "Not a minigame start or result. The game applies these records when the player takes a catch, and from a record list. The same record can arrive many times.",
       "fields": [
         {
           "name": "key",
@@ -28752,7 +28752,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         {
           "name": "value",
           "type": "number",
-          "doc": ""
+          "doc": "The size in centimetres for a fish."
         },
         {
           "name": "updated",

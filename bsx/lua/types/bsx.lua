@@ -276,9 +276,9 @@
 ---@field category integer
 ---@field clear boolean
 
----@class BsxMiniGameRecordEvent # Not a minigame start or result. The game applies these records when looting a character that carries a value, and from a record list.
+---@class BsxMiniGameRecordEvent # Not a minigame start or result. The game applies these records when the player takes a catch, and from a record list. The same record can arrive many times.
 ---@field key integer # KnowledgeInfo key on the looting path, not a minigame. A caught bass sends 2006 (`Knowledge_Bass`).
----@field value number
+---@field value number # The size in centimetres for a fish.
 ---@field updated boolean # True when the value was new or greater than the stored record.
 
 ---@class BsxBossRushEvent

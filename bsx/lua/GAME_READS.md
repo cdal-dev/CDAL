@@ -239,6 +239,29 @@ The request records a send attempt. Receipt and result include the receiver's `s
 
 In Companion, send an interaction from Event Spy to Visual Flow to select its trigger and copy its name when available. Leave the filter empty for all events of that kind. A filled filter matches only that exact name and skips unknown names. A result trigger can run for several stages of one action.
 
+## Fish size records
+
+On Lua API 7+, Safe scripts can use `minigame_record`. Despite its name, it doesn't report minigames. It reports the size of a fish the player takes. A missed fish sends nothing.
+
+| Field | Meaning |
+|---|---|
+| `key` | The kind of fish, as its knowledge entry's key. Bass and yellow bass both send 2006. |
+| `value` | The size in centimetres. |
+| `updated` | True when this is a new size record for that key. |
+
+The game applies the same record several times, and each time sends an event. A new record can arrive twice with `updated` true, then again every few seconds with `updated` false. Act once for each key and value:
+
+```lua
+local last_key, last_value
+bsx.on("minigame_record", function(e)
+    if e.key == last_key and e.value == last_value then return end
+    last_key, last_value = e.key, e.value
+    bsx.log(("fish %d: %.1f cm%s"):format(e.key, e.value, e.updated and ", new record" or ""))
+end)
+```
+
+The game also applies records from a list it receives, so an event alone doesn't prove a catch. To follow one catch, wait for `fishing_result` with `matched` true first. The record came about six seconds later in testing.
+
 ## Definition browsing
 
 Use API 3 and declare the same IDs as `game.item_name` for `game.items.find`, or `game.stat_name` for `game.stats.list`. They need no Changes or Native approval. Each returns `page, next_cursor`; `next_cursor` is nil at the current table capacity. On failure the first result is nil and the second is a reason. Each page is an array of copied `{row, key, name}` records. The ordinal and serialized key are different values; pass the ordinal to `game.item_info(row)` to obtain the existing raw category, type, maximum stack and durability fields.
