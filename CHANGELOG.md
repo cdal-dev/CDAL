@@ -42,6 +42,7 @@ What is merged but not released yet is under **Unreleased**. A pull request writ
 - **BSX Lua: script damage now finishes enemies properly.** When a script such as the weapon enchants dealt the killing blow through `game.stats.add_actor`, the enemy stayed standing at zero health until your next hit. It now dies right away. Such a kill has no attacker, so the game doesn't credit it to the player ([guide](bsx/lua/README.md#changing-the-game)).
   - Life steal and script heals no longer cause a caught memory error on every hit. The healing itself always counted.
   - `game.combat.damage_actor` watches a spot the game passes rarely instead of a function it calls all the time, so using it costs less.
+- **BSX Lua, `minigame_record`** gives the size of a caught fish in centimetres, and `updated` is true for a new size record. The game repeats it, so a script should act once for each key and value ([guide](bsx/lua/GAME_READS.md#fish-size-records)).
 
 ## 0.11.0
 
