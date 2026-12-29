@@ -156,7 +156,7 @@ def check(files: list[str], changelog_entry: bool, body: str = "", author: str =
     else:
         r.errors.append("Code changed but the pull request has no changelog entry. Add a file changes/<topic>.md that "
                         "says what changed for players, mod authors or the maintainer (CONTRIBUTING.md, \"The changelog "
-                        "entry\"; CHANGELOG.md itself is only edited for a release), or put a line "
+                        "entry\"; it moves into CHANGELOG.md by itself after the merge), or put a line "
                         "'No changelog needed: <reason>' in the pull request description.")
 
     skip = NO_GUIDE.search(body or "")

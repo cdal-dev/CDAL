@@ -50,6 +50,16 @@ def test_a_failed_publication_opens_one_issue_and_a_good_run_closes_it(name):
     assert "secrets." not in alert   # the issue is in this repository, never in the public one
 
 
+def test_publish_fills_the_changelog_before_it_copies():
+    if "publish.yml" not in WORKFLOWS:
+        pytest.skip("left out of the clean repository")
+    text = WORKFLOWS["publish.yml"]
+    collect, copy = text.index("changelog --push-main"), text.index("cdal_tools publish --to")
+    assert collect < copy and "contents: write" in text
+    # The copy runs even when the collection failed, and takes only what is really on main.
+    assert "if: ${{ !cancelled() }}" in text[collect:copy] and "--source origin/main" in text[copy:]
+
+
 def test_a_release_takes_every_built_file_from_its_own_two_builds():
     # The C++ and the Rust build run side by side, so build.rs can't check for the helpers in the installer itself.
     if "release.yml" not in WORKFLOWS:

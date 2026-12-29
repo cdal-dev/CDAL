@@ -312,6 +312,38 @@ def test_changelog_entries_are_copied_without_their_maintainer_notes(repos):
     assert publish.sync(work, str(clean), source="main", exclude=(), log=quiet).copied == []
 
 
+def test_the_collected_changelog_is_copied_like_any_commit(repos, tmp_path):
+    # What the Publish workflow does after a merge: collect on main, then copy origin/main.
+    from cdal_tools import changes
+
+    work, clean = repos
+    server = tmp_path / "server.git"
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(server)], check=True)
+    git(work, "config", "core.autocrlf", "input")  # the commits hold LF, also when the test runs on Windows
+    git(work, "remote", "add", "origin", str(server))
+    commit(work, "Changelog", {"CHANGELOG.md": "# Changelog\n\n## Unreleased\n\n## 0.8.0\n\n- Old.\n"})
+    publish.start(work, str(clean), source="main", exclude=(), log=quiet)
+
+    def merge_and_publish(title, files):
+        commit(work, title, files)
+        git(work, "push", "-q", "origin", "main")
+        assert changes.collect_on_main(work)
+        git(work, "merge", "-q", "--ff-only", "origin/main")
+        return publish.sync(work, str(clean), source="origin/main", exclude=(), log=quiet)
+
+    # Only about the maintainer's tools: neither the merge nor the collection leaves anything to copy.
+    start = git(clean, "rev-parse", "main")
+    merge_and_publish("Tool", {"changes/tool.md": "### For maintainers\n\n- The mod watch.\n"})
+    assert git(clean, "rev-parse", "main") == start
+    assert "The mod watch" in git(work, "show", "origin/main:CHANGELOG.md")
+    merge_and_publish("Both", {"changes/both.md": "- For players.\n\n### For maintainers\n\n- The lab.\n"})
+    assert log(clean)[:2] == ["Collect the new changelog entries", "Both"]
+    text = git(clean, "show", "main:CHANGELOG.md")
+    assert "- For players." in text and "The lab" not in text and "The mod watch" not in text
+    assert "changes/" not in git(clean, "ls-tree", "-r", "--name-only", "main")
+    assert publish.sync(work, str(clean), source="origin/main", exclude=(), log=quiet).copied == []
+
+
 def test_a_clean_repository_copied_with_the_notes_takes_the_new_rule(repos):
     work, clean = repos
     commit(work, "Changelog", {"CHANGELOG.md": CHANGES})

@@ -189,4 +189,4 @@ AI-assisted inspection and development follow LICENSE. AI or other automated too
 ## Optional
 
 - [ROADMAP.md](ROADMAP.md): what each release brought, and what comes next (BSX, BSX Lua)
-- [CHANGELOG.md](CHANGELOG.md): changes per release; the ones that aren't released yet are also in `changes/`, one file per pull request
+- [CHANGELOG.md](CHANGELOG.md): changes per release; the ones that aren't released yet are under Unreleased

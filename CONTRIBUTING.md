@@ -88,7 +88,7 @@ You need [Git](https://git-scm.com/downloads) and the [GitHub CLI](https://cli.g
 
 ### The changelog entry
 
-`CHANGELOG.md` is only edited for a release. Your pull request adds its own file, so it never clashes with another one:
+Don't edit `CHANGELOG.md`. Your pull request adds its own file, so it never clashes with another one, and after the merge the entry moves under **Unreleased** by itself:
 
 1. Make a file in `changes/` with a short name for your change, in small letters and dashes: `changes/faster-start.md`.
 2. Write what changed for the people who use it, as bullets. Link to a guide from that folder, with `../` in front:
@@ -99,7 +99,7 @@ You need [Git](https://git-scm.com/downloads) and the [GitHub CLI](https://cli.g
 3. New or changed IDs go into one bullet that starts with `- **Database (<the ID numbers>)**:`.
 4. Something only the maintainer notices (a workflow, a maintainer script) goes under a line `### For maintainers` in the same file. That part isn't copied to the public repository.
 
-To see everything that is waiting for the next release, run `python -m cdal_tools changelog` (with `PYTHONPATH=python`).
+To see everything that is waiting for the next release, open `CHANGELOG.md`. `python -m cdal_tools changelog` (with `PYTHONPATH=python`) also shows the entries of your own branch.
 
 ### Rules for every change
 

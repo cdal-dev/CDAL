@@ -1648,6 +1648,14 @@ def cmd_take_pr(args) -> int:
 def cmd_changelog(args) -> int:
     root = Path(args.repo)
     try:
+        if args.push_main:
+            try:
+                files = changes.collect_on_main(root, os.environ.get(args.token_env) if args.token_env else None)
+            except publish.PublishError as e:
+                print(f"error: {e}", file=sys.stderr)
+                return 1
+            print(f"main: collected {len(files)} entries into CHANGELOG.md." if files else "No entries in changes/.")
+            return 0
         if args.collect:
             files = changes.collect(root)
             print(f"CHANGELOG.md: added {len(files)} entries under Unreleased and removed their files."
@@ -1698,13 +1706,19 @@ def cmd_notes(args) -> int:
         print(f"error: tag {args.version} does not match the tools version {__version__}", file=sys.stderr)
         return 1
     try:
-        notes = release_notes(Path(args.changelog).read_text(encoding="utf-8"), tag, args.repo_url)
+        changelog = Path(args.changelog).read_text(encoding="utf-8")
+        notes = release_notes(changelog, tag, args.repo_url)
     except ValueError as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
+    mark = "::warning::" if os.environ.get("GITHUB_ACTIONS") == "true" else "warning: "
+    if late := changes.unreleased(changelog):
+        # Publish puts the entry of every merge there, also of one that came after the release was prepared.
+        print(f"{mark}{len(late)} changelog bullets are still under Unreleased, so they aren't in the notes. If the "
+              f"release has these changes, move them into its section first. The first one: {late[0][:120]}",
+              file=sys.stderr)
     if left := changes.load(Path(args.changelog).resolve().parent):
-        print(("::warning::" if os.environ.get("GITHUB_ACTIONS") == "true" else "warning: ")
-              + f"these changelog entries aren't in the notes: {', '.join(left)}. If the release has these changes, run "
+        print(mark + f"these changelog entries aren't in the notes: {', '.join(left)}. If the release has these changes, run "
                 "`python -m cdal_tools changelog --collect` and move them into its section first.", file=sys.stderr)
     if args.out:
         # A file, not a pipe: Windows consoles and PowerShell pipes don't carry UTF-8 (✅ in the changelog).
@@ -2235,6 +2249,9 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("changelog", help="print the Unreleased section with the entries in changes/, or put them "
                                          "into CHANGELOG.md for a release")
     p.add_argument("--collect", action="store_true", help="write CHANGELOG.md and remove the entry files")
+    p.add_argument("--push-main", action="store_true", help="collect the entries of origin/main in a commit of its own "
+                                                            "and push it (the Publish workflow does this)")
+    p.add_argument("--token-env", help="with --push-main: the environment variable that holds the token to push with")
     p.add_argument("--repo", default=str(REPO), help="the repository (default: this one)")
     p.set_defaults(fn=cmd_changelog)
 

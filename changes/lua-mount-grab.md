@@ -1,1 +1,0 @@
-- **BSX Lua and Visual Flow** can observe the controlled character's [mount and held target changes](../bsx/lua/GAME_READS.md#mount-and-held-target-changes) on checked layouts. These Safe Lua API 10 events can miss brief states. The held target can be a fishing catch or carried object.

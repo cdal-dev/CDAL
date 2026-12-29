@@ -1,18 +1,22 @@
 """The changelog entries of merged pull requests that aren't in CHANGELOG.md yet.
 
 Every pull request adds its own file `changes/<topic>.md`, so two of them never edit the same lines. `fold` puts the
-files into CHANGELOG.md's Unreleased section, which `cdal changelog --collect` does for a release. Publish copies the
-files without their maintainer notes. CONTRIBUTING.md ("The changelog entry") has the steps for authors.
+files into CHANGELOG.md's Unreleased section. The Publish workflow does that on `main` after every merge
+(`collect_on_main`), and `cdal changelog --collect` does it in a checkout. A copy of a commit that still has the files
+leaves their maintainer notes out. CONTRIBUTING.md ("The changelog entry") has the steps for authors.
 """
 
 from __future__ import annotations
 
 import re
+import tempfile
+import time
 from pathlib import Path
 
 FOLDER = "changes"
 MAINTAINERS = "### For maintainers"
 UNRELEASED = "## Unreleased"
+PUSH_TRIES = 5
 NAME = re.compile(r"[a-z0-9][a-z0-9._-]*\.md")
 _BULLET = re.compile(r"^[-*] ")
 # The one Database bullet of a release section, with its colon inside or outside the bold.
@@ -146,6 +150,12 @@ def fold(changelog: str, entries: dict[str, str]) -> str:
     return "\n".join(lines[:start + 1] + out + lines[end:])
 
 
+def unreleased(changelog: str) -> list[str]:
+    """The top-level bullets under Unreleased."""
+    _, _, section = f"\n{changelog}".partition(f"\n{UNRELEASED}\n")
+    return [line for line in section.split("\n## ", 1)[0].split("\n") if _BULLET.match(line)]
+
+
 def problems(root: Path) -> list[str]:
     """What is wrong with the entry files under `root`."""
     out = []
@@ -169,3 +179,46 @@ def collect(root: Path) -> list[str]:
         for path in entries:
             (root / path).unlink()
     return list(entries)
+
+
+def collect_on_main(repo: Path, token: str | None = None) -> list[str]:
+    """Collects the entries of origin/main in a commit of its own and pushes that to `main`; returns the entry files.
+    The checkout's files stay as they are. origin/main moves only with a push that worked, so a copy made from it
+    afterwards never holds a commit that `main` doesn't have."""
+    from .publish import PublishError, _Git
+
+    git = _Git(repo, token)
+    main = "refs/remotes/origin/main"
+    for attempt in range(1, PUSH_TRIES + 1):
+        # The full name: with fetch.prune on, Git 2.55 deletes origin/main when the source is only `main`.
+        git.run("fetch", "--quiet", "origin", f"+refs/heads/main:{main}", net=True)
+        head = git.run("rev-parse", main).strip()
+        listed = git.run("ls-tree", "-r", "-z", "--name-only", head, "--", FOLDER).split("\0")
+        entries = {p: git.run("cat-file", "blob", f"{head}:{p}") for p in listed if is_entry(p)}
+        if not entries:
+            return []
+        text = fold(git.run("cat-file", "blob", f"{head}:CHANGELOG.md"), entries)
+        with tempfile.TemporaryDirectory() as tmp:
+            file = Path(tmp) / "changelog"
+            file.write_bytes(text.encode("utf-8"))
+            blob = git.run("hash-object", "-w", "--no-filters", "--", str(file)).strip()
+            index = {"GIT_INDEX_FILE": str(Path(tmp) / "index")}
+            git.run("read-tree", head, env=index)
+            git.run("update-index", "--cacheinfo", f"100644,{blob},CHANGELOG.md", env=index)
+            git.run("update-index", "--force-remove", "--", *entries, env=index)
+            tree = git.run("write-tree", env=index).strip()
+        identity = {f"GIT_{who}_{what}": value for who in ("AUTHOR", "COMMITTER") for what, value in
+                    (("NAME", "Ratty123"), ("EMAIL", "11791151+Ratty123@users.noreply.github.com"))}
+        commit = git.run("commit-tree", tree, "-p", head, "-m", "Collect the new changelog entries",
+                         env=identity).strip()
+        try:
+            git.run("push", "--quiet", "origin", f"{commit}:refs/heads/main", net=True)
+        except PublishError:
+            # Something was merged in between: start again from the new main.
+            if attempt == PUSH_TRIES:
+                raise
+            time.sleep(2 * attempt)
+            continue
+        git.run("update-ref", main, commit)
+        return list(entries)
+    raise AssertionError("unreachable")

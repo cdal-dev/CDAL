@@ -1,5 +1,6 @@
 """The changelog entries in changes/ (cdal_tools.changes): every one can be read, and collecting them for a release
 puts each line where it belongs in CHANGELOG.md."""
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -94,6 +95,95 @@ def test_the_command_prints_and_collects(tmp_path, capsys):
     assert not entry.exists() and (tmp_path / "changes" / "README.md").exists()
     assert "- Last.\n- From a.\n" in (tmp_path / "CHANGELOG.md").read_text(encoding="utf-8")
     assert main(["changelog", "--collect", "--repo", str(tmp_path)]) == 0
+
+
+def test_the_release_notes_warn_about_late_entries(tmp_path, capsys, monkeypatch):
+    # An entry that Publish collected after the release was prepared has no file in changes/ any more.
+    from cdal_tools import __version__
+
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    log, out = tmp_path / "CHANGELOG.md", tmp_path / "notes.md"
+    command = ["notes", "v" + __version__, "--changelog", str(log), "--out", str(out)]
+    log.write_text(f"# Changelog\n\n## Unreleased\n\n- Late.\n  - Detail.\n\n## {__version__}\n\n- In time.\n", encoding="utf-8")
+    assert main(command) == 0
+    assert "1 changelog bullets are still under Unreleased" in capsys.readouterr().err
+    log.write_text(f"# Changelog\n\n## Unreleased\n\n## {__version__}\n\n- In time.\n", encoding="utf-8")
+    assert main(command) == 0 and "Unreleased" not in capsys.readouterr().err
+
+
+def _git(repo, *args):
+    return subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", "-c",
+                           "core.autocrlf=false", *args], check=True, capture_output=True, text=True,
+                          encoding="utf-8").stdout
+
+
+@pytest.fixture
+def cloned(tmp_path):
+    """(the repository on the server, a checkout of it) with one entry waiting on main."""
+    server, work = tmp_path / "server.git", tmp_path / "work"
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(server)], check=True)
+    subprocess.run(["git", "init", "-q", "-b", "main", str(work)], check=True)
+    (work / "changes").mkdir()
+    (work / "CHANGELOG.md").write_text(LOG, encoding="utf-8", newline="\n")
+    (work / "changes" / "README.md").write_text("# Guide\n", encoding="utf-8", newline="\n")
+    (work / "changes" / "a.md").write_text("- From a, \u2705.\n", encoding="utf-8", newline="\n")
+    _git(work, "add", "-A")
+    _git(work, "commit", "-q", "-m", "Start")
+    _git(work, "remote", "add", "origin", str(server))
+    _git(work, "push", "-q", "origin", "main")
+    return server, work
+
+
+def test_a_merge_fills_unreleased_on_main(cloned, capsys):
+    server, work = cloned
+    before = _git(work, "rev-parse", "HEAD")
+    assert main(["changelog", "--push-main", "--repo", str(work)]) == 0
+    assert "collected 1" in capsys.readouterr().out
+    assert _git(server, "show", "main:CHANGELOG.md") == changes.fold(LOG, {"changes/a.md": "- From a, \u2705.\n"})
+    assert _git(server, "ls-tree", "-r", "--name-only", "main").split() == ["CHANGELOG.md", "changes/README.md"]
+    # Publish copies origin/main next; the checkout itself is untouched.
+    assert _git(work, "rev-parse", "origin/main") == _git(server, "rev-parse", "main") != before
+    assert _git(work, "rev-parse", "HEAD") == before and not _git(work, "status", "--porcelain")
+    # Nothing is waiting any more: no empty commit.
+    assert main(["changelog", "--push-main", "--repo", str(work)]) == 0
+    assert _git(server, "rev-list", "--count", "main").strip() == "2"
+
+
+def test_a_merge_during_the_collection_is_kept(cloned, tmp_path, monkeypatch):
+    server, work = cloned
+    monkeypatch.setattr(changes.time, "sleep", lambda s: None)
+    other = tmp_path / "other"
+    subprocess.run(["git", "clone", "-q", str(server), str(other)], check=True)
+    fold, folds = changes.fold, []
+
+    def fold_while_something_is_merged(text, entries):
+        if not folds:
+            (other / "changes" / "b.md").write_text("- From b.\n", encoding="utf-8", newline="\n")
+            _git(other, "add", "-A")
+            _git(other, "commit", "-q", "-m", "Another merge")
+            _git(other, "push", "-q", "origin", "main")
+        folds.append(list(entries))
+        return fold(text, entries)
+
+    monkeypatch.setattr(changes, "fold", fold_while_something_is_merged)
+    assert changes.collect_on_main(work) == ["changes/a.md", "changes/b.md"]
+    assert folds == [["changes/a.md"], ["changes/a.md", "changes/b.md"]]
+    assert _git(server, "log", "--format=%s", "main").split("\n")[1] == "Another merge"
+
+
+def test_a_refused_push_leaves_origin_main_alone(cloned, monkeypatch):
+    # Publish copies origin/main even when this step failed: it must not hold a commit that main lacks.
+    from cdal_tools.publish import PublishError
+
+    server, work = cloned
+    monkeypatch.setattr(changes.time, "sleep", lambda s: None)
+    hook = server / "hooks" / "pre-receive"
+    hook.parent.mkdir(exist_ok=True)
+    hook.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8", newline="\n")
+    hook.chmod(0o755)
+    with pytest.raises(PublishError):
+        changes.collect_on_main(work)
+    assert _git(work, "rev-parse", "origin/main") == _git(server, "rev-parse", "main") == _git(work, "rev-parse", "HEAD")
 
 
 def test_the_docs_check_takes_a_new_entry(monkeypatch):
