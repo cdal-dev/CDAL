@@ -1,0 +1,46 @@
+{
+  "name": "Crimson Narrator",
+  "author": "OriginalSeosamh",
+  "nexus": "https://www.nexusmods.com/crimsondesert/mods/5331",
+  "bsx_plugin": true,
+  "features": [
+    {
+      "name": "New knowledge",
+      "core": true,
+      "ids": [
+        "ClientKnowledgeActorComponent::ApplyLearnList"
+      ]
+    },
+    {
+      "name": "Dialogue pause",
+      "ids": [
+        "ClientAiActorComponent::RequestDialogue"
+      ]
+    },
+    {
+      "name": "Subtitle pause",
+      "ids": [
+        "Unclassified::CrimsonSpokenFunctionB",
+        "Unclassified::CrimsonSpokenFunctionA"
+      ]
+    },
+    {
+      "name": "Page reading",
+      "ids": [
+        "LocalizationStringBase::GetText"
+      ]
+    },
+    {
+      "name": "Read all learned knowledge",
+      "ids": [
+        "Actor::Components",
+        "ActorComponents::Knowledge",
+        "ClientKnowledgeActorComponent::Records",
+        "KnowledgeInfoManager::KeyedCount",
+        "KnowledgeInfoManager::KeyedEntries",
+        "KnowledgeInfoManager::sInstance",
+        "pa::ClientKnowledgeActorComponent::vftable"
+      ]
+    }
+  ]
+}
