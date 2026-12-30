@@ -43,6 +43,10 @@ What is merged but not released yet is under **Unreleased**. A pull request writ
   - Life steal and script heals no longer cause a caught memory error on every hit. The healing itself always counted.
   - `game.combat.damage_actor` watches a spot the game passes rarely instead of a function it calls all the time, so using it costs less.
 - **BSX Lua, `minigame_record`** gives the size of a caught fish in centimetres, and `updated` is true for a new size record. The game repeats it, so a script should act once for each key and value ([guide](bsx/lua/GAME_READS.md#fish-size-records)).
+- **BSX & BSX Lua: non-retryable hot-reload watcher failures and async game-thread logging**:
+  - Permanent Lua hot-reload watcher and script-root failures (including reparse points/symlinks, non-local drive roots, and volumes that do not support `ReadDirectoryChangesW`) now log once and stop retrying for the rest of the session, while keeping the reparse-point security restriction intact.
+  - Transient watcher initialization and `poll()` failures log once and retry with exponential backoff up to 60 seconds; missing `BSX/scripts` root checks are throttled to once per second instead of probing every frame.
+  - `BSX.asi` `BufferedLog` no longer calls `FlushFileBuffers` on `bsx.log`, decouples file I/O locking (`io_mutex_`) from in-memory buffering (`mutex_`), and routes `BSX.Lua` host warnings/errors through `LogUrgency::Diagnostic` so they bypass plugin rate limits and wake the background writer without blocking the game thread on disk I/O.
 
 ## 0.11.0
 
