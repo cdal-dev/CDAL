@@ -1,0 +1,74 @@
+{
+  "name": "Armor Break",
+  "author": "OriginalSeosamh",
+  "nexus": "https://www.nexusmods.com/crimsondesert/mods/5302",
+  "script": {
+    "version": "0.1.0",
+    "needs_plugins": [],
+    "packs": []
+  },
+  "features": [
+    {
+      "name": "Armor breaking",
+      "core": true,
+      "ids": [
+        "WorldSystem::sInstance",
+        "pa::IndexedStringA::sTable",
+        "Appearance::SetPartVisibilityForKeys",
+        "Appearance::ClearPartVisibilityPriorityForKeys",
+        "WorldSystem::ActorManager",
+        "ClientActorManager::ControlledActor",
+        "Actor::Components",
+        "ActorComponents::CharacterControl",
+        "FieldTime::Tick"
+      ]
+    },
+    {
+      "name": "Health monitor script",
+      "core": true,
+      "ids": [
+        "WorldSystem::sInstance",
+        "WorldSystem::ActorManager",
+        "ClientActorManager::ControlledActor",
+        "Actor::Components",
+        "ActorComponents::Status",
+        "CommonStatusActorComponent::StatContainer",
+        "ActorComponents::Equipment",
+        "pa::ClientEquipSlotActorComponent::vftable",
+        "ClientActorManager::FindActorScope",
+        "ClientActorScope::Release",
+        "ReadLockScope::Acquire",
+        "ClientActor::GetCutsceneHandle",
+        "pa::ClientActorManager::vftable",
+        "pa::ClientChildOnlyInGameActor::vftable",
+        "ActorComponents::TransformSync",
+        "pa::ClientTransformSyncActorComponent::vftable",
+        "CommonTransformSyncActorComponent::TransformSnapshot",
+        "ClientTransformSyncActorComponent::Owner",
+        "TransformSnapshot::RelativeFrame",
+        "ViewRenderer::sInstance",
+        "ViewRenderer::CameraPosition",
+        "ViewRenderer::ActiveCameraReference"
+      ]
+    },
+    {
+      "name": "Break VFX",
+      "ids": [
+        "StringInfoManager::sInstance",
+        "StringInfo::GetByRow",
+        "pa::IndexedStringA::sTable",
+        "WorldSystem::sInstance",
+        "WorldSystem::ActorManager",
+        "ClientActorManager::ControlledActor",
+        "Actor::Components",
+        "Unclassified::WhiteCrowCompanionFunctionA",
+        "Unclassified::ReflectObjectDerivedDefaultConstructorA",
+        "pa::StringVectorReflectPropertyBind::Slot65_Callee",
+        "Unclassified::SpouseOverhaulSiteC",
+        "Unclassified::EffectDisplayParamsConstruct",
+        "Unclassified::SceneObject_SetLocalTransform_NativeBody",
+        "Unclassified::ForwardToInnerSlot16"
+      ]
+    }
+  ]
+}

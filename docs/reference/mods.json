@@ -1133,6 +1133,275 @@
    }
   },
   {
+   "key": "armor-break",
+   "name": "Armor Break",
+   "author": "OriginalSeosamh",
+   "nexus": "https://www.nexusmods.com/crimsondesert/mods/5302",
+   "script": {
+    "version": "0.1.0",
+    "needs_plugins": [],
+    "packs": []
+   },
+   "features": [
+    {
+     "name": "Armor breaking",
+     "core": true,
+     "ids": [
+      "WorldSystem::sInstance",
+      "pa::IndexedStringA::sTable",
+      "Appearance::SetPartVisibilityForKeys",
+      "Appearance::ClearPartVisibilityPriorityForKeys",
+      "WorldSystem::ActorManager",
+      "ClientActorManager::ControlledActor",
+      "Actor::Components",
+      "ActorComponents::CharacterControl",
+      "FieldTime::Tick"
+     ]
+    },
+    {
+     "name": "Health monitor script",
+     "core": true,
+     "ids": [
+      "WorldSystem::sInstance",
+      "WorldSystem::ActorManager",
+      "ClientActorManager::ControlledActor",
+      "Actor::Components",
+      "ActorComponents::Status",
+      "CommonStatusActorComponent::StatContainer",
+      "ActorComponents::Equipment",
+      "pa::ClientEquipSlotActorComponent::vftable",
+      "ClientActorManager::FindActorScope",
+      "ClientActorScope::Release",
+      "ReadLockScope::Acquire",
+      "ClientActor::GetCutsceneHandle",
+      "pa::ClientActorManager::vftable",
+      "pa::ClientChildOnlyInGameActor::vftable",
+      "ActorComponents::TransformSync",
+      "pa::ClientTransformSyncActorComponent::vftable",
+      "CommonTransformSyncActorComponent::TransformSnapshot",
+      "ClientTransformSyncActorComponent::Owner",
+      "TransformSnapshot::RelativeFrame",
+      "ViewRenderer::sInstance",
+      "ViewRenderer::CameraPosition",
+      "ViewRenderer::ActiveCameraReference"
+     ]
+    },
+    {
+     "name": "Break VFX",
+     "ids": [
+      "StringInfoManager::sInstance",
+      "StringInfo::GetByRow",
+      "pa::IndexedStringA::sTable",
+      "WorldSystem::sInstance",
+      "WorldSystem::ActorManager",
+      "ClientActorManager::ControlledActor",
+      "Actor::Components",
+      "Unclassified::WhiteCrowCompanionFunctionA",
+      "Unclassified::ReflectObjectDerivedDefaultConstructorA",
+      "pa::StringVectorReflectPropertyBind::Slot65_Callee",
+      "Unclassified::SpouseOverhaulSiteC",
+      "Unclassified::EffectDisplayParamsConstruct",
+      "Unclassified::SceneObject_SetLocalTransform_NativeBody",
+      "Unclassified::ForwardToInnerSlot16"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": {
+     "status": "partly",
+     "off": [
+      {
+       "feature": "Break VFX",
+       "missing": [
+        "Unclassified::WhiteCrowCompanionFunctionA",
+        "Unclassified::ReflectObjectDerivedDefaultConstructorA",
+        "pa::StringVectorReflectPropertyBind::Slot65_Callee",
+        "Unclassified::SpouseOverhaulSiteC",
+        "Unclassified::EffectDisplayParamsConstruct",
+        "Unclassified::SceneObject_SetLocalTransform_NativeBody",
+        "Unclassified::ForwardToInnerSlot16"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3392": {
+     "status": "partly",
+     "off": [
+      {
+       "feature": "Break VFX",
+       "missing": [
+        "Unclassified::WhiteCrowCompanionFunctionA",
+        "Unclassified::ReflectObjectDerivedDefaultConstructorA",
+        "pa::StringVectorReflectPropertyBind::Slot65_Callee",
+        "Unclassified::SpouseOverhaulSiteC",
+        "Unclassified::EffectDisplayParamsConstruct",
+        "Unclassified::SceneObject_SetLocalTransform_NativeBody",
+        "Unclassified::ForwardToInnerSlot16"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3424": {
+     "status": "partly",
+     "off": [
+      {
+       "feature": "Break VFX",
+       "missing": [
+        "Unclassified::WhiteCrowCompanionFunctionA",
+        "Unclassified::ReflectObjectDerivedDefaultConstructorA",
+        "pa::StringVectorReflectPropertyBind::Slot65_Callee",
+        "Unclassified::SpouseOverhaulSiteC",
+        "Unclassified::EffectDisplayParamsConstruct",
+        "Unclassified::SceneObject_SetLocalTransform_NativeBody",
+        "Unclassified::ForwardToInnerSlot16"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3446": {
+     "status": "partly",
+     "off": [
+      {
+       "feature": "Break VFX",
+       "missing": [
+        "Unclassified::WhiteCrowCompanionFunctionA",
+        "Unclassified::ReflectObjectDerivedDefaultConstructorA",
+        "pa::StringVectorReflectPropertyBind::Slot65_Callee",
+        "Unclassified::SpouseOverhaulSiteC",
+        "Unclassified::EffectDisplayParamsConstruct",
+        "Unclassified::SceneObject_SetLocalTransform_NativeBody",
+        "Unclassified::ForwardToInnerSlot16"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3460": {
+     "status": "partly",
+     "off": [
+      {
+       "feature": "Break VFX",
+       "missing": [
+        "Unclassified::WhiteCrowCompanionFunctionA",
+        "Unclassified::ReflectObjectDerivedDefaultConstructorA",
+        "pa::StringVectorReflectPropertyBind::Slot65_Callee",
+        "Unclassified::SpouseOverhaulSiteC",
+        "Unclassified::EffectDisplayParamsConstruct",
+        "Unclassified::SceneObject_SetLocalTransform_NativeBody",
+        "Unclassified::ForwardToInnerSlot16"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3462": {
+     "status": "partly",
+     "off": [
+      {
+       "feature": "Break VFX",
+       "missing": [
+        "Unclassified::WhiteCrowCompanionFunctionA",
+        "Unclassified::ReflectObjectDerivedDefaultConstructorA",
+        "pa::StringVectorReflectPropertyBind::Slot65_Callee",
+        "Unclassified::SpouseOverhaulSiteC",
+        "Unclassified::EffectDisplayParamsConstruct",
+        "Unclassified::SceneObject_SetLocalTransform_NativeBody",
+        "Unclassified::ForwardToInnerSlot16"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3479": {
+     "status": "partly",
+     "off": [
+      {
+       "feature": "Break VFX",
+       "missing": [
+        "Unclassified::WhiteCrowCompanionFunctionA",
+        "Unclassified::ReflectObjectDerivedDefaultConstructorA",
+        "Unclassified::SpouseOverhaulSiteC",
+        "Unclassified::EffectDisplayParamsConstruct",
+        "Unclassified::SceneObject_SetLocalTransform_NativeBody",
+        "Unclassified::ForwardToInnerSlot16"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3527": {
+     "status": "partly",
+     "off": [
+      {
+       "feature": "Break VFX",
+       "missing": [
+        "Unclassified::WhiteCrowCompanionFunctionA",
+        "Unclassified::ReflectObjectDerivedDefaultConstructorA",
+        "Unclassified::SpouseOverhaulSiteC",
+        "Unclassified::EffectDisplayParamsConstruct",
+        "Unclassified::SceneObject_SetLocalTransform_NativeBody",
+        "Unclassified::ForwardToInnerSlot16"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3576": {
+     "status": "partly",
+     "off": [
+      {
+       "feature": "Break VFX",
+       "missing": [
+        "Unclassified::WhiteCrowCompanionFunctionA",
+        "Unclassified::ReflectObjectDerivedDefaultConstructorA",
+        "Unclassified::EffectDisplayParamsConstruct",
+        "Unclassified::ForwardToInnerSlot16"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3663": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.3732": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.3840": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.3850": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.3999": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.4014": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.4084": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.4090": {
+     "status": "ok",
+     "off": []
+    }
+   },
+   "arguments": {
+    "build": "1.0.0.4090",
+    "proven": 9,
+    "changed": [],
+    "unproven": [],
+    "no_list": [
+     "Appearance::SetPartVisibilityForKeys",
+     "pa::StringVectorReflectPropertyBind::Slot65_Callee",
+     "Unclassified::SceneObject_SetLocalTransform_NativeBody",
+     "Unclassified::ForwardToInnerSlot16"
+    ]
+   }
+  },
+  {
    "key": "cd-instant-exit",
    "name": "CD Instant Exit",
    "author": "Flenyx",
