@@ -286,6 +286,14 @@ struct HostTestAccess {
         }
         return false;
     }
+    static bool has_watcher(const Host& host) { return host.impl_->watcher != nullptr; }
+    static bool watcher_permanent(const Host& host) { return host.impl_->watcher_retry.permanent; }
+    static unsigned watcher_failures(const Host& host) { return host.impl_->watcher_retry.failures; }
+    static Clock::time_point watcher_next(const Host& host) { return host.impl_->watcher_retry.next; }
+    static void set_watcher_next(Host& host, Clock::time_point t) { host.impl_->watcher_retry.next = t; }
+    static bool discover_permanent(const Host& host) { return host.impl_->discover_retry.permanent; }
+    static unsigned discover_failures(const Host& host) { return host.impl_->discover_retry.failures; }
+    static void set_discover_next(Host& host, Clock::time_point t) { host.impl_->discover_retry.next = t; }
 };
 }
 struct Fake {
@@ -2268,6 +2276,7 @@ int main(int argc, char** argv) {
         else if (which == "data_files") data_files_test(root);
         else if (which == "approval_revoke") approval_revoke_test(root);
         else if (which == "load_recovery") load_recovery_test(root);
+        else if (which == "watcher_retry") watcher_retry_test(root);
         else if (which == "save_reload") save_reload_test(root);
         else CHECK(false);
         std::cout << "PASS " << which << '\n'; return 0;

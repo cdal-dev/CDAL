@@ -40,6 +40,18 @@ int main(int argc, char** argv) {
         while (ticks.load() == 0 && std::chrono::steady_clock::now() < deadline)
             std::this_thread::sleep_for(std::chrono::milliseconds(5));
         CHECK(read(path).find("background flush") != std::string::npos);
+        // Diagnostic writes bypass per-plugin rate limits and wake the background writer
+        // without flushing synchronously on the caller or advancing periodic maintenance.
+        for (unsigned i = 0; i < bsx::BufferedLog::lines_per_second + 20; ++i)
+            log.write("LuaHost", BSX_LOG_INFO, "script spam");
+        const unsigned ticks_before_diag = ticks.load();
+        log.write("LuaHost", BSX_LOG_WARN, "async host diagnostic", bsx::LogUrgency::Diagnostic);
+        const auto diag_deadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+        while (read(path).find("[LuaHost] async host diagnostic") == std::string::npos &&
+               std::chrono::steady_clock::now() < diag_deadline)
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        CHECK(read(path).find("[LuaHost] async host diagnostic") != std::string::npos);
+        CHECK(ticks.load() <= ticks_before_diag + 1);
         std::this_thread::sleep_for(std::chrono::seconds(1));
         log.write("Noisy", BSX_LOG_INFO, "new rate window");
         log.write("Quiet", BSX_LOG_INFO, std::string(5000, 'x'));

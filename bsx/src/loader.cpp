@@ -1167,9 +1167,11 @@ bsx_plugin* Loader::find(const std::string& name) {
 
 void Loader::log(const bsx_plugin* plugin, bsx_log_level level, const std::string& message) {
     // Lua scripts can emit only INFO under their own quota. Host diagnostics
-    // must survive a script exhausting the aggregate plugin log allowance.
-    const bool diagnostic = plugin && plugin->name == "BSX.Lua" && level >= BSX_LOG_WARN;
-    if (log_) log_->write(plugin ? plugin->name : std::string(), level, message, diagnostic);
+    // bypass the aggregate plugin rate limit without blocking the caller on disk I/O.
+    const auto urgency = (plugin && plugin->name == "BSX.Lua" && level >= BSX_LOG_WARN)
+        ? LogUrgency::Diagnostic
+        : LogUrgency::Normal;
+    if (log_) log_->write(plugin ? plugin->name : std::string(), level, message, urgency);
 }
 void Loader::flush_log() { if (log_) log_->flush(); }
 void Loader::try_flush_log() noexcept { if (log_) log_->try_flush(); }

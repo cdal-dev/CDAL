@@ -6,6 +6,13 @@
 #include <stdexcept>
 
 namespace bsx::lua {
+namespace {
+bool permanent_watch_error(DWORD err) noexcept {
+    return err == ERROR_INVALID_FUNCTION || err == ERROR_NOT_SUPPORTED ||
+           err == ERROR_INVALID_PARAMETER || err == ERROR_CALL_NOT_IMPLEMENTED ||
+           err == ERROR_INVALID_NAME || err == ERROR_BAD_PATHNAME || err == ERROR_BAD_NETPATH;
+}
+}
 struct Watcher::Impl {
     HANDLE handle = INVALID_HANDLE_VALUE;
     OVERLAPPED operation{};
@@ -25,7 +32,10 @@ struct Watcher::Impl {
         if (!ReadDirectoryChangesW(handle, buffer.data(), static_cast<DWORD>(buffer.size()), TRUE,
                 FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_DIR_NAME |
                 FILE_NOTIFY_CHANGE_LAST_WRITE | FILE_NOTIFY_CHANGE_SIZE,
-                nullptr, &operation, nullptr)) throw std::runtime_error("cannot watch scripts directory");
+                nullptr, &operation, nullptr)) {
+            const DWORD err = GetLastError();
+            throw PathError("cannot watch scripts directory", permanent_watch_error(err));
+        }
         pending = true;
     }
 };
@@ -34,12 +44,17 @@ Watcher::Watcher(const std::filesystem::path& root) : impl_(std::make_unique<Imp
     impl_->handle = CreateFileW(root.c_str(), FILE_LIST_DIRECTORY,
         FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
         FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OVERLAPPED | FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
+    if (impl_->handle == INVALID_HANDLE_VALUE) {
+        const DWORD err = GetLastError();
+        throw PathError("cannot watch scripts directory", permanent_watch_error(err));
+    }
     BY_HANDLE_FILE_INFORMATION info{};
-    if (impl_->handle == INVALID_HANDLE_VALUE || !GetFileInformationByHandle(impl_->handle, &info) ||
-        (info.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT))
-        throw std::runtime_error("cannot watch scripts directory");
+    if (!GetFileInformationByHandle(impl_->handle, &info))
+        throw PathError("cannot watch scripts directory", false);
+    if (info.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT)
+        throw PathError("reparse points are forbidden", true);
     impl_->operation.hEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
-    if (!impl_->operation.hEvent) throw std::runtime_error("cannot create directory notification event");
+    if (!impl_->operation.hEvent) throw PathError("cannot create directory notification event", false);
     impl_->arm();
 }
 Watcher::~Watcher() = default;
@@ -53,7 +68,7 @@ std::vector<WatchEvent> Watcher::poll() {
             impl_->arm();
             return {{"*", false}};
         }
-        throw std::runtime_error("directory notification failed");
+        throw PathError("directory notification failed", permanent_watch_error(err));
     }
     impl_->pending = false;
     std::vector<WatchEvent> events;

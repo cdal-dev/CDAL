@@ -53,6 +53,7 @@ BufferedLog::BufferedLog(const std::filesystem::path& path, std::function<void()
                              nullptr, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (h != INVALID_HANDLE_VALUE) raw_handle_ = h;
 #endif
+    io_buffer_.reserve(capacity);
     pending_.reserve(capacity);
     worker_ = std::thread([this] { run(); });
 }
@@ -68,60 +69,74 @@ BufferedLog::~BufferedLog() {
 #endif
 }
 void BufferedLog::write(const std::string& name, bsx_log_level level, const std::string& message, bool critical) {
+    write(name, level, message, critical ? LogUrgency::Critical : LogUrgency::Normal);
+}
+void BufferedLog::write(const std::string& name, bsx_log_level level, const std::string& message, LogUrgency urgency) {
     const auto now = std::chrono::steady_clock::now();
-    std::lock_guard<std::mutex> lock(mutex_);
-    if (!critical && !name.empty()) {
-        auto& rate = rates_[name];
-        if (now - rate.start >= std::chrono::seconds(1)) { rate.start = now; rate.count = 0; }
-        if (rate.count >= lines_per_second) { ++rate.suppressed; return; }
-        ++rate.count;
-    }
-    const auto wall = std::chrono::system_clock::now();
-    const auto t = std::chrono::system_clock::to_time_t(wall);
-    std::tm tm{};
+    const bool bypass_rate = urgency != LogUrgency::Normal;
+    std::unique_lock<std::mutex> io_lock;
+    if (urgency == LogUrgency::Critical) io_lock = std::unique_lock<std::mutex>(io_mutex_);
+    bool wake_worker = false;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (!bypass_rate && !name.empty()) {
+            auto& rate = rates_[name];
+            if (now - rate.start >= std::chrono::seconds(1)) { rate.start = now; rate.count = 0; }
+            if (rate.count >= lines_per_second) { ++rate.suppressed; return; }
+            ++rate.count;
+        }
+        const auto wall = std::chrono::system_clock::now();
+        const auto t = std::chrono::system_clock::to_time_t(wall);
+        std::tm tm{};
 #ifdef _WIN32
-    ::localtime_s(&tm, &t);
+        ::localtime_s(&tm, &t);
 #else
-    ::localtime_r(&t, &tm);
+        ::localtime_r(&t, &tm);
 #endif
-    const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(wall.time_since_epoch()).count() % 1000;
-    const char* levels[] = {"debug", "info ", "warn ", "error"};
-    const auto index = static_cast<unsigned>(level);
-    char stamp[64];
-    std::snprintf(stamp, sizeof stamp, "%04d-%02d-%02d %02d:%02d:%02d.%03d %s ",
-                  tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday,
-                  tm.tm_hour, tm.tm_min, tm.tm_sec,
-                  static_cast<int>(ms), index < 4 ? levels[index] : "?    ");
-    std::string line = stamp;
-    if (!name.empty()) line += "[" + name.substr(0, 256) + "] ";
-    line.append(message, 0, message_limit);
-    if (message.size() > message_limit) line += " [truncated]";
-    line += '\n';
-    if (critical) {
-        pending_ += line;
-        flush_locked(true);
-    } else if (pending_.size() + line.size() <= capacity) {
-        pending_ += line;
-    } else {
-        ++overflow_;
+        const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(wall.time_since_epoch()).count() % 1000;
+        const char* levels[] = {"debug", "info ", "warn ", "error"};
+        const auto index = static_cast<unsigned>(level);
+        char stamp[64];
+        std::snprintf(stamp, sizeof stamp, "%04d-%02d-%02d %02d:%02d:%02d.%03d %s ",
+                      tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday,
+                      tm.tm_hour, tm.tm_min, tm.tm_sec,
+                      static_cast<int>(ms), index < 4 ? levels[index] : "?    ");
+        std::string line = stamp;
+        if (!name.empty()) line += "[" + name.substr(0, 256) + "] ";
+        line.append(message, 0, message_limit);
+        if (message.size() > message_limit) line += " [truncated]";
+        line += '\n';
+        if (urgency == LogUrgency::Critical) {
+            pending_ += line;
+            take_pending_locked(io_buffer_);
+        } else {
+            const std::size_t limit = urgency == LogUrgency::Diagnostic ? capacity + diagnostic_headroom : capacity;
+            if (pending_.size() + line.size() <= limit) {
+                pending_ += line;
+            } else {
+                ++overflow_;
+            }
+            if (urgency == LogUrgency::Diagnostic) {
+                flush_requested_ = true;
+                wake_worker = true;
+            }
+        }
+    }
+    if (urgency == LogUrgency::Critical) {
+        write_batch_locked(io_buffer_);
+        io_buffer_.clear();
+    } else if (wake_worker) {
+        wake_.notify_one();
     }
 }
-#ifdef _WIN32
-void BufferedLog::write_raw_locked(const std::string& data, bool sync) noexcept {
-    if (!raw_handle_ || data.empty()) return;
-    DWORD done = 0;
-    const auto len = data.size();
-    std::size_t off = 0;
-    while (off < len) {
-        const DWORD chunk = static_cast<DWORD>((std::min)(len - off, std::size_t(1u << 20)));
-        if (!::WriteFile(static_cast<HANDLE>(raw_handle_), data.data() + off, chunk, &done, nullptr) || !done)
-            break;
-        off += done;
+bool BufferedLog::has_pending_locked() const noexcept {
+    if (!pending_.empty() || overflow_) return true;
+    for (const auto& entry : rates_) {
+        if (entry.second.suppressed) return true;
     }
-    if (sync) ::FlushFileBuffers(static_cast<HANDLE>(raw_handle_));
+    return false;
 }
-#endif
-void BufferedLog::flush_locked(bool sync) {
+void BufferedLog::take_pending_locked(std::string& out) {
     for (auto& entry : rates_) {
         if (!entry.second.suppressed) continue;
         pending_ += "warn  [" + entry.first + "] suppressed " + std::to_string(entry.second.suppressed)
@@ -132,35 +147,63 @@ void BufferedLog::flush_locked(bool sync) {
         pending_ += "warn  BSX log buffer full: dropped " + std::to_string(overflow_) + " line(s)\n";
         overflow_ = 0;
     }
+    out.clear();
+    if (!pending_.empty()) out.swap(pending_);
+}
+void BufferedLog::write_batch_locked(const std::string& data) noexcept {
+    if (data.empty()) return;
 #ifdef _WIN32
-    write_raw_locked(pending_, sync);
-    pending_.clear();
+    if (!raw_handle_) return;
+    DWORD done = 0;
+    const auto len = data.size();
+    std::size_t off = 0;
+    while (off < len) {
+        const DWORD chunk = static_cast<DWORD>((std::min)(len - off, std::size_t(1u << 20)));
+        if (!::WriteFile(static_cast<HANDLE>(raw_handle_), data.data() + off, chunk, &done, nullptr) || !done)
+            break;
+        off += done;
+    }
 #else
-    (void)sync;
-    file_ << pending_;
-    pending_.clear();
-    file_.flush();
+    try {
+        file_ << data;
+        file_.flush();
+    } catch (...) {}
 #endif
 }
-void BufferedLog::flush() { std::lock_guard<std::mutex> lock(mutex_); flush_locked(true); }
+void BufferedLog::flush() {
+    std::lock_guard<std::mutex> io_lock(io_mutex_);
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        take_pending_locked(io_buffer_);
+    }
+    write_batch_locked(io_buffer_);
+    io_buffer_.clear();
+}
 void BufferedLog::try_flush() noexcept {
-    if (!mutex_.try_lock()) return;
-#ifdef _WIN32
-    write_raw_locked(pending_, true);
+    std::unique_lock<std::mutex> io_lock(io_mutex_, std::try_to_lock);
+    if (!io_lock.owns_lock()) return;
+    std::unique_lock<std::mutex> lock(mutex_, std::try_to_lock);
+    if (!lock.owns_lock()) return;
+    write_batch_locked(pending_);
     pending_.clear();
-#else
-    flush_locked(true);
-#endif
-    mutex_.unlock();
 }
 void BufferedLog::run() {
     std::unique_lock<std::mutex> lock(mutex_);
+    auto next_tick = std::chrono::steady_clock::now() + std::chrono::milliseconds(250);
     for (;;) {
-        wake_.wait_for(lock, std::chrono::milliseconds(250), [this] { return stopping_; });
-        flush_locked();
-        if (stopping_) return;
+        wake_.wait_until(lock, next_tick, [this] { return stopping_ || flush_requested_; });
+        const bool stop = stopping_;
+        const bool need_flush = flush_requested_ || stop || has_pending_locked();
+        flush_requested_ = false;
+        const auto now = std::chrono::steady_clock::now();
+        const bool tick = !stop && now >= next_tick;
         lock.unlock();
-        maintenance_();
+        if (need_flush) flush();
+        if (stop) return;
+        if (tick) {
+            next_tick = std::chrono::steady_clock::now() + std::chrono::milliseconds(250);
+            maintenance_();
+        }
         lock.lock();
     }
 }

@@ -393,13 +393,29 @@ struct Runtime {
     FileWriter file_writer; // before scripts: they may still have a write queued
     std::vector<std::unique_ptr<Script>> scripts;
     std::unique_ptr<Watcher> watcher;
-    // Waits 1, 2, 4 ... 60 seconds between tries; failed() is true when it is worth a log line.
+    Clock::time_point watcher_started{};
+    // Waits 1, 2, 4 ... 60 seconds between transient tries, or stops for good on
+    // a permanent failure. failed() is true when it is worth a log line.
     struct Retry {
         Clock::time_point next{};
         unsigned failures = 0;
-        bool failed(Clock::time_point now) noexcept {
+        bool permanent = false;
+        bool ready(Clock::time_point now) const noexcept {
+            return !permanent && now >= next;
+        }
+        bool failed(Clock::time_point now, bool is_permanent = false) noexcept {
+            if (is_permanent) {
+                const bool first = !permanent;
+                permanent = true;
+                next = Clock::time_point::max();
+                ++failures;
+                return first;
+            }
             next = now + std::chrono::seconds((std::min)(60u, 1u << (std::min)(failures, 6u)));
             return failures++ == 0;
+        }
+        void wait_for(Clock::time_point now, Clock::duration delay) noexcept {
+            if (!permanent) next = now + delay;
         }
     };
     Retry watcher_retry, discover_retry;

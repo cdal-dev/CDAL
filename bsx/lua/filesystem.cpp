@@ -12,7 +12,7 @@
 namespace bsx::lua {
 namespace {
 namespace fs = std::filesystem;
-[[noreturn]] void denied(const std::string& why) { throw std::runtime_error(why); }
+[[noreturn]] void denied(const std::string& why, bool permanent = false) { throw PathError(why, permanent); }
 // A name for messages: never throws, even for a name that isn't valid UTF-16.
 std::string shown(const fs::path& p) {
     const auto wide = p.generic_wstring();
@@ -45,7 +45,7 @@ struct Handle {
 BY_HANDLE_FILE_INFORMATION info(HANDLE h) {
     BY_HANDLE_FILE_INFORMATION i{};
     if (!GetFileInformationByHandle(h, &i)) denied("cannot inspect file handle");
-    if (i.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) denied("reparse points are forbidden");
+    if (i.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) denied("reparse points are forbidden", true);
     if (!(i.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && i.nNumberOfLinks != 1)
         denied("hard links are forbidden");
     return i;
@@ -103,7 +103,8 @@ Handle directory(const fs::path& p, bool optional = false, bool allow_wine_mount
     if (h.value == INVALID_HANDLE_VALUE) {
         const DWORD err = GetLastError();
         if (optional && (err == ERROR_FILE_NOT_FOUND || err == ERROR_PATH_NOT_FOUND)) return h;
-        denied("cannot open directory");
+        const bool permanent = err == ERROR_INVALID_NAME || err == ERROR_BAD_PATHNAME || err == ERROR_BAD_NETPATH;
+        denied("cannot open directory", permanent);
     }
     BY_HANDLE_FILE_INFORMATION i{};
     if (!GetFileInformationByHandle(h.value, &i)) denied("cannot inspect file handle");
@@ -111,7 +112,7 @@ Handle directory(const fs::path& p, bool optional = false, bool allow_wine_mount
     if (attributes == INVALID_FILE_ATTRIBUTES) denied("cannot inspect directory");
     const bool reparse = ((i.dwFileAttributes | attributes) & FILE_ATTRIBUTE_REPARSE_POINT) != 0;
     if (reparse && !(allow_wine_mount_ancestor && wine_host_mount_ancestor(h.value, i)))
-        denied("reparse points are forbidden");
+        denied("reparse points are forbidden", true);
     if (!(i.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) denied("not a directory");
     return h;
 }
@@ -120,11 +121,11 @@ std::vector<Handle> pin(const fs::path& absolute) {
     fs::path current = absolute.root_path();
     // Local drive paths only. UNC/network/device namespaces are not part of this tier.
     const auto root = absolute.root_name().wstring();
-    if (root.size() != 2 || root[1] != L':') denied("a local drive root is required");
+    if (root.size() != 2 || root[1] != L':') denied("a local drive root is required", true);
     std::vector<fs::path> components;
     for (const auto& component : absolute.relative_path()) {
         if (component.empty()) continue;
-        if (component == L"." || component == L"..") denied("dot path component");
+        if (component == L"." || component == L"..") denied("dot path component", true);
         components.push_back(component);
     }
     // Components strictly above the sandbox root may be Wine host mount points; the
@@ -223,6 +224,9 @@ std::optional<std::string> read_file(const fs::path& root, std::string_view rela
         h = file(root, relative, false, parents, optional);
         if (h.value == INVALID_HANDLE_VALUE) return std::nullopt;
         bytes = size(info(h.value));
+    } catch (const PathError& e) {
+        if (!safe_relative_path(relative)) throw;
+        denied(std::string(relative) + ": " + e.what(), e.permanent());
     } catch (const std::runtime_error& e) {
         if (!safe_relative_path(relative)) throw;
         denied(std::string(relative) + ": " + e.what());
@@ -380,7 +384,7 @@ std::uint64_t Directory::replaced_size(std::string_view relative) const {
             if (err == ERROR_FILE_NOT_FOUND || err == ERROR_PATH_NOT_FOUND) return 0;
             denied("cannot inspect parent directory");
         }
-        if (attrs & FILE_ATTRIBUTE_REPARSE_POINT) denied("reparse points are forbidden");
+        if (attrs & FILE_ATTRIBUTE_REPARSE_POINT) denied("reparse points are forbidden", true);
         parents.push_back(directory(probe));
     }
     const Handle existing = file(impl_->root, relative, false, parents, true);
@@ -484,7 +488,7 @@ bool Directory::exists(std::string_view relative) const {
             if (err == ERROR_FILE_NOT_FOUND || err == ERROR_PATH_NOT_FOUND) return false;
             denied("cannot inspect parent directory");
         }
-        if (attrs & FILE_ATTRIBUTE_REPARSE_POINT) denied("reparse points are forbidden");
+        if (attrs & FILE_ATTRIBUTE_REPARSE_POINT) denied("reparse points are forbidden", true);
         if (!(attrs & FILE_ATTRIBUTE_DIRECTORY)) return false;
         parents.push_back(directory(cur));
     }
@@ -552,7 +556,7 @@ bool Directory::remove(std::string_view relative) const {
             if (err == ERROR_FILE_NOT_FOUND || err == ERROR_PATH_NOT_FOUND) return false;
             denied("cannot inspect parent directory");
         }
-        if (attrs & FILE_ATTRIBUTE_REPARSE_POINT) denied("reparse points are forbidden");
+        if (attrs & FILE_ATTRIBUTE_REPARSE_POINT) denied("reparse points are forbidden", true);
         if (!(attrs & FILE_ATTRIBUTE_DIRECTORY)) return false;
         parents.push_back(directory(cur));
     }

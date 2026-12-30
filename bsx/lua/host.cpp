@@ -1664,13 +1664,27 @@ static std::vector<std::pair<std::string, std::string>> script_load_order(
     return result;
 }
 
+namespace {
+bool path_missing(const std::filesystem::path& p) noexcept {
+    std::error_code ec;
+    return std::filesystem::symlink_status(p, ec).type() == std::filesystem::file_type::not_found;
+}
+}
 void Runtime::discover() {
     CrashGuard host_ctx(requirements.set_crash_context, "host", "discover");
     const auto now = Clock::now();
-    if (now < discover_retry.next) return;
+    if (!discover_retry.ready(now)) return;
     std::vector<std::filesystem::path> folders;
+    const auto fail = [&](const char* what, bool is_permanent) {
+        // Nothing was loaded. Stop retrying permanent policy errors; back off on transient ones.
+        discover_error = std::string("no scripts loaded: cannot open BSX/scripts: ") + what;
+        if (std::strstr(what, "reparse"))
+            discover_error += " (it is reached through a junction or symbolic link; use the real folder)";
+        if (discover_retry.failed(now, is_permanent)) log(BSX_LOG_ERROR, discover_error);
+        api.set_status(api.self, discover_error.c_str());
+    };
     try {
-        if (std::filesystem::exists(root)) {
+        if (!path_missing(root)) {
             Directory checked_root(root);
             for (const auto& entry : std::filesystem::directory_iterator(root)) {
                 std::error_code ec;
@@ -1685,16 +1699,15 @@ void Runtime::discover() {
                 folders.push_back(entry.path());
             }
         }
+    } catch (const PathError& e) {
+        fail(e.what(), e.permanent());
+        return;
     } catch (const std::exception& e) {
-        // Nothing was loaded. The folder may only be busy, so look again later.
-        discover_error = std::string("no scripts loaded: cannot open BSX/scripts: ") + e.what();
-        if (std::strstr(e.what(), "reparse"))
-            discover_error += " (it is reached through a junction or symbolic link; use the real folder)";
-        if (discover_retry.failed(now)) log(BSX_LOG_ERROR, discover_error);
-        api.set_status(api.self, discover_error.c_str());
+        fail(e.what(), false);
         return;
     }
     discovered = true;
+    discover_retry = {};
     discover_error.clear();
     sync_initial_locale(*this);
     for (const auto& [folder, dep_error] : script_load_order(std::move(folders))) {
@@ -2223,31 +2236,44 @@ void Runtime::reload_changes() {
     CrashGuard host_ctx(requirements.set_crash_context, "host", "reload");
     const auto now = Clock::now();
     const auto debounce = std::chrono::milliseconds(limits.dev_mode ? 50 : 300);
-    if (!watcher && now >= watcher_retry.next) {
+    const auto fail_watcher = [&](const char* prefix, const char* what, bool is_permanent) {
+        if (watcher_retry.failed(now, is_permanent)) {
+            std::string msg = prefix;
+            if (what && *what) msg += std::string(": ") + what;
+            if (is_permanent) msg += " (hot reload disabled for this session)";
+            log(BSX_LOG_WARN, msg);
+        }
+        watcher.reset();
+    };
+    if (!watcher && watcher_retry.ready(now)) {
         try {
-            if (std::filesystem::exists(root)) {
+            if (path_missing(root)) {
+                watcher_retry.wait_for(now, std::chrono::seconds(1));
+            } else {
                 watcher = std::make_unique<Watcher>(root);
+                watcher_started = now;
                 if (discovered) changed["*"] = now;
-                watcher_retry = {};
             }
+        } catch (const PathError& e) {
+            fail_watcher("Hot reload watcher unavailable", e.what(), e.permanent());
         } catch (const std::exception& e) {
-            if (watcher_retry.failed(now)) log(BSX_LOG_WARN, std::string("Hot reload watcher unavailable: ") + e.what());
-            watcher.reset();
+            fail_watcher("Hot reload watcher unavailable", e.what(), false);
         } catch (...) {
-            if (watcher_retry.failed(now)) log(BSX_LOG_WARN, "Hot reload watcher unavailable");
-            watcher.reset();
+            fail_watcher("Hot reload watcher unavailable", nullptr, false);
         }
     }
     if (watcher) {
         std::vector<WatchEvent> polled;
         try {
             polled = watcher->poll();
+            if (watcher_retry.failures > 0 && now - watcher_started >= std::chrono::seconds(60))
+                watcher_retry = {};
+        } catch (const PathError& e) {
+            fail_watcher("Hot reload watcher stopped", e.what(), e.permanent());
         } catch (const std::exception& e) {
-            log(BSX_LOG_WARN, std::string("Hot reload watcher stopped: ") + e.what());
-            watcher.reset();
+            fail_watcher("Hot reload watcher stopped", e.what(), false);
         } catch (...) {
-            log(BSX_LOG_WARN, "Hot reload watcher stopped");
-            watcher.reset();
+            fail_watcher("Hot reload watcher stopped", nullptr, false);
         }
         for (const auto& ev : polled) {
         if (ev.settings_only && !changed.count(ev.folder)) {
@@ -2273,17 +2299,21 @@ void Runtime::reload_changes() {
     }
     if (changed.erase("*")) {
         for (const auto& s : scripts) changed[s->folder] = now;
-        if (std::filesystem::exists(root)) {
-            Directory checked(root);
-            std::size_t count = 0;
-            for (const auto& entry : std::filesystem::directory_iterator(root)) {
-                if (++count > 1024) break;
-                std::error_code ec;
-                if (!entry.is_directory(ec)) continue;
-                try { changed[entry.path().filename().u8string()] = now; }
-                catch (const std::exception&) {} // no valid name: no script can load from it
+        try {
+            if (!path_missing(root)) {
+                Directory checked(root);
+                std::size_t count = 0;
+                for (const auto& entry : std::filesystem::directory_iterator(root)) {
+                    if (++count > 1024) break;
+                    std::error_code ec;
+                    if (!entry.is_directory(ec)) continue;
+                    try { changed[entry.path().filename().u8string()] = now; }
+                    catch (const std::exception&) {} // no valid name: no script can load from it
+                }
             }
-        }
+        } catch (const PathError& e) {
+            if (e.permanent()) fail_watcher("Hot reload watcher stopped", e.what(), true);
+        } catch (const std::exception&) {}
     }
     std::set<std::string> reload;
     // Retire removed folders first, so a rename can reuse its slot even when

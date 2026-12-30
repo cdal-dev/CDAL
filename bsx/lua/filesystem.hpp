@@ -9,6 +9,7 @@
 #include <map>
 #include <mutex>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <thread>
@@ -16,6 +17,16 @@
 #include <vector>
 
 namespace bsx::lua {
+// Failure thrown by sandbox path checks or the directory watcher. Permanent
+// failures (such as a reparse point or unsupported volume) do not retry.
+class PathError : public std::runtime_error {
+public:
+    PathError(const std::string& message, bool permanent)
+        : std::runtime_error(message), permanent_(permanent) {}
+    bool permanent() const noexcept { return permanent_; }
+private:
+    bool permanent_;
+};
 // ASCII relative paths, with Windows aliases/streams/devices rejected.
 bool safe_relative_path(std::string_view);
 constexpr std::size_t source_limit = 256 * 1024; // Lua text only, before decoding

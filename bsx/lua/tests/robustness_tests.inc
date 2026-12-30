@@ -296,6 +296,132 @@ void load_recovery_test(const fs::path& root) {
     }
     on(host); CHECK(fake.logged("loaded late"));
 }
+void watcher_retry_test(const fs::path& root) {
+    auto count_logs = [](const Fake& fake, std::string_view needle) {
+        return std::count_if(fake.logs.begin(), fake.logs.end(), [&](const std::string& line) {
+            return line.find(needle) != std::string::npos;
+        });
+    };
+    // 1. Reparse-point ancestor with zero scripts: keep the security restriction,
+    // log once, and never retry permanently failed watcher or discovery setup.
+    {
+        const auto target = root / "real_game";
+        const auto link = root / "linked_game";
+        fs::create_directories(target / "scripts");
+        junction(link, target);
+        struct Cleanup {
+            fs::path path;
+            ~Cleanup() { RemoveDirectoryW(path.c_str()); }
+        } cleanup{link};
+        Fake fake;
+        Host host(fake.api, link / "scripts");
+        CHECK(host.start());
+        for (uint64_t f = 1; f <= 50; ++f) fake.frame(f);
+        CHECK(!HostTestAccess::has_watcher(host));
+        CHECK(HostTestAccess::watcher_permanent(host) && HostTestAccess::watcher_failures(host) == 1);
+        CHECK(HostTestAccess::discover_permanent(host) && HostTestAccess::discover_failures(host) == 1);
+        CHECK(count_logs(fake, "Hot reload watcher unavailable: reparse points are forbidden") == 1);
+        CHECK(count_logs(fake, "no scripts loaded: cannot open BSX/scripts: reparse points are forbidden") == 1);
+        // Even if the retry clock is rewound past any backoff deadline, permanent failures do not retry.
+        HostTestAccess::set_watcher_next(host, Clock::now() - std::chrono::seconds(120));
+        HostTestAccess::set_discover_next(host, Clock::now() - std::chrono::seconds(120));
+        for (uint64_t f = 51; f <= 100; ++f) fake.frame(f);
+        CHECK(!HostTestAccess::has_watcher(host));
+        CHECK(HostTestAccess::watcher_failures(host) == 1 && HostTestAccess::discover_failures(host) == 1);
+        CHECK(count_logs(fake, "Hot reload watcher unavailable: reparse points are forbidden") == 1);
+        CHECK(count_logs(fake, "no scripts loaded: cannot open BSX/scripts: reparse points are forbidden") == 1);
+    }
+    // 1b. Broken junction directly at BSX/scripts also classifies as a permanent reparse failure.
+    {
+        const auto target = root / "gone_target";
+        const auto broken = root / "broken_scripts";
+        fs::create_directories(target);
+        junction(broken, target);
+        CHECK(fs::remove(target));
+        struct Cleanup {
+            fs::path path;
+            ~Cleanup() { RemoveDirectoryW(path.c_str()); }
+        } cleanup{broken};
+        Fake fake;
+        Host host(fake.api, broken);
+        CHECK(host.start());
+        for (uint64_t f = 1; f <= 10; ++f) fake.frame(f);
+        CHECK(!HostTestAccess::has_watcher(host));
+        CHECK(HostTestAccess::watcher_permanent(host) && HostTestAccess::watcher_failures(host) == 1);
+        CHECK(HostTestAccess::discover_permanent(host) && HostTestAccess::discover_failures(host) == 1);
+        CHECK(count_logs(fake, "Hot reload watcher unavailable: reparse points are forbidden") == 1);
+    }
+    // 2. Non-local drive roots classify as permanent PathError without touching the network.
+    {
+        bool caught_permanent = false;
+        try { Directory unc(fs::path(L"\\\\server\\share\\scripts")); }
+        catch (const PathError& e) {
+            caught_permanent = e.permanent() && std::string(e.what()).find("local drive root") != std::string::npos;
+        }
+        CHECK(caught_permanent);
+    }
+    // 3. Transient watcher failure logs once, backs off exponentially (1, 2, 4, 8, 16, 32, 60, 60 s),
+    // and recovers when the scripts directory becomes available.
+    {
+        const auto dir = root / "transient/scripts";
+        put(dir, "not a folder");
+        Fake fake;
+        Host host(fake.api, dir);
+        CHECK(host.start());
+        const auto t0 = Clock::now();
+        fake.frame(1);
+        CHECK(!HostTestAccess::has_watcher(host));
+        CHECK(!HostTestAccess::watcher_permanent(host) && HostTestAccess::watcher_failures(host) == 1);
+        CHECK(count_logs(fake, "Hot reload watcher unavailable: not a directory") == 1);
+        const auto first_delay = std::chrono::duration_cast<std::chrono::milliseconds>(
+            HostTestAccess::watcher_next(host) - t0).count();
+        CHECK(first_delay >= 500 && first_delay <= 2000);
+        for (uint64_t f = 2; f <= 20; ++f) fake.frame(f);
+        CHECK(HostTestAccess::watcher_failures(host) == 1);
+        CHECK(count_logs(fake, "Hot reload watcher unavailable: not a directory") == 1);
+        const unsigned expected_sec[] = {2, 4, 8, 16, 32, 60, 60};
+        uint64_t frame = 21;
+        for (std::size_t i = 0; i < std::size(expected_sec); ++i) {
+            HostTestAccess::set_watcher_next(host, Clock::now() - std::chrono::milliseconds(1));
+            const auto before = Clock::now();
+            fake.frame(frame++);
+            CHECK(HostTestAccess::watcher_failures(host) == i + 2);
+            const auto delay_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+                HostTestAccess::watcher_next(host) - before).count();
+            const auto target_ms = static_cast<long long>(expected_sec[i]) * 1000;
+            CHECK(delay_ms >= target_ms - 500 && delay_ms <= target_ms + 1000);
+            CHECK(count_logs(fake, "Hot reload watcher unavailable: not a directory") == 1);
+        }
+        CHECK(fs::remove(dir));
+        script(dir, "recovered", "bsx.log('watcher recovered ok')");
+        HostTestAccess::set_watcher_next(host, Clock::now() - std::chrono::milliseconds(1));
+        HostTestAccess::set_discover_next(host, Clock::now() - std::chrono::milliseconds(1));
+        fake.frame(frame++);
+        CHECK(HostTestAccess::has_watcher(host));
+        on(host);
+        CHECK(fake.logged("watcher recovered ok"));
+    }
+    // 4. Missing scripts folder throttles probes without logging warnings, then attaches once created.
+    {
+        const auto dir = root / "absent/scripts";
+        Fake fake;
+        Host host(fake.api, dir);
+        CHECK(host.start());
+        fake.frame(1);
+        CHECK(!HostTestAccess::has_watcher(host) && !HostTestAccess::watcher_permanent(host));
+        CHECK(HostTestAccess::watcher_failures(host) == 0);
+        CHECK(HostTestAccess::watcher_next(host) > Clock::now());
+        CHECK(count_logs(fake, "Hot reload watcher") == 0);
+        script(dir, "added", "bsx.log('added script ok')");
+        HostTestAccess::set_watcher_next(host, Clock::now() - std::chrono::milliseconds(1));
+        fake.frame(2);
+        CHECK(HostTestAccess::has_watcher(host));
+        HostTestAccess::settle(host, "added");
+        fake.frame(3);
+        on(host);
+        CHECK(fake.logged("added script ok"));
+    }
+}
 void save_reload_test(const fs::path& root) {
     const std::string api3 = R"({"name":"Save","version":"1","lua_api":3})";
     script(root, "s", R"lua(
