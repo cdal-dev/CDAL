@@ -31440,7 +31440,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         {
           "name": "state",
           "type": "integer",
-          "doc": ""
+          "doc": "0 none, 1 branch, 2 running, 3 on hold, 4 closed, 5 complete."
         },
         {
           "name": "started",

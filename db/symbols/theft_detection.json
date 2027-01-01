@@ -847,7 +847,7 @@
       "name": "Wanted::CurrentState",
       "kind": "offset",
       "found_by": "cdal",
-      "description": "Byte offset of the current wanted-state field in the wanted component reached through [actor+0x68]+0x120. Read one byte at component+0x18 under the appropriate native ownership and synchronization. This is a state discriminator, separate from the crime-record evaluation, price amount and wanted level. Not established: complete enum labels, transition ownership, actor identity, thread, lifetime, and safe unsynchronized reads or writes. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.",
+      "description": "Byte offset of the current wanted-state field in the wanted component reached through [actor+0x68]+0x120. Read one byte at component+0x18 under the appropriate native ownership and synchronization. This is a state discriminator, separate from the crime-record evaluation, price amount and wanted level. The game's own names for the values are 0 Normal, 1 Witness and 2 Arrest, read from its enum table on 1.0.0.3576, 1.0.0.3999 and 1.0.0.4014. Not established: transition ownership, actor identity, thread, lifetime, and safe unsynchronized reads or writes. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {

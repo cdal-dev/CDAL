@@ -2147,7 +2147,7 @@ function cdal.clock_rate(factor) end
 ---@class BsxQuestStatus
 ---@field key integer
 ---@field row? integer
----@field state integer
+---@field state integer # 0 none, 1 branch, 2 running, 3 on hold, 4 closed, 5 complete.
 ---@field started boolean
 ---@field completed boolean
 ---@field completion_seconds number

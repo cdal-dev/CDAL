@@ -6350,7 +6350,7 @@
       "name": "TribeInfo::WantedCrimeType",
       "kind": "offset",
       "found_by": "cdal",
-      "description": "The crime that hurting one of the tribe counts as. Byte offset in a TribeInfo row, as TribeInfo::Lookup (6702) returns it: one byte; the code that reads it compares it with 7. The game's own name for the field is `_wantedCrimeType`, and what it means is taken from that name. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Every reader of the table shares the row, and changing it is not shown to be safe.",
+      "description": "The crime that hurting one of the tribe counts as. Byte offset in a TribeInfo row, as TribeInfo::Lookup (6702) returns it: one byte; the code that reads it compares it with 7. Values are the game's WantedCrimeType (see 3176), with 7 for none. In the table of 1.0.0.4090 all 383 rows have one of three values: 4 (AnimalCruelty) for 187 animal tribes, 5 (Violence) for 109 tribes of people and machines, and 7 for 87 others, such as fish, golems, worms and the parent tribes. It doesn't tell a guard from a civilian or a bandit, and tame animals have the same value as wild ones. The game's own name for the field is `_wantedCrimeType`, and what it means is taken from that name. Checked offline on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090; no in-game check. Every reader of the table shares the row, and changing it is not shown to be safe.",
       "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4090",
       "signatures": [
         {

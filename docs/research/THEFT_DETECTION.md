@@ -168,6 +168,34 @@ members +`111`/+`118`. Returning concealed globally suppresses wider awareness,
 not an isolated theft witness. Preserve the native path and build-specific
 members; the mods' 2976 constants are not a later-build API.
 
+### Names of the states and crime types
+
+**Checked offline on 3576, 3999 and 4014.** The game registers each enum with its
+names at startup, and these two are the same on all three builds:
+
+| Value | Wanted state (3649, 3453) | Crime type (3176, 1033, 6891) |
+|---|---|---|
+| 0 | Normal | Threat |
+| 1 | Witness | Vandalism |
+| 2 | Arrest | Thief |
+| 3 | | Steal |
+| 4 | | AnimalCruelty |
+| 5 | | Violence |
+| 6 | | Murder |
+
+Crime type 7 means none. The state has no value for jail, release, escape or a
+failed arrest, so an outcome can't be read from it. What the game does in each
+state is not traced.
+
+On 4014, `Actor::GetWantedCrimeType` (3176) and `Actor::GetWantedPrice` (3451)
+walk the same array at component+`30`, count +`38`, stride `40`. In each entry the
+key is at +`28`, the crime type at +`2C` and the price at +`30`.
+
+`TribeInfo::WantedCrimeType` (6891) separates people from animals. In the 4090
+table 187 animal tribes have AnimalCruelty and 109 tribes of people and machines
+have Violence. The other 87 have 7, among them fish, golems and worms. A guard, a
+civilian and a bandit can share one tribe, and livestock has no value of its own.
+
 ### Bounty price, ownership and thread
 
 **Checked on 2976/3392/3446/3460 only:** RTTI
