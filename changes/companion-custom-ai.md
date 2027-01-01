@@ -1,1 +1,0 @@
-- **BSX Lua** now reports the current and previous AI package and state keys for custom profiles through [`game.companions.inspect()` and `BSX.Companions/3`](../bsx/lua/README.md#companion-roster). Activity names remain limited to verified profiles.

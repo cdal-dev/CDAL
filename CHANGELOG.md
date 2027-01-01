@@ -49,6 +49,7 @@ What is merged but not released yet is under **Unreleased**. A pull request writ
   - Transient watcher initialization and `poll()` failures log once and retry with exponential backoff up to 60 seconds; missing `BSX/scripts` root checks are throttled to once per second instead of probing every frame.
   - `BSX.asi` `BufferedLog` no longer calls `FlushFileBuffers` on `bsx.log`, decouples file I/O locking (`io_mutex_`) from in-memory buffering (`mutex_`), and routes `BSX.Lua` host warnings/errors through `LogUrgency::Diagnostic` so they bypass plugin rate limits and wake the background writer without blocking the game thread on disk I/O.
 - **Wanted states, crime types and quest states have names now.** They come from the game's own tables, so a script can tell a witnessed crime from an arrest ([values](docs/research/THEFT_DETECTION.md#names-of-the-states-and-crime-types), [quest states](bsx/lua/GAME_READS.md#lua-api-3-read-snapshots)).
+- **BSX Lua** now reports the current and previous AI package and state keys for custom profiles through [`game.companions.inspect()` and `BSX.Companions/3`](bsx/lua/README.md#companion-roster). Activity names remain limited to verified profiles.
 
 ## 0.11.0
 
