@@ -366,7 +366,9 @@ bool camp_frame_step(camp::Session& s, uint64_t now, std::string& line, const ch
     if (valid == O::Busy) return false;
     if (valid != O::Goal) return stop("expired","Camp walk stopped. Roster changed.");
     s.last_read = now;
-    const auto& ai = details.ai;
+    // The shared inspection also returns custom charts. Only the checked
+    // profile can establish a schedule change or authorize a movement step.
+    const auto ai = details.ai.profile_key == w::idle.words[0] ? details.ai : bsx_companion_ai_v3{};
     const bool working = camp::scheduled(ai);
     if (!working) s.stable = 0;
     else if (!s.stable) s.stable = now;

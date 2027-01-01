@@ -65,6 +65,11 @@ local line = sample("12")
 assert(line:find("target=77 matches_owner=true activity=dialogue", 1, true))
 assert(line:find("previous=path_move", 1, true))
 assert(sample()=="")
+hire.ai = {profile_key=0xa17a7901,package_key=101,state_key=102,fallback=true,
+           previous_package_key=201,previous_state_key=202}
+line = sample("12")
+assert(line:find("activity=unknown profile=2709158145 current=101/102 fallback=true previous=unknown/201/202", 1, true))
+assert(sample()=="")
 game.companions.inspect=function() queried=88 return nil,"pin refused" end
 assert(sample():find("pin refused", 1, true) and #reads==0)
 game.companions.inspect=nil

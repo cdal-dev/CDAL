@@ -2213,11 +2213,11 @@ function cdal.clock_rate(factor) end
 ---@field profile_key integer
 ---@field package_key integer
 ---@field state_key integer
----@field activity string # wait, path_check, path_start, path_move, path_failure, greeting, dialogue or other.
+---@field activity? string # Only verified profiles report wait, path_check, path_start, path_move, path_failure, greeting, dialogue or other.
 ---@field fallback boolean
 ---@field previous_package_key? integer
 ---@field previous_state_key? integer
----@field previous_activity? string # Native history. Does not establish why a state changed.
+---@field previous_activity? string # Verified profiles with native history only. Does not establish why a state changed.
 
 ---@class BsxCompanionFormation
 ---@field occupied_mask integer # Bits 0 to 2. Zero means no occupied slots.
@@ -2225,7 +2225,7 @@ function cdal.clock_rate(factor) end
 ---@field matches_owner? boolean # Only when a candidate exists.
 
 ---@class BsxCompanionInspection : BsxCompanion
----@field ai? BsxCompanionAI # Unavailable on unchecked client layouts or profiles.
+---@field ai? BsxCompanionAI # Requires a checked client layout and stable sample. Custom profiles supply raw keys without activity names.
 ---@field formation? BsxCompanionFormation # Independent of the accompanying list.
 
 ---@class BsxCompanionMember
@@ -4315,7 +4315,7 @@ function game.companions.list() end
 ---@return string? reason
 function game.companions.get(selector) end
 
----Verify one owned actor and read its optional client AI and formation target. Safe, Lua API 10+ (SnapshotProvider=1).
+---Verify one owned actor and read its optional AI keys and formation target. Only verified profiles provide activity names. Safe, Lua API 10+ (SnapshotProvider=1).
 ---@param actor_key integer
 ---@param mercenary_no string # Exact decimal hire number.
 ---@param owner_key integer

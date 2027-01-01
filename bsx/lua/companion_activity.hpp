@@ -9,8 +9,7 @@ namespace bsx::lua::companions::activity {
 // The chart verifier checks each named pair. Never label an unknown profile.
 inline constexpr uint32_t profile = 0xa17a8f3e;
 inline uint8_t classify(uint32_t chart, uint32_t pkg, uint32_t state) noexcept {
-    if (!chart || !pkg || !state) return BSX_COMPANION_ACTIVITY_UNKNOWN;
-    if (chart != profile) return BSX_COMPANION_ACTIVITY_OTHER;
+    if (chart != profile || !pkg || !state) return BSX_COMPANION_ACTIVITY_UNKNOWN;
     if (pkg == 0x5337ed67 && (state == 0xe394fff6 || state == 0x866c7489)) return BSX_COMPANION_ACTIVITY_WAIT;
     if (pkg == 0xba7da7c7) {
         if (state == 0x5eaec590) return BSX_COMPANION_ACTIVITY_PATH_CHECK;
@@ -24,8 +23,10 @@ inline uint8_t classify(uint32_t chart, uint32_t pkg, uint32_t state) noexcept {
     return BSX_COMPANION_ACTIVITY_OTHER;
 }
 
-// The pilot and the read-only API use the same validated client cursor.
-// Only the pilot samples the extra movement record.
+// Inspection can copy keys from custom charts. The walking trial needs the
+// verified chart before it reads the extra movement record.
+enum class CursorUse { Inspect, Walk };
+
 struct ClientCursor {
     uint32_t profile = 0, package = 0, state_key = 0, previous_package = 0, previous_state = 0;
     uint32_t state_level = 0, attribute_level = 0;
@@ -33,7 +34,7 @@ struct ClientCursor {
 };
 
 template<class Sample, class Field, class Extra>
-Sample read_cursor(uintptr_t ai, Field field, Extra extra) noexcept {
+Sample read_cursor(uintptr_t ai, CursorUse use, Field field, Extra extra) noexcept {
     constexpr uintptr_t cursor_field = 0x48, profile_field = 8, fallback_field = 0xb0;
     constexpr uintptr_t package_key = 8, state_key = 0x18, reaction = 0x58, inherited = 0x94;
     struct Pair {
@@ -59,8 +60,8 @@ Sample read_cursor(uintptr_t ai, Field field, Extra extra) noexcept {
     Cursor first{}, second{};
     Sample sample{};
     if (!field(ai, cursor_field, cursor) || !pointer(cursor) || !field(cursor, profile_field, first) ||
-        !pointer(first.profile) || !field(first.profile, 0, sample.profile) ||
-        sample.profile != profile) return {};
+        !pointer(first.profile) || !field(first.profile, 0, sample.profile) || !sample.profile ||
+        (use == CursorUse::Walk && sample.profile != profile)) return {};
     Pair active = first.current;
     sample.fallback = !active.state;
     if (sample.fallback && !field(cursor, fallback_field, active)) return {};
@@ -71,8 +72,9 @@ Sample read_cursor(uintptr_t ai, Field field, Extra extra) noexcept {
         sample.previous_package = sample.previous_state = 0;
     extra(sample);
     Pair confirm{};
-    uint32_t level = 0;
+    uint32_t chart = 0, level = 0;
     if (!field(cursor, profile_field, second) || !(first == second) ||
+        !field(second.profile, 0, chart) || chart != sample.profile ||
         (sample.fallback && (!field(cursor, fallback_field, confirm) || !(active == confirm))) ||
         !field(cursor, inherited, level) || level != sample.attribute_level ||
         !field(ai, cursor_field, after) || after != cursor) return {};
@@ -98,7 +100,7 @@ bsx_companion_ai_v3 read_ai(uintptr_t actor, uintptr_t parts, const AiLayout& la
             read(ai, p) && p == layout.table && read(p + 51 * sizeof(uintptr_t), p) && p == layout.enqueue;
     };
     if (!read(parts + layout.offset, ai) || !object(ai) || !linked()) return {};
-    const auto sample = read_cursor<ClientCursor>(ai, [&](uintptr_t p, uintptr_t off, auto& v) {
+    const auto sample = read_cursor<ClientCursor>(ai, CursorUse::Inspect, [&](uintptr_t p, uintptr_t off, auto& v) {
         return read(p + off, v);
     }, [](auto&) {});
     if (!sample.profile || !linked()) return {};

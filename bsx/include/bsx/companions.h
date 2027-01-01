@@ -167,13 +167,14 @@ enum bsx_companion_activity {
 };
 
 typedef struct bsx_companion_ai_v3 {
-    uint32_t profile_key;       /* Zero if unavailable. */
+    uint32_t profile_key;       /* Zero if unavailable. Custom profiles supply raw keys too. */
     uint32_t package_key;
     uint32_t state_key;
     uint32_t previous_package_key; /* Zero pair if unavailable. Native history,
                                       not the previous inspection or its cause. */
     uint32_t previous_state_key;
-    uint8_t activity;           /* bsx_companion_activity, named only on checked pairs. */
+    uint8_t activity;           /* bsx_companion_activity. Both activities are UNKNOWN on
+                                   unverified profiles, even for familiar package and state keys. */
     uint8_t previous_activity;
     uint8_t fallback;           /* Current pair came from the fallback slot. */
     uint8_t reserved;

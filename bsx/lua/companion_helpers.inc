@@ -115,7 +115,7 @@ const char* companion_activity(uint8_t kind) noexcept {
     case BSX_COMPANION_ACTIVITY_GREETING: return "greeting";
     case BSX_COMPANION_ACTIVITY_DIALOGUE: return "dialogue";
     case BSX_COMPANION_ACTIVITY_OTHER: return "other";
-    default: return "unknown";
+    default: return nullptr;
     }
 }
 
@@ -141,12 +141,16 @@ int companion_inspect(lua_State* L) {
         number_field(L, "profile_key", ai.profile_key);
         number_field(L, "package_key", ai.package_key);
         number_field(L, "state_key", ai.state_key);
-        lua_pushstring(L, companion_activity(ai.activity)); lua_setfield(L, -2, "activity");
+        if (const char* label = companion_activity(ai.activity)) {
+            lua_pushstring(L, label); lua_setfield(L, -2, "activity");
+        }
         lua_pushboolean(L, ai.fallback); lua_setfield(L, -2, "fallback");
         if (ai.previous_package_key && ai.previous_state_key) {
             number_field(L, "previous_package_key", ai.previous_package_key);
             number_field(L, "previous_state_key", ai.previous_state_key);
-            lua_pushstring(L, companion_activity(ai.previous_activity)); lua_setfield(L, -2, "previous_activity");
+            if (const char* label = companion_activity(ai.previous_activity)) {
+                lua_pushstring(L, label); lua_setfield(L, -2, "previous_activity");
+            }
         }
         lua_setfield(L, -2, "ai");
     }

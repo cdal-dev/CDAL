@@ -368,16 +368,38 @@ void companion_activity_tests() {
     put(cursor + 0x20, prev); put(cursor + 0x28, old);
     put(prev + 8, 0xba7da7c7u); put(old + 0x18, 0xcc8bf58cu);
     CHECK(inspect().previous_activity == BSX_COMPANION_ACTIVITY_PATH_MOVE && !inspect().fallback);
+    // A cloned chart can reuse both named pairs without giving them the same meaning.
+    constexpr uint32_t custom = 0xa17a7901;
+    put(chart, custom);
+    const auto raw = inspect();
+    CHECK(raw.profile_key == custom && !raw.fallback);
+    CHECK(raw.package_key == 0x7ab372d7u && raw.state_key == 0xcf2886c8u);
+    CHECK(raw.previous_package_key == 0xba7da7c7u && raw.previous_state_key == 0xcc8bf58cu);
+    CHECK(raw.activity == BSX_COMPANION_ACTIVITY_UNKNOWN && raw.previous_activity == BSX_COMPANION_ACTIVITY_UNKNOWN);
+    put(old + 0x18, 0u);
+    const auto no_history = inspect();
+    CHECK(no_history.profile_key == custom && !no_history.previous_package_key && !no_history.previous_state_key);
+    put(old + 0x18, 0xcc8bf58cu);
+    put(pkg + 8, 0u);
+    CHECK(!inspect().profile_key && slots().known);
+    put(pkg + 8, 0x7ab372d7u);
     put(cursor + 0x18, uintptr_t{0});
     CHECK(!inspect().profile_key);
     put(cursor + 0xb0, pkg); put(cursor + 0xb8, state);
+    const auto fallback = inspect();
+    CHECK(fallback.profile_key == custom && fallback.fallback && fallback.state_key == raw.state_key);
+    CHECK(!fallback.activity && !fallback.previous_activity);
+    put(chart, profile);
     CHECK(inspect().activity == BSX_COMPANION_ACTIVITY_DIALOGUE && inspect().fallback);
-    for (auto off : {cursor + 8, cursor + 0xb0, cursor + 0x94, ai + 0x48, parts + 0x58, ai + 8, vt + 51*8}) {
-        unstable = off;
-        CHECK(!inspect().profile_key && slots().known);
+    for (auto key : {profile, custom}) {
+        put(chart, key);
+        for (auto off : {chart, cursor + 8, cursor + 0xb0, cursor + 0x94, ai + 0x48, parts + 0x58, ai + 8, vt + 51*8}) {
+            unstable = off;
+            CHECK(!inspect().profile_key && slots().known);
+        }
     }
     unstable = 0;
-    put(chart, profile + 1);
+    put(chart, 0u);
     CHECK(!inspect().profile_key);
     put(chart, profile); put(state + 0x58, 7u);
     CHECK(!inspect().profile_key);
@@ -1611,6 +1633,12 @@ void companion_tests(const fs::path& root) {
             elseif step == 1 then
                 assert(pin.ai == nil and pin.formation.occupied_mask == 0)
                 assert(pin.formation.target_key == nil and pin.formation.matches_owner == nil)
+            elseif step == 2 then
+                local ai = assert(pin.ai)
+                assert(ai.profile_key == 0xa17a7901 and ai.fallback == false)
+                assert(ai.package_key == 0x7ab372d7 and ai.state_key == 0xcf2886c8)
+                assert(ai.previous_package_key == 0xba7da7c7 and ai.previous_state_key == 0xcc8bf58c)
+                assert(ai.activity == nil and ai.previous_activity == nil and pin.formation == nil)
             else
                 assert(pin.ai == nil and pin.formation == nil)
             end
@@ -1747,6 +1775,8 @@ void companion_tests(const fs::path& root) {
                                BSX_COMPANION_ACTIVITY_DIALOGUE, BSX_COMPANION_ACTIVITY_PATH_MOVE};
                 details->formation = {77, 1, 4};
             } else if (details->inspect && step == 1) details->formation.known = 1;
+            else if (details->inspect && step == 2)
+                details->ai = {0xa17a7901u, 0x7ab372d7u, 0xcf2886c8u, 0xba7da7c7u, 0xcc8bf58cu};
             details->operations.count = 1;
             details->operations.rows[0] = {static_cast<uint16_t>(blocker == 3 ? 0 : UINT16_MAX), blocker != 4};
             if (blocker == 1) {

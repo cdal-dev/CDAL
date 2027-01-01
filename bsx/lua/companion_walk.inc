@@ -411,7 +411,7 @@ uint32_t movement_set(uintptr_t ai) noexcept {
 
 ClientSample sample_ai(uintptr_t ai) noexcept {
     static_assert(companions::activity::profile == w::idle.words[0]);
-    return companions::activity::read_cursor<ClientSample>(ai,
+    return companions::activity::read_cursor<ClientSample>(ai, companions::activity::CursorUse::Walk,
         [](uintptr_t p, uintptr_t off, auto& v) { return field(p, off, v); },
         [ai](ClientSample& sample) { sample.move_set = movement_set(ai); });
 }

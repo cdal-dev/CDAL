@@ -15261,7 +15261,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "name": "game.companions.inspect",
       "category": "game.companions",
       "detail": "(actor_key, mercenary_no, owner_key) -> BsxCompanionInspection?, string?",
-      "doc": "Verify one owned actor and read its optional client AI and formation target. Safe, Lua API 10+ (SnapshotProvider=1).",
+      "doc": "Verify one owned actor and read its optional AI keys and formation target. Only verified profiles provide activity names. Safe, Lua API 10+ (SnapshotProvider=1).",
       "insert": "game.companions.inspect(",
       "tier": "safe",
       "luaApi": "Lua API 10+",
@@ -31720,9 +31720,9 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
           "doc": ""
         },
         {
-          "name": "activity",
+          "name": "activity?",
           "type": "string",
-          "doc": "wait, path_check, path_start, path_move, path_failure, greeting, dialogue or other."
+          "doc": "Only verified profiles report wait, path_check, path_start, path_move, path_failure, greeting, dialogue or other."
         },
         {
           "name": "fallback",
@@ -31742,7 +31742,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         {
           "name": "previous_activity?",
           "type": "string",
-          "doc": "Native history. Does not establish why a state changed."
+          "doc": "Verified profiles with native history only. Does not establish why a state changed."
         }
       ]
     },
@@ -31774,7 +31774,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         {
           "name": "ai?",
           "type": "BsxCompanionAI",
-          "doc": "Unavailable on unchecked client layouts or profiles."
+          "doc": "Requires a checked client layout and stable sample. Custom profiles supply raw keys without activity names."
         },
         {
           "name": "formation?",
