@@ -1,2 +1,0 @@
-- **Wanted states, crime types and quest states have names now.** They come from the game's own tables, so a script can tell a witnessed crime from an arrest ([values](../docs/research/THEFT_DETECTION.md#names-of-the-states-and-crime-types), [quest states](../bsx/lua/GAME_READS.md#lua-api-3-read-snapshots)).
-- **Database (3176, 3453, 3579, 3649, 3801, 6671, 6891)**: the descriptions give the meaning of the values. No address changed.
