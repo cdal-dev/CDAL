@@ -831,6 +831,7 @@
   "Lua Scripter": "Lua Scripter",
   "Lua call copied": "Lua call copied",
   "Lua code, =expr, or :list / :reload <folder>": "Lua code, =expr, or :list / :reload <folder>",
+  "Lua files over 64 KiB need CDAL {req_cdal} or later.": "Lua files over 64 KiB need CDAL {req_cdal} or later.",
   "Lua script with F10 overlay controls and live gameplay and world helpers.": "Lua script with F10 overlay controls and live gameplay and world helpers.",
   "MCM Button Clicked": "MCM Button Clicked",
   "MCM Checkbox": "MCM Checkbox",

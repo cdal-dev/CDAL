@@ -1,6 +1,6 @@
 # BSX Lua host (Public Alpha)
 
-Use the [focused character observation](GAME_READS.md#focused-character-observation-gamefocused_player-and-character_changed) when a quest needs the controlled character and position together. Lua player state, position and the controlled actor in the list follow that same focus on this host.
+Use the [focused character observation](GAME_READS.md#focused-character-observation-gamefocused_player-and-character_changed) when a quest needs the controlled character and position together. Lua player state, position and the controlled actor in the list follow that same focus on this host. Many functions that change something [still act on Kliff](#kliff-damiane-and-oongka) while Damiane or Oongka is played.
 
 This optional Windows x64 plugin (`BSX.Lua.dll`) runs Lua scripts as mods (`lua_api` 1-10, Public Alpha for mod authors and early testers; `game.vfx` v2 is Experimental Test) with memory and time limits: each folder in `BSX/scripts/` holds `script.json` plus `main.lua` or `data_only` `tweaks.json` ([INTEROP.md](../../docs/guides/INTEROP.md)).
 
@@ -550,6 +550,30 @@ The native fault boundary captures recoverable SEH faults (clock/apply phase, ex
 
 <a id="client-requests-not-exposed"></a>
 
+### Kliff, Damiane and Oongka
+
+While Damiane or Oongka is played, Kliff stays the game's "controlled actor". [`game.focused_player()`](GAME_READS.md#focused-character-observation-gamefocused_player-and-character_changed) tells you who is played. Not every function follows that character.
+
+**These work on the character being played:** player state and position, `game.combat.damage_actor`, spawned actors, `game.vfx`, and the `is_player` flags of damage, kill and buff events.
+
+**These work on Kliff unless you name an actor:** `game.combat.action`, `game.stats.add`, the functions in `game.buffs` that take an actor, and `is_groggy`, `add_groggy` and `apply_impulse` in `game.actors`. Name the character being played like this:
+
+```lua
+local me = game.focused_player()
+if me then game.stats.add_actor(me.key, 0, 5000) end -- game.stats.add(0, 5000) would change Kliff
+```
+
+**These always work on Kliff:**
+
+- `game.combat`: `watch_actions`, `set_stat_bonus`, `set_life_steal`, and the attack, move and action speed scales.
+- `game.gameplay`: damage taken, regeneration, stamina and MP cost, `set_no_fall_damage` and `set_stealth`.
+- `game.movement`: free fly, speed and jump.
+- `game.equipment.equip` and `unequip`, `game.inventory.add` and `remove`, and `game.world.teleport`.
+
+**These work on everyone except Kliff:** `set_damage_dealt` and `game.world.set_pacify_enemies`. Damiane or Oongka count as one of the others while they are played. The damage they take is scaled too, and they are pacified like an enemy.
+
+This list comes from reading BSX's code. Most of it was not tried in the game as Damiane or Oongka, and a function may be missing from it. Try your script once as each character it supports.
+
 ### Equipment requests (Lua API 3)
 
 Only a Lua API-3+ script with `changes: true` and current folder/static-file SHA-256 approval gets `game.request`. Native approval alone does not grant it. It stays absent in API 1/2, unapproved scripts and the interactive console. Reads and `game.stats.add`'s existing refusal are unchanged. A CDAL build without hooks refuses requests with `sender observer requires CDAL hooks`.
@@ -708,7 +732,7 @@ BSX `set_status` receives an aggregate summary, including the first off script/r
 5. Spawn a new one before the old one's time is over.
 
 - **Lifetime:** BSX removes the actor after `lifetime` seconds of real time: `1` to `3600`, or `600` when you leave it out. It then leaves `spawned_actors()` too. An actor that dies before that stays in the list until its time is over, so check `dead` in `game.actors`.
-- **Damian and Oongka:** the actor is spawned for the character being played. `summoner_key` in `spawned_actors()` is that character's actor key. When the game doesn't accept them as a summoner, BSX spawns for Kliff instead, and a friendly actor can then end up far away with him. Compare `summoner_key` with the `key` from `game.focused_player()`.
+- **Damiane and Oongka:** the actor is spawned for the character being played. `summoner_key` in `spawned_actors()` is that character's actor key. When the game doesn't accept them as a summoner, BSX spawns for Kliff instead, and a friendly actor can then end up far away with him. Compare `summoner_key` with the `key` from `game.focused_player()`.
 - **Behaviour:** the actor keeps the AI of its character. A flying animal wanders off; a guard mostly stays.
 - `move_actor` moves only what this script spawned. Keep `y` on the ground yourself: the game doesn't correct it.
 

@@ -879,7 +879,7 @@ const LUA_API_RELEASES: [(u32, &str); 3] = [(8, "0.8"), (9, "0.8.2"), (10, "0.10
 
 /// Lua functions added without raising `lua_api`, and the lowest CDAL version that has them. For a function no
 /// release has yet, write the version after the newest release.
-const LUA_FUNCTION_RELEASES: [(&str, &str); 28] = [
+const LUA_FUNCTION_RELEASES: [(&str, &str); 32] = [
     ("mount_changed", "0.12"),
     ("grab_changed", "0.12"),
     ("quest_changed", "0.12"),
@@ -887,6 +887,10 @@ const LUA_FUNCTION_RELEASES: [(&str, &str); 28] = [
     ("wanted_changed", "0.12"),
     ("game.missions.", "0.12"),
     ("game.wanted.", "0.12"),
+    ("game.combat.watch_attacks(", "0.12"),
+    ("game.targeting.around(", "0.12"),
+    ("game.lights.", "0.12"),
+    ("game.world.move_actor(", "0.12"),
     ("appearance_ready", "0.11"),
     ("bsx.custom_ui.", "0.11"),
     ("bsx.mods.caller(", "0.11"),
@@ -910,6 +914,16 @@ const LUA_FUNCTION_RELEASES: [(&str, &str); 28] = [
     (":unindent(", "0.11"),
 ];
 
+/// New options and arguments of older functions: how the code uses them, the name to show, and the lowest CDAL version
+/// that has them. An options table that a script builds before the call isn't seen.
+const LUA_OPTION_RELEASES: [(&str, &str, &str); 4] = [
+    (r"\bspawn_shape\b", "spawn_shape", "0.12"),
+    (r"\bgame\.buffs\.apply\s*\(\s*nil\b", "game.buffs.apply(nil, ...)", "0.12"),
+    (r"\bgame\.combat\.action\s*\([^(),]*,[^(),]*,", "game.combat.action(layer, include_windows, actor)", "0.12"),
+    // Up to one level of brackets, as in { x = math.floor(x), lifetime = 60 }.
+    (r"\bgame\.world\.spawn_actor\s*\((?:[^()]|\([^()]*\))*\blifetime\b", "game.world.spawn_actor(key, {lifetime=...})", "0.12"),
+];
+
 pub(crate) const PLAYER_LINK_EVENTS: [&str; 2] = ["mount_changed", "grab_changed"];
 
 /// Quest, mission and wanted states (Lua API 10).
@@ -924,6 +938,10 @@ pub(crate) const LOOK_READS: [&str; 8] = [
 
 /// The CDAL release whose BSX Lua first reads version ranges, `optional` and `conflicts` in script.json.
 const MANIFEST_RULES_RELEASE: &str = "0.11";
+
+/// The largest Lua file that older BSX Lua loads, and the CDAL release whose BSX Lua first loads larger ones.
+const OLD_LUA_SOURCE_LIMIT: u64 = 64 * 1024;
+const LARGE_SOURCE_RELEASE: &str = "0.12";
 
 /// What in script.json needs [`MANIFEST_RULES_RELEASE`], if anything does.
 fn manifest_rules_field(raw: &[u8]) -> Option<&'static str> {
@@ -943,15 +961,31 @@ fn manifest_rules_field(raw: &[u8]) -> Option<&'static str> {
         .then_some("script.json >=")
 }
 
-/// The lowest CDAL version a Lua script runs on, and the function that asks for it when the API alone doesn't.
+/// Whether the code has this name as a whole, so that `game.appearance.apply` isn't found in
+/// `game.appearance.apply_preset`. A `(` or `.` at the end of the name is left out: Lua also calls `f{...}`, and a
+/// script can put the function into a local first.
+fn lua_names(code: &str, name: &str) -> bool {
+    let name = name.trim_end_matches(['(', '.']);
+    code.match_indices(name)
+        .any(|(at, _)| !code[at + name.len()..].starts_with(|c: char| c.is_ascii_alphanumeric() || c == '_'))
+}
+
+/// The lowest CDAL version a Lua script runs on, and the function or option that asks for it when the API alone doesn't.
 fn lua_required_cdal(api: u32, code: &str) -> (&'static str, Option<&'static str>) {
+    static OPTIONS: OnceLock<Vec<Regex>> = OnceLock::new();
+    let options = OPTIONS.get_or_init(|| LUA_OPTION_RELEASES.iter().map(|o| Regex::new(o.0).unwrap()).collect());
     let by_api = LUA_API_RELEASES.iter().find(|(top, _)| api <= *top).unwrap_or(&LUA_API_RELEASES[LUA_API_RELEASES.len() - 1]).1;
-    let parts = |v: &str| v.split('.').map(|n| n.parse::<u32>().unwrap_or(0)).collect::<Vec<_>>();
     LUA_FUNCTION_RELEASES
         .iter()
-        .filter(|(name, since)| code.contains(name) && parts(since) > parts(by_api))
-        .max_by_key(|(_, since)| parts(since))
-        .map_or((by_api, None), |(name, since)| (*since, Some(name.trim_matches([':', '(', '.']))))
+        .filter(|(name, _)| lua_names(code, name))
+        .map(|(name, since)| (*since, Some(name.trim_matches([':', '(', '.']))))
+        .chain(LUA_OPTION_RELEASES.iter().zip(options).filter(|(_, re)| re.is_match(code)).map(|(o, _)| (o.2, Some(o.1))))
+        .fold((by_api, None), |top, next| if newer(next.0, top.0) { next } else { top })
+}
+
+/// Whether release `a` came after release `b`.
+fn newer(a: &str, b: &str) -> bool {
+    crate::version_cmp(a, b) == Some(std::cmp::Ordering::Greater)
 }
 
 fn find_lua_locs(sources: &[(String, String)], needles: &[&str]) -> Vec<String> {
@@ -1586,7 +1620,7 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, raw: &[u8], latest:
                 }
             };
             let bytes = data.len() as u64;
-            needs_larger_host |= bytes > 65536;
+            needs_larger_host |= bytes > OLD_LUA_SOURCE_LIMIT;
             if bytes > LUA_SOURCE_WARNING {
                 items.push(item(&id, &title, State::Warn,
                     format!("{rel} is {bytes} bytes, close to the {LUA_SOURCE_LIMIT}-byte maximum. Split helpers into modules with require()."),
@@ -1636,7 +1670,8 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, raw: &[u8], latest:
         || lua_text.contains("\"language_changed\"")
         || lua_text.contains("'language_changed'");
     let action_helpers = [
-        "game.combat.action(", "game.combat.watch_actions", "game.targeting.acquire",
+        "game.combat.action(", "game.combat.watch_actions", "game.combat.watch_attacks",
+        "game.targeting.acquire", "game.targeting.around",
         "game.combat.damage_actor", "game.combat.damage_result",
         "game.projectiles.launch_vfx", "game.companions",
     ];
@@ -1899,6 +1934,9 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, raw: &[u8], latest:
     let uses_changes = uses_server_cmd
         || lua_text.contains("game.vfx.spawn")
         || lua_text.contains("game.vfx.stop_all")
+        || lua_text.contains("game.lights.spawn")
+        || lua_text.contains("game.lights.stop_all")
+        || lua_text.contains("game.world.move_actor")
         || lua_text.contains("game.projectiles.launch_vfx")
         || lua_text.contains("game.input.set_capture")
         || lua_text.contains("game.appearance.apply_preset")
@@ -1931,11 +1969,12 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, raw: &[u8], latest:
     }
     if api < 10 && (uses_action_snapshot || lua_text.contains("game.equipment.has_item")
         || lua_text.contains("game.abilities.new") || lua_text.contains("game.audio.post_banked")
+        || lua_text.contains("game.lights.") || lua_text.contains("game.world.move_actor")
         || lua_text.contains("game.object(") || LOOK_READS[..6].iter().any(|name| lua_text.contains(name))) {
-        api_errs.push("Companions, combat action samples, targeting, equipment checks, abilities, VFX projectiles, on-demand sound banks, game.object, and the character's live look (game.appearance.state, apply, set_mesh_part, part_materials, set_material_color, appearance_ready) require Lua API 10.".into());
+        api_errs.push("Companions, combat action samples, targeting, equipment checks, abilities, VFX projectiles, on-demand sound banks, script lights, game.world.move_actor, game.object, and the character's live look (game.appearance.state, apply, set_mesh_part, part_materials, set_material_color, appearance_ready) require Lua API 10.".into());
         api_locs.extend(find_lua_locs(&lua_sources, &LOOK_READS[..6]));
         api_locs.extend(find_lua_locs(&lua_sources, &action_helpers));
-        api_locs.extend(find_lua_locs(&lua_sources, &["game.equipment.has_item", "game.abilities.new", "game.audio.post_banked", "game.object("]));
+        api_locs.extend(find_lua_locs(&lua_sources, &["game.equipment.has_item", "game.abilities.new", "game.audio.post_banked", "game.lights.", "game.world.move_actor", "game.object("]));
     }
     if s.needs_ids.is_empty() && api >= 10 {
         if uses_action_snapshot && !lua_uses_has(&s.uses, "snapshots") {
@@ -2035,11 +2074,12 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, raw: &[u8], latest:
         api_locs.extend(find_lua_locs(&lua_sources, &["bsx.bus"]));
     }
     if uses_changes && (!s.changes || api < 3) {
-        tier_errs.push("game.stats.add / game.world / game.gameplay.set_* / game.movement.set_* / game.camera.set_* / game.appearance / game.ui.open_panel / game.ui.set_menu_time_scale / game.vfx / game.equipment / game.inventory.add|remove / game.request require \"lua_api\": 3+ and \"changes\": true".into());
+        tier_errs.push("game.stats.add / game.world / game.gameplay.set_* / game.movement.set_* / game.camera.set_* / game.appearance / game.ui.open_panel / game.ui.set_menu_time_scale / game.vfx / game.equipment / game.inventory.add|remove / game.request / game.lights require \"lua_api\": 3+ and \"changes\": true".into());
         tier_locs.extend(find_lua_locs(&lua_sources, &[
             "game.vfx.spawn", "game.vfx.stop_all", "game.projectiles.launch_vfx",
+            "game.lights.spawn", "game.lights.stop_all",
             "game.stats.add", "game.equipment.equip", "game.equipment.unequip",
-            "game.world.set_", "game.world.reset_", "game.world.teleport",
+            "game.world.set_", "game.world.reset_", "game.world.teleport", "game.world.move_actor",
             "game.gameplay.set_", "game.movement.set_", "game.camera.set_",
             "game.camera.reset_rig", "game.input.set_gamepad_camera", "game.input.reset_gamepad_camera",
             "game.appearance.set_", "game.appearance.clear_", "game.appearance.apply(",
@@ -2214,9 +2254,13 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, raw: &[u8], latest:
     }
     let left = lua_fixes(&items);
     let (mut req_cdal, mut req_function) = lua_required_cdal(api, &lua_text);
-    if let Some(field) = manifest_rules_field(raw) {
-        // Older BSX Lua refuses these in script.json, whatever the lua_api.
+    // Older BSX Lua refuses these in script.json, and larger Lua files, whatever the lua_api.
+    if let Some(field) = manifest_rules_field(raw).filter(|_| newer(MANIFEST_RULES_RELEASE, req_cdal)) {
         (req_cdal, req_function) = (MANIFEST_RULES_RELEASE, Some(field));
+    }
+    let by_size = needs_larger_host && newer(LARGE_SOURCE_RELEASE, req_cdal);
+    if by_size {
+        req_cdal = LARGE_SOURCE_RELEASE;
     }
     Report {
         flavor: "lua".into(),
@@ -2226,6 +2270,7 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, raw: &[u8], latest:
         items,
         requires_cdal: req_cdal.into(),
         requires_reason: match req_function {
+            _ if by_size => tr("Lua files over 64 KiB need CDAL {req_cdal} or later.", &[("req_cdal", req_cdal.to_string())]),
             Some(name) => tr(
                 "{name} is in BSX Lua from CDAL {req_cdal}.",
                 &[("name", name.to_string()), ("req_cdal", req_cdal.to_string())],
@@ -2235,10 +2280,7 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, raw: &[u8], latest:
                 &[("api", api.to_string()), ("req_cdal", req_cdal.to_string())],
             ),
         },
-        mod_page_line: format!(
-            "Requires CDAL {req_cdal} or later and BSX with BSX Lua (Lua API {api}).{}",
-            if needs_larger_host { " Requires a BSX Lua host supporting 256 KiB source files." } else { "" },
-        ),
+        mod_page_line: format!("Requires CDAL {req_cdal} or later and BSX with BSX Lua (Lua API {api})."),
         ids_used: s.needs_ids.clone(),
     }
 }
@@ -2507,6 +2549,65 @@ mod tests {
     }
 
     #[test]
+    fn a_new_lua_function_counts_however_a_script_uses_it() {
+        for (api, code, name) in [
+            (10, "game.combat.watch_attacks(function(phase, a) end)", "game.combat.watch_attacks"),
+            (10, "for _, a in ipairs(game.targeting.around{radius=6}) do end", "game.targeting.around"),
+            (10, "local around = game.targeting.around\nlocal near = around{radius=6}", "game.targeting.around"),
+            (10, "local lights = game.lights", "game.lights"),
+            (10, "local move = game.world.move_actor\nmove(5, 1, 2, 3)", "game.world.move_actor"),
+            (8, "local name_of = game.interaction.name", "game.interaction.name"),
+            (8, "game.vfx.spawn('fx', {spawn_shape='sphere'})", "spawn_shape"),
+            (8, "game.buffs.apply( nil, 1000, nil, {skill_row=4})", "game.buffs.apply(nil, ...)"),
+            (10, "game.combat.action(0, true, enemy.key)", "game.combat.action(layer, include_windows, actor)"),
+            (9, "game.world.spawn_actor(1001, {\n  x = math.floor(x), lifetime = 60,\n})", "game.world.spawn_actor(key, {lifetime=...})"),
+        ] {
+            assert_eq!(lua_required_cdal(api, code), ("0.12", Some(name)), "{code}");
+        }
+        for (api, code, want) in [
+            (9, "game.appearance.apply_preset(2)", "0.8.2"),
+            (10, "game.combat.action(0, true)", "0.10"),
+            (8, "game.buffs.apply('Heal', 1000)", "0.8"),
+            (9, "game.world.spawn_actor(1001, {mode='friendly'})\ngame.vfx.spawn('fx', {lifetime=3})", "0.8.2"),
+        ] {
+            assert_eq!(lua_required_cdal(api, code), (want, None), "{code}");
+        }
+    }
+
+    #[test]
+    fn new_lua_functions_ask_for_their_release_api_and_approval() {
+        let cat = Catalog::embedded().unwrap();
+        let root = std::env::temp_dir().join(format!("studio-check-new-lua-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        let check = |fields: &str, code: &str| {
+            std::fs::write(root.join("script.json"), format!("{{\"name\":\"x\",\"version\":\"1\",{fields}}}")).unwrap();
+            std::fs::write(root.join("main.lua"), code).unwrap();
+            run(&cat, &root).unwrap()
+        };
+        // What script.json asks for never lowers the version.
+        let r = check(r#""lua_api":10,"uses":["snapshots"],"optional":["kit"]"#, "game.targeting.around{radius=6}");
+        assert_eq!(r.requires_cdal, "0.12", "{}", r.requires_reason);
+        for (fields, code, failed) in [
+            (r#""lua_api":9,"uses":["snapshots"]"#, "game.combat.watch_attacks(print)", &["lua_api"][..]),
+            (r#""lua_api":10"#, "game.targeting.around{radius=6}", &["lua_api"]), // no snapshots in uses
+            (r#""lua_api":10,"uses":["snapshots"]"#, "game.targeting.around{radius=6}", &[]),
+            (r#""lua_api":9"#, "print(game.lights.available())", &["lua_api"]),
+            (r#""lua_api":10"#, "print(game.lights.available())", &[]),
+            (r#""lua_api":10"#, "game.lights.spawn{x=1, y=2, z=3}", &["lua_tiers"]),
+            (r#""lua_api":10,"changes":true"#, "game.lights.spawn{x=1, y=2, z=3}", &[]),
+            (r#""lua_api":9,"changes":true,"uses":["world"]"#, "game.world.move_actor(5, 1, 2, 3)", &["lua_api"]),
+            (r#""lua_api":10,"uses":["world"]"#, "game.world.move_actor(5, 1, 2, 3)", &["lua_tiers"]),
+            (r#""lua_api":10,"changes":true,"uses":["world"]"#, "game.world.move_actor(5, 1, 2, 3)", &[]),
+            (r#""lua_api":10,"changes":true,"uses":["server_commands"]"#, "game.world.move_actor(5, 1, 2, 3)", &[]),
+        ] {
+            let r = check(fields, code);
+            let got: Vec<&str> = r.items.iter().filter(|i| i.state == State::Fail).map(|i| i.id.as_str()).collect();
+            assert_eq!(got, failed, "{fields} {code}");
+        }
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
     fn a_new_project_passes_its_own_check() {
         let cat = Catalog::embedded().unwrap();
         let base = std::env::temp_dir().join(format!("studio-check-new-{}", std::process::id()));
@@ -2656,7 +2757,8 @@ mod tests {
         .unwrap();
         let r3 = run(&cat, &dir).unwrap();
         assert_eq!(r3.items.iter().find(|i| i.id == "main_size").map(|i| i.state), Some(State::Ok));
-        assert!(r3.mod_page_line.contains("256 KiB"));
+        assert!(r3.mod_page_line.starts_with("Requires CDAL 0.12 or later"), "{}", r3.mod_page_line);
+        assert!(r3.requires_reason.contains("64 KiB"), "{}", r3.requires_reason);
         assert_eq!(r3.items.iter().find(|i| i.id == "lua_api").map(|i| i.state), Some(State::Fail));
         assert_eq!(r3.items.iter().find(|i| i.id == "lua_tiers").map(|i| i.state), Some(State::Fail));
 

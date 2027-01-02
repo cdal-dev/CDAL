@@ -233,7 +233,7 @@ if not ok then bsx.log(tostring(why)) end
 - There is no wanted level: the game works it out from the price.
 - **A cleared record doesn't say how.** Paying, serving time and a pardon can look the same. The read says nothing about being in jail.
 - **`arrest` means you are wanted, not caught.** It comes together with the bounty. When the guards had taken the player in the test, the state went back to `normal`, and the price went to 0 some seconds later in an event of its own.
-- The game gives the wanted component to one type of actor only. Kliff has it. While you play Damian, `read()` returns `nil` and the reason, and no event fires.
+- The game gives the wanted component to one type of actor only. Kliff has it. While you play Damiane, `read()` returns `nil` and the reason, and no event fires.
 - What was proved from the game's code is in [the research](../../docs/research/THEFT_DETECTION.md#the-players-own-copy). On a build where that code hasn't been read, both refuse and say so.
 
 ## The live look (`game.appearance` and `appearance_ready`)

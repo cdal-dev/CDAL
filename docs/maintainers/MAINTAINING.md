@@ -676,7 +676,7 @@ Source versions and published-download versions are tracked separately. For a de
 1. On a branch, set the development versions. `python -m pytest python/tests/test_docs.py` names any place you missed:
    - `CMakeLists.txt`, `python/cdal_tools/__init__.py`, `python/pyproject.toml` and `include/cdal/cdal.hpp` (`CDAL_VERSION_MAJOR`, `_MINOR`, `_PATCH` and `_STRING`);
    - `bsx/src/loader.hpp` (`BSX_VERSION_STRING`), `bsx/lua/plugin.cpp`, `bsx/overlay/plugin.cpp`, and the version example in `bsx/include/bsx/bsx.h`; a release-version change does not itself change `BSX_API_VERSION`;
-   - `LUA_API_RELEASES` and `LUA_FUNCTION_RELEASES` in `studio/core/src/check.rs` when this release raises the Lua API or adds functions to an existing level: Studio's "Requires CDAL" line for scripts comes from them;
+   - `LUA_API_RELEASES`, `LUA_FUNCTION_RELEASES` and `LUA_OPTION_RELEASES` in `studio/core/src/check.rs` when this release raises the Lua API, or adds functions, or new options of older functions, to an existing level: Studio's "Requires CDAL" line for scripts comes from them;
    - the development-version lines in the README, `bsx/README.md` and `llms.txt`, and the package-version example in `.github/workflows/release.yml`.
 
    The Windows version resources of `cdal.dll`, `BSX.asi`, `CDAL.Collector.asi`, `CDAL.Resolver.asi` and `cdal-dump.exe` follow on their own: CMake fills `src/version.rc.in` from `project()` and from `BSX_VERSION_STRING`. After the build, `(Get-Item build\Release\cdal.dll).VersionInfo.FileVersion` shows the new version.
