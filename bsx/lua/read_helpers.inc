@@ -685,7 +685,7 @@ int game_actors(lua_State* L) {
     Walk w(s);
     if (!actor_scopes(w)) return w.result(L, 0);
     std::string reason;
-    if (!snapshot_ready(s, false, "actor enumeration requires native ownership and read locks; bounded acquisition, FRAME lock phase and the complete alive predicate are not verified", reason))
+    if (!snapshot_ready(s, false, "the actor list requires [Lua] SnapshotProvider=1", reason))
         return failure(L, reason.c_str());
     WorldSnapshot snap;
     bool got_world = false;
@@ -764,7 +764,7 @@ int actors_nearby(lua_State* L) {
     Walk w(s);
     if (!actor_scopes(w)) return w.result(L, 0);
     std::string reason;
-    if (!snapshot_ready(s, false, "actor enumeration requires native ownership and read locks", reason))
+    if (!snapshot_ready(s, false, "the actor list requires [Lua] SnapshotProvider=1", reason))
         return failure(L, reason.c_str());
     WorldSnapshot snap;
     bool got_world = false;
@@ -888,7 +888,7 @@ int game_position(lua_State* L) {
     Walk w(s);
     if (!actor_scopes(w)) return w.result(L, 0);
     std::string reason;
-    if (!snapshot_ready(s, false, "position requires native ownership and a relative-transform snapshot; bounded acquisition and FRAME lock phase are not verified", reason))
+    if (!snapshot_ready(s, false, "the position requires [Lua] SnapshotProvider=1", reason))
         return failure(L, reason.c_str());
     WorldSnapshot snap;
     bool got_world = false;
@@ -919,7 +919,7 @@ int stats_read(lua_State* L) {
     Walk w(s);
     if (!actor_scopes(w)) return w.result(L, 0);
     std::string reason;
-    if (!snapshot_ready(s, true, "stat snapshot requires native actor ownership and read locks; bounded acquisition, FRAME lock phase and non-loading current-value evaluation are not verified", reason))
+    if (!snapshot_ready(s, true, "actor stats require [Lua] SnapshotProvider=1", reason))
         return failure(L, reason.c_str());
     StatSnapshot stat;
     bool got_stat = false;
@@ -955,7 +955,7 @@ int game_in_cutscene(lua_State* L) {
         w.address("ClientActor::GetCutsceneHandle", unused);
     if (!(have_reader && w.build(build))) return w.result(L, 0);
     std::string reason;
-    if (!snapshot_ready(s, false, "cutscene handle requires a native read scope; bounded acquisition, dependent actor lifetime and FRAME lock phase are not verified", reason))
+    if (!snapshot_ready(s, false, "the cutscene check requires [Lua] SnapshotProvider=1", reason))
         return failure(L, reason.c_str());
     WorldSnapshot snap;
     bool got_world = false;
@@ -977,10 +977,10 @@ int game_player_state(lua_State* L) {
     auto& s = script(L);
     std::string reason;
     if (!s.owner.limits.snapshot_provider || !s.owner.requirements.snapshot_world)
-        return failure(L, "player state flags are not established for lock-free snapshots");
+        return failure(L, "the player state requires [Lua] SnapshotProvider=1");
     Walk w(s); uint32_t build = 0;
     if (!w.build(build)) return w.result(L, 0);
-    if (!snapshot_ready(s, false, "player state flags are not established for lock-free snapshots", reason))
+    if (!snapshot_ready(s, false, "the player state requires [Lua] SnapshotProvider=1", reason))
         return failure(L, reason.c_str());
     WorldSnapshot snap;
     bool got_world = false;

@@ -100,7 +100,7 @@ void definition_browse(const fs::path& root) {
             assert(next_stat == 1)
             local rest, done = game.stats.list(1, next_stat)
             assert(#rest == 1 and rest[1].row == 1 and rest[1].key == 55555 and rest[1].name == 'Stamina' and done == nil)
-            fails(function() return game.stats.read(1, 0) end, 'requires native actor ownership')
+            fails(function() return game.stats.read(1, 0) end, 'require [Lua] SnapshotProvider=1')
         )lua");
         // All layout offsets, including the zero-valued name member, come from IDs.
         data.values["DefinitionRow::InternalName"].value = 0x80;

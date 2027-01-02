@@ -156,6 +156,22 @@ std::vector<Handle> pin(const fs::path& absolute) {
     }
     return handles;
 }
+constexpr wchar_t data_tmp[] = L".bsx_tmp_", settings_tmp[] = L".bsx_settings_tmp_"; // and the process ID
+// A temporary file of a process that is gone. A file of another process that still runs is in use.
+bool leftover(std::wstring_view name, std::wstring_view prefix) noexcept {
+    if (name.size() <= prefix.size() || name.size() > prefix.size() + 10 || name.substr(0, prefix.size()) != prefix) return false;
+    std::uint64_t pid = 0;
+    for (const wchar_t c : name.substr(prefix.size())) {
+        if (c < L'0' || c > L'9') return false;
+        pid = pid * 10 + static_cast<unsigned>(c - L'0');
+    }
+    if (!pid || pid > MAXDWORD || pid == GetCurrentProcessId()) return false;
+    const HANDLE process = OpenProcess(SYNCHRONIZE, FALSE, static_cast<DWORD>(pid));
+    if (!process) return GetLastError() == ERROR_INVALID_PARAMETER; // no such process
+    const bool ended = WaitForSingleObject(process, 0) == WAIT_OBJECT_0;
+    CloseHandle(process);
+    return ended;
+}
 enum class Access { read, write, inspect };
 Handle file(const fs::path& root, std::string_view name, Access access,
             std::vector<Handle>& parents, bool optional = false) {
@@ -439,7 +455,7 @@ void Directory::write(std::string_view relative, std::string_view bytes, std::si
         parents.push_back(directory(current));
     }
     const fs::path target_full = impl_->root / rel;
-    const fs::path tmp_full = target_full.parent_path() / (L".bsx_tmp_" + std::to_wstring(GetCurrentProcessId()));
+    const fs::path tmp_full = target_full.parent_path() / (data_tmp + std::to_wstring(GetCurrentProcessId()));
     {
         Handle tmp(create_tmp_file_retry(tmp_full));
         if (tmp.value == INVALID_HANDLE_VALUE) denied("cannot open temporary file");
@@ -475,7 +491,7 @@ void Directory::write_settings(std::string_view bytes) const {
     if (bytes.size() > 65536) denied(file_size_error("settings.ini", bytes.size(), 65536));
     auto parents = pin(impl_->root);
     const fs::path target_full = impl_->root / L"settings.ini";
-    const fs::path tmp_full = impl_->root / (L".bsx_settings_tmp_" + std::to_wstring(GetCurrentProcessId()));
+    const fs::path tmp_full = impl_->root / (settings_tmp + std::to_wstring(GetCurrentProcessId()));
     {
         Handle tmp(create_tmp_file_retry(tmp_full));
         if (tmp.value == INVALID_HANDLE_VALUE) denied("cannot open temporary settings file");
@@ -616,6 +632,25 @@ bool Directory::remove(std::string_view relative) const {
         denied(err == ERROR_DIR_NOT_EMPTY ? "directory is not empty" : "file delete failed");
     }
     return true;
+}
+void Directory::remove_leftovers() const noexcept {
+    try {
+        std::vector<std::string> found;
+        std::size_t entries = 0;
+        for (fs::recursive_directory_iterator it(impl_->root, fs::directory_options::skip_permission_denied), end;
+             it != end && ++entries <= 1024; ++it) {
+            const auto attrs = GetFileAttributesW(it->path().c_str());
+            const bool in_data = it.depth() > 0; // the walk enters no other folder
+            if (attrs == INVALID_FILE_ATTRIBUTES || (attrs & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT))) {
+                if (attrs == INVALID_FILE_ATTRIBUTES || (attrs & FILE_ATTRIBUTE_REPARSE_POINT) || it.depth() >= 8 ||
+                    (!in_data && _wcsicmp(it->path().filename().c_str(), L"data") != 0)) it.disable_recursion_pending();
+            } else if (leftover(it->path().filename().native(), in_data ? data_tmp : settings_tmp)) {
+                found.push_back(it->path().lexically_relative(impl_->root).generic_u8string());
+            }
+        }
+        for (const auto& name : found)
+            try { remove(name); } catch (const std::exception&) {} // it stays until the next load
+    } catch (const std::exception&) {}
 }
 bool Directory::mkdir(std::string_view subdir) const {
     if (!safe_relative_path(subdir)) denied("unsafe relative path");

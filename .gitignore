@@ -3,6 +3,7 @@
 /out/
 __pycache__/
 *.egg-info/
+*.whl
 .pytest_cache/
 .vs/
 *.dmp

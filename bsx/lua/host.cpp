@@ -1816,6 +1816,7 @@ void Runtime::load(Script& s) {
         s.approval_lines.clear(); s.traceback[0] = 0;
         if (!safe_relative_path(s.folder)) throw std::runtime_error("unsafe script folder name");
         s.directory = std::make_unique<Directory>(folder);
+        s.directory->remove_leftovers();
         s.manifest = parse_manifest(s.directory->read("script.json", 65536));
         s.required_caps_mask = 0;
         s.missing_caps_mask = 0;
@@ -2117,8 +2118,9 @@ void Runtime::load(Script& s) {
                 has_read("game.appearance.set_decoration") || has_read("game.appearance.set_material_color") ||
                 has_read("game.appearance.rebuild") || has_read("appearance_ready") || has_read("game.ui.observed_panels") ||
                 has_read("game.combat.action(") || has_read("game.combat.watch_actions") ||
+                has_read("game.combat.watch_attacks") ||
                 has_read("game.combat.damage_actor") || has_read("game.combat.damage_result") ||
-                has_read("game.targeting.acquire") || has_read("game.projectiles.launch_vfx") ||
+                has_read("game.targeting") || has_read("game.projectiles.launch_vfx") || has_read("game.in_cutscene") ||
                 has_read("weapon_draw")) {
                 req_mask |= BSX_LUA_CAP_SNAPSHOT_PROVIDER;
             }

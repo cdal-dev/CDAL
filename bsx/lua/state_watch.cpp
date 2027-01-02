@@ -37,38 +37,40 @@ void watch_states(Runtime& r, bool want_quests, bool want_missions, bool want_wa
         (req.install_snapshot && !r.snapshot_hook_ready) || (req.exact_build && !req.exact_build(req.user))) return;
     const auto now = Clock::now();
 
-    if ((want_quests || want_missions) && req.read_quest_states && now >= w.next_quest &&
-        !(req.quest_states_refusal && req.quest_states_refusal(req.user))) {
-        w.next_quest = now + w.quest_interval;
+    // The lists are long, so the two are read in turn, half an interval apart, and not both in one frame.
+    const auto check = [&](bool missions, quest_state::Tracker& tracker, Clock::time_point& next, Clock::time_point& other) {
+        if (now < next) return;
+        next = now + w.quest_interval;
+        other = (std::max)(other, now + w.quest_interval / 2);
         QuestStates states;
         std::string error;
-        // A read that failed says nothing about the states, so the trackers keep what they have.
-        if (req.read_quest_states(req.user, want_quests, want_missions, states, error) && same_world(epoch)) {
-            const auto report = [&](quest_state::Tracker& tracker, const quest_state::States& seen, DataTableKind kind) {
-                std::vector<quest_state::Change> changes;
-                if (!tracker.observe(epoch, states.manager, seen, changes)) {
-                    r.log(BSX_LOG_INFO, std::string(kind == DataTableKind::Missions ? "mission" : "quest") +
-                        " states changed all at once; taken as a new start, no events sent");
-                    return;
-                }
-                for (const auto& c : changes) {
-                    auto change = std::make_shared<StateChange>();
-                    if (!req.describe_key || !req.describe_key(req.user, kind, c.key, change->entry)) change->entry = {};
-                    change->entry.key = c.key;
-                    change->entry.state = c.state;
-                    change->entry.started = c.state == 2u || c.state == 5u;
-                    change->entry.completed = c.state == 5u;
-                    change->entry.has_completion_seconds = false;
-                    change->previous = c.previous;
-                    Event ev{};
-                    ev.type = kind == DataTableKind::Missions ? BSX_EVENT_MISSION_CHANGED : BSX_EVENT_QUEST_CHANGED;
-                    ev.change = std::move(change);
-                    send(r, epoch, ev, same_world);
-                }
-            };
-            if (want_quests) report(w.quests, states.quests, DataTableKind::Quests);
-            if (want_missions) report(w.missions, states.missions, DataTableKind::Missions);
+        // A read that failed says nothing about the states, so the tracker keeps what it has.
+        if (!req.read_quest_states(req.user, !missions, missions, states, error) || !same_world(epoch)) return;
+        std::vector<quest_state::Change> changes;
+        if (!tracker.observe(epoch, states.manager, missions ? states.missions : states.quests, changes)) {
+            r.log(BSX_LOG_INFO, std::string(missions ? "mission" : "quest") +
+                " states changed all at once; taken as a new start, no events sent");
+            return;
         }
+        for (const auto& c : changes) {
+            auto change = std::make_shared<StateChange>();
+            if (!req.describe_key || !req.describe_key(req.user, missions ? DataTableKind::Missions : DataTableKind::Quests,
+                                                       c.key, change->entry)) change->entry = {};
+            change->entry.key = c.key;
+            change->entry.state = c.state;
+            change->entry.started = c.state == 2u || c.state == 5u;
+            change->entry.completed = c.state == 5u;
+            change->entry.has_completion_seconds = false;
+            change->previous = c.previous;
+            Event ev{};
+            ev.type = missions ? BSX_EVENT_MISSION_CHANGED : BSX_EVENT_QUEST_CHANGED;
+            ev.change = std::move(change);
+            send(r, epoch, ev, same_world);
+        }
+    };
+    if (req.read_quest_states && !(req.quest_states_refusal && req.quest_states_refusal(req.user))) {
+        if (want_quests) check(false, w.quests, w.next_quest, w.next_mission);
+        if (want_missions) check(true, w.missions, w.next_mission, w.next_quest);
     }
 
     if (want_wanted && req.read_wanted && now >= w.next_wanted && !(req.wanted_refusal && req.wanted_refusal(req.user))) {

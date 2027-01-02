@@ -119,7 +119,17 @@ $serverCmdMarkers = @(
     "game.vfx.", "game.combat.set_", "game.combat.hitstop", "game.combat.clear_",
     "game.buffs.apply", "game.buffs.remove", "game.buffs.clear",
     "game.pet.", "game.vehicle.", "game.inventory.add", "game.inventory.remove",
-    "game.actors.add_groggy", "game.actors.apply_impulse"
+    "game.actors.add_groggy", "game.actors.apply_impulse",
+    "game.world.spawn_", "game.world.despawn_", "game.world.clear_spawned_", "game.world.move_actor",
+    "game.combat.damage_actor", "game.combat.damage_result", "game.audio.post", "game.audio.set_",
+    "game.input.set_gamepad_camera", "game.input.reset_gamepad_camera",
+    "game.ui.add_class", "game.ui.remove_class", "game.ui.clear_hud_overrides",
+    "game.blood.set_", "game.blood.configure", "game.blood.reset", "game.blood.clear_", "game.blood.clean_",
+    "game.physics.set_", "game.physics.reset", "game.physics.trigger_", "game.physics.apply_", "game.physics.blast_",
+    "game.physics.wake_area", "game.physics.break_radius", "game.physics.vortex_step", "game.physics.antigrav_pulse",
+    "game.fishing.set_", "game.pets.set_", "game.pets.summon", "game.pets.dismiss", "game.mounts.set_",
+    "game.skills.set_max_level", "game.skills.learn", "game.skills.reset",
+    "game.interaction.auto_pickup", "game.minigames.set_"
 )
 $snapshotMarkers = @(
     "game.companions", "game.actors", "game.position", "game.stats.read", "game.in_cutscene",
@@ -129,7 +139,11 @@ $snapshotMarkers = @(
     "appearance_ready", "game.appearance.state", "game.appearance.part_materials", "game.appearance.apply(",
     "game.appearance.set_mesh_part", "game.appearance.set_decoration", "game.appearance.set_material_color",
     "game.appearance.rebuild",
-    "game.world.raycast_", "game.world.map_marker", "game.world.tracked_destination", "game.world.target"
+    "game.world.raycast", "game.world.map_marker", "game.world.tracked_destination", "game.world.target",
+    "game.world.ground_height", "game.world.map_zoom", "game.camera.pose", "game.camera.dof",
+    "game.appearance.parts", "game.appearance.customization", "game.ui.observed_panels",
+    "game.combat.action(", "game.combat.watch_", "game.combat.damage_actor", "game.combat.damage_result",
+    "game.targeting", "game.projectiles.launch_vfx", "weapon_draw"
 )
 
 function Get-ScriptCapabilities($manifest, $files) {

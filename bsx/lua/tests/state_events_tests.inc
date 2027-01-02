@@ -78,6 +78,7 @@ struct StateFixture : HostSnapshotFixture {
     QuestStates states;
     WantedSnapshot seen;
     bool states_ok = true, wanted_ok = true;
+    int quest_reads = 0, mission_reads = 0;
     const char* refusal = nullptr;
 
     Requirements state_requirements() {
@@ -87,6 +88,8 @@ struct StateFixture : HostSnapshotFixture {
         r.read_quest_states = [](void* p, bool quests, bool missions, QuestStates& out, std::string& error) {
             auto& f = *static_cast<StateFixture*>(static_cast<HostSnapshotFixture*>(p));
             out = f.states;
+            CHECK(quests != missions); // never both lists in one go
+            ++(quests ? f.quest_reads : f.mission_reads);
             if (!quests) out.quests.clear();
             if (!missions) out.missions.clear();
             error = "mock";
@@ -191,7 +194,10 @@ void state_events_test(const fs::path& root) {
     quest_state::States states;
     CHECK(decode_mission_map_layout(mission_4090, sizeof mission_4090, mission));
     CHECK(quest_state::dump(reinterpret_cast<std::uintptr_t>(manager), mission.map, mission.node_state, states, direct));
-    CHECK(states.size() == 2 && states[0].key == 39 && states[0].state == 3 && states[1].key == 40 && states[1].state == 2);
+    CHECK(states.size() == 2 && states[0].key == 40 && states[0].state == 2 && states[1].key == 39 && states[1].state == 3);
+    const auto by_key = quest_state::sorted({{40, 2}, {39, 3}, {40, 2}});
+    CHECK(by_key == quest_state::States({{39, 3}, {40, 2}}));
+    CHECK(quest_state::find(by_key, 40) == 2 && quest_state::find(by_key, 41) == 0);
     buckets[1].count = 32;
     CHECK(!quest_state::dump(reinterpret_cast<std::uintptr_t>(manager), mission.map, mission.node_state, states, direct));
 
@@ -214,6 +220,23 @@ void state_events_test(const fs::path& root) {
         for (int i = 0; i < 3; ++i) CHECK(t.observe(2, 11, a, c));
         CHECK(t.ready() && t.observe(2, 11, many, c) && !t.observe(2, 11, many, c) && c.empty());
         CHECK(t.observe(2, 11, many, c) && c.empty());
+    }
+    {
+        // Copies come in the map's own order. A key that goes away can move another one; that is no change of state.
+        quest_state::Tracker t;
+        std::vector<quest_state::Change> c;
+        const quest_state::States a{{9, 2}, {4, 2}, {7, 5}, {1, 3}}, moved{{9, 2}, {1, 3}, {7, 5}}, more{{9, 5}, {1, 3}, {7, 5}, {2, 1}};
+        for (int i = 0; i < 3; ++i) CHECK(t.observe(1, 10, a, c) && c.empty());
+        CHECK(t.ready());
+        CHECK(t.observe(1, 10, moved, c) && c.empty() && t.observe(1, 10, moved, c));
+        CHECK(c.size() == 1 && c[0].key == 4 && c[0].previous == 2 && c[0].state == 0);
+        CHECK(t.observe(1, 10, more, c) && c.empty() && t.observe(1, 10, more, c));
+        CHECK(c.size() == 2 && c[0].key == 2 && c[0].previous == 0 && c[0].state == 1 && c[1].key == 9 && c[1].state == 5);
+        CHECK(t.observe(1, 10, more, c) && c.empty());
+        // One state settles while another keeps changing: each key needs its own two copies.
+        CHECK(t.observe(1, 10, {{9, 3}, {1, 3}, {7, 5}, {2, 1}}, c) && c.empty());
+        CHECK(t.observe(1, 10, {{9, 3}, {1, 4}, {7, 5}, {2, 1}}, c) && c.size() == 1 && c[0].key == 9 && c[0].state == 3);
+        CHECK(t.observe(1, 10, {{9, 3}, {1, 4}, {7, 5}, {2, 1}}, c) && c.size() == 1 && c[0].key == 1 && c[0].state == 4);
     }
 
     const std::string api10 = R"({"name":"States","version":"1","lua_api":10,"uses":["snapshots"]})";
@@ -308,6 +331,17 @@ void state_events_test(const fs::path& root) {
         tick(static_cast<int>(30 - frame));
         CHECK(fake.logged("seen crime quest mission unnamed arrest cleared"));
         CHECK(host.status().front().error_count == 0);
+        // With a real interval the lists are read in turn, half an interval apart.
+        rt.state_watch.quest_interval = std::chrono::hours(1);
+        rt.state_watch.next_quest = rt.state_watch.next_mission = {};
+        f.quest_reads = f.mission_reads = 0;
+        tick(3);
+        CHECK(f.quest_reads == 1 && f.mission_reads == 0);
+        rt.state_watch.next_mission = {};
+        tick(3);
+        CHECK(f.quest_reads == 1 && f.mission_reads == 1);
+        CHECK(rt.state_watch.next_quest > Clock::now() + std::chrono::minutes(29) &&
+              rt.state_watch.next_mission > rt.state_watch.next_quest);
     }
     {
         // Each event and read says why it is unavailable.

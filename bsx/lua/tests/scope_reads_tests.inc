@@ -57,7 +57,7 @@ void scope_reads(const fs::path& root) {
         const auto dir = root / std::to_string(build);
         script(dir, "scope", std::string(four) + R"lua(
             bsx.on('frame', function(e)
-                if e.frame == 2 then for i=1,64 do reads('not verified') end end
+                if e.frame == 2 then for i=1,64 do reads('SnapshotProvider=1') end end
             end)
         )lua", data.manifest());
         Fake fake; Host host(fake.api, dir, data.requirements()); HostTestAccess::read_query(host, ReadQueries::query);
@@ -88,7 +88,7 @@ void scope_reads(const fs::path& root) {
         ReadFixture data; canaries(data); ReadQueries queries;
         const auto dir = root / mode;
         const std::string body = std::string(mode) == "error"
-            ? "reads('not verified'); error('after refusal')" : "while true do reads('not verified') end";
+            ? "reads('SnapshotProvider=1'); error('after refusal')" : "while true do reads('SnapshotProvider=1') end";
         script(dir, "scope", std::string(four) + "bsx.on('frame', function(e) if e.frame==2 then " + body + " end end)", data.manifest());
         Limits limits; limits.callback_time = std::chrono::milliseconds(50);
         Fake fake; Host host(fake.api, dir, data.requirements(), limits); HostTestAccess::read_query(host, ReadQueries::query);
@@ -113,7 +113,7 @@ void player_state_test(const fs::path& root) {
         const auto dir = root / std::to_string(build);
         script(dir, "state", R"lua(
             local value, reason = game.player_state()
-            assert(value == nil and reason == 'player state flags are not established for lock-free snapshots')
+            assert(value == nil and reason == 'the player state requires [Lua] SnapshotProvider=1')
             value, reason = game.player_state(1)
             assert(value == nil and reason == 'player_state takes no arguments')
         )lua", R"({"name":"State","version":"1","lua_api":3})");

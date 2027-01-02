@@ -65,7 +65,7 @@ game.combat.watch_attacks(function(phase, attack)
 end, {radius=12})
 ```
 
-- `game.combat.watch_attacks(fn, options)` follows the attack animations of the closest enemies around the player. `enter` means an attack animation started, `restart` that the next one followed directly, `recovery` that its dangerous part is over and `exit` that the animation ended. Every `enter` gets one `exit`, also when the enemy dies or walks away. A world change or a script pause drops them without a call, so clean up in `world_ready` too if you keep something per enemy.
+- `game.combat.watch_attacks(fn, options)` follows the attack animations of the closest enemies around the player. `enter` means an attack animation started, `restart` that the next one followed directly, `recovery` that its dangerous part is over and `exit` that the animation ended. Every `enter` gets one `exit`, also when the enemy dies or walks away. A world change or a script pause drops them without a call, so clean up in `world_ready` too if you keep something per enemy. With `[Lua] SnapshotProvider=0` nothing can be seen, and the call returns `nil` and the reason.
 - The sample has the fields of `game.combat.action`, plus `x`, `y`, `z` and `distance` from the player. On `exit`, `ended` is `"done"`, `"gone"` or `"unreadable"`.
 - Options: `radius` (1 to 60 metres, default 15), `limit` (1 to 16 enemies, default 8), `layer` (0 or 1), `hostile` and `use_aggro` as in [targeting](#select-a-target), and `interval` (seconds between reads, default 0.03).
 - For one actor, call `game.combat.action(layer, include_windows, actor)` with a key or an actor table from `game.actors()`. An actor outside the snapshot returns `nil, "actor not in the actor snapshot"`.

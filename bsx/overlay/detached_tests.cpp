@@ -50,6 +50,7 @@ struct LogCapture {
         if (!text) return;
         std::lock_guard<std::mutex> lock(mutex);
         lines.emplace_back(text);
+        std::cout << "  log: " << text << '\n'; // ctest shows it only when the test fails
     }
     void set_status(const char* text) {
         if (!text) return;
@@ -262,7 +263,15 @@ void test_backend_parsing() {
     std::cout << "PASS backend parsing\n";
 }
 
-void test_fallback_logic() {
+// Windows offers no swap chains to a process in session 0, such as a CI runner that is a service.
+bool in_session_0() {
+    DWORD session = 1;
+    return ProcessIdToSessionId(GetCurrentProcessId(), &session) && session == 0;
+}
+
+// False when this machine can't run the rest: session 0, and the real swap chain failed there.
+bool test_fallback_logic() {
+    bool swap_chain = true;
     DetachedTestConfig cfg{};
     cfg.is_dwm_enabled = []() -> bool { return g_fake_dwm.load(); };
     cfg.foreground_window = []() -> HWND { return g_fake_fg.load(); };
@@ -324,7 +333,8 @@ void test_fallback_logic() {
         cfg.simulate_swapchain_failure = false;
     }
 
-    // 5. Simulated DComp failure -> clean false without disabling App.
+    // 5. Simulated DComp failure -> clean false without disabling App. In session 0 the real
+    //    swap chain before it fails first, and that has to end just as cleanly.
     {
         App a;
         LogCapture log;
@@ -334,7 +344,8 @@ void test_fallback_logic() {
         cfg.simulate_dcomp_failure = true;
         CHECK(!start_detached_renderer(a, GetModuleHandleW(nullptr)));
         CHECK(!a.off && a.startup.pending() && !detached_renderer_active(a));
-        CHECK(log.contains("simulated DCompositionCreateDevice"));
+        swap_chain = !(in_session_0() && log.contains("CreateSwapChainForComposition failed"));
+        CHECK(!swap_chain || log.contains("simulated DCompositionCreateDevice"));
         cfg.simulate_dcomp_failure = false;
     }
 
@@ -358,6 +369,7 @@ void test_fallback_logic() {
     set_detached_test_config_for_tests(nullptr);
     g_fake_wi = nullptr;
     std::cout << "PASS fallback and preflight logic\n";
+    return swap_chain;
 }
 
 void test_detached_lifecycle_and_rendering() {
@@ -694,7 +706,10 @@ void test_detached_lifecycle_and_rendering() {
 int main() {
     try {
         test_backend_parsing();
-        test_fallback_logic();
+        if (!test_fallback_logic()) {
+            std::cout << "SKIP detached lifecycle: no swap chains in session 0\n";
+            return 77; // SKIP_RETURN_CODE in CMakeLists.txt
+        }
         test_detached_lifecycle_and_rendering();
         std::cout << "PASS bsx_overlay_detached_tests\n";
         return 0;

@@ -74,7 +74,7 @@ When `SnapshotProvider=0`, `game.stats.read` returns neither stored nor time-dep
 
 ## Controlled player state flags
 
-API 3+ provides `game.player_state()` via the host snapshot provider (`[Lua] SnapshotProvider=1`, default `1`; setting `SnapshotProvider=0` returns `nil, "player state flags are not established for lock-free snapshots"`). Call without arguments; passing any argument returns `nil, "player_state takes no arguments"`.
+API 3+ provides `game.player_state()` via the host snapshot provider (`[Lua] SnapshotProvider=1`, default `1`; setting `SnapshotProvider=0` returns `nil, "the player state requires [Lua] SnapshotProvider=1"`). Call without arguments; passing any argument returns `nil, "player_state takes no arguments"`.
 
 With `[Lua] SnapshotProvider=1` on an exact build and after `WORLD_READY`, `game.player_state()` returns a table of verified snapshot and lifecycle fields only: `world_ready` (boolean), `in_movie` (boolean from `MOVIE`/`MOVIE_AFTER`), optional `dead` (boolean when the controlled actor status component is captured), optional `in_cutscene` (boolean from `GetCutsceneHandle`), optional `in_battle` (boolean only after `BATTLE_STATE`/`BATTLE_STATE_AFTER` has been observed), and optional world/actor metadata (`character_row`, `character_name`, `faction`, `in_safe_zone`, `in_town`, `weather_mask`, `active_slot_key`, `active_slot_occurrence`). Other state flags (mounted, gliding, swimming, climbing, menu) are not exposed.
 
@@ -201,6 +201,7 @@ if not ok then bsx.log(tostring(why)) end
 
 - Both carry `key`, `state`, `state_name`, `previous_state`, `previous_state_name`, `started`, `completed`, and `row`, `name`, `display_name` when loaded. `mission_changed` adds `quest_key`.
 - BSX compares copies twice a second and reports a change when two copies in a row agree. An event comes up to about a second late, and a shorter state can be missed.
+- It looks at the quests and at the missions in turn. When both change at once, the two events come in different frames and either one can be first.
 - The first seconds after a load only set the starting point, so a load sends no events. If more than 64 states change at once, BSX takes that as a new start and logs it.
 - **A quest's first mission has no state of its own.** The game answers with the quest's state, and so do `status` and `active`. For that mission listen to `quest_changed`; `mission_changed` doesn't fire.
 - **There is no failed or abandoned state.** 5 is complete. 4 is closed, and the game's data doesn't say why.

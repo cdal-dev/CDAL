@@ -52,6 +52,9 @@ public:
     std::vector<std::string> list(std::string_view subdir, std::size_t max_entries = 256) const;
     bool remove(std::string_view relative) const;
     bool mkdir(std::string_view subdir) const;
+    // For a script folder: deletes the temporary files of settings.ini and data/ that a crash during a write left
+    // behind. They would fill the script's space for good, and the one of settings.ini would change the approval hash.
+    void remove_leftovers() const noexcept;
     // Size of every file below the folder, keyed by normalize_path(). Files whose
     // names scripts can't open still count towards the quota.
     std::map<std::string, std::uint64_t> sizes() const;

@@ -190,6 +190,24 @@ void native_bus_limits_test(const fs::path& root) {
         CHECK(bus->poll(bus->context, id, topic, sizeof topic, json, sizeof json, &bytes, &dropped) == BSX_LUA_BUS_OK);
         CHECK(std::string_view(json) == "\"small\"" && dropped == 1);
     }
+
+    // The log names 64 topics and counts the rest in one line. A topic that stays quiet makes room for another one.
+    auto& losses = HostTestAccess::runtime(host).native_bus_losses;
+    const auto named = losses.size();
+    CHECK(named < 64);
+    for (int i = 0; i < 80; ++i) CHECK(emit(("many." + std::to_string(i)).c_str(), "{bad") == BSX_LUA_BUS_INVALID);
+    fake.frame(5);
+    CHECK(losses.size() == 65 && logged_times("message(s) on 'many.") == static_cast<std::ptrdiff_t>(64 - named));
+    CHECK(fake.logged("BSX.Lua.Bus/1: " + std::to_string(80 - (64 - named)) +
+        " message(s) on 'other topics' lost: too many topics to name each"));
+    for (int round = 0; round < 2; ++round) { // the first one still has the line for t.list to write
+        for (auto& loss : losses) loss.logged -= std::chrono::seconds(11);
+        fake.frame(6 + static_cast<uint64_t>(round));
+    }
+    CHECK(losses.empty() && logged_times("on 't.list' lost") == 2);
+    CHECK(emit("many.new", "{bad") == BSX_LUA_BUS_INVALID);
+    fake.frame(8);
+    CHECK(fake.logged("BSX.Lua.Bus/1: 1 message(s) on 'many.new' lost: the text isn't valid JSON"));
 }
 void data_files_test(const fs::path& root) {
     // A player's own copy in data/ only counts towards the quota.
@@ -227,6 +245,30 @@ void data_files_test(const fs::path& root) {
         HostTestAccess::write_file(host, "files", "bye.txt", "queued at exit");
     }
     CHECK(file_text(root / "files/data/bye.txt") == "queued at exit"); // the host finishes queued writes
+
+    // A crash in the middle of a write leaves a temporary file. It must not fill the script's space for good, and the
+    // one of settings.ini must not take the player's approval away.
+    const std::string gone = "4000000000", self = std::to_string(GetCurrentProcessId()); // no process has the first ID
+    script(root, "left", "bsx.log('left ok')", R"({"name":"Left","version":"1","lua_api":7,"changes":true})");
+    put(root / "left/lib/.bsx_tmp_1.lua", "return 1");
+    Fake after;
+    after.settings["Changes/left"] = 1;
+    after.strings["Changes.SHA256/left"] = changes_fingerprint(Directory(root / "left").changes_snapshot());
+    const auto approved = Directory(root / "left").changes_snapshot();
+    const std::vector<std::string> removed{".bsx_settings_tmp_" + gone, "data/.bsx_tmp_" + gone, "data/a/b/.bsx_tmp_" + gone},
+        kept{"data/.bsx_tmp_" + self, "data/.bsx_tmp_", "data/.bsx_tmp_" + gone + "0", "data/.bsx_tmp_12x",
+             "data/x.bsx_tmp_" + gone, "data/.bsx_settings_tmp_" + gone, "data/presets (1)/.bsx_tmp_" + gone};
+    for (const auto& name : removed) put(root / "left" / name, std::string(200, 'x'));
+    for (const auto& name : kept) put(root / "left" / name, "x");
+    CHECK(Directory(root / "left").changes_snapshot() != approved);
+    fs::remove_all(root / "files");
+    {
+        Host host(after.api, root, {}, limits); CHECK(host.start()); after.frame(1); on(host);
+        CHECK(after.logged("left ok") && HostTestAccess::runtime(host).scripts.front()->changes_allowed);
+    }
+    for (const auto& name : removed) CHECK(!fs::exists(root / "left" / name));
+    for (const auto& name : kept) CHECK(fs::exists(root / "left" / name));
+    CHECK(Directory(root / "left").changes_snapshot() == approved);
 }
 void approval_revoke_test(const fs::path& root) {
     const auto dir = root / "scripts", plugins = root / "plugins";

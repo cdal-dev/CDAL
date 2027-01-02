@@ -125,7 +125,7 @@ void native_permissions(const fs::path& root) {
         assert(game.stat_name(0) == 'Hp' and game.time().hour == 12)
         assert(game.weather().rain_base == 0.25)
         local value, why = game.stats.read(actor, 0)
-        assert(value == nil and string.find(why, 'requires native actor ownership', 1, true))
+        assert(value == nil and string.find(why, 'require [Lua] SnapshotProvider=1', 1, true))
     )lua", json);
     Fake both; approve_native(both, combined, "native");
     Host combined_host(both.api, combined, reads.requirements());

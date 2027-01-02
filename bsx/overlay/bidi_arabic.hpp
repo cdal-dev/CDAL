@@ -447,8 +447,10 @@ inline bool wrap_arabic(std::string_view text, float width, Measure measure, std
                 // One word is wider than the line. Cut it where the line is full, after one character at least.
                 size_t cut = word + 1;
                 while (cut < end && gap + span(word, cut + 1) <= width) ++cut;
-                emit(first, cut, cut < n);
-                first = last = cut;
+                size_t next = cut;
+                while (next < n && blank(cps[next])) ++next;
+                emit(first, cut, next < n); // spaces at the end of the text need no line of their own
+                first = last = next;
                 used = 0.0f;
             }
         }

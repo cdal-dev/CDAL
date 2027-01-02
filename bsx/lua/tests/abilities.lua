@@ -165,6 +165,15 @@ game.combat.action = function(layer, spans, k)
 end
 assert(not game.combat.watch_attacks() and not game.combat.watch_attacks(print, {radius=0}))
 assert(not game.combat.watch_attacks(print, {layer=2}) and not game.combat.watch_attacks(print, {limit=17}))
+do -- without the snapshots no attack would ever come, so the call says it
+    local all = game.actors
+    game.actors = function() return nil, "the actor list requires [Lua] SnapshotProvider=1" end
+    local watch, why = game.combat.watch_attacks(print)
+    assert(watch == nil and why:find("SnapshotProvider=1", 1, true))
+    game.actors = function() return nil, "world is not ready" end -- that one passes by itself
+    assert(game.combat.watch_attacks(print)):off()
+    game.actors = all
+end
 local warn = assert(game.combat.watch_attacks(function(phase, s)
     seen[#seen+1] = phase..s.actor_key..(s.ended and ":"..s.ended or "")
     s.attack, s.elapsed = false, 0

@@ -16835,6 +16835,14 @@ bool read(void*, bool quests, bool missions, QuestStates& out, std::string& erro
     return true;
 }
 
+// Both lists by key, as find() needs them.
+bool read_sorted(QuestStates& out, std::string& error) {
+    if (!read(nullptr, true, true, out, error)) return false;
+    out.quests = quest_state::sorted(std::move(out.quests));
+    out.missions = quest_state::sorted(std::move(out.missions));
+    return true;
+}
+
 // One field of a loaded definition row, and the row's key.
 template<class T>
 bool row_field(DataTableKind kind, uint32_t row, std::uintptr_t offset, uint32_t& key, T& value) {
@@ -16883,7 +16891,7 @@ bool describe(void*, DataTableKind kind, uint32_t key, QuestStatusEntry& out) {
 bool mission_status(void*, uint32_t id_or_key, QuestStatusEntry& out, std::string& error) {
     out = {};
     QuestStates states;
-    if (!read(nullptr, true, true, states, error)) return false;
+    if (!read_sorted(states, error)) return false;
     if (!describe(nullptr, DataTableKind::Missions, id_or_key, out)) {
         TableRowHit hit;
         std::string ignored;
@@ -16905,7 +16913,7 @@ bool mission_status(void*, uint32_t id_or_key, QuestStatusEntry& out, std::strin
 bool active_missions(void*, std::vector<QuestStatusEntry>& out, std::string& error) {
     out.clear();
     QuestStates states;
-    if (!read(nullptr, true, true, states, error)) return false;
+    if (!read_sorted(states, error)) return false;
     const auto& v = verified();
     // A quest's first mission has no state of its own in the map: the game answers with the quest's.
     std::unordered_map<uint32_t, uint8_t> own;

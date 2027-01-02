@@ -299,6 +299,8 @@ function game.combat.watch_attacks(fn, opts)
        (layer ~= 0 and layer ~= 1) or not bounds(every, 0, 0.5) then
         return nil, "invalid attack watch limits"
     end
+    local _, why = game.actors(1)
+    if why and why:find("SnapshotProvider", 1, true) then return nil, why end -- else no attack would ever come
     local search = {radius=radius, limit=limit, hostile=o.hostile, use_aggro=o.use_aggro}
     local world, pause, next_search, next_read
     local watched, order = {}, {} -- by key, and the keys closest first

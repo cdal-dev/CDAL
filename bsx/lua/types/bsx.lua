@@ -3078,7 +3078,7 @@ function game.equipment.unequip(slot_tag) end
 ---@return string? reason
 function game.actors(max) end
 
----Refuses by default; with [Lua] SnapshotProvider=1 and WORLD_READY, returns {x, y, z} for a captured actor. Safe, Lua API 3+.
+---Needs [Lua] SnapshotProvider=1 (the default) and WORLD_READY. Returns {x, y, z} for a captured actor. Safe, Lua API 3+.
 ---@param actor integer
 ---@return BsxPosition? position
 ---@return string? reason
@@ -3185,7 +3185,7 @@ function game.character_display_name(row) end
 ---@return string? reason
 function game.time() end
 
----Refuses by default; with [Lua] SnapshotProvider=1 and WORLD_READY, returns cutscene state boolean. Safe, Lua API 3+.
+---Needs [Lua] SnapshotProvider=1 (the default) and WORLD_READY. Returns whether a cutscene is playing. Safe, Lua API 3+.
 ---@return boolean? in_cutscene
 ---@return string? reason
 function game.in_cutscene() end
@@ -3704,7 +3704,7 @@ function game.ui.state() end
 ---@return string? reason
 function game.ui.open_panel(panel_name) end
 
----Refuses by default; with [Lua] SnapshotProvider=1 and WORLD_READY, returns cached stat snapshot for a captured actor. Safe, Lua API 3+.
+---Needs [Lua] SnapshotProvider=1 (the default) and WORLD_READY. Returns a cached stat snapshot for a captured actor. Safe, Lua API 3+.
 ---@param actor integer
 ---@param stat_id integer # 0..65534.
 ---@return BsxStatSnapshot? stat

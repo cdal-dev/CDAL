@@ -2,11 +2,15 @@
 import hashlib
 import json
 import os
+import re
+from pathlib import Path
 
 import pytest
 
 from cdal_tools import bsx_doctor as doctor
 from cdal_tools.cli import main
+
+ROOT = Path(__file__).resolve().parents[2]
 
 
 @pytest.mark.parametrize("source", [b"game.focused_player()", b"game.player_position()",
@@ -19,6 +23,29 @@ from cdal_tools.cli import main
                                     b'bsx.on("character_changed", function() end)'])
 def test_focused_reads_require_snapshots(source):
     assert "Lua.SnapshotProvider" in doctor.detect_script_capabilities({}, {"main.lua": source})
+
+
+def test_the_tools_know_every_function_the_host_looks_for():
+    """BSX Lua, bsx-approve (the tools for players copy its lists) and Companion say which settings a script needs."""
+    host = (ROOT / "bsx/lua/host.cpp").read_text(encoding="utf-8")
+    names = {check: set(re.findall(check + r'\("([^"]+)"\)', host)) for check in ("has_pat", "has_read")}
+    names["has_pat"].discard("game.companions")  # reading the companions changes nothing
+    names["has_read"].discard("bsx.save")        # needs CoSave
+    assert len(names["has_pat"]) > 70 and len(names["has_read"]) > 35
+    for check, capability in (("has_pat", "Lua.ServerCommands"), ("has_read", "Lua.SnapshotProvider")):
+        unknown = [n for n in sorted(names[check])
+                   if capability not in doctor.detect_script_capabilities({}, {"main.lua": f"{n}.x() {n}()".encode()})]
+        assert not unknown, f"{capability}: add {unknown} to bsx_doctor.py and tools/bsx-approve.py and .ps1"
+
+    scripter = (ROOT / "studio/core/src/scripter.rs").read_text(encoding="utf-8")
+    block = re.search(r"let need_snap = (.*?);\n", scripter, re.S)[1]
+    known = re.findall(r'contains\("([^"]+)"\)', block)
+    check_rs = (ROOT / "studio/core/src/check.rs").read_text(encoding="utf-8")
+    for constant in re.findall(r"crate::check::([A-Z_]+)", block):
+        values = re.search(rf"const {constant}: [^=]+= \[(.*?)\];", check_rs, re.S)
+        known += re.findall(r'"([^"]+)"', values[1])
+    unknown = [n for n in sorted(names["has_read"]) if not any(k in f"{n}.x() {n}()" for k in known)]
+    assert not unknown, f"add {unknown} to need_snap in scripter.rs"
 
 
 def install(root):

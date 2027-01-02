@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ d010de02 -->
+<!-- translated from STUDIO.md @ b09aa046 -->
 # CDAL Companion（原 CDAL Studio）
 
 > 本页为自动翻译，以[英文版](../STUDIO.md)为准；发现错误请在 CDAL Discord 的 #porting-help 中反馈。所链接的页面为英文，标明中文的除外。
@@ -200,7 +200,7 @@ Studio 把这些发现分组为**功能**。它会把每个 hook 调用与提供
 
 红色的行必须在发布前修复。黄色的行值得看一看。如果能确定文件名和行号，检查结果会一并显示。检查还会核对 `main.lua` 和每个本地模块的 [Lua 源文件大小](../../../bsx/lua/README.md#lua-source-files-and-modules)。`script.json` 和 `settings.ini` 必须是普通文件，不能是链接或文件夹，各自的大小上限为 64 KiB。这一步还会根据你用到的功能，算出模组页面上的 **"Requires CDAL x.y"**（例如 `func_start` / `find_in_func` 对应 `0.8`，`find_ptr` 对应 `0.9`，`read store32` 对应 `0.9.2`；BSX Lua 脚本中，Lua API 1 到 8 对应 `0.8`，9 对应 `0.8.2`，10 对应 `0.10`，用到后来新增的函数或选项，或者有超过 64 KiB 的 Lua 文件时会更高） 那一行，并与你游戏中的 `cdal.dll` 比较：如果你的较旧，它会在你测试之前告诉你。**复制为清单** 会以 Markdown 格式复制清单。
 
-Lua 脚本会检查 `script.json`、同步的 `uses`/`needs_ids` 组合包（含 `"photo"`）、`locales/*.json` 词库、`game.photo.*` 调用，以及缺失或已退役的 ID。对于使用 `game.companions`、`game.focused_player()`、`game.world.tracked_destination()`、`game.appearance.state()`、`quest_changed`、`mission_changed`、`wanted_changed`、`game.missions`、`game.wanted`、`appearance_ready` 或 `character_changed` 的脚本，Studio 会提示需要设置 `[Lua] SnapshotProvider=1`。
+Lua 脚本会检查 `script.json`、同步的 `uses`/`needs_ids` 组合包（含 `"photo"`）、`locales/*.json` 词库、`game.photo.*` 调用，以及缺失或已退役的 ID。对于使用 `game.companions`、`game.focused_player()`、`game.world.tracked_destination()`、`game.appearance.state()`、`quest_changed`、`mission_changed`、`wanted_changed`、`game.missions`、`game.wanted`、`game.targeting`、`game.projectiles.launch_vfx`、`weapon_draw`、`appearance_ready` 或 `character_changed` 的脚本，Studio 会提示需要设置 `[Lua] SnapshotProvider=1`。
 
 Visual Flow 的 `mount_changed` 和 `grab_changed` 触发器需要 Lua API 10 和快照。只有数据布局未经验证的规则会被跳过。
 

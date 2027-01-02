@@ -96,7 +96,7 @@ CDAL and BSX run in the game under Proton, but `Update CDAL.cmd` and the other `
 1. Ultimate ASI Loader starts only when Proton uses its DLL. In Steam, open the game's **Properties**, **General**, **Launch options**, and enter `WINEDLLOVERRIDES="winmm=n,b" %command%` (with another loader file name, use that name instead of `winmm`).
 2. Unzip `CDAL-<version>.zip` into `bin64`, and `CDAL-BSX-<version>.zip` of the same release when a mod needs BSX. Folder names are `CDAL` and `BSX`, in capitals.
 3. After a game patch, download `CDAL-data-<build>.zip` from the [releases](https://github.com/cdal-dev/CDAL/releases) page and unzip it into `bin64`, replacing the old files.
-4. To approve BSX Lua scripts that change the game, close the game, open a terminal in `bin64` and run `python3 BSX/approve-bsx-scripts-linux`. It lists each script and asks before it writes anything. In 0.10.0 the command is `bash BSX/Approve_BSX_scripts.sh`.
+4. To approve BSX Lua scripts that change the game, close the game, open a terminal in `bin64` and run `python3 BSX/approve-bsx-scripts-linux`. It lists each script and asks before it writes anything, also before it turns on a setting that a script needs. In 0.10.0 the command is `bash BSX/Approve_BSX_scripts.sh`.
 
 `BSX/bsx.log` says what loaded, as on Windows.
 

@@ -192,15 +192,15 @@ void snapshot_provider_test(const fs::path& root) {
         const auto dir = root / "explicit_off";
         script(dir, "snap", R"lua(
             local v, r = game.actors(8)
-            assert(v == nil and r:find('not verified', 1, true))
+            assert(v == nil and r:find('SnapshotProvider=1', 1, true))
             v, r = game.position(1)
-            assert(v == nil and r:find('not verified', 1, true))
+            assert(v == nil and r:find('SnapshotProvider=1', 1, true))
             v, r = game.stats.read(1, 0)
-            assert(v == nil and r:find('not verified', 1, true))
+            assert(v == nil and r:find('SnapshotProvider=1', 1, true))
             v, r = game.in_cutscene()
-            assert(v == nil and r:find('not verified', 1, true))
+            assert(v == nil and r:find('SnapshotProvider=1', 1, true))
             v, r = game.player_state()
-            assert(v == nil and r:find('lock-free', 1, true))
+            assert(v == nil and r:find('SnapshotProvider=1', 1, true))
         )lua", f.manifest());
         Fake fake;
         fake.settings["SnapshotProvider"] = 0;

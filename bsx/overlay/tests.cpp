@@ -2743,6 +2743,11 @@ int main(int argc, char** argv) {
                 CHECK(wraps("\u0628\u0628\u0628", 2, "\uFE92\uFE91\n\uFE90"));
                 CHECK(wraps("\u0644\u064E\u0627 \u0628", 1, "\uFEFB\n\uFE8F"));
                 CHECK(wraps("\u0628\u062A", .5f, "\uFE91\n\uFE96"));
+                // Spaces after such a word start no line, neither at the end of the text nor before the next line.
+                CHECK(wraps("\u0628\u0628\u0628 ", 2, "\uFE92\uFE91\n\uFE90"));
+                CHECK(wraps("\u0628  ", .5f, "\uFE8F"));
+                CHECK(wraps("\u0628 \n\u062A \n", .5f, "\uFE8F\n\uFE95\n"));
+                CHECK(wraps("\u0628 \u062A", .5f, "\uFE8F\n\uFE95"));
                 // File names and numbers stay readable. A line that starts with one keeps the paragraph's direction.
                 CHECK(wraps("\u0628 settings.ini 12/34 \u062A", 20, "settings.ini 12/34 \uFE8F\n\uFE95"));
                 CHECK(wraps("\u0628 settings.ini \u062A", 14, "settings.ini \uFE8F\n\uFE95"));

@@ -1004,7 +1004,7 @@ struct Runtime {
     struct StateWatch {
         quest_state::Tracker quests, missions;
         struct Wanted { uint64_t epoch = 0; uint32_t equal = 0; WantedSnapshot seen; } wanted;
-        Clock::time_point next_quest{}, next_wanted{};
+        Clock::time_point next_quest{}, next_mission{}, next_wanted{};
         std::chrono::milliseconds quest_interval{500}, wanted_interval{250};
     } state_watch;
 };

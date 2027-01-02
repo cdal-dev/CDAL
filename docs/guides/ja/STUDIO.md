@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ d010de02 -->
+<!-- translated from STUDIO.md @ b09aa046 -->
 # CDAL Companion（旧 CDAL Studio）
 
 > このページは自動翻訳です。[英語版](../STUDIO.md)が正となります。誤りは CDAL の Discord の #porting-help でお知らせください。リンク先のページは、日本語と書かれたもの以外は英語です。
@@ -200,7 +200,7 @@ Studio の役目は、エージェントが起動したところで終わりで�
 
 赤い行は公開の前に直す必要があります。黄色い行は一度見ておく価値があります。分かる場合はファイル名と行番号が表示されます。`main.lua` と各ローカルモジュールの [Lua ソースファイルのサイズ](../../../bsx/lua/README.md#lua-source-files-and-modules)も確認します。`script.json` と `settings.ini` は、リンクやフォルダーではない通常のファイルで、それぞれ 64 KiB 以下にしてください。このステップは、使っている機能から MOD のページ用の **"Requires CDAL x.y"**（例: `func_start` / `find_in_func` は `0.8`、`find_ptr` は `0.9`、`read store32` は `0.9.2`。BSX Lua スクリプトでは Lua API 1〜8 は `0.8`、9 は `0.8.2`、10 は `0.10`。後から追加された関数やオプションを使う場合、または 64 KiB を超える Lua ファイルがある場合はそれより新しい版） の行も割り出し、ゲームの `cdal.dll` と比べます。自分のものが古ければ、テストの前にそう伝えます。**チェックリストとしてコピー**でリストを Markdown 形式でコピーできます。
 
-Lua スクリプトでは `script.json`、同期された `uses`/`needs_ids` バンドル（`"photo"` を含む）、`locales/*.json` カタログ、`game.photo.*` 呼び出し、および欠落または廃止された ID をチェックします。`game.companions`、`game.focused_player()`、`game.world.tracked_destination()`、`game.appearance.state()`、`quest_changed`、`mission_changed`、`wanted_changed`、`game.missions`、`game.wanted`、`appearance_ready` または `character_changed` を使うスクリプトでは、Studio に必要な設定として `[Lua] SnapshotProvider=1` が表示されます。
+Lua スクリプトでは `script.json`、同期された `uses`/`needs_ids` バンドル（`"photo"` を含む）、`locales/*.json` カタログ、`game.photo.*` 呼び出し、および欠落または廃止された ID をチェックします。`game.companions`、`game.focused_player()`、`game.world.tracked_destination()`、`game.appearance.state()`、`quest_changed`、`mission_changed`、`wanted_changed`、`game.missions`、`game.wanted`、`game.targeting`、`game.projectiles.launch_vfx`、`weapon_draw`、`appearance_ready` または `character_changed` を使うスクリプトでは、Studio に必要な設定として `[Lua] SnapshotProvider=1` が表示されます。
 
 Visual Flow の `mount_changed` と `grab_changed` には Lua API 10 とスナップショットが必要です。データ構造が未確認の場合は該当するルールだけをスキップします。
 

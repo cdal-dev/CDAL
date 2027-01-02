@@ -22,7 +22,8 @@ constexpr std::size_t bus_queue_limit = 256;
 constexpr std::size_t bus_queue_bytes = 1024 * 1024;
 constexpr std::size_t bus_queue_total_limit = 4096;
 constexpr std::size_t bus_queue_total_bytes = 8 * 1024 * 1024;
-constexpr std::size_t bus_loss_limit = 64; // topics with a reason, for the log
+constexpr std::size_t bus_loss_limit = 64; // topics with a reason, for the log; one more line counts the rest
+constexpr auto bus_loss_time = std::chrono::seconds(10); // between two lines for the same topic and reason
 constexpr int bus_plain_values = 4; // arguments and results of an exported function
 constexpr unsigned bus_max_call_depth = 4;
 
@@ -632,10 +633,15 @@ constexpr char bad_json[] = "the text isn't valid JSON";
 
 // Remembers a lost message for the log. Call it with native_bus_mutex held; deliver_bus_events() writes the lines.
 void note_native_loss(Runtime& r, std::string_view topic, const char* why) {
-    for (auto& loss : r.native_bus_losses) {
-        if (loss.topic == topic && loss.why == why) { ++loss.count; return; }
-    }
-    if (r.native_bus_losses.size() < bus_loss_limit) r.native_bus_losses.push_back({std::string(topic), why, 1, {}});
+    static constexpr char rest[] = "too many topics to name each";
+    auto& losses = r.native_bus_losses;
+    const auto counted = [&] {
+        for (auto& loss : losses) if (loss.topic == topic && loss.why == why) { ++loss.count; return true; }
+        return false;
+    };
+    if (counted()) return;
+    if (losses.size() >= bus_loss_limit) { topic = "other topics"; why = rest; if (counted()) return; }
+    losses.push_back({std::string(topic), why, 1, {}});
 }
 
 struct NativeJsonReader {
@@ -999,8 +1005,12 @@ void deliver_bus_events(Runtime& runtime) {
             inbound.swap(runtime.native_bus_inbound);
             runtime.native_bus_inbound_bytes = 0;
         }
-        for (auto& loss : runtime.native_bus_losses) {
-            if (!loss.count || now - loss.logged < std::chrono::seconds(10)) continue;
+        auto& losses = runtime.native_bus_losses;
+        // A topic that lost nothing since its last line makes room for another one.
+        losses.erase(std::remove_if(losses.begin(), losses.end(),
+            [&](const auto& loss) { return !loss.count && now - loss.logged >= bus_loss_time; }), losses.end());
+        for (auto& loss : losses) {
+            if (!loss.count || now - loss.logged < bus_loss_time) continue;
             lines.push_back("BSX.Lua.Bus/1: " + std::to_string(loss.count) + " message(s) on '" + loss.topic +
                 "' lost: " + loss.why);
             loss.count = 0;

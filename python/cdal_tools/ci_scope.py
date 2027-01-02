@@ -1,8 +1,8 @@
 """Does a change need CI's native build? Answers for ci.yml's job on the maintainer's PC.
 
-The Python tests always run. The MSVC build of cdal.dll, BSX and BSX Lua and their C++ tests take about ten
-minutes on the runner, and most pull requests (the Nexus mod list, the status page, docs, database values) change
-nothing they read. So the build is skipped when every changed file is one the native build and its tests can't
+The Python tests always run. The MSVC build of cdal.dll, BSX, BSX Lua and BSX Overlay and their C++ tests take
+about ten minutes on the runner, and most pull requests (the Nexus mod list, the status page, docs, database values)
+change nothing they read. So the build is skipped when every changed file is one the native build and its tests can't
 read. Anything else, a path this module doesn't know, or a base commit it can't find, means build.
 
 Run from the repository root: python -m cdal_tools.ci_scope --base <commit>   (PYTHONPATH=python)

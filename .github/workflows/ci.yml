@@ -112,8 +112,8 @@ jobs:
         run: python -m cdal_tools compile -o dist/CDAL
         env:
           PYTHONPATH: python
-      # BSX Lua is off by default; here it's on so its host and loader tests run on every pull request.
-      - run: cmake -S . -B build -A x64 -DCDAL_BUILD_BSX_LUA=ON
+      # BSX Lua and BSX Overlay are off by default; here they're on, as in a release, so their tests run on every pull request.
+      - run: cmake -S . -B build -A x64 -DCDAL_BUILD_BSX_LUA=ON -DCDAL_BUILD_BSX_OVERLAY=ON
         if: steps.scope.outputs.native == 'true'
       - name: Build
         if: steps.scope.outputs.native == 'true'
