@@ -65,6 +65,13 @@ What is merged but not released yet is under **Unreleased**. A pull request writ
 - **BSX Lua: missions and quest events** (Lua API 10): `game.missions.find`, `info`, `status` and `active`, and the events `quest_changed` and `mission_changed` ([guide](bsx/lua/GAME_READS.md#quest-and-mission-states)).
 - **BSX Lua: wanted state and bounties** (Lua API 10): `game.wanted.read()` and the event `wanted_changed`, with the state, and the price and crime for each faction ([guide](bsx/lua/GAME_READS.md#wanted-state-and-bounties)).
 - **BSX Lua: what kind of character it is**: `game.actors`, `game.actors.nearby` and the `kill` event give the character's tribe, so a script can tell an animal from a person. `kill` also names the character when the actor list has it ([guide](bsx/lua/GAME_READS.md#who-was-killed-and-tribes)).
+- **CDAL Companion names the right CDAL version for a Lua script.** The "Requires CDAL" line for your mod page was too low for some scripts, so a player on CDAL 0.11 could install one that doesn't work there. It now says 0.12 for scripts that use:
+  - `game.combat.watch_attacks`, `game.targeting.around`, `game.lights` or `game.world.move_actor`;
+  - an actor in `game.combat.action`, `lifetime` in `game.world.spawn_actor`, `spawn_shape`, or `game.buffs.apply(nil, ...)`;
+  - a Lua file over 64 KiB.
+- **`optional`, `conflicts` or a version range in `script.json` no longer lowers that version** to 0.11 when the script needs a newer one.
+- **Check also says when these functions need Lua API 10 or Changes approval** ([guide](docs/guides/STUDIO.md)). It reads the script without running it, so it can miss a use, for example a `lifetime` in an options table that you fill in before the call.
+- **The Lua guide lists which functions still act on Kliff** while Damiane or Oongka is played, for example stat changes, items and teleport, and how to name the character you play ([list](bsx/lua/README.md#kliff-damiane-and-oongka)).
 
 ## 0.11.0
 
