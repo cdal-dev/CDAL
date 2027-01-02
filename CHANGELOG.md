@@ -72,6 +72,10 @@ What is merged but not released yet is under **Unreleased**. A pull request writ
 - **`optional`, `conflicts` or a version range in `script.json` no longer lowers that version** to 0.11 when the script needs a newer one.
 - **Check also says when these functions need Lua API 10 or Changes approval** ([guide](docs/guides/STUDIO.md)). It reads the script without running it, so it can miss a use, for example a `lifetime` in an options table that you fill in before the call.
 - **The Lua guide lists which functions still act on Kliff** while Damiane or Oongka is played, for example stat changes, items and teleport, and how to name the character you play ([list](bsx/lua/README.md#kliff-damiane-and-oongka)).
+- **Automatic updates and uninstalling are clearer** ([guide](docs/guides/QUICKSTART.md#automatic-updates)).
+  - `Keep CDAL updated.cmd` first asks whether to turn automatic updates on. Only `Y` does; pressing Enter leaves them off. Before, it always turned them on.
+  - New `Uninstall CDAL.cmd` in `bin64\CDAL` removes CDAL and BSX after a question, and the Windows task **CDAL data update** with them. Other mods, the ASI loader and your BSX scripts and settings stay.
+  - Uninstalling the CDAL Companion app asks whether to turn automatic updates off. Before, the task stayed and kept opening PowerShell without a word.
 
 ## 0.11.0
 
