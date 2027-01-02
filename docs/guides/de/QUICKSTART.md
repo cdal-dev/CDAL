@@ -1,4 +1,4 @@
-<!-- translated from QUICKSTART.md#players @ ea96db41 -->
+<!-- translated from QUICKSTART.md#players @ 16ecd1c3 -->
 # Schnellstart: Spieler
 
 > Diese Seite wurde automatisch übersetzt. Maßgeblich ist die [englische Fassung](../QUICKSTART.md#players); melde Fehler in #help auf dem CDAL-Discord. Sie übersetzt nur den Teil für Spieler; der Teil für Plugin-Autoren ist [auf Englisch](../QUICKSTART.md#plugin-authors).
@@ -26,7 +26,7 @@ Installier CDAL von Hand, einmal für alle deine Mods. Installier nie eine zweit
 
 Um zu prüfen, ob es funktioniert, starte das Spiel mit einem Mod, der über CDAL hookt (ein **Hook** leitet eine Spielfunktion auf den Code des Mods um). `bin64\CDAL\hooks.log` listet jeden über CDAL gesetzten Hook, welchem Mod er gehört und jeden anderen Hook an derselben Adresse.
 
-Um CDAL und BSX zu entfernen, schließ das Spiel, öffne `bin64`, tipp `powershell` in die Adressleiste, drück Enter und führ `& '.\CDAL\Update CDAL.cmd' -UninstallCdal` aus. Mods, die sie brauchen, laden dann nicht mehr. Der ASI-Loader, andere Mods und deine BSX-Skripte und -Einstellungen bleiben; mit `-DeleteUserFiles` löschst du auch diese Skripte und Einstellungen. Um nur BSX zu entfernen und CDAL zu behalten, nimm stattdessen `-UninstallBsx`. [CDAL Companion](STUDIO.md#spieleransicht) macht beides mit Buttons. Lösch die Ordner nicht von Hand: Andere Mods können Dateien darin haben.
+Um CDAL und BSX zu entfernen, schließ das Spiel und doppelklick auf `Uninstall CDAL.cmd` in `bin64\CDAL`. Fehlt die Datei, starte zuerst `Update CDAL.cmd`. Es fragt, bevor es etwas entfernt, und schaltet auch die [automatischen Updates](#automatische-updates) ab. Mods, die CDAL oder BSX brauchen, laden dann nicht mehr. Der ASI-Loader, andere Mods und deine BSX-Skripte und -Einstellungen bleiben. Um auch diese Skripte und Einstellungen zu löschen, tipp `powershell` in die Adressleiste von `bin64`, drück Enter und führ `& '.\CDAL\Uninstall CDAL.cmd' -DeleteUserFiles` aus. Um nur BSX zu entfernen, führ dort `& '.\CDAL\Update CDAL.cmd' -UninstallBsx` aus. [CDAL Companion](STUDIO.md#spieleransicht) macht all das mit Buttons. Lösch die Ordner nicht von Hand: Andere Mods können Dateien darin haben, und die Windows-Aufgabe der automatischen Updates bliebe zurück.
 
 ## Nach einem Spielupdate
 
@@ -70,7 +70,7 @@ Deine Mods können mit einzelnen abgeschalteten Funktionen weiterlaufen. Im Disc
 
 Um `Update CDAL.cmd` nicht selbst starten zu müssen, schalte einmal automatische Updates ein:
 
-1. Doppelklick auf `Keep CDAL updated.cmd` in `bin64\CDAL`. Es braucht keine Administratorrechte. Es fragt, wie oft geprüft werden soll und ob das PowerShell-Fenster ausgeblendet werden soll, das jede Prüfung öffnet. Manche Antivirenprogramme werden bei versteckten Skripten misstrauisch, deshalb ist das Fenster standardmäßig sichtbar.
+1. Doppelklick auf `Keep CDAL updated.cmd` in `bin64\CDAL`. Es braucht keine Administratorrechte. Es fragt, ob du sie einschalten willst: Tipp `Y` und drück Enter. Dann fragt es, wie oft geprüft werden soll und ob das PowerShell-Fenster ausgeblendet werden soll, das jede Prüfung öffnet. Manche Antivirenprogramme werden bei versteckten Skripten misstrauisch, deshalb ist das Fenster standardmäßig sichtbar.
 2. Ab dann prüft CDAL standardmäßig alle zwei Stunden, während du bei Windows angemeldet bist, ob es neue Daten für deine Spielversion gibt, und installiert sie. Es aktualisiert nie, während das Spiel läuft, und ändert nie `cdal.dll`.
 3. Du bekommst eine Windows-Benachrichtigung, wenn es neue Daten installiert hat, und einmal pro Spielversion, wenn es noch keine gibt. Es verspricht nicht, wann die Daten kommen. Sein Log ist `bin64\CDAL\auto-update.log`.
 4. Um das zu ändern oder es abzuschalten, doppelklick erneut auf `Keep CDAL updated.cmd`. Oder lösch die Aufgabe **CDAL data update** in der Windows-Aufgabenplanung.

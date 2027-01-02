@@ -1,4 +1,4 @@
-<!-- translated from QUICKSTART.md#players @ ea96db41 -->
+<!-- translated from QUICKSTART.md#players @ 16ecd1c3 -->
 # 快速入门：玩家
 
 > 本页为自动翻译，以[英文版](../QUICKSTART.md#players)为准；发现错误请在 CDAL Discord 的 #help 中反馈。这里只翻译了玩家部分；插件作者部分为[英文](../QUICKSTART.md#plugin-authors)。
@@ -26,7 +26,7 @@ CDAL 是 Crimson Desert 模组的共享地址库。模组需要用到的 `Crimso
 
 要确认它在工作，请用一个通过 CDAL hook 的模组启动游戏（**hook** 会把游戏函数重定向到模组的代码）。`bin64\CDAL\hooks.log` 会列出通过 CDAL 放置的每个 hook、它属于哪个模组，以及在同一地址上发现的其他 hook。
 
-要移除 CDAL 和 BSX，请关闭游戏，打开 `bin64`，在地址栏输入 `powershell` 并按回车，然后运行 `& '.\CDAL\Update CDAL.cmd' -UninstallCdal`。需要它们的模组之后将无法加载。ASI 加载器、其他模组以及你的 BSX 脚本和设置都会保留；加上 `-DeleteUserFiles` 可一并删除这些脚本和设置。若只想移除 BSX 并保留 CDAL，请改用 `-UninstallBsx`。[CDAL Companion](STUDIO.md#玩家视图) 用按钮即可完成这两种操作。不要手动删除这些文件夹：其他模组可能在里面存有文件。
+要移除 CDAL 和 BSX，请关闭游戏，然后双击 `bin64\CDAL` 中的 `Uninstall CDAL.cmd`。如果没有这个文件，请先运行 `Update CDAL.cmd`。它在移除前会先询问，并且也会关闭[自动更新](#自动更新)。需要 CDAL 或 BSX 的模组之后将无法加载。ASI 加载器、其他模组以及你的 BSX 脚本和设置都会保留。若要一并删除这些脚本和设置，在 `bin64` 的地址栏输入 `powershell` 并按回车，然后运行 `& '.\CDAL\Uninstall CDAL.cmd' -DeleteUserFiles`。若只想移除 BSX，在那里运行 `& '.\CDAL\Update CDAL.cmd' -UninstallBsx`。[CDAL Companion](STUDIO.md#玩家视图) 用按钮即可完成这些操作。不要手动删除这些文件夹：其他模组可能在里面存有文件，而且自动更新的 Windows 任务会留下来。
 
 ## 游戏更新之后
 
@@ -70,7 +70,7 @@ CDAL 是 Crimson Desert 模组的共享地址库。模组需要用到的 `Crimso
 
 不想自己运行 `Update CDAL.cmd`，就开启一次自动更新：
 
-1. 双击 `bin64\CDAL` 中的 `Keep CDAL updated.cmd`。它不需要管理员权限。它会询问多久检查一次，以及是否隐藏每次检查时打开的 PowerShell 窗口。有些杀毒软件会对隐藏运行的脚本起疑，所以默认显示窗口。
+1. 双击 `bin64\CDAL` 中的 `Keep CDAL updated.cmd`。它不需要管理员权限。它会先询问是否开启：输入 `Y` 并按回车。然后询问多久检查一次，以及是否隐藏每次检查时打开的 PowerShell 窗口。有些杀毒软件会对隐藏运行的脚本起疑，所以默认显示窗口。
 2. 之后，只要你登录着 Windows，CDAL 默认每两小时检查一次你的游戏版本是否有新数据并安装。游戏运行时它从不更新，也从不修改 `cdal.dll`。
 3. 安装了新数据时你会收到 Windows 通知；某个游戏版本还没有数据时也会通知一次。它不承诺数据何时发布。它的日志是 `bin64\CDAL\auto-update.log`。
 4. 要更改设置或关闭它，再次双击 `Keep CDAL updated.cmd`。或者在 Windows 任务计划程序中删除任务 **CDAL data update**。

@@ -1,4 +1,4 @@
-<!-- translated from QUICKSTART.md#players @ ea96db41 -->
+<!-- translated from QUICKSTART.md#players @ 16ecd1c3 -->
 # クイックスタート：プレイヤー
 
 > このページは自動翻訳です。[英語版](../QUICKSTART.md#players)が正となります。誤りは CDAL の Discord の #help でお知らせください。翻訳しているのはプレイヤー向けの部分だけで、プラグイン作者向けの部分は[英語](../QUICKSTART.md#plugin-authors)です。
@@ -26,7 +26,7 @@ CDAL は手作業で、すべての MOD のために一度だけインストー�
 
 動作を確かめるには、CDAL 経由で hook する MOD を入れてゲームを起動してください（**hook** はゲームの関数を MOD のコードへ向け直します）。`bin64\CDAL\hooks.log` に、CDAL 経由で置かれたすべての hook、その所有者の MOD、同じアドレスで見つかったほかの hook が載ります。
 
-CDAL と BSX を外すには、ゲームを閉じて `bin64` を開き、アドレスバーに `powershell` と入力して Enter を押し、`& '.\CDAL\Update CDAL.cmd' -UninstallCdal` を実行してください。これらが必要な MOD は読み込まれなくなります。ASI ローダー、ほかの MOD、あなたの BSX スクリプトと設定は残ります。スクリプトと設定も削除するには `-DeleteUserFiles` を付けてください。BSX だけを外して CDAL を残すには、代わりに `-UninstallBsx` を使ってください。[CDAL Companion](STUDIO.md#プレイヤー画面) ならどちらもボタンでできます。フォルダーを手作業で削除しないでください。ほかの MOD のファイルが入っていることがあります。
+CDAL と BSX を外すには、ゲームを閉じて `bin64\CDAL` の `Uninstall CDAL.cmd` をダブルクリックしてください。このファイルがない場合は、先に `Update CDAL.cmd` を実行してください。削除する前に確認があり、[自動アップデート](#自動アップデート)もオフになります。CDAL や BSX が必要な MOD は読み込まれなくなります。ASI ローダー、ほかの MOD、あなたの BSX スクリプトと設定は残ります。スクリプトと設定も削除するには、`bin64` のアドレスバーに `powershell` と入力して Enter を押し、`& '.\CDAL\Uninstall CDAL.cmd' -DeleteUserFiles` を実行してください。BSX だけを外すには、そこで `& '.\CDAL\Update CDAL.cmd' -UninstallBsx` を実行してください。[CDAL Companion](STUDIO.md#プレイヤー画面) ならどれもボタンでできます。フォルダーを手作業で削除しないでください。ほかの MOD のファイルが入っていることがあり、自動アップデートの Windows タスクも残ってしまいます。
 
 ## ゲームのアップデート後
 
@@ -70,7 +70,7 @@ MOD のページが新しい CDAL データを求めたら、そのたびにも�
 
 `Update CDAL.cmd` を自分で実行しなくて済むよう、自動アップデートを一度オンにしてください：
 
-1. `bin64\CDAL` の `Keep CDAL updated.cmd` をダブルクリックしてください。管理者権限は不要です。確認の間隔と、確認のたびに開く PowerShell のウィンドウを隠すかどうかを聞かれます。隠れて動くスクリプトを疑うウイルス対策ソフトもあるため、既定ではウィンドウが表示されます。
+1. `bin64\CDAL` の `Keep CDAL updated.cmd` をダブルクリックしてください。管理者権限は不要です。まずオンにするかどうかを聞かれるので、`Y` と入力して Enter を押してください。次に、確認の間隔と、確認のたびに開く PowerShell のウィンドウを隠すかどうかを聞かれます。隠れて動くスクリプトを疑うウイルス対策ソフトもあるため、既定ではウィンドウが表示されます。
 2. 以後、Windows にサインインしている間は 既定では 2 時間ごとに、CDAL がゲームバージョンの新しいデータを確認してインストールします。ゲームの実行中に更新することはなく、`cdal.dll` を変えることもありません。
 3. 新しいデータをインストールしたときと、ゲームバージョンごとにまだデータがないときに一度、Windows の通知が届きます。データがいつ出るかは約束しません。ログは `bin64\CDAL\auto-update.log` です。
 4. 設定を変えたりオフにしたりするには、もう一度 `Keep CDAL updated.cmd` をダブルクリックしてください。または Windows のタスク スケジューラーでタスク **CDAL data update** を削除してください。

@@ -142,7 +142,7 @@ _PILL_LABELS = {
 
 _CMD_INLINE_RE = re.compile(
     r"^(?:python3?|cdal(?:-studio)?|bsx-(?:lua-run|doctor|approve)|cmake|ctest|cargo|npm|git|cl|"
-    r"Get-FileHash|(?:Update CDAL|Keep CDAL updated|Collect report|Approve BSX scripts)\.cmd)(?=\s|$)"
+    r"Get-FileHash|(?:Update CDAL|Keep CDAL updated|Uninstall CDAL|Collect report|Approve BSX scripts)\.cmd)(?=\s|$)"
     r"|^--[a-z0-9-]+(?:\s|$)"
     r"|^-D[A-Z0-9_]+(?:=|$)"
 )

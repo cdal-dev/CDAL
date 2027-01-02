@@ -1,4 +1,4 @@
-<!-- translated from QUICKSTART.md#players @ ea96db41 -->
+<!-- translated from QUICKSTART.md#players @ 16ecd1c3 -->
 # Inicio rápido: jugadores
 
 > Esta página se tradujo automáticamente. La [versión en inglés](../QUICKSTART.md#players) es la referencia; avisa de un error en #help en el Discord de CDAL. Solo traduce la parte de los jugadores; la de los autores de plugins está [en inglés](../QUICKSTART.md#plugin-authors).
@@ -26,7 +26,7 @@ Instala CDAL a mano, una vez para todos tus mods. Nunca instales un segundo `cda
 
 Para comprobar que funciona, inicia el juego con un mod que haga hook a través de CDAL (un **hook** redirige una función del juego al código del mod). `bin64\CDAL\hooks.log` enumera cada hook colocado con CDAL, el mod al que pertenece y cualquier otro hook encontrado en la misma dirección.
 
-Para quitar CDAL y BSX, cierra el juego, abre `bin64`, escribe `powershell` en la barra de direcciones, pulsa Intro y ejecuta `& '.\CDAL\Update CDAL.cmd' -UninstallCdal`. Los mods que los necesitan dejan entonces de cargarse. El cargador de ASI, los demás mods y tus scripts y ajustes de BSX se quedan; añade `-DeleteUserFiles` para borrar también esos scripts y ajustes. Para quitar solo BSX y conservar CDAL, usa `-UninstallBsx` en su lugar. [CDAL Companion](STUDIO.md#vista-de-jugador) hace ambas cosas con botones. No borres las carpetas a mano: otros mods pueden guardar archivos en ellas.
+Para quitar CDAL y BSX, cierra el juego y haz doble clic en `Uninstall CDAL.cmd` en `bin64\CDAL`. Si ese archivo no está, ejecuta antes `Update CDAL.cmd`. Pregunta antes de quitar nada, y también desactiva las [actualizaciones automáticas](#actualizaciones-automáticas). Los mods que necesitan CDAL o BSX dejan entonces de cargarse. El cargador de ASI, los demás mods y tus scripts y ajustes de BSX se quedan. Para borrar también esos scripts y ajustes, escribe `powershell` en la barra de direcciones de `bin64`, pulsa Intro y ejecuta `& '.\CDAL\Uninstall CDAL.cmd' -DeleteUserFiles`. Para quitar solo BSX, ejecuta allí `& '.\CDAL\Update CDAL.cmd' -UninstallBsx`. [CDAL Companion](STUDIO.md#vista-de-jugador) hace todo esto con botones. No borres las carpetas a mano: otros mods pueden guardar archivos en ellas, y la tarea de Windows de las actualizaciones automáticas se quedaría.
 
 ## Después de una actualización del juego
 
@@ -70,7 +70,7 @@ Tus mods pueden seguir funcionando con algunas funciones desactivadas. En el can
 
 Para no tener que ejecutar `Update CDAL.cmd` tú mismo, activa una vez las actualizaciones automáticas:
 
-1. Haz doble clic en `Keep CDAL updated.cmd` en `bin64\CDAL`. No necesita permisos de administrador. Te pregunta con qué frecuencia comprobar y si quieres ocultar la ventana de PowerShell que abre cada comprobación. Algunos antivirus sospechan de los scripts ocultos, así que la ventana se muestra por defecto.
+1. Haz doble clic en `Keep CDAL updated.cmd` en `bin64\CDAL`. No necesita permisos de administrador. Te pregunta si quieres activarlas: escribe `Y` y pulsa Intro. Después pregunta con qué frecuencia comprobar y si quieres ocultar la ventana de PowerShell que abre cada comprobación. Algunos antivirus sospechan de los scripts ocultos, así que la ventana se muestra por defecto.
 2. A partir de entonces, cada dos horas por defecto mientras tengas la sesión de Windows iniciada, CDAL busca datos nuevos para tu versión del juego y los instala. Nunca actualiza mientras el juego está abierto, y nunca cambia `cdal.dll`.
 3. Recibes una notificación de Windows cuando ha instalado datos nuevos, y una vez por versión del juego cuando aún no los hay. No promete cuándo saldrán los datos. Su registro es `bin64\CDAL\auto-update.log`.
 4. Para cambiarlo o desactivarlo, vuelve a hacer doble clic en `Keep CDAL updated.cmd`. O borra la tarea **CDAL data update** en el Programador de tareas de Windows.

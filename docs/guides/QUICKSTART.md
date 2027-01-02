@@ -27,7 +27,7 @@ Install CDAL by hand, once for all your mods. Never install a second `cdal.dll` 
 
 To check it is working, start the game with a mod that hooks through CDAL (a **hook** redirects a game function to the mod's code). `bin64\CDAL\hooks.log` lists every hook placed through CDAL, which mod owns it, and any other hook found at the same address.
 
-To remove CDAL and BSX, close the game, open `bin64`, type `powershell` in the address bar, press Enter and run `& '.\CDAL\Update CDAL.cmd' -UninstallCdal`. Mods that need them then stop loading. The ASI loader, other mods and your BSX scripts and settings stay; add `-DeleteUserFiles` to delete those scripts and settings too. To remove only BSX and keep CDAL, use `-UninstallBsx` instead. [CDAL Companion](STUDIO.md#player-view) does both with buttons. Don't delete the folders by hand: other mods can keep files in them.
+To remove CDAL and BSX, close the game and double-click `Uninstall CDAL.cmd` in `bin64\CDAL`. If that file isn't there, run `Update CDAL.cmd` first. It asks before it removes anything, and turns [automatic updates](#automatic-updates) off too. Mods that need CDAL or BSX then stop loading. The ASI loader, other mods and your BSX scripts and settings stay. To delete those scripts and settings too, type `powershell` in the address bar of `bin64`, press Enter and run `& '.\CDAL\Uninstall CDAL.cmd' -DeleteUserFiles`. To remove only BSX, run `& '.\CDAL\Update CDAL.cmd' -UninstallBsx` there. [CDAL Companion](STUDIO.md#player-view) does all of this with buttons. Don't delete the folders by hand: other mods can keep files in them, and the automatic update's Windows task would stay.
 
 ### After a game patch
 
@@ -71,7 +71,7 @@ Your mods can keep running with some features switched off. Discord’s `#update
 
 To skip running `Update CDAL.cmd` yourself, turn on automatic updates once:
 
-1. Double-click `Keep CDAL updated.cmd` in `bin64\CDAL`. It needs no administrator rights. It asks how often to check, and whether to hide the PowerShell window each check opens. Some antivirus programs get suspicious of hidden scripts, so the window shows by default.
+1. Double-click `Keep CDAL updated.cmd` in `bin64\CDAL`. It needs no administrator rights. It asks whether to turn them on: type `Y` and press Enter. Then it asks how often to check, and whether to hide the PowerShell window each check opens. Some antivirus programs get suspicious of hidden scripts, so the window shows by default.
 2. From then on, every two hours by default while you're signed in to Windows, CDAL checks for new data for your game version and installs it. It never updates while the game is running, and never changes `cdal.dll`.
 3. You get a Windows notification when it installed new data, and once per game version when there's no data for it yet. It doesn't promise when the data will be out. Its log is `bin64\CDAL\auto-update.log`.
 4. To change that or turn it off, double-click `Keep CDAL updated.cmd` again. Or delete the task **CDAL data update** in Windows Task Scheduler.

@@ -38,7 +38,7 @@
     "copyright": "CDAL contributors. See LICENSE.",
     "windows": {
       "webviewInstallMode": { "type": "downloadBootstrapper" },
-      "nsis": { "installMode": "currentUser", "languages": ["English", "French", "German", "Spanish", "SimpChinese", "Japanese", "Korean"], "displayLanguageSelector": true }
+      "nsis": { "installMode": "currentUser", "languages": ["English", "French", "German", "Spanish", "SimpChinese", "Japanese", "Korean"], "displayLanguageSelector": true, "installerHooks": "windows/hooks.nsh" }
     }
   }
 }

@@ -1,0 +1,4 @@
+- **Automatic updates and uninstalling are clearer** ([guide](../docs/guides/QUICKSTART.md#automatic-updates)).
+  - `Keep CDAL updated.cmd` first asks whether to turn automatic updates on. Only `Y` does; pressing Enter leaves them off. Before, it always turned them on.
+  - New `Uninstall CDAL.cmd` in `bin64\CDAL` removes CDAL and BSX after a question, and the Windows task **CDAL data update** with them. Other mods, the ASI loader and your BSX scripts and settings stay.
+  - Uninstalling the CDAL Companion app asks whether to turn automatic updates off. Before, the task stayed and kept opening PowerShell without a word.

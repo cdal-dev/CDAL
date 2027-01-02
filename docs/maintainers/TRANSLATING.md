@@ -20,7 +20,7 @@ AI agents read English well, so the agent docs stay English. CDAL Companion's AI
 
 ## Languages
 
-English (`en`, the source), French (`fr`), German (`de`), Spanish (`es`), Simplified Chinese (`zh-CN`), Japanese (`ja`) and Korean (`ko`), on every surface above. Adding a language is one new catalog file per codebase, plus its guide folder, the bot's import line (`worker/src/i18n.js`) and, for CDAL Companion's installer, the language's NSIS name in `studio/app/src-tauri/tauri.conf.json` (`bundle.windows.nsis.languages`).
+English (`en`, the source), French (`fr`), German (`de`), Spanish (`es`), Simplified Chinese (`zh-CN`), Japanese (`ja`) and Korean (`ko`), on every surface above. Adding a language is one new catalog file per codebase, plus its guide folder, the bot's import line (`worker/src/i18n.js`) and, for CDAL Companion's installer, the language's NSIS name in `studio/app/src-tauri/tauri.conf.json` (`bundle.windows.nsis.languages`) and its texts in `studio/app/src-tauri/windows/hooks.nsh`.
 
 ## How it works
 

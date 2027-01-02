@@ -22,8 +22,8 @@
     6. when CDAL is already the newest release, checks BSX against that release's CDAL-BSX-<version>.zip and
        offers to update it, or to install it with -AddBsx. A BSX.asi newer than the release is left alone.
 
-    -UninstallCdal removes CDAL and BSX: only files CDAL, BSX and this tool put there, by name. It always leaves
-    the ASI loader, other mods, their BSX plugins, site packs (CDAL\packs), mod backups (CDAL\backup\mods) and
+    "Uninstall CDAL.cmd" (-UninstallCdal) asks, then removes CDAL and BSX and turns automatic updates off. It removes
+    only files CDAL, BSX and this tool put there, by name. It always leaves the ASI loader, other mods, their BSX plugins, site packs (CDAL\packs), mod backups (CDAL\backup\mods) and
     per-save data (BSX\cosave). Your BSX scripts and settings stay too, unless you add -DeleteUserFiles.
     -UninstallBsx removes only BSX, in the same way: CDAL, its data and automatic updates stay.
 
@@ -31,8 +31,8 @@
     catalog SHA-256 values to identify a verified upload. A delayed or unreadable status
     leaves the data alone until the next check. CDAL and BSX themselves can still be installed.
 
-    "Keep CDAL updated.cmd" (-Install) turns on automatic updates: a task for this Windows user (no
-    administrator rights) runs this script with -Quiet while you're signed in: every two hours, or
+    "Keep CDAL updated.cmd" (-Toggle) asks whether to turn on automatic updates; -Install turns them on without
+    asking. A task for this Windows user (no administrator rights) then runs this script with -Quiet while you're signed in: every two hours, or
     every six hours or once a day with -EveryHours 6 or 24. It shows
     a Windows notification only when it installed new data, or once per game version when CDAL has no
     data for it yet. It never runs an update while the game is running. -Uninstall turns it off.
@@ -75,10 +75,10 @@ param(
     [switch]$NoWindow,               # with -Install: no window at each check; an antivirus program may object to that
     [int]$EveryHours = 2,            # with -Install: how often it checks: 2, 6 or 24
     [switch]$Uninstall,              # turn automatic updates off
-    [switch]$Toggle,                 # "Keep CDAL updated.cmd": turn them on, or offer to turn them off when on
+    [switch]$Toggle,                 # "Keep CDAL updated.cmd": ask whether to turn them on, or offer to turn them off when on
     [switch]$Yes,                    # install a newer CDAL release (or CDAL itself when it isn't installed) without asking
     [switch]$AddBsx,                 # also install BSX when it isn't installed (with -Yes: without asking)
-    [switch]$UninstallCdal,          # remove CDAL and BSX; scripts, settings, other mods and the ASI loader stay
+    [switch]$UninstallCdal,          # "Uninstall CDAL.cmd": remove CDAL and BSX; scripts, settings, other mods and the ASI loader stay
     [switch]$UninstallBsx,           # remove only BSX; CDAL, its data and automatic updates stay too
     [switch]$DeleteUserFiles,        # with either: also delete BSX\scripts and the BSX settings (-UninstallCdal: CDAL's too)
     [string]$DataFor,                # only add the data for this game version, for example 1.0.0.3663; it stays until you uninstall
@@ -392,7 +392,7 @@ function Get-FilesBelow([string]$rel) {
 # With $bsxOnly, only what belongs to BSX.
 function Get-InstalledFiles([bool]$userFiles, [bool]$bsxOnly) {
     $cdalFiles = @('cdal-*.cdal', 'ids.lua', 'known-problems.txt', 'release.txt', 'LICENSE', 'LICENSE-MIT-LEGACY.txt', 'THIRD_PARTY_NOTICES.md',
-                   'Update CDAL.cmd', 'Keep CDAL updated.cmd', 'Collect report.cmd', '*.cmd.new', 'update-data.ps1', 'cdal-diagnostics.ps1',
+                   'Update CDAL.cmd', 'Keep CDAL updated.cmd', 'Uninstall CDAL.cmd', 'Collect report.cmd', '*.cmd.new', 'update-data.ps1', 'cdal-diagnostics.ps1',
                    'data-release.json', 'older-data.json', 'bsx-release.json', 'auto-update.json', 'auto-update.log', 'hooks.log', 'hooks.old.log',
                    'session.json', 'session-prev.json', 'crash-*.txt', 'hang-*.txt', 'exit-*.txt', 'hook-times.txt')
     $bsxFiles = @('Approve BSX scripts.cmd', 'Approve BSX scripts.cmd.new', 'approve-bsx-scripts-linux',
@@ -488,6 +488,7 @@ function Uninstall-Release {
     Say "Mods that need $(if ($what -eq 'CDAL and BSX') { 'them' } else { $what }) stop loading. Your ASI loader, other mods and per-save data stay."
     if ($DeleteUserFiles) { Say "It also deletes your BSX scripts and settings." Yellow }
     else { Say "Your BSX scripts and settings stay too." }
+    if (-not $UninstallBsx -and (Test-AutoUpdate)) { Say "Automatic updates for this game folder are turned off too." }
     if (-not $Yes) {
         if ($NoPause) { Stop-Tool "Add -Yes to uninstall without a question. Nothing was removed." "needs-yes" }
         Say ""
@@ -588,9 +589,19 @@ if ($Toggle) {
         elseif ($answer -match '^\s*w') { $Install = $NoWindow = Confirm-NoWindow }
         if (-not $Install -and -not $Uninstall) { Say "Nothing was changed."; Send-Result 0 "up-to-date"; Wait-Close; exit 0 }
     } else {
-        $Install = $true
         Say ""
+        Say "  Automatic CDAL updates are off." White
+        Say "  If you turn them on, a Windows task checks for new data for your game version while you're signed in, and installs it."
         Say "  Each check opens a PowerShell window for a moment, which can interrupt another game."
+        Say "  To remove CDAL instead, close this and use 'Uninstall CDAL.cmd'."
+        Say ""
+        if ((Read-Host "Turn automatic updates on? Type Y and press Enter (anything else keeps them off)") -notmatch '^\s*y') {
+            Say "Automatic updates stay off. Nothing was changed."
+            Send-Result 0 "cancelled"
+            Wait-Close
+            exit 0
+        }
+        $Install = $true
         $NoWindow = Confirm-NoWindow
         $EveryHours = Read-HowOften
     }

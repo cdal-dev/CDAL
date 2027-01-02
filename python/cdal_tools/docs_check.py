@@ -80,7 +80,7 @@ AREAS: list[tuple[list[str], list[str]]] = [
     (["python/cdal_tools/bsx_events.py"], ["docs/maintainers/MAINTAINING.md", "docs/agents/MAINTAINER_NOTES.md",
                                            "bsx/README.md"]),
     (["python/cdal_tools/delivery.py"], ["docs/maintainers/MAINTAINING.md", "docs/maintainers/STATUS_SITE.md"]),
-    (["tools/update-data.ps1", "tools/Update CDAL.cmd", "tools/Keep CDAL updated.cmd"], ["docs/guides/QUICKSTART.md", "docs/maintainers/MAINTAINING.md"]),
+    (["tools/update-data.ps1", "tools/Update CDAL.cmd", "tools/Keep CDAL updated.cmd", "tools/Uninstall CDAL.cmd"], ["docs/guides/QUICKSTART.md", "docs/maintainers/MAINTAINING.md"]),
     (["tools/patch-day.ps1", "tools/patch-watch.ps1", "tools/import-report.ps1", "tools/setup-patch-pc.ps1",
       "tools/auto-repair-ai.ps1", "tools/auto-repair-ai.py", "tools/patch-status.ps1", "tools/patch-progress.pyw",
       "tools/game-slot.ps1", "python/cdal_tools/patch_day.py", "python/cdal_tools/patch_delivery.py",

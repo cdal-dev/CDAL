@@ -1,4 +1,4 @@
-<!-- translated from QUICKSTART.md#players @ ea96db41 -->
+<!-- translated from QUICKSTART.md#players @ 16ecd1c3 -->
 # 빠른 시작: 플레이어
 
 > 이 페이지는 자동 번역이에요. [영어 원문](../QUICKSTART.md#players)이 기준이에요. 오류는 CDAL Discord의 #help에 알려 주세요. 번역된 것은 플레이어용 부분뿐이며, 플러그인 작성자용 부분은 [영어](../QUICKSTART.md#plugin-authors)예요.
@@ -26,7 +26,7 @@ CDAL은 모든 모드를 위해 직접 한 번만 설치하세요. 모드 zip에
 
 동작하는지 확인하려면 CDAL을 통해 hook하는 모드를 넣고 게임을 시작하세요(**hook**은 게임 함수를 모드의 코드로 돌려요). `bin64\CDAL\hooks.log`에 CDAL을 통해 설치된 모든 hook, 그 소유자 모드, 같은 주소에서 발견된 다른 hook이 기록돼요.
 
-CDAL과 BSX를 제거하려면 게임을 닫고 `bin64`을 연 다음, 주소 표시줄에 `powershell`을 입력하고 Enter를 누른 뒤 `& '.\CDAL\Update CDAL.cmd' -UninstallCdal`을 실행하세요. 이들이 필요한 모드는 더 이상 로드되지 않아요. ASI 로더, 다른 모드, 당신의 BSX 스크립트와 설정은 그대로 남아요. 스크립트와 설정도 삭제하려면 `-DeleteUserFiles`를 붙이세요. BSX만 제거하고 CDAL은 남기려면 대신 `-UninstallBsx`를 쓰세요. [CDAL Companion](STUDIO.md#플레이어-화면)에서는 둘 다 버튼으로 할 수 있어요. 폴더를 직접 삭제하지 마세요. 다른 모드의 파일이 들어 있을 수 있어요.
+CDAL과 BSX를 제거하려면 게임을 닫고 `bin64\CDAL`의 `Uninstall CDAL.cmd`를 더블클릭하세요. 이 파일이 없으면 먼저 `Update CDAL.cmd`를 실행하세요. 제거하기 전에 물어보고, [자동 업데이트](#자동-업데이트)도 꺼요. CDAL이나 BSX가 필요한 모드는 더 이상 로드되지 않아요. ASI 로더, 다른 모드, 당신의 BSX 스크립트와 설정은 그대로 남아요. 스크립트와 설정도 삭제하려면 `bin64`의 주소 표시줄에 `powershell`을 입력하고 Enter를 누른 뒤 `& '.\CDAL\Uninstall CDAL.cmd' -DeleteUserFiles`를 실행하세요. BSX만 제거하려면 거기서 `& '.\CDAL\Update CDAL.cmd' -UninstallBsx`를 실행하세요. [CDAL Companion](STUDIO.md#플레이어-화면)에서는 모두 버튼으로 할 수 있어요. 폴더를 직접 삭제하지 마세요. 다른 모드의 파일이 들어 있을 수 있고, 자동 업데이트의 Windows 작업이 그대로 남아요.
 
 ## 게임 업데이트 후
 
@@ -70,7 +70,7 @@ CDAL을 쓰는 모드는 계속 동작하며, 새 주소가 나올 때까지 꺼
 
 `Update CDAL.cmd`를 직접 실행하지 않아도 되도록 자동 업데이트를 한 번 켜세요:
 
-1. `bin64\CDAL`의 `Keep CDAL updated.cmd`를 더블클릭하세요. 관리자 권한은 필요 없어요. 얼마나 자주 확인할지, 확인할 때마다 열리는 PowerShell 창을 숨길지 물어봐요. 숨겨진 스크립트를 의심하는 백신 프로그램도 있어서 기본으로 창이 보여요.
+1. `bin64\CDAL`의 `Keep CDAL updated.cmd`를 더블클릭하세요. 관리자 권한은 필요 없어요. 먼저 켤지 물어보니 `Y`를 입력하고 Enter를 누르세요. 그다음 얼마나 자주 확인할지, 확인할 때마다 열리는 PowerShell 창을 숨길지 물어봐요. 숨겨진 스크립트를 의심하는 백신 프로그램도 있어서 기본으로 창이 보여요.
 2. 그 뒤로 Windows에 로그인되어 있는 동안 기본으로 2시간마다 CDAL이 게임 버전의 새 데이터를 확인하고 설치해요. 게임이 실행 중일 때는 업데이트하지 않으며, `cdal.dll`을 바꾸지도 않아요.
 3. 새 데이터를 설치했을 때, 그리고 게임 버전마다 아직 데이터가 없을 때 한 번씩 Windows 알림을 받아요. 데이터가 언제 나올지는 약속하지 않아요. 로그는 `bin64\CDAL\auto-update.log`예요.
 4. 설정을 바꾸거나 끄려면 `Keep CDAL updated.cmd`를 다시 더블클릭하세요. 또는 Windows 작업 스케줄러에서 **CDAL data update** 작업을 삭제하세요.

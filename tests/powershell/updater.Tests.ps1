@@ -366,7 +366,12 @@ try {
         Assert ($text -match 'antivirus' -and $result.status -eq 'up-to-date' -and -not (& $hidden)) 'the window must stay without an H after the warning'
         Run $g @('-Toggle') -Answer 'y'
         Assert ($result.reason -eq 'auto-update-off' -and -not (& $there)) 'Y must turn the automatic update off'
-        Run $g @('-Toggle') -Answer 'h', '6'
+        # Off: only a Y turns it on. Enter, or the keys of the questions after it, leave it off.
+        foreach ($no in ' ', 'n', 'h') {
+            Run $g @('-Toggle') -Answer $no
+            Assert ($code -eq 0 -and $result.status -eq 'cancelled' -and $text -match 'stay off' -and -not (& $there)) "'$no' must not turn the automatic update on"
+        }
+        Run $g @('-Toggle') -Answer 'y', 'h', '6'
         Assert ($text -match 'antivirus' -and $result.reason -eq 'auto-update-on' -and (& $hidden) -and (& $taskXml) -match '<Interval>PT(6H|360M)</Interval>') 'turning it on must ask about the window and how often'
         Run $other @('-UninstallCdal', '-Yes')
         Assert ($result.status -eq 'done' -and (& $there)) 'uninstalling must leave another game folder''s task'
@@ -378,8 +383,15 @@ try {
         Copy-Item "$g\update-data.ps1" (New-Item -ItemType Directory -Force (Split-Path -Parent $file)).FullName
         Run $g @('-Install')
         Assert (& $there) 'the task with a window must be back'
-        Run $g @('-UninstallCdal', '-Yes')
-        Assert (-not (& $there)) 'uninstalling must remove its own task with a window'
+        Run $g @('-UninstallCdal')
+        Assert ($result.reason -eq 'needs-yes' -and $text -match 'Automatic updates for this game folder are turned off too' -and (& $there)) 'the question must say that automatic updates go too'
+        # The file players double-click, in the folder it removes.
+        Copy-Item "$PSScriptRoot\..\..\tools\Uninstall CDAL.cmd" "$g\bin64\CDAL\"
+        Push-Location "$g\bin64\CDAL"
+        try { $script:text = (& '.\Uninstall CDAL.cmd' -GameDir $g -Yes -NoPause | Out-String); $rc = $LASTEXITCODE } finally { Pop-Location }
+        Assert ($rc -eq 0 -and $text -match 'removed\.' -and -not (& $there)) "Uninstall CDAL.cmd must remove CDAL and its own task with a window (exit $rc)"
+        foreach ($i in 1..60) { if (-not (Test-Path "$g\bin64\CDAL")) { break }; Start-Sleep -Milliseconds 500 }
+        Assert (-not (Test-Path "$g\bin64\CDAL") -and -not (Test-Path "$g\bin64\cdal.dll")) "Uninstall CDAL.cmd left behind: $((Files $g) -join ', ')"
     } finally {
         $env:CDAL_NO_NOTIFICATIONS = $null
         $root = $long
