@@ -5,7 +5,7 @@
       "name": "CharacterInfo::GetPriceList",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Gets a character info row's price list. RCX is the character info row; it returns in RAX the list the pointer at +0x2A8 points to, or a shared empty list when that pointer is null. The list has its entries at +0 and a u32 count at +8 (capacity +0xC); each entry is 0x18 bytes with the currency item row at +0 and the price qword at +8. The returned list belongs to the table. Same on 1.0.0.3576 and 1.0.0.3663. The calling thread is not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3999 moved to 0x22649D0 (was 0x2250110 on 1.0.0.3850); identical prologue and 0x9c table lookup.",
+      "description": "Gets a character info row's price list. RCX is the character info row; it returns in RAX the list the pointer at +0x2A8 (+0x2B0 from 1.0.0.3999 on) points to, or a shared empty list when that pointer is null. The list has its entries at +0 and a u32 count at +8 (capacity +0xC); each entry is 0x18 bytes with the currency item row at +0 and the price qword at +8. The returned list belongs to the table. Same on 1.0.0.3576 and 1.0.0.3663. The calling thread is not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3999 moved to 0x22649D0 (was 0x2250110 on 1.0.0.3850); identical prologue and 0x9c table lookup.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
@@ -42,15 +42,7 @@
           "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
-      "game_code": {
-        "signature": 2,
-        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Returns [rcx+0x2A8], or the address of a static shared empty list when it is null (cmove); the FindCurrencyPrice function walks 0x18-byte entries with the count at +8 of the returned list.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Returns [rcx+0x2A8], or the address of a static shared empty list when it is null (cmove); the FindCurrencyPrice function walks 0x18-byte entries with the count at +8 of the returned list.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 3528,

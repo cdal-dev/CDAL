@@ -10841,19 +10841,26 @@
       "id": 2405,
       "name": "CharacterTransfer::CheckCandidate_Callee_Read3",
       "kind": "code",
-      "description": "The read at +0x6A0 in a function (called from CharacterTransfer::CheckCandidate (3 callers in all)). Used by Character lock Bypass (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. On 1.0.0.3999 moved to 0x1A55D5C (was 0x1A2946C on 1.0.0.3850); inner word offset shifted +0xAC -> +0xD2 with same registers (rcx, rax, ecx, rsi).",
+      "description": "The read of a u16 field of a definitions row in the function CharacterTransfer::CheckCandidate (2272) calls (3 callers in all), the one that also holds 2403, 2406 and 2407: 'mov rax, [rcx + 0x1b0]' (+0x1c0 on 1.0.0.3576), then 'movzx ecx, word ptr [rax + field]'. It is the fifth of fourteen such reads there; the field is at +0xD4 on 1.0.0.3576, +0xA4 on 1.0.0.3850 and +0xCA on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090. Used by Character lock Bypass (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. 1.0.0.3840 to 1.0.0.4090 had a similar read in another function until 2027-01-02.",
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
         {
-          "pattern": "48 8B 81 B0 01 00 00 0F B7 88 D2 00 00 00 66 89 0E EB",
-          "source": "CDAL, from the game's code alone on 1.0.0.3999: mov rax, [rcx+0x1b0]; movzx ecx, word ptr [rax+0xd2] inside CheckCandidate callee"
+          "pattern": "48 8B 81 ?? 01 00 00 0F B7 88 ?? 00 00 00 E9 ?? ?? ?? ?? BA FF FF 00 00 45 33 D2 49 8B 40 68",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090 (2027-01-02): the read itself with the code around it; the row offsets are wildcards"
         },
         {
-          "pattern": "48 8B 02 48 8B 48 08 48 8B 81 B0 01 00 00 0F B7 88 AC 00 00 00",
+          "pattern": "66 3B 08 66 44 0F 45 38 EB ?? 33 D2 48 8B 12 48 8D 4C 24 ?? E8 ?? ?? ?? ?? 90",
           "ops": [
-            "add 0x7"
+            "find_in_func 48 8B 81 ?? 01 00 00 0F B7 88 ?? 00 00 00 E9 ?? ?? ?? ?? BA FF FF 00 00"
           ],
-          "source": "Codex proposal, 1.0.0.3663, checked by disassembly (same operation on the same fields; see the patch-day evidence)"
+          "source": "CDAL, from the game's code alone on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090 (2027-01-02): another place in the function, then the one read of this kind in it"
+        },
+        {
+          "pattern": "48 8B 02 48 8B 48 08 48 8B 81 ?? 01 00 00 0F B7 88 ?? 00 00 00 E9 ?? ?? ?? ?? 45 33 D2 EB 08 45 33 D2 BA FF FF 00 00",
+          "ops": [
+            "add 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3576 and 1.0.0.3850 (2027-01-02): the read itself as 1.0.0.3576 and 1.0.0.3850 have it; the row offsets are wildcards"
         },
         {
           "pattern": "48 8B 02 48 8B 48 08 48 8B 81 C0 01 00 00 0F B7 88 D4 00 00 00",
@@ -10861,31 +10868,9 @@
             "add 0x7"
           ],
           "source": "cdal request signature on 1.0.0.3576 (from a mod byte pattern)"
-        },
-        {
-          "pattern": "48 0F 45 15 ?? ?? ?? ?? 48 8B 02 48 8B 48 08 48 8B 81 B0 01 00 00 0F B7 88 AC 00 00 00",
-          "ops": [
-            "add 15"
-          ],
-          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a bytes anchor for the stored address, checked by a second review (2026-11-21)"
-        },
-        {
-          "pattern": "66 89 0E E9 ?? ?? ?? ?? 3B 05 ?? ?? ?? ?? 74 ?? 3B 05 ?? ?? ?? ?? 74 ?? 4C 8B 05 ?? ?? ?? ??",
-          "ops": [
-            "find_in_func 48 8B 81 B0 01 00 00 0F B7 88 D2 00 00 00"
-          ],
-          "source": "CDAL secondary signature from game code. Identify the enclosing function from another part of its body and require one local match for the site. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
-      "game_code": {
-        "signature": 3,
-        "how": "Anchored from the stored address (bytes): Same function 0x1991330; target `mov rax,[rcx+0x1b0]` follows a global-pointer chain (cmovne rdx,[rip+g]) and feeds `movzx ecx,word [rax+0xac]`. Pattern 29 bytes from the cmovne, add 15.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 0, "how": "Two ways agree. A script paired every function of neighbouring builds by code shape, references and callers, without the stored values, and carried the function from a build where the value was right. Then the function was read on 1.0.0.3576, 1.0.0.3850 and 1.0.0.4090: it has fourteen reads of this kind, all row offsets moved by the same amount between builds, and the stored place on 1.0.0.3576 is the fifth. This signature is that read with the code after it.", "checked_builds": ["1.0.0.3999", "1.0.0.4014", "1.0.0.4090"], "agreed_runs": 2, "tools": ["capstone", "cdal disasm"]}
     },
     {
       "id": 2406,
@@ -16082,20 +16067,32 @@
       "id": 2543,
       "name": "Unclassified::CallsAcquireMode0FromSpouseOverhaul",
       "kind": "function",
-      "description": "A function (a function that calls ReferencedLockScope::AcquireMode0). Used by Spouse Overhaul (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. On 1.0.0.3999 at 0x2518990 (verified against 0x24FC5A0 via disasm-pair).",
+      "description": "A function that calls ServerMercenaryClan::ProcessHireTarget (1126), ReferencedLockScope::AcquireMode0 (1173), CharacterStaticStatus::Lookup (6206), 4906 and 5216. Used by Spouse Overhaul (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. 1.0.0.3840 to 1.0.0.4090 had another function until 2027-01-02, one that starts with the same bytes. The value is now the function with the same callees as on 1.0.0.3576; it has 300 instructions on 1.0.0.3850, 1.0.0.3999 and 1.0.0.4090.",
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
-          "pattern": "48 89 5C 24 ?? 4C 89 44 24 ?? 48 89 4C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 81 EC ?? ?? ?? ?? 49 8B F1",
-          "source": "CDAL, from the game's code alone on 1.0.0.3999: Unclassified::CallsAcquireMode0FromSpouseOverhaul (matched through its callers and callees (score 2.90, margin 0.77))"
+          "pattern": "E8 ?? ?? ?? ?? 8B 85 ?? ?? ?? ?? 85 C0 0F 85 ?? ?? ?? ?? 48 8B 1F 48 8D 53 08",
+          "ops": [
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 4C 24 ?? 55 56 57 41 54 41 55 41 56 41 57"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090 (2027-01-02): a call in its caller, then its entry bytes"
+        },
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 4C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 ?? 48 81 EC ?? ?? ?? ?? 4D 8B F1",
+          "source": "CDAL, from the game's code alone on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090 (2027-01-02): its entry bytes"
+        },
+        {
+          "pattern": "48 C1 E1 04 48 03 8A B0 02 00 00 48 8D 55",
+          "ops": [
+            "func_start",
+            "expect 48 89 5C 24 ?? 48 89 4C 24 ?? 55 56 57 41 54 41 55 41 56 41 57"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090 (2027-01-02): another place in the function's body, then its entry bytes"
         },
         {
           "pattern": "48 89 5C 24 10 66 44 89 44 24 18 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 D9 48 81 EC 90 00 00 00 49 8B F1",
           "source": "Found from the game's code alone on 1.0.0.3663: two independent repair runs gave the same address and contract; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
-        },
-        {
-          "pattern": "48 89 5C 24 10 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 D9 48 81 EC 90 00 00 00 49 8B F1",
-          "source": "cdal request signature on 1.0.0.3576 (from a mod byte pattern)"
         },
         {
           "pattern": "C6 04 0A 03 41 83 E6 FE 44 89 74 24 30 48 8D 4D 90 E8 ?? ?? ?? ?? 48 83 C7 10 48 3B FE 0F 85 ??",
@@ -16105,30 +16102,9 @@
             "rip 1 5"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a caller anchor for the stored address, checked by a second review (2026-11-21)"
-        },
-        {
-          "pattern": "4C 8D 45 ?? 48 8B 55 ?? 49 8B CF E8 ?? ?? ?? ?? 8B F8 48 8B 4D ?? 48 8D 51 08",
-          "ops": [
-            "add 11",
-            "rip 1 5",
-            "expect 48 89 5C 24 ?? 4C 89 44 24 ??"
-          ],
-          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
-      "game_code": {
-        "signature": 4,
-        "how": "Anchor run from the earlier build. Follow the call from a separate caller and check the target prologue. Independent matching of the complete normalized function placed the same entry. Earlier check (1.0.0.3663, 1.0.0.3732). Anchored from the stored address (caller): Function whose only caller (call at 2546's site -0x641) lies in the function holding the unique store anchor 2546; signature = that anchor's bytes, add, expect E8, rip 1 5. Not proven: that the callee named in the description (AcquireMode0/Allocate/AddAndRefresh) is the one called; those callees have no strings to anchor on, and the +0x offsets in the descriptions did not line up with the function starts I measured.",
-        "checked_builds": [
-          "1.0.0.3999",
-          "1.0.0.4014"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "Capstone",
-          "cdal resolve"
-        ]
-      }
+      "game_code": {"signature": 0, "how": "Two ways agree. A script paired every function of neighbouring builds by code shape, references and callers, without the stored values, and carried the function from a build where the value was right. Then this signature was written from its caller. It gives the stored function on 1.0.0.3576 and, on the later builds, the one with the same callees (1126, 1173, 4906, 5216, 6206).", "checked_builds": ["1.0.0.3576", "1.0.0.3850", "1.0.0.3999", "1.0.0.4014", "1.0.0.4090"], "agreed_runs": 2, "tools": ["capstone", "cdal disasm"]}
     },
     {
       "id": 2544,
@@ -17993,15 +17969,41 @@
       "id": 2596,
       "name": "Unclassified::HeroineOfPywelSite_Call6",
       "kind": "code",
-      "description": "The call at +0x19EA in a function with no named caller, slot or string. Used by Heroine of Pywel (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. On 1.0.0.3999 moved to 0x4EE62A (was 0x4D332A on 1.0.0.3850); legacy sig[0] false-matches 0xAEC1CA on 1.0.0.3999 while sig[1] and this signature resolve to 0x4EE62A.",
+      "description": "The call at +0x1B6A (+0x19EA on 1.0.0.3576) in a function with no named caller, slot or string. It is in a loop near the end that releases a list's entries, 0x18 bytes each: 'lea rcx, [rax + rax*2]; lea rcx, [rdi + rcx*8]; call; inc ebx'. Used by Heroine of Pywel (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. 1.0.0.3840 to 1.0.0.4090 had the same loop in another function until 2027-01-02.",
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
         {
-          "pattern": "48 8D 0C CF E8 ?? ?? ?? ?? FF C3 48 8B 7D ?? 3B 5D ?? 72 ?? 48 85 FF 74 ?? E8 ?? ?? ?? ?? 45 8B C6",
+          "pattern": "48 83 C0 04 48 89 45 ?? 4C 8B CB 4C 8D 45",
           "ops": [
-            "add 0x4"
+            "find_in_func 48 8D 0C 40 48 8D 0C CF E8 ?? ?? ?? ?? FF C3 48 8B 7D",
+            "add 8",
+            "expect E8"
           ],
-          "source": "CDAL, from the game's code alone on 1.0.0.3999: call site at +0x1BAA inside Unclassified::HeroineOfPywelSite"
+          "source": "CDAL, from the game's code alone on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090 (2027-01-02): another place in the function, then the one loop over 0x18-byte entries of this form in it"
+        },
+        {
+          "pattern": "48 3B DE 74 ?? 0F 1F 40 00 8B 13 48 8B CF",
+          "ops": [
+            "find_in_func 48 8D 0C 40 48 8D 0C CF E8 ?? ?? ?? ?? FF C3 48 8B 7D",
+            "add 8",
+            "expect E8"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090 (2027-01-02): a second place in the function, then the same loop"
+        },
+        {
+          "pattern": "48 3B DE 74 ?? 0F 1F 40 00 8B 13 48 8B CF",
+          "ops": [
+            "add 0x15D3",
+            "expect E8 ?? ?? ?? ?? FF C3 48 8B 7D"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090 (2027-01-02): the second place with a fixed distance"
+        },
+        {
+          "pattern": "8B C3 48 8D 0C 40 48 8D 0C CF E8 ?? ?? ?? ?? FF C3 48 8B 7D ?? 3B 5D ?? 72 ?? 48 85 FF 74 ?? E8 ?? ?? ?? ?? 41 B8 0E 02 00 00",
+          "ops": [
+            "add 10"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090 (2027-01-02): the loop itself with the code after it"
         },
         {
           "pattern": "90 8B C3 48 8D 0C 40 48 8D 0C CF E8 ?? ?? ?? ?? FF C3 48 8B 7D ?? 3B 5D ?? 72 ?? 48 85 FF 74 ??",
@@ -18014,10 +18016,6 @@
           "source": "Codex proposal, 1.0.0.3663, checked by disassembly: same site instruction, surrounding code 0.80 alike"
         },
         {
-          "pattern": "E8 ?? ?? ?? ?? FF C3 48 8B 7D D8 3B 5D E0 72 E6",
-          "source": "cdal request signature on 1.0.0.3576 (from a mod byte pattern)"
-        },
-        {
           "pattern": "83 7D ?? 00 76 ?? 90 8B C3 48 8D 0C 40 48 8D 0C CF E8 ?? ?? ?? ??",
           "ops": [
             "add 17"
@@ -18025,15 +18023,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a bytes anchor for the stored address, checked by a second review (2026-11-21)"
         }
       ],
-      "game_code": {
-        "signature": 3,
-        "how": "Anchored from the stored address (bytes): Direct call (E8) at the stored RVA on both builds, same surrounding code on 3663 and 3732 (only rel32 targets move). Anchor: unique masked byte pattern around the call, 'add' to reach it. No string/RTTI anchor exists. Call is inside a big switch function (cmp edx,2; ja) in a loop over 24-byte elements calling a destructor-like helper 0x40DEB0 (3663); offset from the exception-table start is not +0x19EA, so the description's offset does not match this build's function start.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 0, "how": "Two ways agree. A script paired every function of neighbouring builds by code shape, references and callers, without the stored values, and carried the function from a build where the value was right. Then this signature was written: it finds the function by another part of its body, then the one loop of this form in it. It gives the stored call on 1.0.0.3576 and the same call in the same function (1,699 instructions) on the later builds.", "checked_builds": ["1.0.0.3576", "1.0.0.3850", "1.0.0.3999", "1.0.0.4014", "1.0.0.4090"], "agreed_runs": 2, "tools": ["capstone", "cdal disasm"]}
     },
     {
       "id": 2597,
@@ -24058,16 +24048,31 @@
       "id": 2757,
       "name": "pa::ServerContentsMiscActorComponent::Slot59_Callee_Call",
       "kind": "code",
-      "description": "The call at +0x329 in a function (called from pa::ServerContentsMiscActorComponent::Slot59 (9 callers in all)). Used by Outfit Manager (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. 1.0.0.3840: the following store is mov [r15],eax (was [r14]).",
+      "description": "The call to ClientEquipment::Unequip_Callee (2416) at +0x329 in a function (called from pa::ServerContentsMiscActorComponent::Slot59 (9 callers in all)). Used by Outfit Manager (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. 1.0.0.3840: the following store is mov [r15],eax (was [r14]). 1.0.0.3999 to 1.0.0.4090 had a call inside ServerMercenaryClan::ProcessHireTarget (1126) until 2027-01-02.",
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
         {
-          "pattern": "E8 ?? ?? ?? ?? 8B 00 85 C0 0F 84 ?? ?? ?? ?? 41 89 ?? 48 8B 4C 24 ?? 48 8B 01 B2 01 FF 50 20",
-          "source": "same call/test/store/vcall sequence; the store register is now r15 (41 89 07) instead of r14, so the register byte is wildcarded; unique on both builds"
+          "pattern": "74 ?? 48 8B BE A0 00 00 00 EB ?? 48 8B FE 48 8B CE",
+          "ops": [
+            "add 0x25C",
+            "expect E8 ?? ?? ?? ?? 8B 00 85 C0 0F 84 ?? ?? ?? ?? 41 89"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090 (2027-01-02): another place in the function with a fixed distance to the call"
         },
         {
-          "pattern": "E8 ?? ?? ?? ?? 8B 00 85 C0 0F 84 ?? ?? ?? ?? 41 89 06 48 8B 4C 24 ?? 48 8B 01 B2 01 FF 50 20",
-          "source": "Codex proposal (pass 3), 1.0.0.3663, checked by disassembly (same operation; see the patch-day evidence) (also resolves to the 1.0.0.3576 value)"
+          "pattern": "45 0F B7 E0 4C 8B FA 4C 8B E9 33 F6 48 8B 41 08",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 8B 00 85 C0 0F 84 ?? ?? ?? ?? 41 89 ?? 48 8B 4C 24"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090 (2027-01-02): a second place in the function, then the one call of this form in it"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 8B 00 85 C0 0F 84 ?? ?? ?? ?? 41 89 07 48 8B 4C 24",
+          "source": "CDAL, from the game's code alone on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090 (2027-01-02): the call itself with the code after it"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 8B 00 85 C0 0F 84 ?? ?? ?? ?? 41 89 ?? 48 8B 4C 24 ?? 48 8B 01 B2 01 FF 50 20",
+          "source": "same call/test/store/vcall sequence; the store register is now r15 (41 89 07) instead of r14, so the register byte is wildcarded; unique on both builds"
         },
         {
           "pattern": "E8 ?? ?? ?? ?? 8B 00 85 C0 0F 84 ?? ?? ?? ?? 41 89 06 48 8B 4C 24 68",
@@ -24079,28 +24084,9 @@
             "add 0x8"
           ],
           "source": "CDAL, from the game's code on 1.0.0.3663 and 1.0.0.3732, starting from the stored 1.0.0.3732 address (anchor run 2026-11-23)"
-        },
-        {
-          "pattern": "48 8D 5E 08 48 85 F6 48 0F 44 DF 48 8B 13 48 8D 4C 24 ?? E8 ?? ?? ?? ?? 90",
-          "ops": [
-            "find_in_func E8 ?? ?? ?? ?? 8B 00 85 C0 0F 84 ?? ?? ?? ??"
-          ],
-          "source": "CDAL secondary signature from a separate range in the function and one guarded instruction site."
         }
       ],
-      "game_code": {
-        "signature": 4,
-        "how": "Anchor run from the earlier build. Identify the containing function by a separate range and require one match for the masked instruction sequence in it. Independent matching of the complete normalized function placed the same instruction. Earlier check (1.0.0.3663, 1.0.0.3732). Anchor run (the 1.0.0.3732 address was given, 1.0.0.3663 was found without it): Call at +0x326 of function 0x2DE4440, a 3479 offset); the function has 9 callers on both builds and identical body; on 3663 it is +0x326 of 0x2DDF9B0.",
-        "checked_builds": [
-          "1.0.0.3999",
-          "1.0.0.4014"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "Capstone",
-          "cdal resolve"
-        ]
-      }
+      "game_code": {"signature": 0, "how": "Two ways agree. A script paired every function of neighbouring builds by code shape, references and callers, without the stored values, and carried the function from a build where the value was right. Then this signature was written from another part of the function. It gives the stored call on 1.0.0.3576 and 1.0.0.3850 and, on the later builds, the call to 2416 at the same offset (+0x329) in the function with the same nine callers.", "checked_builds": ["1.0.0.3576", "1.0.0.3850", "1.0.0.3999", "1.0.0.4014", "1.0.0.4090"], "agreed_runs": 2, "tools": ["capstone", "cdal disasm"]}
     },
     {
       "id": 2758,
@@ -31630,15 +31616,32 @@
       "id": 2949,
       "name": "pa::uiCommonScript::UIGamePlayControlRootMoveItem::Slot136_Callee_Call",
       "kind": "code",
-      "description": "The call at +0x1D8 in a function (called from pa::uiCommonScript::UIGamePlayControlRootMoveItem::Slot136 (3 callers in all)). Used by Outfit Manager (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. Exact place, read on 1.0.0.3663 and 1.0.0.3732 on 2026-11-24 (where the text above says otherwise, this holds): The call (to 0xB1D1C0 on 3732) at +0x1E0 of the callee shared by slot 136 of RootMoveItem, preceded by 'movzx r9d,r14w; mov r8,rdi; lea rdx,[rbp+0x67]; mov rcx,r12' and followed by 'nop; mov rbx,[rbp-0x31]'.",
+      "description": "The call at +0x1D8 in a function (called from pa::uiCommonScript::UIGamePlayControlRootMoveItem::Slot136 (3 callers in all)). Used by Outfit Manager (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. Exact place, read on 1.0.0.3663 and 1.0.0.3732 on 2026-11-24 (where the text above says otherwise, this holds): The call (to 0xB1D1C0 on 3732) at +0x1E0 of the callee shared by slot 136 of RootMoveItem, preceded by 'movzx r9d,r14w; mov r8,rdi; lea rdx,[rbp+0x67]; mov rcx,r12' and followed by 'nop; mov rbx,[rbp-0x31]'. On 1.0.0.3850 and later it is at +0x229, with R13 in place of R12 and RBX in place of RDI, and calls 2366 as before. 1.0.0.3840 to 1.0.0.4090 had a call in another function until 2027-01-02.",
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
         {
-          "pattern": "49 8B CC E8 ?? ?? ?? ?? 90 48 8B 5D CF 48 85 DB",
+          "pattern": "4C 8B A8 10 01 00 00 0F B7 87 ?? ?? 00 00 66 89 45 ?? 0F B7 BF",
           "ops": [
-            "add 0x3"
+            "find_in_func 48 8D 55 ?? 49 8B CD E8 ?? ?? ?? ?? 90 48 8B 5D",
+            "add 7",
+            "expect E8"
           ],
-          "source": "cdal request signature on 1.0.0.3576 (from a mod byte pattern)"
+          "source": "CDAL, from the game's code alone on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090 (2027-01-02): another place in the function, then the one call of this form in it"
+        },
+        {
+          "pattern": "4C 8B C3 48 8D 55 ?? 49 8B CD E8 ?? ?? ?? ?? 90 48 8B 5D",
+          "ops": [
+            "add 10"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090 (2027-01-02): the call itself with the code around it"
+        },
+        {
+          "pattern": "4C 8B A8 10 01 00 00 0F B7 87 ?? ?? 00 00 66 89 45 ?? 0F B7 BF",
+          "ops": [
+            "add 0x84",
+            "expect E8 ?? ?? ?? ?? 90 48 8B 5D"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090 (2027-01-02): the other place with a fixed distance to the call"
         },
         {
           "pattern": "66 44 89 6C 24 20 45 0F B7 CE 4C 8B C7 48 8D 55 67 49 8B CC E8 ?? ?? ?? ?? 90 48 8B 5D CF 48 85 DB 74 ?? E8",
@@ -31647,24 +31650,9 @@
             "expect E8"
           ],
           "source": "CDAL, from the game's code on 1.0.0.3663 and 1.0.0.3732 (2026-11-24)"
-        },
-        {
-          "pattern": "48 8D 6C 24 ?? 48 81 EC ?? ?? ?? ?? 4C 8B FA 48 8B F9 4C 8D A1 80 00 00 00 41 FF 44 24 0C",
-          "ops": [
-            "find_in_func E8 ?? ?? ?? ?? 90 48 8B 5D ?? 48 85 DB 74 ?? E8 ?? ?? ?? ?? 41 B8 0E 02 00 00 65 48 8B 04 25 58 00 00 00 48 8B 10 48 8B CB 41 80 3C 10 00 74 ?? E8 ?? ?? ?? ?? EB ?? E8 ?? ?? ?? ?? 4C 89 75 ?? 48 C7 45 ?? 00 00 00 00 4C 8B 75 ??"
-          ],
-          "source": "CDAL secondary signature from game code. Match a separate region of the enclosing function and locate the site relative to a unique instruction sequence inside it. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
-      "game_code": {
-        "signature": 1,
-        "how": "Anchor run (the 1.0.0.3732 address was given, 1.0.0.3663 was found without it): Function 0xEF1CB0 (3732) / 0xEF1560 (3663) has 3 callers on both builds, two inside slot 136 of UIGamePlayControlRootMoveItem (0xEEC880/0xEEC140); the call is at +0x1E0 on both, 'mov rcx,r12; call' after loading r9d from r14w, r8 from rdi, rdx=[rbp+0x67], then 'nop; mov rbx,[rbp-0x31]'.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 0, "how": "Two ways agree. A script paired every function of neighbouring builds by code shape, references and callers, without the stored values, and carried the function from a build where the value was right. Then this signature was written: it finds the function by another part of its body, then the call. The call goes to 2366 on 1.0.0.3576, 1.0.0.3850, 1.0.0.3999 and 1.0.0.4090.", "checked_builds": ["1.0.0.3850", "1.0.0.3999", "1.0.0.4014", "1.0.0.4090"], "agreed_runs": 2, "tools": ["capstone", "cdal disasm"]}
     },
     {
       "id": 2950,
@@ -47178,16 +47166,19 @@
       "id": 5033,
       "name": "Unclassified::OutfitManagerSiteDK",
       "kind": "code",
-      "description": "An instruction at +0x1D in a function with no CDAL ID: lea rax, [rip + 0x3849a44]. Used by Outfit Manager (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3663 (latest builds only). No in-game validation. On 1.0.0.3999 at 0x276472D (+0x1D in 0x2764710, called at +0x1AB8 of 0x266DC10 matching 1.0.0.3850 0x264F9A0 +0x1AB8 -> 0x264C890 +0x1D = 0x264C8AD). Guarded legacy sig[0] on 1.0.0.3850 resolves 0x264C8AD and misses 0x266A7DD (tag 0x37 vs 0x38) on 1.0.0.3999.",
+      "description": "The instruction at +0x1D in the constructor of GimmickEventHandlerData_EffectSwitch: 'lea rax, [rip + ...]' loads the class table, right after the base constructor's call. Used by Outfit Manager (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3663 (latest builds only). No in-game validation. The type tag the constructor passes is 0x38 up to 1.0.0.3850 and 0x37 from 1.0.0.3999 on. 1.0.0.3999 to 1.0.0.4090 had the constructor that passes 0x38 there, GimmickEventHandlerData_ConstraintControl, until 2027-01-02.",
       "seen_in": "1.0.0.3663",
       "signatures": [
         {
-          "pattern": "48 89 4C 24 08 53 48 83 EC 20 48 8B D9 C6 44 24 38 38 48 8D 54 24 38 E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 03 C6 43 58 01 C6 43 4E 01 48 8D 05 ?? ?? ?? ?? 48 89 03",
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 03 45 33 C0 4C 89 83 A8 00 00 00",
+          "source": "CDAL, from the game's code alone on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090 (2027-01-02): the load of the class table itself and the fields cleared after it; no type tag"
+        },
+        {
+          "pattern": "C7 83 C8 00 00 00 00 00 80 BF C7 83 CC 00 00 00 00 00 80 BF C6 83 D0 00 00 00 09",
           "ops": [
-            "add 0x1D",
-            "expect 48 8D 05"
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 03 45 33 C0 4C 89 83"
           ],
-          "source": "CDAL, from the game's code alone on 1.0.0.3999: EffectSwitch base vtable lea at +0x1D in 0x2764710"
+          "source": "CDAL, from the game's code alone on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090 (2027-01-02): the fields the constructor sets later, then the load of the class table in the same function"
         },
         {
           "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 03 45 33 C0 4C 89 83 A8 00 00 00",
@@ -47197,24 +47188,9 @@
             "add 0x10"
           ],
           "source": "cdal pack sign on 1.0.0.3663 (from a mod byte pattern)"
-        },
-        {
-          "pattern": "C6 44 24 ?? 38 48 8D 54 24 ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ??",
-          "ops": [
-            "add 0x10"
-          ],
-          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a bytes anchor for the stored address, checked by a second review (2026-11-21)"
         }
       ],
-      "game_code": {
-        "signature": 2,
-        "how": "Anchored from the stored address (bytes): Constructor of GimmickEventHandlerData_EffectSwitch (vtable 0x5DB2828 stored to [rbx]): site is the lea rax,[vtable] right after the base-ctor call. Code matches in both builds; the name/contract (OutfitManager) is not supported by the code. Anchor: 24-byte pattern of the ctor prologue (mov byte [rsp+x],0x38 / base ctor call / lea vtable), rel32 wildcarded.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 0, "how": "Two ways agree. A script paired every function of neighbouring builds by code shape, references and callers, without the stored values, and carried the function from a build where the value was right. Then the constructors were read on 1.0.0.3850 and 1.0.0.3999: this one sets the same fields in the same order on both, and only its type tag differs. This signature is that code without the tag.", "checked_builds": ["1.0.0.3850", "1.0.0.3999", "1.0.0.4014", "1.0.0.4090"], "agreed_runs": 2, "tools": ["capstone", "cdal disasm"]}
     },
     {
       "id": 5034,
@@ -47380,16 +47356,26 @@
       "id": 5039,
       "name": "pa::GimmickEventHandlerData_SendGimmickEvent::Execute_Read",
       "kind": "code",
-      "description": "The instruction at +0x15 in pa::GimmickEventHandlerData_SendGimmickEvent::Execute (ID 4081) on 1.0.0.3663: mov rcx, qword ptr [rax + 0x30]. Used by Outfit Manager (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3663 (latest builds only). No in-game validation. 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): signature 0 matched 0xD663A70 on 1.0.0.3840 and was dropped; the RTTI signature finds it. On 1.0.0.3999 at 0x2763A51 (+0x11 in 0x2763A40, slot +0x20 of vtable 0x5F4BC20). The mov rcx, qword ptr [rax+0x30] read and [rax+0x3c8] dispatch match 1.0.0.3850 0x2742AB5; before the read, arg setup changed from mov r8, [rsp+0x50]; mov rdx, rcx to movzx edx, byte ptr [rcx+0x58].",
+      "description": "The instruction at +0x15 in pa::GimmickEventHandlerData_SendGimmickEvent::Execute (ID 4081) on 1.0.0.3663: mov rcx, qword ptr [rax + 0x30]. Used by Outfit Manager (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3663 (latest builds only). No in-game validation. 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): signature 0 matched 0xD663A70 on 1.0.0.3840 and was dropped; the RTTI signature finds it. 1.0.0.3999 to 1.0.0.4090 had a read in another handler class until 2027-01-02. It is ID 4081 +0x15 on these builds too, and the call after it goes through [rax + 0x3E8] (0x3C8 on 1.0.0.3850).",
       "seen_in": "1.0.0.3663",
       "signatures": [
         {
-          "pattern": "40 53 48 83 EC 20 49 8B 41 68 48 8B DA 0F B6 51 58 48 8B 48 30 48 8B 01 FF 90 C8 03 00 00",
+          "pattern": "48 8B DA 4C 8B 44 24 50 48 8B D1 48 8B 48 30 48 8B 01 FF 90 ?? 03 00 00",
           "ops": [
-            "add 0x11",
-            "expect 48 8B 48 30"
+            "add 11"
           ],
-          "source": "CDAL, from the game's code alone on 1.0.0.3999: mov rcx, qword ptr [rax+0x30] read before vcall [rax+0x3c8] in GimmickEventHandlerData_SendGimmickEvent::Execute"
+          "source": "CDAL, from the game's code alone on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090 (2027-01-02): the read itself with the code around it; the slot of the later call is a wildcard"
+        },
+        {
+          "pattern": "48 8B F9 E8 ?? ?? ?? ?? 84 C0 0F 84 ?? ?? ?? ?? 48 8B 03 48 8D 54 24 ?? 41 B8 04 00 00 00",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "ptr 16",
+            "expect 40 53 48 83 EC ?? 49 8B 41 68 48 8B DA",
+            "find_in_func 48 8B 48 30 48 8B 01 FF 90"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090 (2027-01-02): another method of the class, its class table, slot 4, then the read"
         },
         {
           "pattern": "rtti .?AVGimmickEventHandlerData_SendGimmickEvent@pa@@",
@@ -47399,27 +47385,9 @@
             "expect 48 8B 48 30"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a rtti anchor for the stored address, checked by a second review (2026-11-21)"
-        },
-        {
-          "pattern": "40 53 48 83 EC ?? 49 8B 41 68 48 8B DA 0F B6 51 58 48 8B 48 30 48 8B 01 FF 90 D0 03 00 00",
-          "ops": [
-            "find_ptr",
-            "ptr -88",
-            "find_in_func 48 8B 48 30 48 8B 01 FF 90 C8 03 00 00"
-          ],
-          "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot -11 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
-      "game_code": {
-        "signature": 1,
-        "how": "Anchored from the stored address (rtti): Execute is slot 4 (+0x20) of GimmickEventHandlerData_SendGimmickEvent vtable; +0x15 is mov rcx,[rax+0x30] as described (rax=[r9+0x68]). Anchor: RTTI slot, add 0x15, expect.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732",
-          "1.0.0.3840"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 0, "how": "Two ways agree. A script paired every function of neighbouring builds by code shape, references and callers, without the stored values, and carried the function from a build where the value was right. Then it was read in the disassembly: on every build it is the instruction at +0x15 in the function that 4081's own signatures find, and only the slot of the call after it moved. This signature is that code with the slot as a wildcard.", "checked_builds": ["1.0.0.3850", "1.0.0.3999", "1.0.0.4014", "1.0.0.4090"], "agreed_runs": 2, "tools": ["capstone", "cdal disasm"]}
     },
     {
       "id": 5040,
@@ -48489,18 +48457,27 @@
       "id": 5067,
       "name": "Unclassified::OutfitManagerSiteEA",
       "kind": "code",
-      "description": "An instruction outside any function the exception table lists: jmp 0xdbf7540. Used by Outfit Manager (in-game hook seen by the lab collector on 1.0.0.3663; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3663 (latest builds only). No in-game validation. On 1.0.0.3999 at 0x2764B60 (jmp 0xd5bd750 thunk, slot +0x20 of vtable 0x5F8B9B8 constructed in 0x2764710).",
+      "description": "The jump in slot 4 (+0x20) of GimmickEventHandlerData_EffectSwitch's class table, outside any function the exception table lists. Used by Outfit Manager (in-game hook seen by the lab collector on 1.0.0.3663; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3663 (latest builds only). No in-game validation. 1.0.0.3999 to 1.0.0.4090 had slot 4 of GimmickEventHandlerData_ConstraintControl until 2027-01-02, for the reason in 5033.",
       "seen_in": "1.0.0.3663",
       "signatures": [
         {
-          "pattern": "48 89 4C 24 08 53 48 83 EC 20 48 8B D9 C6 44 24 38 38 48 8D 54 24 38 E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 03 C6 43 58 01 C6 43 4E 01 48 8D 05 ?? ?? ?? ?? 48 89 03",
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 03 45 33 C0 4C 89 83 A8 00 00 00",
           "ops": [
-            "add 0x2F",
             "rip 3 7",
             "ptr 0x20",
             "expect E9"
           ],
-          "source": "CDAL, from the game's code alone on 1.0.0.3999: slot 4 (+0x20) E9 thunk of GimmickEventHandlerData_EffectSwitch vtable 0x5F8B9B8 constructed in 0x2764710"
+          "source": "CDAL, from the game's code alone on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090 (2027-01-02): the class table that the constructor (5033) loads, slot 4"
+        },
+        {
+          "pattern": "C7 83 C8 00 00 00 00 00 80 BF C7 83 CC 00 00 00 00 00 80 BF C6 83 D0 00 00 00 09",
+          "ops": [
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 03 45 33 C0 4C 89 83",
+            "rip 3 7",
+            "ptr 0x20",
+            "expect E9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090 (2027-01-02): the fields the constructor sets later, then the class table it loads, slot 4"
         },
         {
           "pattern": "rtti .?AVGimmickEventHandlerData_EffectSwitch@pa@@",
@@ -48509,35 +48486,9 @@
             "expect E9"
           ],
           "source": "cdal pack sign on 1.0.0.3663 (from an in-game hook site)"
-        },
-        {
-          "pattern": "rtti .?AVGimmickEventHandlerData_EffectSwitch@pa@@",
-          "ops": [
-            "ptr 0x20",
-            "expect E9"
-          ],
-          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a rtti anchor for the stored address, checked by a second review (2026-11-21)"
-        },
-        {
-          "pattern": "8B FA 48 8B D9 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8B 49 70 48 85 C9 74 ?? 48 8B 01 BA 01 00 00 00",
-          "ops": [
-            "add 5",
-            "rip 3 7",
-            "ptr 32",
-            "expect E9 ?? ?? ?? ??"
-          ],
-          "source": "CDAL secondary signature from game code. Follow a separate reference to the class table and check the target method. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
-      "game_code": {
-        "signature": 2,
-        "how": "Anchored from the stored address (rtti): Code at stored address is a `jmp` thunk, only referenced by slot 4 (+0x20) of pa::GimmickEventHandlerData_EffectSwitch; anchored by RTTI ptr slot. Name 'OutfitManager' not confirmed by code.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 0, "how": "Two ways agree. A script paired every function of neighbouring builds by code shape, references and callers, without the stored values, and carried the function from a build where the value was right. Then the class table was followed from the constructor (5033), which was read on 1.0.0.3850 and 1.0.0.3999. On 1.0.0.3850 this signature gives the same slot as the class name does.", "checked_builds": ["1.0.0.3850", "1.0.0.3999", "1.0.0.4014", "1.0.0.4090"], "agreed_runs": 2, "tools": ["capstone", "cdal disasm"]}
     },
     {
       "id": 5068,
@@ -78016,15 +77967,23 @@
       "id": 5864,
       "name": "Unclassified::NetPacket0xB95_SealLength",
       "kind": "code",
-      "description": "A place inside the function at 0x2C9E1E0 (+0x360), a large message serializer called once from 0x2B88EC0+0x28B8 (itself called from 0x2BC6020+0x4B48). At the place: r14 = outgoing packet buffer object (write pointer at +0x8030, header words at +0x8038/+0x803A, capacity word at +0x803C, copies at +0x8040/+0x8048), si = payload bytes written so far (the code just did 'add si,0x1F'). The instruction at the value is 'mov [r14+0x8038], si' (8 bytes): it stores the finished length. A few instructions later it sets the message id word 0xB95 and calls virtual [rax+0x48] on r15 (commit/send). Not established: which game message 0xB95 is or what it is for. The search for it started from a 1.0.0.2976 address that was labelled 1.0.0.3732 by mistake (PF-058), so no mod is known to use this place. Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): on 1.0.0.3840 the one length-seal store inside 0x2DD8160 (+0x360), whose single caller is 0x2CB8020+0x2D66; the nearby 0x2DD86A0 writes another packet (0xAFC).",
+      "description": "A place inside the function at 0x2C9E1E0 (+0x360), a large message serializer called once from 0x2B88EC0+0x28B8 (itself called from 0x2BC6020+0x4B48). At the place: r14 = outgoing packet buffer object (write pointer at +0x8030, header words at +0x8038/+0x803A, capacity word at +0x803C, copies at +0x8040/+0x8048), si = payload bytes written so far (the code just did 'add si,0x1F'). The instruction at the value is 'mov [r14+0x8038], si' (8 bytes): it stores the finished length. A few instructions later it sets the message id word 0xB95 and calls virtual [rax+0x48] on r15 (commit/send). The message is TrocTrSyncHousingPlacedSceneObjectListAck. Its number changes between builds: 0xB95 on 1.0.0.3732, 0xB5B on 1.0.0.3850, 0xBDE on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090. The search for it started from a 1.0.0.2976 address that was labelled 1.0.0.3732 by mistake (PF-058), so no mod is known to use this place. Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): on 1.0.0.3840 the one length-seal store inside 0x2DD8160 (+0x360), whose single caller is 0x2CB8020+0x2D66; the nearby 0x2DD86A0 writes another packet (0xAFC). 1.0.0.3999 to 1.0.0.4090 had the sender of TrocTrPopSocketItemToInventoryAck, which has the number 0xB95 there, until 2027-01-02.",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
         {
-          "pattern": "66 83 C6 1F 66 41 89 B6 38 80 00 00 66 41 89 B6 3A 80 00 00 49 8B 86 30 80 00 00 66 89 30 49 8B 86 30 80 00 00 C6 40 02 00 41 0F B7 86 38 80 00 00 41 89 86 40 80 00 00 49 8D 56 30 44 0F B7 8A 0A 80 00 00 4C 2B C8 4C 03 CA 4D 89 8E 48 80 00 00 B8 95 0B 00 00",
+          "pattern": "48 69 D0 70 01 00 00 49 03 17 48 8D 4D",
           "ops": [
-            "add 4"
+            "find_in_func 66 41 89 B6 38 80 00 00"
           ],
-          "source": "written from the game's code by two independent research runs (Claude, with REA's Ghidra tools) on 1.0.0.3732; checked on the 1.0.0.3663 and 1.0.0.3732 dumps"
+          "source": "CDAL, from the game's code alone on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090 (2027-01-02): another place in the function, then the one store of the length in it"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 48 81 C3 70 01 00 00 48 83 EE 01 75",
+          "ops": [
+            "add 0x206",
+            "expect 66 41 89 B6 38 80 00 00"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090 (2027-01-02): the loop over the message's entries with a fixed distance to the store"
         },
         {
           "pattern": "48 81 C3 B0 00 00 00 48 83 EE 01 75 E4 66 41 C7 06",
@@ -78036,19 +77995,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3840: an independent RE pass, checked again with diff-query on 1.0.0.3732 and 1.0.0.3840 (2026-11-28)"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "A unique instruction sequence: the length store followed by the message id constant 0xB95 (mov eax,0xB95).",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "rea",
-          "cdal disasm"
-        ]
-      }
+      "game_code": {"signature": 0, "how": "Two ways agree. A script paired every function of neighbouring builds by code shape, references and callers, without the stored values, and carried the function from a build where the value was right. Then the message was named: the descriptor of TrocTrSyncHousingPlacedSceneObjectListAck holds 0xB5B on 1.0.0.3850 and 0xBDE on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090, and this function is the one that writes that number. This signature finds it without the number.", "checked_builds": ["1.0.0.3999", "1.0.0.4014", "1.0.0.4090"], "agreed_runs": 2, "tools": ["capstone", "cdal disasm"]}
     },
     {
       "id": 5865,

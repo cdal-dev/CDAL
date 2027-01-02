@@ -2622,23 +2622,29 @@
       "name": "CurrentTargetChangedAck::SerializeAndSubmit",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Offline research map from the deeper system review of 1.0.0.3479; addresses in this text are 3479 RVAs. 0x2BEB040 has two serialization branches with 4/4/8/1/1-byte payload widths, including actor+0x60 or zero, a supplied dword, eight supplied bytes and two supplied bytes. It writes discriminator 0xA31 at 0x2BEB18D or 0x2BEB339. The caller 0xE865E6F and typed receiver 0xC76250 corroborate the packet lineage. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. The signature was written by cdal pack sign on 3479; the ID has values on 3446, 3479. No in-game validation. Message numbers change between game builds: 0xA31 on 1.0.0.3576, 0xB2B on 1.0.0.3663 and 1.0.0.3732 (the class descriptor's word at +0xC). The values on 1.0.0.3663 and 1.0.0.3732 were another function until 2026-11-24 (PF-048). 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): on 1.0.0.3840 told apart from its twin 0x2D7D060 (which writes packet 0x0BF5) by the packet number 0x0AD3 it writes. On 1.0.0.3999, CurrentTargetChangedAck::SerializeAndSubmit resolved to 0x2D9ADA0.",
+      "description": "Offline research map from the deeper system review of 1.0.0.3479; addresses in this text are 3479 RVAs. 0x2BEB040 has two serialization branches with 4/4/8/1/1-byte payload widths, including actor+0x60 or zero, a supplied dword, eight supplied bytes and two supplied bytes. It writes discriminator 0xA31 at 0x2BEB18D or 0x2BEB339. The caller 0xE865E6F and typed receiver 0xC76250 corroborate the packet lineage. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. The signature was written by cdal pack sign on 3479; the ID has values on 3446, 3479. No in-game validation. Message numbers change between game builds: 0xA31 on 1.0.0.3576, 0xB2B on 1.0.0.3663 and 1.0.0.3732 (the class descriptor's word at +0xC). The values on 1.0.0.3663 and 1.0.0.3732 were another function until 2026-11-24 (PF-048). 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): on 1.0.0.3840 told apart from its twin 0x2D7D060 (which writes packet 0x0BF5) by the packet number 0x0AD3 it writes. The number is 0x99E on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090. Those builds and 1.0.0.4084 had the sender of TrocTrRideOffByServerAck (0xB50) until 2027-01-02. Arguments, read on 1.0.0.3999 and 1.0.0.4090: RCX the actor whose target changed (its key at +0x60 goes first, 0 without an actor), RDX the object that collects the receivers, R8 a pointer to the u32 target key, R9 a pointer to eight bytes (the order number), then two pointers to one byte each.",
       "seen_in": "1.0.0.3446, 1.0.0.3479",
       "signatures": [
         {
-          "pattern": "41 B8 01 00 00 00 48 8B 55 7F 49 8B CE FF 50 08 66 41 C7 07 50 0B 41 C6 47 02 FF 48 8B CB",
+          "pattern": "41 B8 04 00 00 00 49 8B D4 49 8B CE FF 50 08 49 8B 06 41 B8 08 00 00 00 48 8B 55 ?? 49 8B CE FF 50 08 49 8B 06 41 B8 01 00 00 00",
           "ops": [
-            "func_start"
+            "add -0x105",
+            "expect 48 89 5C 24 ?? 4C 89 4C 24 ?? 55 56 57 41 54"
           ],
-          "source": "CDAL, from the game's code alone on 1.0.0.3999: unique 0xB50 message-type write at 0x2D9AEED + func_start to 0x2D9ADA0"
+          "source": "CDAL, from the game's code alone on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090 (2027-01-02): the payload's own shape in the first branch: 4, 4 and 8 bytes, then single bytes; no message number"
         },
         {
-          "pattern": "41 B8 01 00 00 00 48 8B 55 7F 49 8B CE FF 50 08 66 41 C7 07 50 0B 41 C6 47 02 FF 48 8B CB",
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 07 EB ?? 48 8B FB 48 89 5D 40 48 8B C3 48 85 FF 48 0F 45 C7 48 89 45 40 4C 8D 4D 40 41 B8 12 00 00 00",
           "ops": [
-            "add -0x13D",
-            "expect 48 89 5C 24 08"
+            "rip 3 7",
+            "ptr 0x1b0",
+            "expect E9",
+            "rip 1 5",
+            "find_in_func E8 ?? ?? ?? ?? 90 48 89 5C 24 30 48 83 C4 50",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 4C 89 4C 24 ?? 55 56 57 41 54"
           ],
-          "source": "CDAL, from the game's code alone on 1.0.0.3999: pre-0.8 fallback from 0x2D9AEDD to prologue 0x2D9ADA0"
+          "source": "CDAL, from the game's code alone on 1.0.0.3850, 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090 (2027-01-02): ServerTargetActorComponent's slot 54 (1993) and the call in the wrapper it jumps to"
         },
         {
           "pattern": "48 89 5C 24 08 4C 89 4C 24 20 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 E9 48 81 EC C0 00 00 00 4D 8B E0 48 8B DA 48 8B F1 65 48 8B 04 25 58 00 00 00 48 8B 00 48 89 45 07 B9 50 02 00 00 48 8B 04 01 33 FF 89 B8 B8 02 00 00 4C 8D B8 B0 02 00 00 48 8B 02 49 8B D7 48 8B CB FF 50 08 45 8B 6F 08 45 85 ED 0F 84 63 04 00 00 48 8B CB E8 DD 4E FE FF 48 8B D8 48 85 C0 0F 84 E6 00 00 00 48 89 7D BF 48 8D 55 BF 48 8B C8 E8 01 50 FE FF 4C 8B F0 4C 8B 7D BF 4D 85 FF 75 49 48 8D 05 ?? ?? 31 03 48 89 44 24 58 C7 44 24 50 06 00 00 00 8B 05 ?? ?? 55 04 89 44 24 48 4C 8D 0D ?? ?? D2 02 4C 89 4C 24 40 89 7C 24 38 4C 89 4C 24 30 4C 89 4C 24 28 4C 89 4C 24 20 B1 01 E8 ?? ?? ?? FD E9 EA 03 00 00 48 85 F6 74 03 8B 7E 60 89 7D 5F 48 8B 00 41 B8 04 00 00 00 48 8D 55 5F 49 8B CE FF 50 08 49 8B 06 41 B8 04 00 00 00 49 8B D4 49 8B CE FF 50 08",
@@ -2654,15 +2660,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3840: an independent RE pass, checked again with diff-query on 1.0.0.3732 and 1.0.0.3840 (2026-11-28)"
         }
       ],
-      "game_code": {
-        "signature": 2,
-        "how": "The class TrocTrCurrentTargetChangedAck is found by RTTI; its descriptor (the object its static initialiser stores the vtable in) holds the message number at +0xC (0xA31 on 1.0.0.3576, 0xB2B on 1.0.0.3663 and 1.0.0.3732), and this is the only function that writes that number into a packet header, at the same offset on each build. One blind REA run and a scripted read of the descriptors agree.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 0, "how": "Two ways agree. A script paired every function of neighbouring builds by code shape, references and callers, without the stored values, and carried the function from a build where the value was right. Then this signature was written from the payload's shape (actor key, u32, eight bytes, two single bytes) without the message number, which changes between builds. The function it finds writes the number that the descriptor of TrocTrCurrentTargetChangedAck holds (0xA31 on 1.0.0.3576, 0xAD3 on 1.0.0.3850, 0x99E from 1.0.0.3999), and it is also the one that ServerTargetActorComponent's slot 54 (1993) reaches.", "checked_builds": ["1.0.0.3576", "1.0.0.3850", "1.0.0.3999", "1.0.0.4014", "1.0.0.4090"], "agreed_runs": 2, "tools": ["capstone", "cdal disasm"]}
     },
     {
       "id": 1995,
