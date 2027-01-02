@@ -1,3 +1,0 @@
-- **Database (1122, 1994, 2405, 2543, 2596, 2757, 2949, 5033, 5039, 5067, 5864)**: eleven IDs gave the address of another function or instruction on recent game builds and now give the right one. Seven were wrong from 1.0.0.3999 on, and 2405, 2543, 2596 and 2949 from 1.0.0.3840 on. Each has new signatures that don't depend on entry bytes, type tags or message numbers alone. Mods that use one of them get the right address with the database update and don't need a new version.
-  - 1994 also has a value on 1.0.0.3576, and its description now lists the function's arguments.
-  - The description of 3527 gives the offset of the price list on 1.0.0.3999 and later.
