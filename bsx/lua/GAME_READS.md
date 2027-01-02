@@ -40,7 +40,7 @@ BSX Lua also exposes the following read helpers. Select `"lua_api": 3` (or highe
 | `game.stats.list(limit, cursor)` | A page of cached stat `{row, key, name}` records and the next cursor, or `nil, reason`. `row` is the compact ordinal, not the serialized `key`. | The five stat-name IDs above |
 | `game.weather()` | `{rain_base, snow_base}` (finite raw climate floats before native attenuation), plus live `WeatherController` fields (`override_count`, `precipitation`, `humidity`, `cloudiness`, `wind_direction`, `wind_speed`) when `[Lua] SnapshotProvider=1` is active. | `WorldSystem::sInstance`, `WorldSystem::RenderManager`, `RenderManager::WeatherState`, `WeatherState::Resource`, `WeatherResource::Climate`, `Climate::RainBase`, `Climate::SnowBase` (optional `UiPhaseManager::OwnerRoot`) |
 | `game.weather.dust_base_unclamped()` | A finite float32 sum of the two climate terms used at the start of the native dust getter. This is **before** its clamp and optional state-dependent maximum, so it may be negative or exceed 60; it is not final dust intensity. | `WorldSystem::sInstance`, `WorldSystem::RenderManager`, `RenderManager::WeatherState`, `WeatherState::Resource`, `WeatherResource::Climate`, `Climate::DustTermA`, `Climate::DustTermB` |
-| `game.actors(max)` | **Enabled by default (`SnapshotProvider=1`; refuses when `SnapshotProvider=0`).** On `WORLD_READY`: returns a 1-based array of `{actor, key, controlled, kind, dead?, dying?, x?, y?, z?, distance?, yaw_deg?, character_row?, character_name?, faction?, battle_order_type?}` (controlled actor first, then closest first, up to 256 captured; actors without a position come last; while `game.focused_player()` reports `split`, the order is still measured from the primary character, so sort by `distance` yourself) with `total`, `truncated`, `sequence`. Accepts integer `max` 1..256 (default 64). `dead` is the game's own flag, which it sets up to about five seconds after the killing blow. `dying` is true in between and false again once `dead` is true. A downed character that can still be revived has it too. `battle_order_type` is the game's own mark on the kind of creature: 3 for nearly all that don't fight (birds, insects, small animals, townspeople, but also snakes). Both are newer than BSX Lua `0.9.0` and left out on game builds without a value for them. | `ClientActorManager::FindActorScope`, `ClientActorScope::Release`, `ReadLockScope::Acquire` |
+| `game.actors(max)` | **Enabled by default (`SnapshotProvider=1`; refuses when `SnapshotProvider=0`).** On `WORLD_READY`: returns a 1-based array of `{actor, key, controlled, kind, dead?, dying?, x?, y?, z?, distance?, yaw_deg?, character_row?, character_name?, faction?, battle_order_type?, tribe_key?, tribe_name?, tribe_crime_type?, tribe_humanoid?}` (controlled actor first, then closest first, up to 256 captured; actors without a position come last; while `game.focused_player()` reports `split`, the order is still measured from the primary character, so sort by `distance` yourself) with `total`, `truncated`, `sequence`. Accepts integer `max` 1..256 (default 64). `dead` is the game's own flag, which it sets up to about five seconds after the killing blow. `dying` is true in between and false again once `dead` is true. A downed character that can still be revived has it too. `battle_order_type` is the game's own mark on the kind of creature: 3 for nearly all that don't fight (birds, insects, small animals, townspeople, but also snakes). Both are newer than BSX Lua `0.9.0` and left out on game builds without a value for them. | `ClientActorManager::FindActorScope`, `ClientActorScope::Release`, `ReadLockScope::Acquire` |
 | `game.focused_player()` | **Enabled by default (`SnapshotProvider=1`; refuses when `SnapshotProvider=0`).** On `WORLD_READY` and the game thread: returns one double-checked copied observation `{key, character_row, character_name?, display_name?, kind, split, sequence, generation, position = {x, y, z, yaw_deg?}}` for the character currently focused by `ClientUserActor` (for example Kliff, Damiane, or Oongka), or `nil, reason`. No raw pointers are exposed. | Host snapshot provider (`SnapshotProvider=1`; no extra `needs_ids`) |
 | `game.world.map_marker()` | Copied last observed player custom waypoint pin `{x, y, z, sequence, age_ms}` captured passively via `pa::TrocTrCreateOrChangeSelfDestinationReq::Slot2_Callee_Check` (3036), or `nil, reason` until a pin is set (`"no map marker set yet"`). It covers pins the player places by hand, not quest objectives or bounty markers: use `game.world.tracked_destination()` for those. Clears when the player removes the pin or on save/load/title. | Host observer (`pa::TrocTrCreateOrChangeSelfDestinationReq::Slot2_Callee_Check`) |
 | `game.world.tracked_destination()` | The mission the player tracks and where the map guides to for it: `{type = "mission", mission_key, name?, has_position, x?, y?, z?, sequence}`, or `nil, reason`. See [Tracked quest or bounty](#tracked-quest-or-bounty). | Guarded reads on call, no hook (`ClientQuestManager::TrackedMission` 6675, `ClientSystemBlock::MapDestination` 6676) |
@@ -163,6 +163,78 @@ local ok, why = pcall(bsx.on, "grab_changed", function(e)
 end)
 if not ok then bsx.log(tostring(why)) end
 ```
+
+## Who was killed, and tribes
+
+Each character belongs to a tribe in the game's data. `game.actors`, `game.actors.nearby` and the `kill` event give it when the character's `TribeInfo` row is loaded:
+
+| Field | Meaning |
+|---|---|
+| `tribe_key`, `tribe_name` | The tribe. The key is stable; compare it, not the name. |
+| `tribe_crime_type` | Which crime an attack on this tribe is, from the game's own data: 4 is animal cruelty (animals, and beasts such as harpies), 5 is violence (people and most machines), 7 is none (fish, golems, worms and others). |
+| `tribe_humanoid` | The game's own mark for humanoid tribes. |
+
+With `[Lua] SnapshotProvider=1`, `kill` adds `character_row`, `character_name`, `display_name`, `faction`, `battle_order_type` and the tribe fields of the killed character, copied from the actor list when the event arrives. They are all missing when the character wasn't in that list, for example because it was too far away. A missing field means unknown: don't treat it as "not an animal". The character you play can be the one killed: compare `target_key` with `game.focused_player().key`.
+
+```lua
+bsx.on("kill", function(e)
+    if not e.is_player_killer then return end
+    if e.tribe_crime_type == 4 then bsx.log("animal: " .. tostring(e.character_name))
+    elseif e.tribe_crime_type == 5 then bsx.log("person or machine: " .. tostring(e.character_name)) end
+end)
+```
+
+A guard is a person with a certain character or faction. The game has no single mark for it, so compare `character_row` or `faction`.
+
+## Quest and mission states
+
+Missions are the steps of a quest. `game.missions` (Lua API 10) has the same four functions as `game.quests`: `find(query, limit, cursor)`, `info(row)`, `status(key_or_row)` and `active(include_completed)`. An entry has `key`, `state`, `started`, `completed`, and `row`, `name`, `display_name` and `quest_key` when the definitions are loaded. The states are the ones of `game.quests`: 0 none, 1 branch, 2 running, 3 on hold, 4 closed, 5 complete.
+
+`quest_changed` and `mission_changed` say when a state changes. Declare `"lua_api": 10` and `"uses": ["snapshots"]`, and keep `[Lua] SnapshotProvider=1` and `[BSX] WorldReady=1`. Use `pcall(bsx.on, ...)`: on a build whose layout isn't recognised, the subscription fails and says why.
+
+```lua
+local ok, why = pcall(bsx.on, "mission_changed", function(e)
+    bsx.log(("%s (%d): %s -> %s"):format(e.name or "?", e.key, e.previous_state_name, e.state_name))
+end)
+if not ok then bsx.log(tostring(why)) end
+```
+
+- Both carry `key`, `state`, `state_name`, `previous_state`, `previous_state_name`, `started`, `completed`, and `row`, `name`, `display_name` when loaded. `mission_changed` adds `quest_key`.
+- BSX compares copies twice a second and reports a change when two copies in a row agree. An event comes up to about a second late, and a shorter state can be missed.
+- The first seconds after a load only set the starting point, so a load sends no events. If more than 64 states change at once, BSX takes that as a new start and logs it.
+- **A quest's first mission has no state of its own.** The game answers with the quest's state, and so do `status` and `active`. For that mission listen to `quest_changed`; `mission_changed` doesn't fire.
+- **There is no failed or abandoned state.** 5 is complete. 4 is closed, and the game's data doesn't say why.
+- The game also keeps shops, schedules and hidden spawns as quests. Check the key or the name.
+- **`game.missions.active(false)` is not the quest log.** The game has thousands of missions in state 2, most of them waiting for something you never see. A call builds the whole list and can take over 10 ms, so don't make one every frame. Use the events for what changes, and `game.world.tracked_destination()` for what the player follows.
+
+## Wanted state and bounties
+
+`game.wanted.read()` (Lua API 10) copies the wanted state of the character you control, or returns `nil, reason`. `wanted_changed` fires when it changes. They need the same manifest and settings as the events above.
+
+| Field of `read()` | Meaning |
+|---|---|
+| `actor_key` | The controlled character |
+| `state`, `state_name` | 0 `normal`, 1 `witness`, 2 `arrest` |
+| `records` | One entry for each faction that wants the character, highest price first: `faction_key`, `faction_name` (when loaded), `price`, `crime_type`, `crime_name` |
+
+`crime_type` is 0 threat, 1 vandalism, 2 thief, 3 steal, 4 animal cruelty, 5 violence, 6 murder or 7 none.
+
+`wanted_changed` has `actor_key`, `state`, `state_name`, `previous_state` and `previous_state_name`. When a faction's record changed it adds that record's fields and `previous_price`. `price` is 0 when the record is gone, and `previous_price` is 0 when it is new. Two factions changing at once send two events; only the first has a different `previous_state`. The first reads after a load or a character switch only set the starting point.
+
+```lua
+local ok, why = pcall(bsx.on, "wanted_changed", function(e)
+    if e.price and e.price > e.previous_price then bsx.log("bounty up: " .. e.crime_name) end
+    if e.state_name == "arrest" and e.previous_state ~= e.state then bsx.log("wanted for arrest") end
+end)
+if not ok then bsx.log(tostring(why)) end
+```
+
+- The game keeps bounties per faction, not per region. It finds the price it shows from the faction of the region you are in; BSX gives you all of them instead.
+- There is no wanted level: the game works it out from the price.
+- **A cleared record doesn't say how.** Paying, serving time and a pardon can look the same. The read says nothing about being in jail.
+- **`arrest` means you are wanted, not caught.** It comes together with the bounty. When the guards had taken the player in the test, the state went back to `normal`, and the price went to 0 some seconds later in an event of its own.
+- The game gives the wanted component to one type of actor only. Kliff has it. While you play Damian, `read()` returns `nil` and the reason, and no event fires.
+- What was proved from the game's code is in [the research](../../docs/research/THEFT_DETECTION.md#the-players-own-copy). On a build where that code hasn't been read, both refuse and say so.
 
 ## The live look (`game.appearance` and `appearance_ready`)
 

@@ -1,0 +1,2 @@
+- **BSX Lua: `bsx.fs.write` no longer fails because another program has a file open.** It stopped with "cannot open file" when a program held any file in the script's `data/` with write or delete access, and could not replace a file that anyone was reading. It now works while the other program shares read, write and delete access, and waits just under a second for one that doesn't.
+- **BSX Lua: `game.buffs.apply` takes a skill without a `buff_row`.** Pass `nil` as the buff and the skill in the options ([guide](../bsx/lua/README.md#apply-a-skills-buff-to-an-actor)).

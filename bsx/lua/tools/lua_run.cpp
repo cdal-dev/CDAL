@@ -344,6 +344,10 @@ struct MockWorld {
         {1001u, true, 0u, 2u, true, false, 0ULL, "Q001_Prologue", "Awakening"},
         {1002u, true, 1u, 5u, true, true, 123456ULL, "Q002_Arrival", "First Camp"},
     };
+    std::vector<bsx::lua::QuestStatusEntry> missions{
+        {5001u, true, 0u, 2u, true, false, 0ULL, "Mission_Prologue_Wake", "Wake up", false, true, 1001u},
+        {5002u, true, 1u, 5u, true, true, 0ULL, "Mission_Arrival_Camp", "Find the camp", false, true, 1002u},
+    };
     std::vector<bsx::lua::SubLevelEntry> sublevels{
         {101u, 3, true, 1, 10},
     };
@@ -569,6 +573,9 @@ struct MockWorld {
         a1.has_character_name = true; a1.character_name = "Npc_Guard";
         a1.has_display_name = true; a1.display_name = "Guard";
         a1.has_battle_order_type = true; a1.battle_order_type = 0;
+        a1.has_tribe = true; a1.tribe_key = 2001; a1.tribe_name = "Tribe_Mock_Human";
+        a1.has_tribe_crime_type = true; a1.tribe_crime_type = 5;
+        a1.has_tribe_humanoid = true; a1.tribe_humanoid = true;
 
         bsx::lua::SnapshotActor a2{};
         a2.address = 0x1003; a2.key = 1003u; a2.controlled = false; a2.kind = 1;
@@ -1189,6 +1196,11 @@ struct MockWorld {
             } else if (kind == bsx::lua::DataTableKind::Quests) {
                 bsx::lua::TableRowHit h; h.row = 1; h.key = 1001; h.internal_name = "Quest_Prologue";
                 rows.push_back(h);
+            } else if (kind == bsx::lua::DataTableKind::Missions) {
+                for (const auto& q : m.missions) {
+                    bsx::lua::TableRowHit h; h.row = q.row; h.key = q.key; h.internal_name = q.name;
+                    rows.push_back(h);
+                }
             } else if (kind == bsx::lua::DataTableKind::Stores) {
                 for (const auto& [sr, sf] : m.store_tweaks) {
                     bsx::lua::TableRowHit h; h.row = sr; h.key = sr; h.internal_name = "Store_Merchant";
@@ -1285,6 +1297,12 @@ struct MockWorld {
                 out.row = 1; out.key = 1001; out.internal_name = "Quest_Prologue";
                 return true;
             }
+            if (kind == bsx::lua::DataTableKind::Missions)
+                for (const auto& q : m.missions)
+                    if (q.row == row) {
+                        out.row = q.row; out.key = q.key; out.internal_name = q.name;
+                        return true;
+                    }
             if (kind == bsx::lua::DataTableKind::Stores) {
                 const auto it = m.store_tweaks.find(static_cast<uint16_t>(row));
                 if (it != m.store_tweaks.end()) {
@@ -1444,6 +1462,47 @@ struct MockWorld {
             out = {};
             out.key = id_or_key;
             return true;
+        };
+        r.read_mission_status = [](void* p, uint32_t id_or_key, bsx::lua::QuestStatusEntry& out, std::string&) -> bool {
+            out = {};
+            out.key = id_or_key;
+            out.has_completion_seconds = false;
+            for (const auto& m : static_cast<MockWorld*>(p)->missions)
+                if (m.key == id_or_key || (m.has_row && m.row == id_or_key)) out = m;
+            return true;
+        };
+        r.read_active_missions = [](void* p, std::vector<bsx::lua::QuestStatusEntry>& out, std::string&) -> bool {
+            out = static_cast<MockWorld*>(p)->missions;
+            return true;
+        };
+        // The mock has no quest or wanted change of its own, so the three events never fire in it.
+        r.read_quest_states = [](void* p, bool quests, bool missions, bsx::lua::QuestStates& out, std::string&) -> bool {
+            const auto& m = *static_cast<MockWorld*>(p);
+            out = {};
+            out.manager = 1;
+            if (quests) for (const auto& q : m.quests) if (q.state) out.quests.push_back({q.key, q.state});
+            if (missions) for (const auto& q : m.missions) if (q.state) out.missions.push_back({q.key, q.state});
+            return true;
+        };
+        r.read_wanted = [](void*, bsx::lua::WantedSnapshot& out, std::string&) -> bool {
+            out = {};
+            out.actor = 1;
+            out.key = 1;
+            out.wanted.state = 1;
+            out.wanted.records = {{3001u, 3u, 1500}};
+            return true;
+        };
+        r.describe_key = [](void* p, bsx::lua::DataTableKind kind, uint32_t key, bsx::lua::QuestStatusEntry& out) -> bool {
+            const auto& m = *static_cast<MockWorld*>(p);
+            if (kind == bsx::lua::DataTableKind::Factions) {
+                out = {};
+                out.key = key;
+                out.name = "Faction_Mock";
+                return true;
+            }
+            for (const auto& q : kind == bsx::lua::DataTableKind::Missions ? m.missions : m.quests)
+                if (q.key == key) { out = q; return true; }
+            return false;
         };
         r.read_active_quests = [](void* p, std::vector<bsx::lua::QuestStatusEntry>& out, std::string&) -> bool {
             out = static_cast<MockWorld*>(p)->quests;
@@ -3296,6 +3355,14 @@ struct MockWorld {
             if (!target.owner) { error = "spawned actor not found for this script"; return false; }
             entries.erase(std::remove_if(entries.begin(), entries.end(),
                 [&](const auto& entry) { return target.matches(entry); }), entries.end());
+            return true;
+        };
+        r.move_owned_actor = [](void* p, const bsx::lua::MoveActorRequest& mreq, std::string& error) {
+            auto& entries = static_cast<MockWorld*>(p)->spawned_actors;
+            const auto target = bsx::lua::find_owned_spawn(entries, mreq.spawn_owner, mreq.actor_key);
+            if (!target.owner) { error = "spawned actor not found for this script"; return false; }
+            for (auto& entry : entries)
+                if (target.matches(entry)) { entry.x = mreq.x; entry.y = mreq.y; entry.z = mreq.z; }
             return true;
         };
         r.clear_owned_actors = [](void* p, uint64_t owner, uint32_t& out_count, std::string&) {

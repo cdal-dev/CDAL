@@ -61,6 +61,12 @@ constexpr int console_chunk_ref = -3;
 // key; LOAD_REQUEST and BATTLE_STATE use stage. STAT_CHANGE puts stat_id in tag, delta in count and
 // source_kind in cause. After-call events copy the same fields as their request event plus
 // after_result (and current_stage for LOAD_REQUEST_AFTER). No pointer reaches Lua.
+// What quest_changed, mission_changed (entry, previous) or wanted_changed (wanted, and the faction in entry) says.
+struct StateChange {
+    QuestStatusEntry entry;
+    uint8_t previous = 0;
+    wanted_state::Change wanted;
+};
 struct Event {
     uint32_t type = 0, argument = 0, cause = 0, player_flags = 0;
     uint64_t frame = 0, key = 0, generation = 0, item_word0 = 0;
@@ -85,6 +91,8 @@ struct Event {
     std::array<char, 64> cur_display_text{};
     std::array<char, 64> prev_display_text{};
     bool interaction_status_unreadable = false;
+    std::shared_ptr<const StateChange> change;    // the three state events
+    std::shared_ptr<const SnapshotActor> victim;  // kill; null when no snapshot has the actor
 };
 constexpr uint32_t BSX_EVENT_ZONE_CHANGED = BSX_EVENT_REVIVE + 1;
 constexpr uint32_t BSX_EVENT_WEATHER_CHANGED = BSX_EVENT_REVIVE + 2;
@@ -118,6 +126,9 @@ constexpr uint32_t BSX_EVENT_CHARACTER_CHANGED = BSX_EVENT_LANGUAGE_CHANGED + 1u
 constexpr uint32_t BSX_EVENT_APPEARANCE_READY = BSX_EVENT_CHARACTER_CHANGED + 1u;
 constexpr uint32_t BSX_EVENT_MOUNT_CHANGED = BSX_EVENT_APPEARANCE_READY + 1u;
 constexpr uint32_t BSX_EVENT_GRAB_CHANGED = BSX_EVENT_MOUNT_CHANGED + 1u;
+constexpr uint32_t BSX_EVENT_QUEST_CHANGED = BSX_EVENT_GRAB_CHANGED + 1u;
+constexpr uint32_t BSX_EVENT_MISSION_CHANGED = BSX_EVENT_QUEST_CHANGED + 1u;
+constexpr uint32_t BSX_EVENT_WANTED_CHANGED = BSX_EVENT_MISSION_CHANGED + 1u;
 class DevBridge;
 struct AudioRuntime;
 struct AppearanceRuntime;
@@ -989,8 +1000,24 @@ struct Runtime {
         uint16_t row = 0;
         PlayerLinks links;
     } link_baseline;
+    // state_watch.cpp. Only FRAME touches it.
+    struct StateWatch {
+        quest_state::Tracker quests, missions;
+        struct Wanted { uint64_t epoch = 0; uint32_t equal = 0; WantedSnapshot seen; } wanted;
+        Clock::time_point next_quest{}, next_wanted{};
+        std::chrono::milliseconds quest_interval{500}, wanted_interval{250};
+    } state_watch;
 };
 struct Host::Impl : Runtime { using Runtime::Runtime; };
+void watch_states(Runtime&, bool quests, bool missions, bool wanted);
+std::shared_ptr<const SnapshotActor> snapshot_actor(Runtime&, uint32_t key, std::optional<WorldSnapshot>& seen);  // `seen`: one snapshot for a batch of kills
+const char* quest_state_name(uint8_t) noexcept;
+const char* wanted_state_name(uint8_t) noexcept;
+const char* crime_type_name(uint8_t) noexcept;
+// These add fields to the table on top of the stack.
+void quest_entry_fields(lua_State*, const QuestStatusEntry&);
+void push_actor_identity(lua_State*, const SnapshotActor&);
+void push_wanted_record(lua_State*, const wanted_state::Record&, const std::string& faction_name);
 int setup_sandbox(lua_State*);
 int register_event_callback(lua_State*, uint32_t event, int fn_idx);
 void setup_modules(lua_State*, int globals);

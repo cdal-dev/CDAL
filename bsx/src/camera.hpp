@@ -174,6 +174,10 @@ public:
     bsx_result set_roll(bsx_camera_lease lease, float roll_deg,
                         char* err_out, std::size_t err_cap);
     bsx_result reset_roll(bsx_camera_lease lease, char* err_out, std::size_t err_cap);
+    bsx_result set_dof(bsx_camera_lease lease, bool enabled,
+                       float focus_distance, float focal_length, float aperture, float bokeh_size,
+                       char* err_out, std::size_t err_cap);
+    bsx_result reset_dof(bsx_camera_lease lease, char* err_out, std::size_t err_cap);
     bsx_result world_to_screen(const float world_pos[3],
                                float viewport_width, float viewport_height,
                                float out_xy_depth[3],
@@ -210,6 +214,8 @@ private:
     bool ensure_hooks_ready(bool full_mutators, std::string& err);
     void request_lifecycle_events_once();
     void sync_hot_atomics_locked() noexcept;
+    bsx_result check_dof(bool check_values, float focus_distance, float focal_length, float aperture,
+                         float bokeh_size, char* err_out, std::size_t err_cap);
     void clear_lease_locked(std::string& out_released_owner, const char* reason_tag,
                             std::string& out_log_msg);
     bool read_pose_seqlock(bsx_camera_pose_v1& out) const noexcept;
@@ -243,6 +249,10 @@ private:
     static bsx_result api_set_roll(void* ctx, bsx_camera_lease lease, float roll_deg,
                                    char* err_out, std::size_t err_cap);
     static bsx_result api_reset_roll(void* ctx, bsx_camera_lease lease, char* err_out, std::size_t err_cap);
+    static bsx_result api_set_dof(void* ctx, bsx_camera_lease lease, std::uint8_t enabled,
+                                  float focus_distance, float focal_length, float aperture, float bokeh_size,
+                                  char* err_out, std::size_t err_cap);
+    static bsx_result api_reset_dof(void* ctx, bsx_camera_lease lease, char* err_out, std::size_t err_cap);
     static bsx_result api_world_to_screen(void* ctx, const float world_pos[3],
                                           float viewport_width, float viewport_height,
                                           float out_xy_depth[3], char* err_out, std::size_t err_cap);
@@ -318,11 +328,21 @@ private:
     CameraFreeCamAim free_cam_aim_{};
     std::atomic<bool> freecam_stepped_this_frame_{false};
 
-    // Lease-owned FOV and roll.
+    struct DofValues {
+        bool active = false;
+        bool enabled = false;
+        float focus = 5.0f;
+        float focal = 35.0f;
+        float aperture = 2.8f;
+        float bokeh = 4.0f;
+    };
+
+    // Lease-owned FOV, roll and DOF.
     bool lease_fov_active_ = false;
     float lease_fov_deg_ = 70.0f;
     bool lease_roll_active_ = false;
     float lease_roll_deg_ = 0.0f;
+    DofValues lease_dof_;
 
     // Ambient BSX.Lua FOV, roll, and DOF (active when no external plugin holds a lease).
     bsx_plugin* ambient_owner_ = nullptr;
@@ -330,12 +350,7 @@ private:
     float ambient_fov_deg_ = 70.0f;
     float ambient_roll_deg_ = 0.0f;
 
-    bool dof_override_active_ = false;
-    bool dof_enabled_ = false;
-    float dof_focus_dist_ = 5.0f;
-    float dof_focal_len_ = 35.0f;
-    float dof_aperture_ = 2.8f;
-    float dof_bokeh_size_ = 4.0f;
+    DofValues ambient_dof_;
     bool dof_live_valid_ = false;
     bool dof_live_enabled_ = false;
     float dof_live_focus_ = 0.0f;

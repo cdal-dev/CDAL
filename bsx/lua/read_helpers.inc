@@ -734,17 +734,7 @@ int game_actors(lua_State* L) {
             }
         }
         if (a.has_yaw) number_field(L, "yaw_deg", a.yaw_deg);
-        if (a.has_character_row) number_field(L, "character_row", static_cast<double>(a.character_row));
-        if (a.has_character_name && !a.character_name.empty()) {
-            lua_pushlstring(L, a.character_name.data(), a.character_name.size());
-            lua_setfield(L, -2, "character_name");
-        }
-        if (a.has_display_name && !a.display_name.empty()) {
-            lua_pushlstring(L, a.display_name.data(), a.display_name.size());
-            lua_setfield(L, -2, "display_name");
-        }
-        if (a.has_faction) number_field(L, "faction", static_cast<double>(a.faction));
-        if (a.has_battle_order_type) number_field(L, "battle_order_type", static_cast<double>(a.battle_order_type));
+        push_actor_identity(L, a);
         lua_rawseti(L, -2, ++pushed);
     };
     for (const auto& a : snap.actors) push_actor_row(a, nullptr);
@@ -830,17 +820,7 @@ int actors_nearby(lua_State* L) {
         number_field(L, "z", a.position[2]);
         number_field(L, "distance", item.dist);
         if (a.has_yaw) number_field(L, "yaw_deg", a.yaw_deg);
-        if (a.has_character_row) number_field(L, "character_row", static_cast<double>(a.character_row));
-        if (a.has_character_name && !a.character_name.empty()) {
-            lua_pushlstring(L, a.character_name.data(), a.character_name.size());
-            lua_setfield(L, -2, "character_name");
-        }
-        if (a.has_display_name && !a.display_name.empty()) {
-            lua_pushlstring(L, a.display_name.data(), a.display_name.size());
-            lua_setfield(L, -2, "display_name");
-        }
-        if (a.has_faction) number_field(L, "faction", static_cast<double>(a.faction));
-        if (a.has_battle_order_type) number_field(L, "battle_order_type", static_cast<double>(a.battle_order_type));
+        push_actor_identity(L, a);
         lua_rawseti(L, -2, ++pushed);
     }
     number_field(L, "sequence", static_cast<double>(snap.sequence));

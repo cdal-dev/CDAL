@@ -52,7 +52,7 @@ set_target_properties(bsx_luajit_static PROPERTIES IMPORTED_LOCATION "${lj_lib}"
     INTERFACE_INCLUDE_DIRECTORIES "${lj_build}/src")
 add_dependencies(bsx_luajit_static bsx_luajit_build)
 
-add_library(bsx_lua_host STATIC host.cpp sandbox.cpp modules.cpp bus.cpp ui.cpp custom_ui.cpp world_service.cpp json_module.cpp filesystem.cpp i18n.cpp manifest.cpp watcher.cpp console.cpp dev_bridge.cpp cosave.cpp request_observer.cpp policies.cpp rules.cpp clock_rate.cpp audio_module.cpp appearance_module.cpp)
+add_library(bsx_lua_host STATIC host.cpp state_watch.cpp sandbox.cpp modules.cpp bus.cpp ui.cpp custom_ui.cpp world_service.cpp json_module.cpp filesystem.cpp i18n.cpp manifest.cpp watcher.cpp console.cpp dev_bridge.cpp cosave.cpp request_observer.cpp policies.cpp rules.cpp clock_rate.cpp audio_module.cpp appearance_module.cpp)
 # Embed trusted helpers so they share the sandbox and cannot be replaced by a script file.
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/abilities.lua")
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/abilities.lua" BSX_ABILITIES)
@@ -233,7 +233,7 @@ if(CDAL_BUILD_TESTS)
                  stat_requests heal_hotkey policies policy_chain weather_dial
                  inventory_snapshots inventory_snapshot_races outfits inventory_dump
                  native_permissions native_memory native_patches native_faults native_limits native_finalizers rules_engine native_rules rule_examples rule_examples_more rule_examples_gap api8 api9 api10 appearance_live companions recipe_text_overrides bus_service console dev_bridge custom_ui keys cosave i18n diagnostics
-                 host_call_limit bus_limits data_files approval_revoke load_recovery watcher_retry save_reload source_sizes player_links)
+                 host_call_limit bus_limits data_files approval_revoke load_recovery watcher_retry save_reload source_sizes player_links state_events)
         add_test(NAME bsx_lua_${case} COMMAND bsx_lua_tests ${case}
             "${CMAKE_CURRENT_BINARY_DIR}/test-data/${case}")
         set_tests_properties(bsx_lua_${case} PROPERTIES TIMEOUT 20)

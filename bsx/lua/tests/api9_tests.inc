@@ -4,9 +4,10 @@
 
 void arena_lifecycle_tests() {
     using namespace server_commands;
-    Spawns<SpawnedActorInfo, SpawnedPropInfo> live;
+    struct Tracked : SpawnedActorInfo { uint64_t expires_ms = 0; };
+    Spawns<Tracked, SpawnedPropInfo> live;
     auto has = [&](uint64_t owner, bool actors) { return live.has_owner(owner, actors); };
-    SpawnedActorInfo actor{};
+    Tracked actor{};
     actor.actor_key = 11;
     actor.summon_id = 20;
     actor.spawn_owner = 1;
@@ -73,6 +74,66 @@ void arena_lifecycle_tests() {
     for (uint32_t i = 1; i < max_queued_commands; i += 2)
         CHECK(queue.pop(out) && out.spawn.owner == 2 && out.stat_id == i);
     CHECK(queue.pop(out) && out.kind == clear.kind && out.spawn.owner == 1 && !queue.size());
+
+    // 0x101 is Kliff in the controlled slot, 0x201 is Damian being played.
+    const auto any = [](uint32_t) { return true; };
+    const auto none = [](uint32_t) { return false; };
+    CHECK(pick_summoner(0x201, 0x101, any) == 0x201);
+    CHECK(pick_summoner(0x201, 0x101, none) == 0x101);
+    CHECK(pick_summoner(0x101, 0x101, none) == 0x101);
+    CHECK(pick_summoner(0, 0x101, any) == 0x101); // focus not verified
+
+    // A move before the correction of a fresh spawn must not be undone by it.
+    struct Record : Tracked {
+        bool has_yaw = false;
+        float yaw_deg = 0.0f;
+    };
+    Spawns<Record, SpawnedPropInfo> moved;
+    Record body{};
+    body.actor_key = 11;
+    body.summon_id = 20;
+    body.spawn_owner = 1;
+    moved.remember(moved.actors, body);
+    CHECK(moved.move({1, 11, 20}, 5.0f, 6.0f, 7.0f, true, 90.0f));
+    CHECK(moved.move({1, 11, 20}, 8.0f, 6.0f, 7.0f, false, 0.0f));
+    CHECK(moved.actors[0].x == 8.0f && moved.actors[0].y == 6.0f && moved.actors[0].z == 7.0f);
+    CHECK(moved.actors[0].has_yaw && moved.actors[0].yaw_deg == 90.0f);
+    CHECK(!moved.move({2, 11, 20}, 1.0f, 1.0f, 1.0f, false, 0.0f));
+    CHECK(!moved.move({1, 11, 21}, 1.0f, 1.0f, 1.0f, false, 0.0f));
+    CHECK(!moved.move({1}, 1.0f, 1.0f, 1.0f, false, 0.0f));
+    CHECK(moved.actors[0].x == 8.0f);
+
+    // A lifetime that is over takes only its own actor, whoever owns it, and
+    // leaves the next one due. No lifetime (0) never ends.
+    live.reset();
+    CHECK(!live.expired(UINT64_MAX - 1));
+    actor.expires_ms = 5000;
+    live.remember(live.actors, actor);
+    auto later = actor;
+    later.actor_key = 31;
+    later.summon_id = 41;
+    later.spawn_owner = 2;
+    later.pacified = false;
+    later.expires_ms = 9000;
+    live.remember(live.actors, later);
+    later.actor_key = 32;
+    later.summon_id = 42;
+    later.expires_ms = 0;
+    live.remember(live.actors, later);
+    CHECK(!live.expired(4999) && live.retire_expired(4999).empty() && live.actors.size() == 3);
+    CHECK(live.expired(5000) && live.pacified(11));
+    const auto over = live.retire_expired(5000);
+    CHECK(over.size() == 1 && over[0].owner == 1 && over[0].actor_key == 11 && over[0].summon_id == actor.summon_id);
+    CHECK(!live.pacified(11) && live.actors.size() == 2 && !live.expired(8999) && live.expired(9000));
+    // A manual removal takes the deadline with it.
+    CHECK(live.retire(live.actors, SpawnTarget{2, 31, 41}).size() == 1 && !live.expired(9000));
+    live.reset();
+
+    // Damage and the player flags of events follow the played character. Kliff
+    // (0x101) doesn't count while Damian (0x201) is played.
+    CHECK(is_player(0x201, 0x201, 0x101) && !is_player(0x101, 0x201, 0x101));
+    CHECK(is_player(0x101, 0x101, 0x101) && is_player(0x101, 0, 0x101)); // focus not verified
+    CHECK(!is_player(0x201, 0, 0x101) && !is_player(0, 0, 0) && !is_player(0, 0, 0x101));
 }
 
 void api9_tests(const fs::path& root) {
@@ -695,6 +756,8 @@ void api9_tests(const fs::path& root) {
         bool last_fall_cliff = false;
         std::vector<SpawnedActorInfo> spawned_actors;
         uint32_t next_spawn_key = 90001u;
+        uint32_t spawn_lifetime_s = 0;
+        MoveActorRequest last_move{};
         std::set<uint32_t> pacified_actors;
         bool pacify_enemies = false;
         std::vector<SpawnedPropInfo> spawned_props;
@@ -1195,6 +1258,8 @@ void api9_tests(const fs::path& root) {
             info.summon_id = info.actor_key + 1000u;
             info.character_key = sreq.character_key;
             info.ally_group = sreq.ally_group;
+            info.summoner_key = 0x201;
+            s.spawn_lifetime_s = sreq.lifetime_s;
             info.pacified = sreq.pacify;
             info.x = sreq.has_pos ? sreq.x : sreq.distance;
             info.y = sreq.has_pos ? sreq.y : 0.0f;
@@ -1212,6 +1277,15 @@ void api9_tests(const fs::path& root) {
         state.pacified_actors.erase(target.actor_key);
         entries.erase(std::remove_if(entries.begin(), entries.end(),
             [&](const auto& entry) { return target.matches(entry); }), entries.end());
+        return true;
+    };
+    req.move_owned_actor = [](void* p, const MoveActorRequest& mreq, std::string& error) {
+        auto& entries = static_cast<Api9State*>(p)->spawned_actors;
+        const auto target = find_owned_spawn(entries, mreq.spawn_owner, mreq.actor_key);
+        if (!target.owner) { error = "spawned actor not found for this script"; return false; }
+        for (auto& entry : entries)
+            if (target.matches(entry)) { entry.x = mreq.x; entry.y = mreq.y; entry.z = mreq.z; }
+        static_cast<Api9State*>(p)->last_move = mreq;
         return true;
     };
     req.clear_owned_actors = [](void* p, uint64_t owner, uint32_t& out_count, std::string&) {
@@ -1946,6 +2020,13 @@ void api9_tests(const fs::path& root) {
             local list = game.world.spawned_actors()
             assert(#list == 3)
             assert(list[1].character_key == 6041 and list[1].mode == 'passive' and list[1].pacified == true)
+            assert(list[1].summoner_key == 0x201)
+            assert(game.world.move_actor == nil, 'move_actor needs lua_api 10')
+            for _, bad in ipairs({ 0, -1, 3601, 1.5, 0/0, '60', true }) do
+                local ok, why = game.world.spawn_actor(6041, { lifetime = bad })
+                assert(not ok and why:find('lifetime', 1, true))
+            end
+            assert(#game.world.spawned_actors() == 3)
             assert(list[2].character_key == 2201 and list[2].mode == 'friendly' and list[2].ally_group == 0)
 
             assert(game.world.set_actor_pacified(list[1].actor_key, false))
@@ -1997,6 +2078,51 @@ void api9_tests(const fs::path& root) {
     }
     CHECK(st.pacified_actors.count(7777u) == 0);
     CHECK(st.pacify_enemies == false);
+
+    // Lua API 10: a chosen lifetime, and moving only the script's own actors.
+    st.spawned_actors.clear();
+    const auto move_dir = root / "v10_move_actor";
+    script(move_dir, "mover", R"lua(
+        bsx.on('world_ready', function()
+            local w = game.world
+            assert(w.spawn_actor(6041, { mode = 'friendly', x = 1, y = 2, z = 3 }))
+            assert(w.spawn_actor(6041, { mode = 'friendly', lifetime = 3600 }))
+            local key = w.spawned_actors()[1].actor_key
+            assert(w.move_actor(key, 10, 20, 30, 90))
+            assert(w.move_actor(key + 1000, 11, 21, 31), 'a summon ID works too')
+            local at = w.spawned_actors()[1]
+            assert(at.x == 11 and at.y == 21 and at.z == 31)
+            local ok, why = w.move_actor(4242, 1, 2, 3)
+            assert(ok == nil and why == 'spawned actor not found for this script')
+            for _, bad in ipairs({
+                { 0, 1, 2, 3 }, { key + 0.5, 1, 2, 3 }, { tostring(key), 1, 2, 3 }, { key, 1, 2 },
+                { key, 0/0, 2, 3 }, { key, 1, 2e7, 3 }, { key, 1, 2, 3, 4000 }, { key, 1, 2, 3, 'north' },
+            }) do
+                ok, why = w.move_actor(bad[1], bad[2], bad[3], bad[4], bad[5])
+                assert(ok == nil and type(why) == 'string')
+            end
+            bsx.log('move_ok')
+        end)
+    )lua", R"({"name":"Mover","version":"1.0.0","lua_api":10,"changes":true,"uses":["world","server_commands"]})");
+    for (const int enabled : {1, 0}) {
+        Fake f;
+        f.settings["HotReload"] = 0;
+        f.settings["ServerCommands"] = enabled;
+        f.settings["Changes/mover"] = 1;
+        f.strings["Changes.SHA256/mover"] = changes_fingerprint(Directory(move_dir / "mover").changes_snapshot());
+        Host host(f.api, move_dir, req, configured_limits(f.api));
+        CHECK(host.start());
+        f.send(BSX_EVENT_PLUGINS_LOADED);
+        f.frame(1);
+        bsx_world_ready_event wr{sizeof wr, 1, reinterpret_cast<void*>(0x100000ULL), 1, 0};
+        f.send(BSX_EVENT_WORLD_READY, &wr);
+        f.frame(2);
+        CHECK(f.logged("move_ok") == (enabled == 1));
+        if (enabled) {
+            CHECK(st.spawn_lifetime_s == 3600u);
+            CHECK(!st.last_move.has_yaw && st.last_move.x == 11.0f);
+        }
+    }
 
     // ServerCommands=0 capability gating: reads stay allowed, mutators fail closed.
     const auto gate_dir = root / "v9_spawner_gated";

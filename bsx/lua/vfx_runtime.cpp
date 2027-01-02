@@ -928,6 +928,8 @@ struct RuntimeState {
     std::uintptr_t addr_world_global = 0;
     std::uintptr_t off_world_actor_mgr = 0;
     std::uintptr_t off_mgr_controlled = 0;
+    std::uintptr_t vt_client_user = 0;
+    std::uintptr_t off_user_controlled = 0;
     std::uintptr_t off_actor_components = 0;
     detail::EffectSpawnDescLayoutPod desc_layout{};
     detail::SceneObjectLayoutPod scene_layout{};
@@ -983,6 +985,8 @@ void resolve_addrs_locked() {
     check_addr(cdal::ids::WorldSystem::sInstance, g_vfx.addr_world_global);
     check_off(cdal::ids::WorldSystem::ActorManager, g_vfx.off_world_actor_mgr);
     check_off(cdal::ids::ClientActorManager::ControlledActor, g_vfx.off_mgr_controlled);
+    check_addr(cdal::ids::pa::ClientUserActor::vftable, g_vfx.vt_client_user);
+    check_off(cdal::ids::ClientUserActor::ControlledActorOffset, g_vfx.off_user_controlled);
     check_off(cdal::ids::Actor::Components, g_vfx.off_actor_components);
 
     (void)resolve_effect_spawn_desc_layout(
@@ -1365,6 +1369,22 @@ void refresh_entry_world_poses_locked(ActiveEffectEntry& e, std::uintptr_t scene
     }
 }
 
+// The client character being played. The manager's controlled slot holds Kliff
+// while Damian or Oongka is played, and he can be far away. Without the user
+// actor, that slot is the answer.
+std::uintptr_t player_actor() noexcept {
+    constexpr std::uintptr_t kOffMgrUser = 0x58u;
+    const auto read = [](std::uintptr_t at, std::uintptr_t& out) noexcept {
+        return seh_copy_pod(&out, reinterpret_cast<const void*>(at), sizeof out) && out;
+    };
+    std::uintptr_t world = 0, mgr = 0, user = 0, vt = 0, actor = 0, comps = 0;
+    if (!read(g_vfx.addr_world_global, world) || !read(world + g_vfx.off_world_actor_mgr, mgr)) return 0;
+    if (g_vfx.vt_client_user && g_vfx.off_user_controlled && read(mgr + kOffMgrUser, user) && read(user, vt) &&
+        vt == g_vfx.vt_client_user && read(user + g_vfx.off_user_controlled, actor) &&
+        read(actor + g_vfx.off_actor_components, comps)) return actor;
+    return read(mgr + g_vfx.off_mgr_controlled, actor) ? actor : 0;
+}
+
 bool execute_spawn_native(const VfxSpawnParams& params, EffectHandle24& out_h,
                           float& out_x, float& out_y, float& out_z,
                           std::uintptr_t& out_attach_part_scene, bool& out_watch_alias,
@@ -1375,10 +1395,10 @@ bool execute_spawn_native(const VfxSpawnParams& params, EffectHandle24& out_h,
         error = "effect path must not be empty";
         return false;
     }
-    std::uintptr_t world = 0, mgr = 0, ctrl = 0, comps = 0, effect_comp = 0;
-    if (!seh_copy_pod(&world, reinterpret_cast<const void*>(g_vfx.addr_world_global), sizeof world) || !world ||
-        !seh_copy_pod(&mgr, reinterpret_cast<const void*>(world + g_vfx.off_world_actor_mgr), sizeof mgr) || !mgr ||
-        !seh_copy_pod(&ctrl, reinterpret_cast<const void*>(mgr + g_vfx.off_mgr_controlled), sizeof ctrl) || !ctrl) {
+    // The effect is played through this actor's effect component.
+    std::uintptr_t comps = 0, effect_comp = 0;
+    const std::uintptr_t ctrl = player_actor();
+    if (!ctrl) {
         error = "controlled actor is unavailable";
         return false;
     }
@@ -1404,9 +1424,15 @@ bool execute_spawn_native(const VfxSpawnParams& params, EffectHandle24& out_h,
         error = "failed to assign effect path";
         return false;
     }
+    if (params.has_spawn_shape && g_vfx.addr_apply_overrides == 0) {
+        (void)seh_call_destroy_desc(g_vfx.addr_destroy_desc, desc);
+        error = "spawn_shape is unavailable: effect overrides are missing on this build";
+        return false;
+    }
     if (g_vfx.addr_apply_overrides != 0 &&
         (params.has_color || params.has_emissive || params.has_opacity ||
-         params.has_spawn_count || params.has_particle_scale || params.has_lifetime)) {
+         params.has_spawn_count || params.has_particle_scale || params.has_lifetime ||
+         params.has_spawn_shape)) {
         alignas(16) uint8_t ov[0x98]{};
         if (params.has_color) {
             const float rgb[3] = {params.color_r, params.color_g, params.color_b};
@@ -1434,6 +1460,11 @@ bool execute_spawn_native(const VfxSpawnParams& params, EffectHandle24& out_h,
             std::memcpy(ov + 0x80u, &params.particle_scale, sizeof params.particle_scale);
             std::memcpy(ov + 0x84u, &params.particle_scale, sizeof params.particle_scale);
             ov[0x91u] |= 0x40u;
+        }
+        if (params.has_spawn_shape) {
+            // SpawnVolumeType. An effect made for a character (SPAWN_ON_OWNER) has nothing to start from at a bare position.
+            ov[0x8Cu] = params.spawn_shape;
+            ov[0x90u] |= 0x40u;
         }
         static const char kEmptyEmitter[] = "";
         (void)seh_call_apply_overrides(g_vfx.addr_apply_overrides, desc + 0x88u, ov, kEmptyEmitter);
@@ -1978,10 +2009,8 @@ bool sockets(void*, std::uintptr_t actor, std::vector<std::string>& out, std::st
     }
     std::uintptr_t target = actor;
     if (target == 0) {
-        std::uintptr_t world = 0, mgr = 0;
-        if (!seh_copy_pod(&world, reinterpret_cast<const void*>(g_vfx.addr_world_global), sizeof world) || !world ||
-            !seh_copy_pod(&mgr, reinterpret_cast<const void*>(world + g_vfx.off_world_actor_mgr), sizeof mgr) || !mgr ||
-            !seh_copy_pod(&target, reinterpret_cast<const void*>(mgr + g_vfx.off_mgr_controlled), sizeof target) || !target) {
+        target = player_actor();
+        if (!target) {
             error = "controlled actor is unavailable";
             return false;
         }
@@ -2078,10 +2107,8 @@ bool socket_transform(void*, std::uintptr_t actor, std::string_view socket_name,
     }
     std::uintptr_t target = actor;
     if (target == 0) {
-        std::uintptr_t world = 0, mgr = 0;
-        if (!seh_copy_pod(&world, reinterpret_cast<const void*>(g_vfx.addr_world_global), sizeof world) || !world ||
-            !seh_copy_pod(&mgr, reinterpret_cast<const void*>(world + g_vfx.off_world_actor_mgr), sizeof mgr) || !mgr ||
-            !seh_copy_pod(&target, reinterpret_cast<const void*>(mgr + g_vfx.off_mgr_controlled), sizeof target) || !target) {
+        target = player_actor();
+        if (!target) {
             error = "controlled actor is unavailable";
             return false;
         }

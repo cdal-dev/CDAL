@@ -55,7 +55,7 @@ Every translated page and post says it was translated automatically, that Englis
 
 ## Glossary
 
-For Visual Flow, translate the labels **Mount Changed** and **Held Target Changed**. Keep the event names `mount_changed` and `grab_changed` literal. A held target can also be an object or a fishing catch.
+For Visual Flow, translate the labels **Mount Changed** and **Held Target Changed**. Keep event names such as `mount_changed`, `grab_changed` and `wanted_changed` literal. A held target can also be an object or a fishing catch.
 
 Never translated, in any language: **CDAL**, **CDAL Companion** (the app; `cdal-studio` is its command line), **BSX**, **ID** (a CDAL ID), **hook**, **.asi**, **Nexus Mods**, **Discord**, **GitHub**, file names (`hooks.log`, `Update CDAL.cmd`), command names (`cdal-studio`, `enroll`), recipe operations in Studio’s requirement messages (`read store32`, `find_ptr`) and ID names (`StatusComponent::ApplyStatDelta`).
 

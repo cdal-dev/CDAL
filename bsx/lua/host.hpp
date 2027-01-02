@@ -7,6 +7,8 @@
 #include <bsx/world.h>
 #include "companion_commands.hpp"
 #include "script_lights.hpp"
+#include "wanted_state.hpp"
+#include "quest_state.hpp"
 #include <array>
 #include <chrono>
 #include <cstddef>
@@ -63,6 +65,26 @@ struct SnapshotActor {
     bool dying = false; // a fatal hit landed, and the game's dead flag isn't set yet
     bool has_battle_order_type = false;
     uint8_t battle_order_type = 0;
+    // The character's TribeInfo row, when it is loaded. The last two need a build with values for their IDs.
+    bool has_tribe = false;
+    uint32_t tribe_key = 0;
+    std::string tribe_name;
+    bool has_tribe_crime_type = false;
+    uint8_t tribe_crime_type = 0;
+    bool has_tribe_humanoid = false;
+    bool tribe_humanoid = false;
+};
+
+struct WantedSnapshot {
+    std::uintptr_t actor = 0;  // comparison only
+    uint32_t key = 0;
+    uint16_t character_row = 0;
+    wanted_state::Sample wanted;
+};
+
+struct QuestStates {
+    std::uintptr_t manager = 0;  // comparison only
+    quest_state::States quests, missions;
 };
 
 struct PlayerLinks {
@@ -119,6 +141,7 @@ enum class DataTableKind : uint8_t {
     Items = 7,
     Categories = 8,
     Missions = 9,
+    Factions = 10,
 };
 
 struct TableRowHit {
@@ -435,6 +458,9 @@ struct VfxSpawnParams {
     float particle_scale = 1.0f;
     bool has_lifetime = false;
     float lifetime = 1.0f;
+    // The game's ParticleSpawnVolumeType, only 0..4 (point, box, sphere, cone, cylinder).
+    bool has_spawn_shape = false;
+    uint8_t spawn_shape = 0;
 };
 struct VfxTransformParams {
     bool has_pos = false;
@@ -696,6 +722,9 @@ struct QuestStatusEntry {
     uint64_t completion_seconds = 0;
     std::string name;
     std::string display_name;
+    bool has_completion_seconds = true;  // the mission map has no such time
+    bool has_quest_key = false;          // missions: the quest this one belongs to
+    uint32_t quest_key = 0;
 };
 
 struct SubLevelEntry {
@@ -999,6 +1028,7 @@ struct SpawnedActorInfo {
     float y = 0.0f;
     float z = 0.0f;
     uint64_t spawn_owner = 0;
+    uint32_t summoner_key = 0;
 };
 
 struct SpawnActorRequest {
@@ -1014,6 +1044,18 @@ struct SpawnActorRequest {
     float yaw_deg = 0.0f;
     uint32_t count = 1;
     uint64_t spawn_owner = 0;
+    uint32_t lifetime_s = 600; // BSX removes the actor after this time
+};
+
+// Without a yaw the actor keeps the way it faces.
+struct MoveActorRequest {
+    uint64_t spawn_owner = 0;
+    uint32_t actor_key = 0; // actor key or summon ID
+    float x = 0.0f;
+    float y = 0.0f;
+    float z = 0.0f;
+    bool has_yaw = false;
+    float yaw_deg = 0.0f;
 };
 
 struct SpawnPropRequest {
@@ -1871,6 +1913,7 @@ struct Requirements {
     bool (*despawn_owned_actor)(void*, uint64_t spawn_owner, uint32_t actor_key, std::string& error) = nullptr;
     bool (*clear_owned_actors)(void*, uint64_t spawn_owner, uint32_t& out_count, std::string& error) = nullptr;
     bool (*list_owned_actors)(void*, uint64_t spawn_owner, std::vector<SpawnedActorInfo>& out) = nullptr;
+    bool (*move_owned_actor)(void*, const MoveActorRequest& req, std::string& error) = nullptr;
     bool (*despawn_owned_prop)(void*, uint64_t spawn_owner, uint32_t actor_key, std::string& error) = nullptr;
     bool (*clear_owned_props)(void*, uint64_t spawn_owner, uint32_t& out_count, std::string& error) = nullptr;
     bool (*list_owned_props)(void*, uint64_t spawn_owner, std::vector<SpawnedPropInfo>& out) = nullptr;
@@ -1907,6 +1950,16 @@ struct Requirements {
     // Optional FRAME reads. The ordinary focused player API needs neither layout.
     const char* (*player_link_refusal)(void*, bool mount) = nullptr;
     bool (*snapshot_focused_links)(void*, bool mount, bool grab, FocusedPlayerSnapshot&, std::string&) = nullptr;
+    // Missions, and the polled quest, mission and wanted reads (append-only). FRAME only. A refusal is for the
+    // whole session: the running build has no checked layout.
+    bool (*read_mission_status)(void*, uint32_t id_or_key, QuestStatusEntry& out, std::string& error) = nullptr;
+    bool (*read_active_missions)(void*, std::vector<QuestStatusEntry>& out, std::string& error) = nullptr;
+    const char* (*quest_states_refusal)(void*) = nullptr;
+    bool (*read_quest_states)(void*, bool quests, bool missions, QuestStates& out, std::string& error) = nullptr;
+    const char* (*wanted_refusal)(void*) = nullptr;
+    bool (*read_wanted)(void*, WantedSnapshot& out, std::string& error) = nullptr;
+    // Name, row and, for a mission, the quest of a serialized key. False when its row isn't loaded.
+    bool (*describe_key)(void*, DataTableKind kind, uint32_t key, QuestStatusEntry& out) = nullptr;
 };
 
 Limits configured_limits(const bsx_interface&);

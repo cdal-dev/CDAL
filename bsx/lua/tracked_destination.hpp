@@ -47,17 +47,26 @@ inline bool plausible(std::uintptr_t p) noexcept {
 
 inline uint64_t mission_record_key(uint16_t row) noexcept { return 0xFFFFFFFFFFFF0000ULL | row; }
 
-// `read(address, dest)` copies sizeof dest bytes and returns false for unreadable memory. Returns nullptr and a
-// sample, or the reason nothing can be said. Never writes and never calls the game.
+// The client quest manager of the controlled actor. Returns nullptr and the address, or the reason.
 template<class Read>
-const char* sample(const Layout& l, std::uintptr_t actor, Sample& out, Read&& read) noexcept {
-    out = {};
-    std::uintptr_t components = 0, component = 0, manager = 0, vt = 0;
+const char* quest_manager(const Layout& l, std::uintptr_t actor, std::uintptr_t& manager, Read&& read) noexcept {
+    std::uintptr_t components = 0, component = 0, vt = 0;
+    manager = 0;
     if (!plausible(actor) || !read(actor + l.actor_components, components) || !plausible(components) ||
         !read(components + l.self_quest, component) || !plausible(component) ||
         !read(component, vt) || !vt || vt != l.component_vtable) return reason_component;
     if (!read(component + l.quest_manager, manager) || !plausible(manager) ||
         !read(manager, vt) || !vt || vt != l.manager_vtable) return reason_manager;
+    return nullptr;
+}
+
+// `read(address, dest)` copies sizeof dest bytes and returns false for unreadable memory. Returns nullptr and a
+// sample, or the reason nothing can be said. Never writes and never calls the game.
+template<class Read>
+const char* sample(const Layout& l, std::uintptr_t actor, Sample& out, Read&& read) noexcept {
+    out = {};
+    std::uintptr_t manager = 0;
+    if (const char* why = quest_manager(l, actor, manager, read)) return why;
 
     const auto record_at = [&](std::uintptr_t& at) noexcept {
         std::uintptr_t block = 0;

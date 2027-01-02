@@ -227,4 +227,55 @@ inline bool decode_quest_map_layout(const unsigned char* b, std::size_t size, Qu
     return true;
 }
 
+struct MissionMapLayout {
+    QuestMapLayout map;
+    std::uint32_t node_state = 0;
+};
+
+// The mission map, from CommonQuestManager::HasStartedMission (3801). Same map type as the quests', further on
+// in the manager. Before its own map the function compares the mission with the first one of its quest and then
+// answers from the quest's state, so that mission's state isn't here.
+//   cmp dword [rbx+count],0 / je / mov ecx,[rbx+capacity] / test ecx,ecx ... add r10,[rbx+buckets] ...
+//   mov rcx,[rbx+nodes] / mov r9,[rcx+rdx*8] / cmp [r9+4],r8d ... add r9,8 / je / movzx eax,byte [r9+state] / cmp al,2
+// Only the form from 1.0.0.3999 on is known here; anything else fails closed.
+inline bool decode_mission_map_layout(const unsigned char* b, std::size_t size, MissionMapLayout& out) noexcept {
+    out = {};
+    if (!b) return false;
+    std::size_t i = 0;
+    const auto find = [&](std::size_t len, auto&& matches) noexcept -> bool {
+        for (; i + len <= size; ++i)
+            if (matches(b + i)) return true;
+        return false;
+    };
+    MissionMapLayout l{};
+    if (!find(11, [](const unsigned char* p) noexcept {
+            return p[0] == 0x83 && p[1] == 0x7B && p[3] == 0x00 && p[4] == 0x74 &&
+                   p[6] == 0x8B && p[7] == 0x4B && p[9] == 0x85 && p[10] == 0xC9; }))
+        return false;
+    l.map.count = b[i + 2];
+    l.map.capacity = b[i + 8];
+    i += 11;
+    if (!find(4, [](const unsigned char* p) noexcept { return p[0] == 0x4C && p[1] == 0x03 && p[2] == 0x53; }))
+        return false;
+    l.map.buckets = b[i + 3];
+    i += 4;
+    if (!find(12, [](const unsigned char* p) noexcept {
+            return p[0] == 0x48 && p[1] == 0x8B && p[2] == 0x4B && p[4] == 0x4C && p[5] == 0x8B && p[6] == 0x0C &&
+                   p[7] == 0xD1 && p[8] == 0x45 && p[9] == 0x39 && p[10] == 0x41 && p[11] == 0x04; }))
+        return false;
+    l.map.nodes = b[i + 3];
+    i += 12;
+    if (!find(13, [](const unsigned char* p) noexcept {
+            return p[0] == 0x49 && p[1] == 0x83 && p[2] == 0xC1 && p[3] == 0x08 && p[4] == 0x74 &&
+                   p[6] == 0x41 && p[7] == 0x0F && p[8] == 0xB6 && p[9] == 0x41 && p[11] == 0x3C && p[12] == 0x02; }))
+        return false;
+    l.node_state = 8u + b[i + 10];
+    const auto& m = l.map;
+    if (m.count != m.capacity + 4u || m.buckets != m.capacity + 0x10u || m.nodes != m.capacity + 0x18u ||
+        (m.capacity & 7u) != 0u || m.capacity >= 0x80u)
+        return false;
+    out = l;
+    return true;
+}
+
 }  // namespace bsx::lua

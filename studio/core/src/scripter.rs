@@ -3201,6 +3201,7 @@ pub fn deploy_preflight(source_dir: &Path, bin64: &Path) -> Result<PreflightRepo
         || lua_text.contains("game.appearance.customization")
         || crate::check::LOOK_READS.iter().any(|name| lua_text.contains(name))
         || crate::check::PLAYER_LINK_EVENTS.iter().any(|name| lua_text.contains(name))
+        || crate::check::STATE_READS.iter().any(|name| lua_text.contains(name))
         || lua_text.contains("game.ui.observed_panels")
         || lua_text.contains("game.ui.state")
         || lua_text.contains("game.combat.")

@@ -25,6 +25,7 @@ enum class CmdKind : uint8_t {
     DespawnProp = 14,
     Damage = 15,
     LivingFall = 16,
+    MoveActor = 17,
 };
 
 struct Command {
@@ -53,6 +54,7 @@ struct Command {
     bool pacify = false;
     uint32_t gimmick_key = 0;
     float prop_scale = 1.0f;
+    uint32_t lifetime_ms = 0;
     char prefab_path[260]{};
     SpawnTarget spawn{};
     uint32_t source_key = 0;
@@ -64,11 +66,30 @@ struct Command {
     bool bowling = false;
 };
 
+// Who a spawn belongs to. While Damian or Oongka is played, the manager's
+// controlled slot still holds Kliff, and the game keeps a friendly summon near
+// its summoner. Kliff stays the answer when the played character can't summon.
+template<class CanSummon>
+uint32_t pick_summoner(uint32_t played, uint32_t primary, CanSummon can_summon) {
+    return played && played != primary && can_summon(played) ? played : primary;
+}
+
+// The same split for events and damage: only the character being played counts.
+// Without a verified focus (0), that is the controlled slot's.
+inline uint32_t player_key(uint32_t played, uint32_t primary) noexcept { return played ? played : primary; }
+inline bool is_player(uint32_t key, uint32_t played, uint32_t primary) noexcept {
+    return key && key == player_key(played, primary);
+}
+
 // A knockdown that waited longer than this no longer fits what caused it.
 inline constexpr uint64_t fall_timeout_ms = 2000;
 inline bool timely_fall(const Command& cmd, uint64_t now) noexcept {
     return cmd.target_key && now - cmd.queued_ms <= fall_timeout_ms;
 }
+
+// BSX removes a spawned actor when its lifetime is over. The game's own limit
+// comes this much later, for when BSX no longer runs or lost the record.
+inline constexpr uint64_t lifetime_backstop_ms = 60000;
 
 inline int64_t damage_delta(int64_t requested, int64_t remaining) noexcept {
     if (requested >= 0 || remaining <= 0) return 0;
@@ -334,6 +355,7 @@ struct Spawns {
     std::vector<Prop> props;
     std::vector<uint32_t> explicit_keys, passive_keys;
     std::atomic<bool> any_pacified{false};
+    std::atomic<uint64_t> next_expiry{UINT64_MAX};
 
     bool active() const noexcept { return any_pacified.load(std::memory_order_acquire); }
 
@@ -350,8 +372,12 @@ struct Spawns {
 
     void refresh() {
         passive_keys.clear();
-        for (const auto& r : actors)
+        uint64_t next = UINT64_MAX;
+        for (const auto& r : actors) {
             if (r.pacified) passive_keys.push_back(r.actor_key);
+            if (r.expires_ms) next = (std::min)(next, r.expires_ms);
+        }
+        next_expiry.store(next, std::memory_order_release);
         any_pacified.store(!passive_keys.empty() || !explicit_keys.empty(), std::memory_order_release);
     }
 
@@ -396,6 +422,34 @@ struct Spawns {
         // Retire even if logout later reports that the actor is already gone.
         refresh();
         return targets;
+    }
+
+    // Lock-free, so that the server hook can ask on every event.
+    bool expired(uint64_t now) const noexcept { return now >= next_expiry.load(std::memory_order_acquire); }
+
+    // Actors whose lifetime is over. The caller logs them out.
+    std::vector<SpawnTarget> retire_expired(uint64_t now) {
+        std::vector<SpawnTarget> targets;
+        const auto over = [now](const auto& r) { return r.expires_ms && now >= r.expires_ms; };
+        for (const auto& r : actors)
+            if (over(r)) targets.push_back({r.spawn_owner, r.actor_key, r.summon_id});
+        actors.erase(std::remove_if(actors.begin(), actors.end(), over), actors.end());
+        refresh();
+        return targets;
+    }
+
+    // The later correction of a fresh spawn reads the record, so it has to
+    // learn the new place too. Without a yaw the record keeps its own.
+    bool move(const SpawnTarget& target, float x, float y, float z, bool has_yaw, float yaw_deg) {
+        for (auto& r : actors) {
+            if (!target.summon_id || !target.matches(r)) continue;
+            r.x = x;
+            r.y = y;
+            r.z = z;
+            if (has_yaw) { r.has_yaw = true; r.yaw_deg = yaw_deg; }
+            return true;
+        }
+        return false;
     }
 
     void reset() {

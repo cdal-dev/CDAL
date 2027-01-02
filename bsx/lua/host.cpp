@@ -643,7 +643,7 @@ bsx_result Script::subscribe(uint32_t type) {
     if (type == BSX_EVENT_ZONE_CHANGED || type == BSX_EVENT_WEATHER_CHANGED ||
         type == BSX_EVENT_WEAPON_DRAW || type == BSX_EVENT_LANGUAGE_CHANGED ||
         type == BSX_EVENT_CHARACTER_CHANGED || type == BSX_EVENT_APPEARANCE_READY ||
-        type == BSX_EVENT_MOUNT_CHANGED || type == BSX_EVENT_GRAB_CHANGED)
+        (type >= BSX_EVENT_MOUNT_CHANGED && type <= BSX_EVENT_WANTED_CHANGED))
         return BSX_OK;
     if (type >= BSX_EVENT_WAVE21_FIRST && type <= BSX_EVENT_WAVE21_LAST) {
         if (owner.requirements.enable_wave21_event) {
@@ -861,6 +861,9 @@ const char* lua_event_phase(uint32_t type) noexcept {
     case BSX_EVENT_APPEARANCE_READY: return "appearance_ready";
     case BSX_EVENT_MOUNT_CHANGED: return "mount_changed";
     case BSX_EVENT_GRAB_CHANGED: return "grab_changed";
+    case BSX_EVENT_QUEST_CHANGED: return "quest_changed";
+    case BSX_EVENT_MISSION_CHANGED: return "mission_changed";
+    case BSX_EVENT_WANTED_CHANGED: return "wanted_changed";
     default: return "event";
     }
 }
@@ -1085,6 +1088,9 @@ const char* spy_event_name(uint32_t type) noexcept {
     case BSX_EVENT_APPEARANCE_READY: return "appearance_ready";
     case BSX_EVENT_MOUNT_CHANGED: return "mount_changed";
     case BSX_EVENT_GRAB_CHANGED: return "grab_changed";
+    case BSX_EVENT_QUEST_CHANGED: return "quest_changed";
+    case BSX_EVENT_MISSION_CHANGED: return "mission_changed";
+    case BSX_EVENT_WANTED_CHANGED: return "wanted_changed";
     default: return nullptr;
     }
 }
@@ -1166,6 +1172,23 @@ std::string format_event_spy_summary(const Event& ev) {
                       ev.type == BSX_EVENT_MOUNT_CHANGED ? "mount" : "target", ev.argument, ev.other_key);
         if (ev.cur_bool1) return std::string(buf) + " catch_type=" + std::to_string(ev.stage);
         return buf;
+    case BSX_EVENT_QUEST_CHANGED:
+    case BSX_EVENT_MISSION_CHANGED:
+        if (!ev.change) return {};
+        std::snprintf(buf, sizeof buf, "key=%u %s -> %s ", ev.change->entry.key,
+                      quest_state_name(ev.change->previous), quest_state_name(ev.change->entry.state));
+        return buf + ev.change->entry.name;
+    case BSX_EVENT_WANTED_CHANGED: {
+        if (!ev.change) return {};
+        const auto& c = ev.change->wanted;
+        if (c.has_record)
+            std::snprintf(buf, sizeof buf, "%s -> %s faction=%u price=%lld -> %lld crime=%u",
+                          wanted_state_name(c.previous_state), wanted_state_name(c.state), c.record.faction_key,
+                          static_cast<long long>(c.previous_price), static_cast<long long>(c.record.price),
+                          unsigned(c.record.crime_type));
+        else std::snprintf(buf, sizeof buf, "%s -> %s", wanted_state_name(c.previous_state), wanted_state_name(c.state));
+        return buf;
+    }
     case BSX_EVENT_WEATHER_CHANGED:
         std::snprintf(buf, sizeof buf, "mask=0x%X precip=%.2f", ev.argument, ev.precipitation);
         return buf;
@@ -2064,7 +2087,7 @@ void Runtime::load(Script& s) {
                     has_pat("game.physics.antigrav_pulse") ||
                     has_pat("game.physics.apply_bone_impulse") ||
                     has_pat("game.world.spawn_actor") || has_pat("game.world.despawn_actor") ||
-                    has_pat("game.world.clear_spawned_actors") ||
+                    has_pat("game.world.clear_spawned_actors") || has_pat("game.world.move_actor") ||
                     has_pat("game.world.set_actor_pacified") ||
                     has_pat("game.world.set_pacify_enemies") ||
                     has_pat("game.world.spawn_prop") || has_pat("game.world.despawn_prop") ||
@@ -2080,6 +2103,8 @@ void Runtime::load(Script& s) {
             if (has_read("game.companions") || has_read("game.stats.read") || has_read("game.actors") || has_read("game.player_state") ||
                 has_read("game.focused_player") || has_read("character_changed") ||
                 has_read("mount_changed") || has_read("grab_changed") ||
+                has_read("quest_changed") || has_read("mission_changed") || has_read("wanted_changed") ||
+                has_read("game.missions.") || has_read("game.wanted") ||
                 has_read("game.position") || has_read("game.player_position") ||
                 has_read("game.world.target") || has_read("game.world.map_marker") ||
                 has_read("game.world.tracked_destination") ||
@@ -8091,7 +8116,8 @@ static void observe_player_links(Runtime& r, uint64_t epoch, uint64_t frame, con
 
 void poll_env_events(Runtime& r, uint64_t frame_num) {
     bool want_zone = false, want_weather = false, want_wave21 = false, want_weapon_draw = false, want_character = false;
-    bool want_mount = r.limits.dev_mode, want_grab = r.limits.dev_mode;
+    bool want_mount = r.limits.dev_mode, want_grab = r.limits.dev_mode, want_kill = r.limits.dev_mode;
+    bool want_quests = r.limits.dev_mode, want_missions = r.limits.dev_mode, want_wanted = r.limits.dev_mode;
     for (const auto& s : r.scripts) {
         if (!s || s->state != "on" || s->paused.load(std::memory_order_relaxed)) continue;
         for (const auto& cb : s->callbacks) {
@@ -8104,6 +8130,10 @@ void poll_env_events(Runtime& r, uint64_t frame_num) {
             if (cb.event == BSX_EVENT_CHARACTER_CHANGED) want_character = true;
             if (cb.event == BSX_EVENT_MOUNT_CHANGED) want_mount = true;
             if (cb.event == BSX_EVENT_GRAB_CHANGED) want_grab = true;
+            if (cb.event == BSX_EVENT_QUEST_CHANGED) want_quests = true;
+            if (cb.event == BSX_EVENT_MISSION_CHANGED) want_missions = true;
+            if (cb.event == BSX_EVENT_WANTED_CHANGED) want_wanted = true;
+            if (cb.event == BSX_EVENT_KILL) want_kill = true;
         }
     }
     if (!want_wave21 && !r.limits.dev_mode && r.requirements.take_wave21_dropped) {
@@ -8130,6 +8160,7 @@ void poll_env_events(Runtime& r, uint64_t frame_num) {
             while (n + 1 < dst.size() && src[n]) { dst[n] = src[n]; ++n; }
             dst[n] = 0;
         };
+        std::optional<WorldSnapshot> kill_actors;
         for (std::size_t i = 0; i < got; ++i) {
             const auto& rec = recs[i];
             const auto kind_idx = static_cast<uint32_t>(rec.kind);
@@ -8212,6 +8243,7 @@ void poll_env_events(Runtime& r, uint64_t frame_num) {
                 ev.other_key = rec.u32_b;
                 ev.argument = rec.u32_c;
                 ev.count = static_cast<int64_t>(rec.u64_a);
+                if (want_kill) ev.victim = snapshot_actor(r, rec.u32_a, kill_actors);
                 break;
             case Wave21EventKind::JustAction:
                 ev.cur_bool0 = rec.b0 != 0;
@@ -8405,6 +8437,7 @@ void poll_env_events(Runtime& r, uint64_t frame_num) {
     } else {
         r.link_baseline = {};
     }
+    watch_states(r, want_quests, want_missions, want_wanted);
     if (!want_zone && !want_weather && !want_weapon_draw) return;
 
     WorldSnapshot snap;

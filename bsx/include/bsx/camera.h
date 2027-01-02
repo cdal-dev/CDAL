@@ -10,7 +10,7 @@ extern "C" {
 #endif
 
 #define BSX_CAMERA_SERVICE_V1 "BSX.Camera/1"
-#define BSX_CAMERA_VERSION 2u /* 2 adds get_view */
+#define BSX_CAMERA_VERSION 3u /* 2 adds get_view, 3 adds set_dof and reset_dof */
 #define BSX_CAMERA_MAX_OWNER 64u
 
 /* Opaque nonzero lease token returned by acquire(); 0 is invalid. */
@@ -106,7 +106,9 @@ typedef struct bsx_camera_owner_v1 {
  * bsx_get_service(BSX_CAMERA_SERVICE_V1).
  * Provided directly by BSX.asi with zero dependency on BSX.Lua.dll.
  * Check struct_size >= sizeof(bsx_camera_service_v1) and
- * api_version >= BSX_CAMERA_VERSION before calling any function pointer.
+ * api_version >= BSX_CAMERA_VERSION before calling any function pointer. A mod that
+ * also runs on an older BSX checks each function's own version instead, and that
+ * struct_size covers the function.
  *
  * Threading and lifecycle contract:
  * - Every function is thread-safe and may be called from any thread (including
@@ -164,7 +166,8 @@ typedef struct bsx_camera_service_v1 {
                           char* err_out, size_t err_cap);
 
     /* Releases ownership and restores normal game camera behavior (clears direct
-     * pose, FOV, roll, and rotation/input suppression held by this lease). */
+     * pose, FOV, roll, depth of field, and rotation/input suppression held by this
+     * lease). */
     bsx_result (*release)(void* context, bsx_camera_lease lease);
 
     /* Returns 1 iff lease is nonzero and currently owns camera control. */
@@ -222,6 +225,22 @@ typedef struct bsx_camera_service_v1 {
      * picks one by sequence. */
     bsx_result (*get_view)(void* context, bsx_camera_view_v1* out,
                            char* err_out, size_t err_cap);
+
+    /* Version 3. Overrides the camera's depth of field while the lease is active, until
+     * reset_dof or the end of the lease. enabled = 0 turns the game's blur off; the four
+     * numbers must be valid either way.
+     * - focus_distance 0.1..5000, focal_length 1..500, aperture 0.5..64, bokeh_size 0..32.
+     * A script's own depth of field is paused while another owner holds the camera, and
+     * comes back with release(). BSX_E_UNAVAILABLE, with the reason, where this game build
+     * has no checked depth of field fields. */
+    bsx_result (*set_dof)(void* context, bsx_camera_lease lease, uint8_t enabled,
+                          float focus_distance, float focal_length,
+                          float aperture, float bokeh_size,
+                          char* err_out, size_t err_cap);
+
+    /* Version 3. Gives depth of field back to the game without releasing the lease. */
+    bsx_result (*reset_dof)(void* context, bsx_camera_lease lease,
+                            char* err_out, size_t err_cap);
 } bsx_camera_service_v1;
 
 #ifdef __cplusplus

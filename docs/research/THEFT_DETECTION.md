@@ -4,9 +4,10 @@
 established.** The examined crime predicate also governs broader crime/target
 eligibility. The general detection predicates affect combat and awareness.
 Replacing any of their returns globally does not isolate ordinary theft by the
-controlled player. The policy and a current player bounty/wanted read remain
-unavailable. This package changes database entries, generated names and
-research documentation only; it adds no BSX Lua host implementation.
+controlled player. The policy remains unavailable. A read of the controlled
+player's wanted state and bounties exists since
+[the client's own copy](#the-players-own-copy) was found; everything else below
+was written before that.
 
 **Checked:** five-build instruction evidence for existing ID 174 and new IDs
 720-724. **Incomplete:** the 3424 image became unavailable after the initial
@@ -239,6 +240,46 @@ establish the detours' execution thread. Native scopes/locks must stay in the
 native chain; neither SEH nor a callback timeout supplies ownership or bounded
 lock acquisition. See the retained scope refusal (`bsx/lua/READS_CONTRACT.md`).
 
+### The player's own copy
+
+**Checked offline on 3999, 4014 and 4090.** The client keeps its own wanted
+component, so a read needs no server object and no native call that can block:
+
+- The client actor's installer puts a component in slot `24` (components+`120`),
+  the slot `Actor::GetWantedPrice` uses. Its vtable is not the server's (2016):
+  `5B7CE48` against `60DEF60` on 4090, `5B79D98` against `60DB2F8` on 3999 and
+  4014. The constructor stores the owner at +`8` and clears the state at +`18`
+  and the records at +`30`/+`38`.
+- Four client functions (`77C090`, `77CCB0`, `77CF70` and `77D770` on 4090) take
+  the actor's write lock and change the state and the records. Their callers lie
+  together and read their arguments from a message buffer. That these are the
+  handlers of the three wanted packets is **inferred** from that.
+- Client code reads the state at +`18` of client actors under the actor's shared
+  lock (`6FDDCD` and `B8CEFC` on 4090) and calls 3451 and 3176 on them.
+- 3453, 3176 and 3451 read the same offsets on all three builds: state +`18`,
+  records +`30`, count +`38`, stride `40`, key +`28`, crime type +`2C`, s64 price
+  +`30`. The key is the serialized key of a `FactionInfo` row, which those two
+  functions take from the region the actor is in.
+
+`game.wanted.read()` and `wanted_changed` in BSX Lua copy this component for the
+focused client actor. They take the same shared lock with a try-lock, require
+the owner at +`8` to be that actor, decode the offsets from the three functions
+at run time, and refuse a build that isn't in `wanted_state::proven`. They don't
+merge in anything from the server and give no price for a faction without a
+record.
+
+**Seen in game on 4090, one session:** two citizens killed as Kliff gave
+`witness` at once, `arrest` with a price of 4000 and crime 6 (murder) 15 s later,
+`normal` 13 s after that, and price 0 another 13 s later, around the time the
+player was in jail. The reset of the state and of the price are two separate
+changes. As Damian the read found no component. The installer explains it
+(`A1EB40` on 4090): it puts a component in slot `24` only on the path for actor
+type 1 (`cmp r8b, 1`), and no other path fills that slot. Whether a crime
+committed as Damian changes Kliff's copy is open.
+
+**Needs a game test:** that the price equals the one the game shows, and what is
+left after paying or a pardon.
+
 ## IDs and reuse
 
 Names were compared with the existing catalog before allocation. Reuse
@@ -271,11 +312,16 @@ native behavior.
 
 | Desired operation | Classification | Current decision |
 |---|---|---|
-| Observe the controlled player's wanted state / faction bounty | Read of copied scalar observations | Refuse until ownership, native observation coverage and freshness are proven. |
+| Observe the controlled player's wanted state / faction bounty | Read of copied scalar observations | Done for the client's own copy ([above](#the-players-own-copy)), not tested in the game. The design below was for an observer of the server's functions. |
 | `game.rules.theft_detection(enabled)` | Fixed typed policy in the existing host framework | No safe single site identified; keep unavailable. |
 | Send a bounty/theft action via ID 335 | Typed client request only if a native builder is proven | No matching ordinary builder/packet/completion contract established here. Do not fabricate packets or invoke server receivers. |
 
 ### Smallest read design
+
+This was written for an observer of the server's functions and was not built. The
+read that exists copies [the client's own component](#the-players-own-copy), takes
+its lock with a try-lock that never waits, and gives prices as Lua numbers, which
+are exact up to 2^53.
 
 1. Observe an already executing, owned native state evaluation and a separately
    proven faction-price observation. Forward all native arguments/results;

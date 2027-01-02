@@ -85,6 +85,7 @@ HELPERS = {
     "game.world.set_weather": (3, "changes", ()),
     "game.world.reset_weather": (3, "changes", ()),
     "game.world.teleport": (3, "changes", ()),
+    "game.world.move_actor": (10, "changes", ()),
     "game.world.map_marker": (3, None, ()),
     "game.world.tracked_destination": (3, None, ()),
     "game.world.target": (3, None, ()),
@@ -168,6 +169,11 @@ HELPERS = {
     "game.buffs.active": (6, None, ()),
     "game.quests.status": (6, None, ()),
     "game.quests.active": (6, None, ()),
+    "game.missions.find": (10, None, ()),
+    "game.missions.info": (10, None, ()),
+    "game.missions.status": (10, None, ()),
+    "game.missions.active": (10, None, ()),
+    "game.wanted.read": (10, None, ()),
     "game.factions.agreement": (6, None, ()),
     "game.skills.sublevel": (6, None, ()),
     "game.skills.sublevels": (6, None, ()),
@@ -946,7 +952,8 @@ _API8_EVENTS = frozenset({
     "attack_hit", "kill", "just_action", "groggy_changed", "buff_applied", "buff_removed",
     "interaction_request", "interaction_received", "interaction_result",
 })
-_API10_EVENTS = frozenset({"appearance_ready", "mount_changed", "grab_changed"})
+_API10_EVENTS = frozenset({"appearance_ready", "mount_changed", "grab_changed",
+                            "quest_changed", "mission_changed", "wanted_changed"})
 
 
 def check(folder: Path, db_path: Path, *, db: sourcedb.SourceDB | None = None) -> dict:

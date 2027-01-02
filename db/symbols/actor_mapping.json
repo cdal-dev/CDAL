@@ -1163,7 +1163,7 @@
       "id": 1044,
       "name": "CommonTargetActorComponent::UpdateTargetKey",
       "kind": "function",
-      "description": "Offline disassembly on 1.0.0.2976..1.0.0.3479 and verified on 1.0.0.3663 and 1.0.0.3850 (0x253CD50); no in-game validation. RTTI identifies slot 40 of pa::CommonTargetActorComponent on 3392 through 3850. RCX component, RDX writable status, R8D key, R9 descriptor*, [RSP+0x28]/[RSP+0x30] byte options, [RSP+0x38] byte ptr. On all checked builds through 1.0.0.3850 it stores the descriptor qword at component +0x170 and key at +0x178, returning RDX in RAX. On 1.0.0.3663 its character-row lookup passed a u16 pointer (`add rcx, 0x30`); on 1.0.0.3850 it passes the u16 value in EDX (`0x3EA690`).",
+      "description": "Offline disassembly on 1.0.0.2976..1.0.0.3479 and verified on 1.0.0.3663 and 1.0.0.3850 (0x253CD50); no in-game validation. RTTI identifies slot 40 of pa::CommonTargetActorComponent on 3392 through 3850. RCX component, RDX writable status, R8D key, R9 descriptor*, [RSP+0x28]/[RSP+0x30] byte options, [RSP+0x38] byte ptr, so it has seven arguments: a hook that forwards fewer makes the game read a stray pointer (also read on 1.0.0.3999, 1.0.0.4014 and 1.0.0.4090). On all checked builds through 1.0.0.3850 it stores the descriptor qword at component +0x170 and key at +0x178, returning RDX in RAX. On 1.0.0.3663 its character-row lookup passed a u16 pointer (`add rcx, 0x30`); on 1.0.0.3850 it passes the u16 value in EDX (`0x3EA690`).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {

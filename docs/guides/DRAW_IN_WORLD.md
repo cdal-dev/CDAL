@@ -12,7 +12,7 @@ You need the BSX headers `bsx/camera.h` and `bsx/world.h`. The code here is for 
 
 ```cpp
 const auto* camera = static_cast<const bsx_camera_service_v1*>(bsx->get_service(BSX_CAMERA_SERVICE_V1));
-if (camera && (camera->struct_size < sizeof(*camera) || camera->api_version < BSX_CAMERA_VERSION)) camera = nullptr;
+if (camera && (camera->struct_size < offsetof(bsx_camera_service_v1, set_dof) || camera->api_version < 2)) camera = nullptr;
 
 const auto* world = static_cast<const bsx_world_service_v1*>(bsx->get_service(BSX_WORLD_SERVICE_V1));
 const bool can_raycast = BSX_WORLD_HAS(world, raycast);

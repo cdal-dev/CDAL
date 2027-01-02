@@ -115,12 +115,19 @@ def test_interaction_name_is_safe_from_api_8(tmp_path, monkeypatch):
     assert check_repo(write_script(tmp_path, read, lua_api=8))["ok"]
 
 
-@pytest.mark.parametrize("event", ["mount_changed", "grab_changed"])
+@pytest.mark.parametrize("event", ["mount_changed", "grab_changed", "quest_changed", "mission_changed", "wanted_changed"])
 def test_player_link_event_api(tmp_path, monkeypatch, event):
     monkeypatch.setattr(tools.shutil, "which", lambda name: None)
     code = f'bsx.on("{event}", function(e) bsx.log(tostring(e.actor_key)) end)\n'
     assert "lua_api" in codes(check_repo(write_script(tmp_path, code, lua_api=9)))
     assert check_repo(write_script(tmp_path, code, lua_api=10, uses=["snapshots"]))["ok"]
+
+
+def test_missions_and_wanted_need_api_10(tmp_path, monkeypatch):
+    monkeypatch.setattr(tools.shutil, "which", lambda name: None)
+    for read in ("game.missions.active(false)", "game.missions.status(7)", "game.wanted.read()"):
+        assert "lua_api" in codes(check_repo(write_script(tmp_path, f"local a, why = {read}", lua_api=9)))
+        assert check_repo(write_script(tmp_path, f"local a, why = {read}", lua_api=10, uses=["snapshots"]))["ok"]
 
 
 def test_live_look_needs_api_10(tmp_path, monkeypatch):

@@ -856,6 +856,16 @@ int world_spawn_actor(lua_State* L) {
         } else {
             lua_pop(L, 1);
         }
+        lua_getfield(L, 2, "lifetime");
+        if (!lua_isnil(L, -1)) {
+            const double life = lua_type(L, -1) == LUA_TNUMBER ? lua_tonumber(L, -1) : 0.0;
+            lua_pop(L, 1);
+            if (!(life >= 1.0 && life <= 3600.0) || life != std::floor(life))
+                return failure(L, "lifetime must be an integer 1..3600 (seconds)");
+            req.lifetime_s = static_cast<uint32_t>(life);
+        } else {
+            lua_pop(L, 1);
+        }
         lua_getfield(L, 2, "count");
         if (!lua_isnil(L, -1)) {
             if (lua_type(L, -1) != LUA_TNUMBER) { lua_pop(L, 1); return failure(L, "count must be an integer 1..4"); }
@@ -938,6 +948,41 @@ int world_despawn_actor(lua_State* L) {
     lua_pushboolean(L, 1);
     return 1;
 }
+int world_move_actor(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
+        return failure(L, why);
+    const auto number = [L](int at, double limit, double& out) {
+        if (lua_type(L, at) != LUA_TNUMBER) return false;
+        out = lua_tonumber(L, at);
+        return std::isfinite(out) && std::abs(out) <= limit;
+    };
+    double key = 0.0, x = 0.0, y = 0.0, z = 0.0, yaw = 0.0;
+    if (!number(1, 4294967295.0, key) || key < 1.0 || key != std::floor(key))
+        return failure(L, "actor_key must be a nonzero integer");
+    if (!number(2, 1e7, x) || !number(3, 1e7, y) || !number(4, 1e7, z))
+        return failure(L, "x, y and z must be finite numbers within world bounds");
+    const bool has_yaw = !lua_isnoneornil(L, 5);
+    if (has_yaw && !number(5, 3600.0, yaw)) return failure(L, "yaw must be a number in -3600..3600");
+    if (!s.owner.requirements.move_owned_actor) return failure(L, "actor move control unavailable");
+    MoveActorRequest req{};
+    req.spawn_owner = s.spawn_owner;
+    req.actor_key = static_cast<uint32_t>(key);
+    req.x = static_cast<float>(x);
+    req.y = static_cast<float>(y);
+    req.z = static_cast<float>(z);
+    req.has_yaw = has_yaw;
+    req.yaw_deg = static_cast<float>(yaw);
+    std::string reason;
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.move_owned_actor(s.owner.requirements.user, req, reason);
+    }
+    if (!ok) return failure(L, reason.empty() ? "failed to move actor" : reason.c_str());
+    lua_pushboolean(L, 1);
+    return 1;
+}
 int world_clear_spawned_actors(lua_State* L) {
     auto& s = script(L);
     if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
@@ -968,10 +1013,11 @@ int world_spawned_actors(lua_State* L) {
     lua_createtable(L, static_cast<int>(items.size()), 0);
     for (std::size_t i = 0; i < items.size(); ++i) {
         const auto& r = items[i];
-        lua_createtable(L, 0, 9);
+        lua_createtable(L, 0, 10);
         set_num("actor_key", static_cast<double>(r.actor_key));
         set_num("summon_id", static_cast<double>(r.summon_id));
         set_num("character_key", static_cast<double>(r.character_key));
+        if (r.summoner_key) set_num("summoner_key", static_cast<double>(r.summoner_key));
         const char* mode = (r.ally_group == 0) ? "friendly" : (r.pacified ? "passive" : "enemy");
         lua_pushstring(L, mode); lua_setfield(L, -2, "mode");
         set_num("ally_group", static_cast<double>(r.ally_group));
@@ -7832,18 +7878,8 @@ int items_search(lua_State* L) {
 
 void push_quest_entry(lua_State* L, const QuestStatusEntry& e) {
     lua_createtable(L, 0, 8);
-    number_field(L, "key", static_cast<double>(e.key));
-    if (e.has_row) number_field(L, "row", static_cast<double>(e.row));
-    number_field(L, "state", static_cast<double>(e.state));
-    lua_pushboolean(L, e.started ? 1 : 0); lua_setfield(L, -2, "started");
-    lua_pushboolean(L, e.completed ? 1 : 0); lua_setfield(L, -2, "completed");
-    number_field(L, "completion_seconds", static_cast<double>(e.completion_seconds));
-    if (!e.name.empty()) {
-        lua_pushlstring(L, e.name.data(), e.name.size()); lua_setfield(L, -2, "name");
-    }
-    if (!e.display_name.empty()) {
-        lua_pushlstring(L, e.display_name.data(), e.display_name.size()); lua_setfield(L, -2, "display_name");
-    }
+    quest_entry_fields(L, e);
+    if (e.has_completion_seconds) number_field(L, "completion_seconds", static_cast<double>(e.completion_seconds));
 }
 
 void push_sublevel_entry(lua_State* L, const SubLevelEntry& e) {
@@ -7897,6 +7933,42 @@ int buffs_active(lua_State* L) {
     return 1;
 }
 
+int wanted_read(lua_State* L) {
+    if (lua_gettop(L) != 0) return failure(L, "read takes no arguments");
+    auto& s = script(L);
+    const auto& req = s.owner.requirements;
+    std::string err;
+    if (!snapshot_ready(s, false, "the wanted state requires [Lua] SnapshotProvider=1", err))
+        return failure(L, err.c_str());
+    if (!req.read_wanted) return failure(L, "wanted reader unavailable");
+    WantedSnapshot snap;
+    std::vector<std::string> names;
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = req.read_wanted(req.user, snap, err);
+        for (const auto& record : snap.wanted.records) {
+            QuestStatusEntry faction;
+            if (req.describe_key) (void)req.describe_key(req.user, DataTableKind::Factions, record.faction_key, faction);
+            names.push_back(std::move(faction.name));
+        }
+    }
+    if (!ok) return failure(L, err.empty() ? "failed reading the wanted state" : err.c_str());
+    lua_createtable(L, 0, 4);
+    number_field(L, "actor_key", static_cast<double>(snap.key));
+    number_field(L, "state", static_cast<double>(snap.wanted.state));
+    lua_pushstring(L, wanted_state_name(snap.wanted.state)); lua_setfield(L, -2, "state_name");
+    lua_createtable(L, static_cast<int>(names.size()), 0);
+    for (std::size_t i = 0; i < names.size(); ++i) {
+        lua_createtable(L, 0, 5);
+        push_wanted_record(L, snap.wanted.records[i], names[i]);
+        lua_rawseti(L, -2, static_cast<int>(i + 1));
+    }
+    lua_setfield(L, -2, "records");
+    return 1;
+}
+
+template<bool Mission>
 int quests_status(lua_State* L) {
     auto& s = script(L);
     if (!s.owner.world_ready.load(std::memory_order_acquire))
@@ -7905,21 +7977,25 @@ int quests_status(lua_State* L) {
     const double raw = lua_tonumber(L, 1);
     if (!std::isfinite(raw) || raw < 0.0 || raw > 4294967295.0 || raw != std::floor(raw))
         return failure(L, "id must be an integer 0..4294967295");
-    if (!s.owner.requirements.read_quest_status)
-        return failure(L, "quest status reader unavailable");
-    QuestStatusEntry entry{};
     std::string err;
+    if (Mission && !snapshot_ready(s, false, "mission states require [Lua] SnapshotProvider=1", err))
+        return failure(L, err.c_str());
+    const auto read = Mission ? s.owner.requirements.read_mission_status : s.owner.requirements.read_quest_status;
+    if (!read)
+        return failure(L, Mission ? "mission status reader unavailable" : "quest status reader unavailable");
+    QuestStatusEntry entry{};
     bool ok = false;
     {
         Watchdog::HostPause pause(s.owner.watchdog);
-        ok = s.owner.requirements.read_quest_status(s.owner.requirements.user, static_cast<uint32_t>(raw), entry, err);
+        ok = read(s.owner.requirements.user, static_cast<uint32_t>(raw), entry, err);
     }
     if (!ok)
-        return failure(L, err.empty() ? "failed reading quest status" : err.c_str());
+        return failure(L, err.empty() ? Mission ? "failed reading mission status" : "failed reading quest status" : err.c_str());
     push_quest_entry(L, entry);
     return 1;
 }
 
+template<bool Mission>
 int quests_active(lua_State* L) {
     const int argc = lua_gettop(L);
     if (argc > 1) return failure(L, "active takes at most one boolean argument (include_completed)");
@@ -7932,17 +8008,20 @@ int quests_active(lua_State* L) {
     auto& s = script(L);
     if (!s.owner.world_ready.load(std::memory_order_acquire))
         return failure(L, "world is not ready");
-    if (!s.owner.requirements.read_active_quests)
-        return failure(L, "active quests reader unavailable");
-    std::vector<QuestStatusEntry> list;
     std::string err;
+    if (Mission && !snapshot_ready(s, false, "mission states require [Lua] SnapshotProvider=1", err))
+        return failure(L, err.c_str());
+    const auto read = Mission ? s.owner.requirements.read_active_missions : s.owner.requirements.read_active_quests;
+    if (!read)
+        return failure(L, Mission ? "active missions reader unavailable" : "active quests reader unavailable");
+    std::vector<QuestStatusEntry> list;
     bool ok = false;
     {
         Watchdog::HostPause pause(s.owner.watchdog);
-        ok = s.owner.requirements.read_active_quests(s.owner.requirements.user, list, err);
+        ok = read(s.owner.requirements.user, list, err);
     }
     if (!ok)
-        return failure(L, err.empty() ? "failed reading active quests" : err.c_str());
+        return failure(L, err.empty() ? Mission ? "failed reading active missions" : "failed reading active quests" : err.c_str());
     int pushed = 0;
     lua_createtable(L, static_cast<int>(list.size()), 0);
     for (const auto& entry : list) {
@@ -9325,6 +9404,23 @@ int vfx_spawn(lua_State* L) {
             params.has_lifetime = true;
             params.lifetime = lifetime;
         }
+
+        lua_getfield(L, opts_idx, "spawn_shape");
+        if (!lua_isnil(L, -1)) {
+            static constexpr const char* kShapes[] = {"point", "box", "sphere", "cone", "cylinder"};
+            const std::string shape = lua_type(L, -1) == LUA_TSTRING ? lua_tostring(L, -1) : "";
+            for (uint8_t i = 0; i < std::size(kShapes); ++i) {
+                if (shape == kShapes[i]) {
+                    params.has_spawn_shape = true;
+                    params.spawn_shape = i;
+                }
+            }
+            if (!params.has_spawn_shape) {
+                lua_pop(L, 1);
+                return failure(L, "spawn_shape must be 'point', 'box', 'sphere', 'cone' or 'cylinder'");
+            }
+        }
+        lua_pop(L, 1);
     }
 
     uint64_t out_id = 0;
@@ -9711,7 +9807,9 @@ int buffs_apply(lua_State* L) {
         return failure(L, why);
     uint16_t buff_row = 0xFFFFu;
     std::string reason;
-    if (!resolve_buff_row_arg(L, s, 1, buff_row, reason))
+    // nil: the buff comes from the skill in the options.
+    const bool from_skill = lua_isnoneornil(L, 1);
+    if (!from_skill && !resolve_buff_row_arg(L, s, 1, buff_row, reason))
         return failure(L, reason.c_str());
     uint32_t duration_ms = 10000u;
     if (!lua_isnoneornil(L, 2)) {
@@ -9751,6 +9849,8 @@ int buffs_apply(lua_State* L) {
         }
         lua_pop(L, 1);
     }
+    if (from_skill && skill_row == 0xFFFFu)
+        return failure(L, "without a buff, options.skill_row must be an integer 0..65534");
     if (!s.owner.requirements.queue_apply_buff)
         return failure(L, "buff apply action unavailable");
     bool ok = false;
@@ -11381,9 +11481,20 @@ void setup_modules(lua_State* L, int globals) {
                 lua_newtable(L);
                 lua_pushcfunction(L, data_table_find<DataTableKind::Quests>); lua_setfield(L, -2, "find");
                 lua_pushcfunction(L, data_table_info<DataTableKind::Quests>); lua_setfield(L, -2, "info");
-                lua_pushcfunction(L, quests_status); lua_setfield(L, -2, "status");
-                lua_pushcfunction(L, quests_active); lua_setfield(L, -2, "active");
+                lua_pushcfunction(L, quests_status<false>); lua_setfield(L, -2, "status");
+                lua_pushcfunction(L, quests_active<false>); lua_setfield(L, -2, "active");
                 lua_setfield(L, -2, "quests");
+                if (script(L).manifest.lua_api >= 10) {
+                    lua_newtable(L);
+                    lua_pushcfunction(L, data_table_find<DataTableKind::Missions>); lua_setfield(L, -2, "find");
+                    lua_pushcfunction(L, data_table_info<DataTableKind::Missions>); lua_setfield(L, -2, "info");
+                    lua_pushcfunction(L, quests_status<true>); lua_setfield(L, -2, "status");
+                    lua_pushcfunction(L, quests_active<true>); lua_setfield(L, -2, "active");
+                    lua_setfield(L, -2, "missions");
+                    lua_newtable(L);
+                    lua_pushcfunction(L, wanted_read); lua_setfield(L, -2, "read");
+                    lua_setfield(L, -2, "wanted");
+                }
                 lua_newtable(L);
                 lua_pushcfunction(L, factions_agreement); lua_setfield(L, -2, "agreement");
                 lua_setfield(L, -2, "factions");
@@ -11472,6 +11583,9 @@ void setup_modules(lua_State* L, int globals) {
                     lua_pushcfunction(L, world_spawn_prop); lua_setfield(L, -2, "spawn_prop");
                     lua_pushcfunction(L, world_despawn_prop); lua_setfield(L, -2, "despawn_prop");
                     lua_pushcfunction(L, world_clear_spawned_props); lua_setfield(L, -2, "clear_spawned_props");
+                }
+                if (script(L).manifest.lua_api >= 10) {
+                    lua_pushcfunction(L, world_move_actor); lua_setfield(L, -2, "move_actor");
                 }
             }
             lua_setfield(L, -2, "world");

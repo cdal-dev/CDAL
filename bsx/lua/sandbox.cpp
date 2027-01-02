@@ -341,8 +341,9 @@ constexpr const char* events[] = {"", "plugins_loaded", "frame", "save_load", "e
     "boss_rush_event", "combat_damage", "weapon_draw",
     "attack_hit", "kill", "just_action", "groggy_changed", "buff_applied", "buff_removed",
     "interaction_request", "interaction_received", "interaction_result", "language_changed", "character_changed",
-    "appearance_ready", "mount_changed", "grab_changed"};
-static_assert(std::size(events) == BSX_EVENT_GRAB_CHANGED + 1);
+    "appearance_ready", "mount_changed", "grab_changed",
+    "quest_changed", "mission_changed", "wanted_changed"};
+static_assert(std::size(events) == BSX_EVENT_WANTED_CHANGED + 1);
 int on_event_by_id(lua_State* L, uint32_t event, int fn_idx) {
     if (self(L).console) return luaL_error(L, "console subscriptions are disabled");
     luaL_checktype(L, fn_idx, LUA_TFUNCTION);
@@ -356,11 +357,14 @@ int on_event_by_id(lua_State* L, uint32_t event, int fn_idx) {
          event == BSX_EVENT_WEAPON_DRAW) && s.manifest.lua_api < 7)
         return luaL_error(L, "%s requires Lua API 7", events[event]);
     const bool player_link = event == BSX_EVENT_MOUNT_CHANGED || event == BSX_EVENT_GRAB_CHANGED;
-    if ((event == BSX_EVENT_APPEARANCE_READY || player_link) && s.manifest.lua_api < 10)
+    const bool watched = event >= BSX_EVENT_QUEST_CHANGED && event <= BSX_EVENT_WANTED_CHANGED;
+    if ((event == BSX_EVENT_APPEARANCE_READY || player_link || watched) && s.manifest.lua_api < 10)
         return luaL_error(L, "%s requires Lua API 10", events[event]);
-    if (player_link) {
+    if (player_link || watched) {
         const auto& req = s.owner.requirements;
-        if (!s.owner.limits.snapshot_provider || !req.snapshot_focused_player)
+        const bool reader = player_link ? req.snapshot_focused_player != nullptr :
+            event == BSX_EVENT_WANTED_CHANGED ? req.read_wanted != nullptr : req.read_quest_states != nullptr;
+        if (!s.owner.limits.snapshot_provider || !reader)
             return luaL_error(L, "%s requires focused player snapshots (SnapshotProvider=1)", events[event]);
         if (!s.owner.observes_world_ready())
             return luaL_error(L, "%s requires WORLD_READY", events[event]);
@@ -368,11 +372,17 @@ int on_event_by_id(lua_State* L, uint32_t event, int fn_idx) {
             return luaL_error(L, "%s unavailable: %s", events[event], s.owner.snapshot_hook_error.c_str());
         if (req.exact_build && !req.exact_build(req.user))
             return luaL_error(L, "%s requires an exact game build", events[event]);
-        if (req.player_link_refusal) {
+        {
             const char* why = nullptr;
             {
                 Watchdog::HostPause pause(s.owner.watchdog);
-                try { why = req.player_link_refusal(req.user, event == BSX_EVENT_MOUNT_CHANGED); }
+                try {
+                    if (player_link) {
+                        if (req.player_link_refusal) why = req.player_link_refusal(req.user, event == BSX_EVENT_MOUNT_CHANGED);
+                    } else if (event == BSX_EVENT_WANTED_CHANGED) {
+                        if (req.wanted_refusal) why = req.wanted_refusal(req.user);
+                    } else if (req.quest_states_refusal) why = req.quest_states_refusal(req.user);
+                }
                 catch (...) { why = "component layout lookup failed"; }
             }
             if (why) return luaL_error(L, "%s unavailable: %s", events[event], why);
@@ -1174,6 +1184,7 @@ void push_event(lua_State* L, const Event& e) {
         lua_pushstring(L, buffer); lua_setfield(L, -2, "overkill");
         const char* rlm = (e.argument & 8u) != 0 ? "server" : ((e.argument & 16u) != 0 ? "client" : "unknown");
         lua_pushstring(L, rlm); lua_setfield(L, -2, "realm");
+        if (e.victim) push_actor_identity(L, *e.victim);
         break;
     }
     case BSX_EVENT_JUST_ACTION:
@@ -1256,6 +1267,29 @@ void push_event(lua_State* L, const Event& e) {
         if (e.argument) number(L, "target_key", e.argument);
         if (e.other_key) number(L, "previous_key", e.other_key);
         if (e.cur_bool1) number(L, "catch_type", e.stage);
+        break;
+    case BSX_EVENT_QUEST_CHANGED:
+    case BSX_EVENT_MISSION_CHANGED:
+        if (e.change) {
+            quest_entry_fields(L, e.change->entry);
+            lua_pushstring(L, quest_state_name(e.change->entry.state)); lua_setfield(L, -2, "state_name");
+            number(L, "previous_state", e.change->previous);
+            lua_pushstring(L, quest_state_name(e.change->previous)); lua_setfield(L, -2, "previous_state_name");
+        }
+        break;
+    case BSX_EVENT_WANTED_CHANGED:
+        if (e.change) {
+            const auto& c = e.change->wanted;
+            number(L, "actor_key", e.actor_key);
+            number(L, "state", c.state);
+            lua_pushstring(L, wanted_state_name(c.state)); lua_setfield(L, -2, "state_name");
+            number(L, "previous_state", c.previous_state);
+            lua_pushstring(L, wanted_state_name(c.previous_state)); lua_setfield(L, -2, "previous_state_name");
+            if (c.has_record) {
+                push_wanted_record(L, c.record, e.change->entry.name);
+                number(L, "previous_price", double(c.previous_price));
+            }
+        }
         break;
     case BSX_EVENT_CHARACTER_CHANGED: {
         push_character_identity(L, e.other_key, e.row, e.sub_text.data(), e.prev_display_text.data(),

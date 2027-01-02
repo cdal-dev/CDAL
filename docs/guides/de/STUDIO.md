@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ 4c2e2071 -->
+<!-- translated from STUDIO.md @ d4f3d28d -->
 # CDAL Companion (ehemals CDAL Studio)
 
 > Diese Seite wurde automatisch übersetzt. Maßgeblich ist die [englische Fassung](../STUDIO.md); melde Fehler in #porting-help auf dem CDAL-Discord. Die verlinkten Seiten sind auf Englisch, außer die als deutsch markierten.
@@ -200,7 +200,7 @@ Oben zeigt Prüfen **Vollständig portiert** oder **Teilweise portiert** mit dem
 
 Rote Zeilen müssen vor dem Veröffentlichen behoben sein. Gelbe sind einen Blick wert. Wenn möglich, nennt die Prüfung Datei und Zeilennummer. Sie prüft die [Größe der Lua-Quelldateien](../../../bsx/lua/README.md#lua-source-files-and-modules) für `main.lua` und jedes lokale Modul. `script.json` und `settings.ini` müssen normale Dateien sein, keine Links oder Ordner, mit jeweils höchstens 64 KiB. Der Schritt ermittelt auch die Zeile **„Requires CDAL x.y“** (z. B. `0.8` für `func_start` / `find_in_func`, `0.9` für `find_ptr`, `0.9.2` für `read store32`; bei einem BSX-Lua-Skript `0.8` für Lua API 1 bis 8, `0.8.2` für 9 und `0.10` für 10, oder höher, wenn es eine später hinzugefügte Funktion wie `bsx.mods.caller()` und `game.object()` nutzt) für deine Mod-Seite aus den Funktionen, die du nutzt, und vergleicht sie mit der `cdal.dll` in deinem Spiel: Wenn deine älter ist, sagt er es, bevor du testest. **Als Checkliste kopieren** gibt die Liste als Markdown aus.
 
-Lua-Skripte prüfen `script.json`, synchronisierte `uses`/`needs_ids`-Bündel (einschließlich `"photo"`), `locales/*.json`-Kataloge, `game.photo.*`-Aufrufe und fehlende oder stillgelegte IDs. Für Skripte mit `game.companions`, `game.focused_player()`, `game.world.tracked_destination()`, `game.appearance.state()`, `appearance_ready` oder `character_changed` zeigt Studio die Voraussetzung `[Lua] SnapshotProvider=1` an.
+Lua-Skripte prüfen `script.json`, synchronisierte `uses`/`needs_ids`-Bündel (einschließlich `"photo"`), `locales/*.json`-Kataloge, `game.photo.*`-Aufrufe und fehlende oder stillgelegte IDs. Für Skripte mit `game.companions`, `game.focused_player()`, `game.world.tracked_destination()`, `game.appearance.state()`, `quest_changed`, `mission_changed`, `wanted_changed`, `game.missions`, `game.wanted`, `appearance_ready` oder `character_changed` zeigt Studio die Voraussetzung `[Lua] SnapshotProvider=1` an.
 
 Die Visual Flow-Auslöser `mount_changed` und `grab_changed` benötigen die Lua API 10 und Snapshots. Bei unbekannten Datenstrukturen werden nur betroffene Regeln übersprungen.
 

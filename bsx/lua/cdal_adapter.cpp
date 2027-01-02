@@ -21,6 +21,8 @@
 #include "combat_anim_runtime.hpp"
 #include "action_reader.hpp"
 #include "player_links.hpp"
+#include "wanted_state.hpp"
+#include "quest_state.hpp"
 #include "aggro_reader.hpp"
 #include "appearance_live.hpp"
 #include "tracked_destination.hpp"
@@ -690,6 +692,13 @@ using shared::CapturedActor;
 using shared::CapturedFocusedPlayer;
 using namespace ::bsx::lua::focus_view;
 
+struct TribePod {
+    uint32_t key = 0;
+    bool has_crime = false, has_humanoid = false, humanoid = false;
+    uint8_t crime = 0;
+    char name[128]{};
+};
+
 // The layout and the captured list are shared with BSX.World/1 in BSX.asi; the rest is BSX.Lua's own.
 struct State : shared::Layout, shared::Capture {
     bool initialized = false;
@@ -710,6 +719,12 @@ struct State : shared::Layout, shared::Capture {
     std::uintptr_t addr_text_pool = 0;
     std::uintptr_t off_char_display_name = 0;
     std::uintptr_t off_char_battle_order = 0; // 0 when this build has no value for it
+    bool has_tribe_lookup = false;
+    std::uintptr_t addr_tribe_table = 0;
+    std::uintptr_t off_char_tribe = 0;
+    std::uintptr_t off_def_key = 0;
+    std::uintptr_t off_tribe_crime = 0;    // these two are 0 when this build has no value for them
+    std::uintptr_t off_tribe_humanoid = 0;
     SRWLOCK marker_lock = SRWLOCK_INIT;
     bool marker_valid = false;
     float marker_pos[3]{};
@@ -726,6 +741,7 @@ struct State : shared::Layout, shared::Capture {
     std::uintptr_t cached_text_pool = 0;
     std::unordered_map<uint16_t, std::string> char_name_cache;
     std::unordered_map<uint16_t, std::string> char_disp_cache;
+    std::unordered_map<uint16_t, TribePod> tribe_cache;  // by character row
     cdal::hooks::MidHook* list_hook = nullptr;
     cdal::hooks::MidHook* marker_hook = nullptr;
     cdal::hooks::MidHook* target_hook = nullptr;
@@ -880,6 +896,54 @@ bool seh_read_character_battle_order(uint16_t char_row, uint8_t& out) noexcept {
             !seh_copy(&after_row, reinterpret_cast<const void*>(entry_addr), sizeof after_row) || after_row != row)
             return false;
         out = value;
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+
+// The character's tribe, from rows the game has loaded already. Calling the game's own lookup would load a
+// missing row, so a missing row leaves the tribe out. Rows are read again afterwards: one can unload meanwhile.
+bool seh_read_character_tribe(uint16_t char_row, TribePod& out) noexcept {
+    if (!state.has_char_name_lookup || !state.has_tribe_lookup) return false;
+    __try {
+        const auto copy = [](std::uintptr_t at, auto& dst) noexcept {
+            return seh_copy(&dst, reinterpret_cast<const void*>(at), sizeof dst);
+        };
+        const auto entry_of = [&](std::uintptr_t global, uint16_t index, std::uintptr_t& entry, std::uintptr_t& row) noexcept {
+            std::uintptr_t table = 0, entries = 0;
+            uint32_t capacity = 0;
+            if (!copy(global, table) || !table || !copy(table + state.off_def_capacity, capacity) ||
+                capacity > 65535 || index >= capacity || !copy(table + state.off_def_dir, entries) || !entries)
+                return false;
+            entry = entries + static_cast<std::uintptr_t>(index) * state.def_stride;
+            return copy(entry + state.off_def_row, row) && row != 0;
+        };
+        std::uintptr_t char_entry = 0, character = 0, empty_row = 0, entry = 0, row = 0, after = 0;
+        uint16_t tribe = 0xFFFF;
+        TribePod pod;
+        if (!entry_of(state.addr_char_table, char_row, char_entry, character) ||
+            !copy(state.addr_char_empty, empty_row) || !empty_row || character == empty_row ||
+            !copy(character + state.off_char_tribe, tribe) || tribe == 0xFFFF ||
+            !entry_of(state.addr_tribe_table, tribe, entry, row) || !copy(row + state.off_def_key, pod.key) || !pod.key)
+            return false;
+        uint8_t byte = 0;
+        if (state.off_tribe_crime && copy(row + state.off_tribe_crime, pod.crime)) pod.has_crime = true;
+        if (state.off_tribe_humanoid && copy(row + state.off_tribe_humanoid, byte)) {
+            pod.has_humanoid = true;
+            pod.humanoid = byte != 0;
+        }
+        std::uintptr_t holder = 0, chars = 0;
+        if (copy((state.def_name_in_entry ? entry : row) + state.off_def_name, holder) && holder &&
+            copy(holder, chars) && chars) {
+            std::size_t n = 0;
+            for (; n < sizeof pod.name; ++n)
+                if (!copy(chars + n, pod.name[n]) || !pod.name[n]) break;
+            if (n == sizeof pod.name || pod.name[n]) std::memset(pod.name, 0, sizeof pod.name);
+        }
+        if (!copy(entry + state.off_def_row, after) || after != row ||
+            !copy(char_entry + state.off_def_row, after) || after != character) return false;
+        out = pod;
         return true;
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         return false;
@@ -1373,6 +1437,12 @@ bool install_snapshot(void*, std::string& error) {
     if (cdal_build_supports(cdal::ids::CharacterInfo::BattleOrderType, 0) &&
         cdal_value(cdal::ids::CharacterInfo::BattleOrderType, &battle_order) == CDAL_OK && battle_order < 0x1000)
         state.off_char_battle_order = static_cast<std::uintptr_t>(battle_order);
+    state.has_tribe_lookup = state.has_char_name_lookup &&
+        shared::opt_addr_of(cdal::ids::TribeInfoManager::sInstance, state.addr_tribe_table) &&
+        shared::opt_off_of(cdal::ids::CharacterInfo::TribeInfoWrapper, state.off_char_tribe) &&
+        shared::opt_off_of(cdal::ids::DefinitionRow::Key, state.off_def_key);
+    (void)shared::opt_off_of(cdal::ids::TribeInfo::WantedCrimeType, state.off_tribe_crime);
+    (void)shared::opt_off_of(cdal::ids::TribeInfo::IsHumanoid, state.off_tribe_humanoid);
     state.has_char_display_lookup =
         state.has_char_name_lookup &&
         shared::opt_addr_of(cdal::ids::Localization::sTextPoolManager, state.addr_text_pool) &&
@@ -1521,6 +1591,7 @@ bool snapshot_world_impl(uint32_t max_actors, bool include_env, WorldSnapshot& o
             state.cached_text_pool != live_text_pool) {
             state.char_name_cache.clear();
             state.char_disp_cache.clear();
+            state.tribe_cache.clear();
             state.cached_name_manager = copy.manager;
             state.cached_char_table = live_char_table;
             state.cached_text_pool = live_text_pool;
@@ -1544,6 +1615,22 @@ bool snapshot_world_impl(uint32_t max_actors, bool include_env, WorldSnapshot& o
             }
         }
         return resolved;
+    };
+    // Only a hit is kept: a row that isn't loaded now can be there on the next call.
+    auto resolve_tribe = [&](uint16_t row_id, TribePod& tribe) {
+        if (!state.has_tribe_lookup) return false;
+        if (cache_tables_ready) {
+            SrwSharedGuard guard(state.name_cache_lock);
+            if (auto it = state.tribe_cache.find(row_id); it != state.tribe_cache.end()) { tribe = it->second; return true; }
+        }
+        if (!seh_read_character_tribe(row_id, tribe)) return false;
+        if (cache_tables_ready) {
+            SrwExclusiveGuard guard(state.name_cache_lock);
+            if (state.cached_name_manager == copy.manager && state.cached_char_table == live_char_table &&
+                state.tribe_cache.size() < 4096)
+                state.tribe_cache.emplace(row_id, tribe);
+        }
+        return true;
     };
     auto resolve_char_display_name = [&](uint16_t row_id) -> std::string {
         if (!state.has_char_display_lookup) return {};
@@ -1627,6 +1714,15 @@ bool snapshot_world_impl(uint32_t max_actors, bool include_env, WorldSnapshot& o
         a.faction = src.faction;
         a.has_battle_order_type = a.has_character_row &&
                                   seh_read_character_battle_order(a.character_row, a.battle_order_type);
+        if (TribePod tribe; a.has_character_row && resolve_tribe(a.character_row, tribe)) {
+            a.has_tribe = true;
+            a.tribe_key = tribe.key;
+            a.tribe_name = tribe.name;
+            a.has_tribe_crime_type = tribe.has_crime;
+            a.tribe_crime_type = tribe.crime;
+            a.has_tribe_humanoid = tribe.has_humanoid;
+            a.tribe_humanoid = tribe.humanoid;
+        }
         a.kind = src.kind;
         out.actors.push_back(std::move(a));
     }
@@ -1703,6 +1799,145 @@ const char* player_link_refusal(void*, bool mount) {
     return nullptr;
 }
 
+// Runs `read(actor, components)` on the focused character under its shared read lock, or not at all.
+template<class Read>
+StatErr with_focused(std::uintptr_t mgr, const CapturedFocusedPlayer& focused, Read read) noexcept {
+    return seh_with_actor(mgr, focused.key, focused.actor, [&](std::uintptr_t actor) noexcept {
+        const auto copy = [](std::uintptr_t at, auto& dst) noexcept {
+            return seh_copy(&dst, reinterpret_cast<const void*>(at), sizeof dst);
+        };
+        std::uintptr_t vt = 0, components = 0;
+        uint32_t key = 0;
+        if (!copy(actor, vt) || vt != (focused.kind == 1 ? state.vt_client_normal : state.vt_client_child) ||
+            !copy(actor + state.off_actor_key, key) || key != focused.key ||
+            !copy(actor + state.off_actor_components, components) || !valid_canonical_ptr(components))
+            return StatErr::ScopeUnavailable;
+        return read(actor, components);
+    }, true);
+}
+
+// The focused character of the last snapshot, while it is fresh and still the focused one.
+bool live_focused(CapturedFocusedPlayer& focused, std::uintptr_t& mgr, std::string& error) {
+    if (!state.initialized) { error = "snapshot provider not installed"; return false; }
+    if (!state.has_focused_ids) { error = "focused player IDs unavailable on this build"; return false; }
+    uint64_t seq = 0, tick_ms = 0;
+    {
+        SrwSharedGuard guard(state.lock);
+        seq = state.latest.sequence;
+        tick_ms = state.latest.tick_ms;
+        mgr = state.latest.manager;
+        focused = state.latest.focused;
+    }
+    if (!seq || !mgr) { error = "actor snapshot not captured yet"; return false; }
+    if (GetTickCount64() - tick_ms > stale_snapshot_ms || !live_manager_matches(mgr)) {
+        error = "focused character snapshot is stale";
+        return false;
+    }
+    return verify_focus(mgr, focused, error);
+}
+
+// The character being played, as the last snapshot verified it, or 0. Safe on
+// any thread: it reads the published copy and no game memory.
+uint32_t captured_player_key() noexcept {
+    SrwSharedGuard guard(state.lock);
+    const auto& view = state.latest;
+    return view.sequence && view.focused.valid && GetTickCount64() - view.tick_ms <= stale_snapshot_ms
+        ? view.focused.key : 0;
+}
+
+// The way an actor of the last snapshot faces, while that snapshot is fresh.
+bool captured_yaw(uint32_t key, float& yaw_deg) noexcept {
+    if (!key) return false;
+    SrwSharedGuard guard(state.lock);
+    const auto& view = state.latest;
+    if (!view.sequence || GetTickCount64() - view.tick_ms > stale_snapshot_ms) return false;
+    for (uint32_t i = 0; i < view.copied_count && i < max_captured_actors; ++i) {
+        const auto& a = view.actors[i];
+        if (a.key != key || !a.has_yaw || !std::isfinite(a.yaw_deg)) continue;
+        yaw_deg = static_cast<float>(a.yaw_deg);
+        return true;
+    }
+    return false;
+}
+
+struct WantedLayout {
+    wanted_state::Layout layout;
+    std::string refusal;
+};
+
+const WantedLayout& wanted_layout() {
+    static const WantedLayout resolved = [] {
+        using namespace cdal::ids;
+        const uint32_t ids[]{Actor::Components, Actor::Key, ClientUserActor::ControlledActorOffset,
+            ClientActorManager::FindActorScope, ClientActorScope::Release, ReadLockScope::Acquire,
+            ConditionData_WantedState::Evaluate, Actor::GetWantedCrimeType, Actor::GetWantedPrice};
+        constexpr auto count = static_cast<uint32_t>(std::size(ids));
+        const std::string build = cdal_build_name();
+        const auto refuse = [&](std::string reason) {
+            reason = build + ": " + reason;
+            report_cdal_feature_ids("BSX.Lua", "wanted", false, reason.c_str(), ids, count);
+            return WantedLayout{{}, std::move(reason)};
+        };
+        if (!cdal_build_matched() || !wanted_state::proven(build)) return refuse("wanted layout unverified");
+        char missing[512]{};
+        if (cdal_require(ids, count, missing, sizeof missing) != CDAL_OK)
+            return refuse(missing[0] ? missing : cdal_last_error());
+        for (auto id : ids) if (!cdal_build_supports(id, 0)) return refuse("requires stored IDs");
+        const auto code = [](uint32_t id) {
+            const auto addr = cdal_address(id);
+            std::string why;
+            return addr ? cdal::hooks::read_original(addr, 0x100, nullptr, &why) : std::vector<uint8_t>{};
+        };
+        const auto wanted = code(ConditionData_WantedState::Evaluate), crime = code(Actor::GetWantedCrimeType),
+                   price = code(Actor::GetWantedPrice);
+        WantedLayout out;
+        if (!wanted_state::decode({wanted.data(), wanted.size()}, {crime.data(), crime.size()},
+                                  {price.data(), price.size()}, out.layout))
+            return refuse("wanted layout not recognised");
+        report_cdal_feature_ids("BSX.Lua", "wanted", true, "", ids, count);
+        return out;
+    }();
+    return resolved;
+}
+
+const char* wanted_refusal(void*) {
+    const auto& l = wanted_layout();
+    return l.refusal.empty() ? nullptr : l.refusal.c_str();
+}
+
+bool read_wanted(void*, WantedSnapshot& out, std::string& error) {
+    out = {};
+    const auto& l = wanted_layout();
+    if (!l.refusal.empty()) { error = l.refusal; return false; }
+    CapturedFocusedPlayer focused{};
+    std::uintptr_t mgr = 0;
+    if (!live_focused(focused, mgr, error)) return false;
+    wanted_state::Record records[wanted_state::max_records];
+    uint32_t count = 0;
+    uint8_t byte = 0;
+    const auto result = with_focused(mgr, focused, [&](std::uintptr_t actor, std::uintptr_t components) noexcept {
+        const auto read = [](std::uintptr_t at, auto& dst) noexcept {
+            return seh_copy(&dst, reinterpret_cast<const void*>(at), sizeof dst);
+        };
+        return wanted_state::sample(l.layout, actor, components, byte, records, count, read) ? StatErr::Ok : StatErr::NoEntry;
+    });
+    if (!live_manager_matches(mgr)) { error = "actor manager changed during wanted read"; return false; }
+    if (!verify_focus(mgr, focused, error)) return false;
+    if (result != StatErr::Ok) {
+        error = result == StatErr::LockBusy ? "actor read lock busy"
+              : result == StatErr::NoEntry ? "the controlled character has no readable wanted component"
+                                           : "actor scope unavailable";
+        return false;
+    }
+    out.actor = focused.actor;
+    out.key = focused.key;
+    out.character_row = focused.char_row;
+    out.wanted.state = byte;
+    out.wanted.records.assign(records, records + count);
+    wanted_state::order(out.wanted.records);
+    return true;
+}
+
 bool snapshot_focused_links(void*, bool mount, bool grab, FocusedPlayerSnapshot& out, std::string& error) {
     out = {};
     if (!state.initialized) { error = "snapshot provider not installed"; return false; }
@@ -1742,19 +1977,13 @@ bool snapshot_focused_links(void*, bool mount, bool grab, FocusedPlayerSnapshot&
         const bool type = read_grab && link_layout(false).read_type;
         if (read_mount || read_grab) {
             PlayerLinks links;
-            const auto result = seh_with_actor(mgr, focused.key, focused.actor, [&](std::uintptr_t actor) noexcept {
+            const auto result = with_focused(mgr, focused, [&](std::uintptr_t actor, std::uintptr_t components) noexcept {
                 const auto read = [](std::uintptr_t at, auto& dst) noexcept {
                     return seh_copy(&dst, reinterpret_cast<const void*>(at), sizeof dst);
                 };
-                std::uintptr_t vt = 0, components = 0;
-                uint32_t key = 0;
-                if (!read(actor, vt) || vt != (focused.kind == 1 ? state.vt_client_normal : state.vt_client_child) ||
-                    !read(actor + state.off_actor_key, key) || key != focused.key ||
-                    !read(actor + state.off_actor_components, components) || !valid_canonical_ptr(components))
-                    return StatErr::ScopeUnavailable;
                 links = player_links::sample(actor, components, read_mount, read_grab, type, read, valid_canonical_ptr);
                 return StatErr::Ok;
-            }, true);
+            });
             if (!live_manager_matches(mgr)) { error = "actor manager changed during focused read"; return false; }
             if (!verify_focus(mgr, focused, error)) return false;
             if (result == StatErr::Ok) out.links = links;
@@ -1773,6 +2002,7 @@ bool snapshot_focused_links(void*, bool mount, bool grab, FocusedPlayerSnapshot&
             state.cached_text_pool != live_text_pool) {
             state.char_name_cache.clear();
             state.char_disp_cache.clear();
+            state.tribe_cache.clear();
             state.cached_name_manager = mgr;
             state.cached_char_table = live_char_table;
             state.cached_text_pool = live_text_pool;
@@ -1914,6 +2144,7 @@ void reset_map_marker(void*) {
         SrwExclusiveGuard guard(state.name_cache_lock);
         state.char_name_cache.clear();
         state.char_disp_cache.clear();
+        state.tribe_cache.clear();
         state.cached_name_manager = 0;
         state.cached_char_table = 0;
         state.cached_text_pool = 0;
@@ -2290,7 +2521,7 @@ struct State {
     using UpdateGroggyHook = cdal::hooks::FunctionHook<void (*)(void*, uint8_t, uint16_t, int32_t)>;
     using SetResScaleHook = cdal::hooks::FunctionHook<void (*)(void*, float)>;
     using PropagateTargetRecordsHook = cdal::hooks::FunctionHook<void (*)(void*, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t)>;
-    using UpdateTargetKeyHook = cdal::hooks::FunctionHook<int32_t* (*)(void*, int32_t*, uint32_t, uint64_t, uint64_t)>;
+    using UpdateTargetKeyHook = cdal::hooks::FunctionHook<int32_t* (*)(void*, int32_t*, uint32_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t)>;
     DrainHook* drain_hook = nullptr;
     TimeTickHook* time_hook = nullptr;
     WeatherSimHook* weather_cloud_sim_hook = nullptr;
@@ -2693,6 +2924,7 @@ struct State {
         uint32_t actor_key = 0;
         uint32_t summon_id = 0;
         uint32_t character_key = 0;
+        uint32_t summoner_key = 0;
         uint8_t ally_group = 1;
         bool pacified = false;
         float x = 0.0f;
@@ -2701,6 +2933,7 @@ struct State {
         bool has_yaw = false;
         float yaw_deg = 0.0f;
         uint64_t spawn_ms = 0;
+        uint64_t expires_ms = 0;
         bool reposition_pending = false;
     };
     SRWLOCK spawned_lock = SRWLOCK_INIT;
@@ -3263,7 +3496,8 @@ bool damage_targets_current(const Command& cmd) noexcept {
     auto& snapshots = snapshot_provider::state;
     SrwSharedGuard guard(snapshots.lock);
     const auto& actors = snapshots.latest;
-    if (!actors.controlled || actors.controlled_key != cmd.source_key ||
+    const uint32_t played = actors.focused.valid ? actors.focused.key : 0;
+    if (!actors.controlled || !server_commands::is_player(cmd.source_key, played, actors.controlled_key) ||
         GetTickCount64() - actors.tick_ms > 250) return false;
     for (uint32_t i = 0; i < actors.copied_count; ++i) {
         const auto& a = actors.actors[i];
@@ -4280,8 +4514,46 @@ void remember_spawn(std::vector<Record>& records, const Record& rec) {
     state.spawns.remember(records, rec);
 }
 
+// The same checks the two spawns below make on their summoner.
+bool seh_can_summon(uint32_t key) noexcept {
+    if (!key || !state.addr_char_mgr_instance || !state.addr_acquire_ref || !state.addr_scope_release) return false;
+    using lookup_fn = std::uintptr_t (*)(std::uintptr_t, void*, uint32_t);
+    using release_fn = void (*)(void*);
+    alignas(8) unsigned char guard[0x20]{};
+    bool held = false;
+    bool ok = false;
+    __try {
+        std::uintptr_t wrapper = 0, char_mgr = 0, actor = 0, vt = 0;
+        uint32_t child_id = 0;
+        if (!seh_copy(&wrapper, reinterpret_cast<const void*>(state.addr_char_mgr_instance), sizeof wrapper) ||
+            !is_canonical_ptr(wrapper) ||
+            !seh_copy(&char_mgr, reinterpret_cast<const void*>(wrapper), sizeof char_mgr) ||
+            !is_canonical_ptr(char_mgr)) {
+            return false;
+        }
+        const auto ret = reinterpret_cast<lookup_fn>(state.addr_acquire_ref)(char_mgr, guard, key);
+        held = (ret == reinterpret_cast<std::uintptr_t>(guard)) && (guard[0x10] != 0);
+        if (held) std::memcpy(&actor, guard + 8, sizeof actor);
+        ok = held && is_canonical_ptr(actor) &&
+            seh_copy(&vt, reinterpret_cast<const void*>(actor), sizeof vt) && vt == state.vt_server_child &&
+            seh_copy(&child_id, reinterpret_cast<const void*>(actor + 0x60), sizeof child_id) && child_id != 0;
+        if (held) {
+            held = false;
+            reinterpret_cast<release_fn>(state.addr_scope_release)(guard);
+        }
+        return ok;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        if (held) {
+            __try { reinterpret_cast<release_fn>(state.addr_scope_release)(guard); }
+            __except (EXCEPTION_EXECUTE_HANDLER) {}
+        }
+        return false;
+    }
+}
+
 bool seh_spawn_actor_server(uint64_t owner, uint32_t summoner_key, uint32_t character_key, uint8_t ally_group,
-                            bool pacify, float x, float y, float z, bool has_yaw, float yaw_deg) noexcept {
+                            bool pacify, float x, float y, float z, bool has_yaw, float yaw_deg,
+                            uint32_t lifetime_ms) noexcept {
     if (!state.spawn_ready || summoner_key == 0 || character_key == 0) return false;
     struct SummonList { void* entries; uint32_t count; uint32_t spare; };
     struct alignas(16) SummonResults {
@@ -4359,7 +4631,9 @@ bool seh_spawn_actor_server(uint64_t owner, uint32_t summoner_key, uint32_t char
                         put_u8(0x40, 2);            // DeadType TimeLimit
                         put_u8(0x41, 2);            // RotateType Custom
                         put_f32(0x2C, 3.14159265f); // face summoner
-                        put_u64(0x48, 600000ULL);
+                        // At this limit the game kills the actor: a kill event, and a body
+                        // that stays. BSX logs it out first, so this is only the backstop.
+                        put_u64(0x48, uint64_t{lifetime_ms} + server_commands::lifetime_backstop_ms); // _deadLimitTime
                         put_u8(0xF9, ally_group);   // 0 = friendly, 1 = enemy
 
                         float qy = 0.0f, qw = 1.0f;
@@ -4405,6 +4679,7 @@ bool seh_spawn_actor_server(uint64_t owner, uint32_t summoner_key, uint32_t char
                             rec.actor_key = ak;
                             rec.summon_id = sid;
                             rec.character_key = character_key;
+                            rec.summoner_key = summoner_key;
                             rec.ally_group = ally_group;
                             rec.pacified = pacify;
                             rec.x = x;
@@ -4413,6 +4688,7 @@ bool seh_spawn_actor_server(uint64_t owner, uint32_t summoner_key, uint32_t char
                             rec.has_yaw = has_yaw;
                             rec.yaw_deg = yaw_deg;
                             rec.spawn_ms = now_ms;
+                            rec.expires_ms = now_ms + lifetime_ms;
                             rec.reposition_pending = true;
                             remember_spawn(state.spawns.actors, rec);
                             state.pending_reposition_count.fetch_add(1u, std::memory_order_release);
@@ -4988,6 +5264,17 @@ void despawn_owned_server(Records& records, const SpawnTarget& selection) {
     for (const auto& target : targets) (void)seh_logout_spawn(target);
 }
 
+void retire_expired_spawns_server() {
+    const uint64_t now = GetTickCount64();
+    if (!state.spawn_ready || !state.spawns.expired(now)) return;
+    std::vector<SpawnTarget> targets;
+    {
+        SrwExclusiveGuard guard(state.spawned_lock);
+        targets = state.spawns.retire_expired(now);
+    }
+    for (const auto& target : targets) (void)seh_logout_spawn(target);
+}
+
 bool spawn_prop_server(uint64_t owner, uint32_t summoner_key, uint32_t gimmick_key, const char* prefab_path,
                        float x, float y, float z, bool has_yaw, float yaw_deg, float scale) noexcept {
     SpawnTarget oldest{};
@@ -5090,6 +5377,16 @@ void process_spawn_repositions_server() noexcept {
         const uint32_t sid = r.summon_id ? r.summon_id : r.actor_key;
         seh_reposition_summoned_3850(container, sid, r.x, r.y, r.z, r.has_yaw, r.yaw_deg);
     }
+}
+
+void move_spawned_server(const Command& cmd) noexcept {
+    if (!state.spawn_ready) return;
+    {
+        SrwExclusiveGuard guard(state.spawned_lock);
+        if (!state.spawns.move(cmd.spawn, cmd.x, cmd.y, cmd.z, cmd.has_yaw, cmd.yaw_deg)) return;
+    }
+    if (const auto container = resolve_summon_container_server())
+        seh_reposition_summoned_3850(container, cmd.spawn.summon_id, cmd.x, cmd.y, cmd.z, cmd.has_yaw, cmd.yaw_deg);
 }
 
 bool seh_apply_teleport(uint32_t target_key, float x, float y, float z, bool has_yaw, float yaw_deg) noexcept {
@@ -6915,6 +7212,34 @@ void sync_stat_bonuses_server() noexcept {
     state.stat_bonus_dirty.store(!all_ok, std::memory_order_release);
 }
 
+// Whether the skill has this buff at this level. The game's own lookup (BuffRecord::ResolveDataEntry) checks the
+// level but not the buff index, so an index past the end would make it read another list.
+bool seh_skill_has_buff(uint16_t skill_row, uint32_t skill_level, uint32_t buff_index) noexcept {
+    const auto table = cdal_address(cdal::ids::SkillInfo::sTable);
+    const auto lookup = cdal_address(cdal::ids::SkillInfo::Lookup);
+    uint64_t off_levels = 0;
+    if (!table || !lookup || !skill_level ||
+        cdal_value(cdal::ids::SkillInfo::BuffLevelList, &off_levels) != CDAL_OK || !off_levels || off_levels > 0x1000) return false;
+    struct List { std::uintptr_t items; uint32_t count, capacity; };
+    static_assert(sizeof(List) == 0x10);
+    __try {
+        std::uintptr_t manager = 0, buff = 0;
+        if (!seh_copy(&manager, reinterpret_cast<const void*>(table), sizeof manager) || !is_canonical_ptr(manager)) return false;
+        const auto row = reinterpret_cast<std::uintptr_t>(
+            reinterpret_cast<void* (*)(void*, uint32_t)>(lookup)(reinterpret_cast<void*>(manager), skill_row));
+        List levels{}, buffs{};
+        return is_canonical_ptr(row) &&
+            seh_copy(&levels, reinterpret_cast<const void*>(row + off_levels), sizeof levels) &&
+            skill_level <= levels.count && is_canonical_ptr(levels.items) &&
+            seh_copy(&buffs, reinterpret_cast<const void*>(levels.items + (skill_level - 1u) * sizeof(List)), sizeof buffs) &&
+            buff_index < buffs.count && is_canonical_ptr(buffs.items) &&
+            seh_copy(&buff, reinterpret_cast<const void*>(buffs.items + buff_index * sizeof buff), sizeof buff) &&
+            is_canonical_ptr(buff);
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+
 bool seh_apply_buff_server(uint32_t target_key, uint16_t buff_row, uint32_t duration_ms,
                            uint16_t skill_row, uint32_t skill_level, uint32_t buff_index,
                            uint32_t& out_uid) noexcept {
@@ -7183,7 +7508,8 @@ void __cdecl execute_queued_detour(void* reserved, void* event, uint8_t reserved
         !snapshot_provider::support_walk::orders_pending() &&
 #endif
         state.pending_lifesteal_hp.load(std::memory_order_acquire) <= 0 &&
-        state.pending_reposition_count.load(std::memory_order_acquire) == 0) return;
+        state.pending_reposition_count.load(std::memory_order_acquire) == 0 &&
+        !state.spawns.expired(GetTickCount64())) return;
     if (!continue_loop || *continue_loop == 0) return;
     in_drain = true;
 #ifdef BSX_COMPANION_WALK_TRIAL
@@ -7218,6 +7544,7 @@ void __cdecl execute_queued_detour(void* reserved, void* event, uint8_t reserved
             break;
         case CmdKind::ApplyBuff: {
             uint32_t ignored_uid = 0;
+            if (cmd.row == 0xFFFFu && !seh_skill_has_buff(cmd.skill_row, cmd.skill_level, cmd.buff_index)) break;
             (void)seh_apply_buff_server(cmd.target_key, cmd.row, cmd.buff_duration_ms,
                                         cmd.skill_row, cmd.skill_level, cmd.buff_index, ignored_uid);
             break;
@@ -7243,19 +7570,26 @@ void __cdecl execute_queued_detour(void* reserved, void* event, uint8_t reserved
                 SrwSharedGuard guard(state.spawned_lock);
                 if (state.spawns.actors.size() >= 512u) break;
             }
-            (void)seh_spawn_actor_server(cmd.spawn.owner, cmd.target_key, cmd.character_key, cmd.ally_group,
-                                         cmd.pacify, cmd.x, cmd.y, cmd.z, cmd.has_yaw, cmd.yaw_deg);
+            const auto summoner = server_commands::pick_summoner(cmd.source_key, cmd.target_key, seh_can_summon);
+            (void)seh_spawn_actor_server(cmd.spawn.owner, summoner, cmd.character_key, cmd.ally_group,
+                                         cmd.pacify, cmd.x, cmd.y, cmd.z, cmd.has_yaw, cmd.yaw_deg,
+                                         cmd.lifetime_ms);
             break;
         }
         case CmdKind::DespawnActor:
             if (state.spawn_ready) despawn_owned_server(state.spawns.actors, cmd.spawn);
+            break;
+        case CmdKind::MoveActor:
+            move_spawned_server(cmd);
             break;
         case CmdKind::ServerTeleport:
             (void)seh_apply_server_teleport_3850(cmd.target_key, cmd.x, cmd.y, cmd.z, cmd.has_yaw, cmd.yaw_deg);
             break;
         case CmdKind::SpawnProp:
             if (!cmd.spawn.owner) break;
-            (void)spawn_prop_server(cmd.spawn.owner, cmd.target_key, cmd.gimmick_key, cmd.prefab_path,
+            (void)spawn_prop_server(cmd.spawn.owner,
+                                    server_commands::pick_summoner(cmd.source_key, cmd.target_key, seh_can_summon),
+                                    cmd.gimmick_key, cmd.prefab_path,
                                     cmd.x, cmd.y, cmd.z, cmd.has_yaw, cmd.yaw_deg, cmd.prop_scale);
             break;
         case CmdKind::DespawnProp:
@@ -7263,6 +7597,7 @@ void __cdecl execute_queued_detour(void* reserved, void* event, uint8_t reserved
             break;
         }
     }
+    retire_expired_spawns_server();
     process_spawn_repositions_server();
     const int64_t ls_heal = state.pending_lifesteal_hp.exchange(0, std::memory_order_acq_rel);
     if (ls_heal > 0) {
@@ -7334,7 +7669,8 @@ void __cdecl propagate_target_records_detour(void* target_comp, uint64_t a2, uin
 }
 
 int32_t* __cdecl update_target_key_detour(void* target_comp, int32_t* result, uint32_t target_key,
-                                          uint64_t a4, uint64_t a5) {
+                                          uint64_t a4, uint64_t a5, uint64_t a6, uint64_t a7, uint64_t a8) {
+    // The game reads two byte options and a pointer from the stack (a5 to a7); callers also fill an eighth slot.
     if ((state.pacify_all_enemies.load(std::memory_order_acquire) ||
          state.spawns.active()) &&
         target_comp && result && target_key != 0) {
@@ -7348,7 +7684,7 @@ int32_t* __cdecl update_target_key_detour(void* target_comp, int32_t* result, ui
         }
     }
     return (state.update_target_key_hook && state.update_target_key_hook->original())
-        ? state.update_target_key_hook->original()(target_comp, result, target_key, a4, a5)
+        ? state.update_target_key_hook->original()(target_comp, result, target_key, a4, a5, a6, a7, a8)
         : result;
 }
 
@@ -10278,15 +10614,42 @@ bool queue_stat_add(void*, uint32_t stat_id, int64_t delta, std::string& error) 
     return enqueue_server(cmd, error);
 }
 
+// The played character and the one in the manager's controlled slot. They
+// differ while Damian or Oongka is played: the slot then still holds Kliff,
+// who can be kilometres away. An unverified focus leaves only the slot.
+struct PlayerKeys {
+    uint32_t primary = 0, played = 0;
+    double at[3]{};
+
+    bool read(std::string& error) {
+        if (!read_key_or_error(primary, error)) return false;
+        snapshot_provider::CapturedFocusedPlayer focused{};
+        std::uintptr_t mgr = 0;
+        std::string ignored;
+        if (snapshot_provider::live_focused(focused, mgr, ignored)) {
+            played = focused.key;
+            std::copy_n(focused.position, 3, at);
+        }
+        return true;
+    }
+    bool position(float& x, float& y, float& z) const noexcept {
+        if (!played || played == primary) return seh_read_client_player_pos(x, y, z);
+        x = static_cast<float>(at[0]);
+        y = static_cast<float>(at[1]);
+        z = static_cast<float>(at[2]);
+        return std::isfinite(x) && std::isfinite(y) && std::isfinite(z);
+    }
+};
+
 bool queue_damage(void*, uint64_t owner, uint32_t source, uint32_t target, uint32_t hp,
                   uint32_t& ticket, std::string& error) {
     if (!state.initialized || !state.damage_ready) { error = "ability damage IDs unavailable"; return false; }
     if (!owner || !target || !source || source == target || !hp || hp > 100000) {
         error = "invalid damage request"; return false;
     }
-    uint32_t player = 0;
-    if (!read_key_or_error(player, error)) return false;
-    if (source != player) { error = "caster changed"; return false; }
+    PlayerKeys who;
+    if (!who.read(error)) return false;
+    if (!server_commands::is_player(source, who.played, who.primary)) { error = "caster changed"; return false; }
     if (!ensure_damage_pass(error)) return false;
     Command cmd{};
     cmd.kind = CmdKind::Damage;
@@ -10501,8 +10864,8 @@ bool spawn_actor(void*, const SpawnActorRequest& req, std::string& error) {
         std::string ignored;
         (void)ensure_pacify_hooks(ignored);
     }
-    uint32_t player_key = 0;
-    if (!read_key_or_error(player_key, error)) return false;
+    PlayerKeys who;
+    if (!who.read(error)) return false;
 
     float base_x = req.x, base_y = req.y, base_z = req.z;
     float fwd_x = 0.0f, fwd_z = 1.0f, right_x = 1.0f, right_z = 0.0f;
@@ -10521,7 +10884,7 @@ bool spawn_actor(void*, const SpawnActorRequest& req, std::string& error) {
     }
     if (!req.has_pos) {
         float px = 0.0f, py = 0.0f, pz = 0.0f;
-        if (!seh_read_client_player_pos(px, py, pz)) {
+        if (!who.position(px, py, pz)) {
             error = "player position unavailable";
             return false;
         }
@@ -10538,8 +10901,10 @@ bool spawn_actor(void*, const SpawnActorRequest& req, std::string& error) {
         Command cmd{};
         cmd.kind = CmdKind::SpawnActor;
         cmd.spawn.owner = req.spawn_owner;
-        cmd.target_key = player_key;
+        cmd.target_key = who.primary;
+        cmd.source_key = who.played;
         cmd.character_key = req.character_key;
+        cmd.lifetime_ms = req.lifetime_s * 1000u;
         cmd.ally_group = req.ally_group;
         cmd.pacify = req.pacify;
         cmd.x = base_x + right_x * side;
@@ -10563,6 +10928,29 @@ bool despawn_actor(void*, uint64_t owner, uint32_t actor_key, std::string& error
         cmd.spawn = find_owned_spawn(state.spawns.actors, owner, actor_key);
     }
     if (!cmd.spawn.owner) { error = "spawned actor not found for this script"; return false; }
+    return enqueue_server(cmd, error);
+}
+
+bool move_spawned_actor(void*, const MoveActorRequest& req, std::string& error) {
+    if (!state.initialized) { error = "server command queue not installed"; return false; }
+    if (!state.spawn_ready || !state.server_teleport_3850_ready) {
+        error = "actor move CDAL IDs unavailable on this build";
+        return false;
+    }
+    Command cmd{};
+    cmd.kind = CmdKind::MoveActor;
+    {
+        SrwSharedGuard guard(state.spawned_lock);
+        cmd.spawn = find_owned_spawn(state.spawns.actors, req.spawn_owner, req.actor_key);
+    }
+    if (!cmd.spawn.owner) { error = "spawned actor not found for this script"; return false; }
+    cmd.x = req.x;
+    cmd.y = req.y;
+    cmd.z = req.z;
+    cmd.has_yaw = req.has_yaw;
+    cmd.yaw_deg = req.yaw_deg;
+    // The game's move always sets a rotation, so pass on the one it has.
+    if (!cmd.has_yaw) cmd.has_yaw = snapshot_provider::captured_yaw(cmd.spawn.actor_key, cmd.yaw_deg);
     return enqueue_server(cmd, error);
 }
 
@@ -10598,6 +10986,7 @@ bool list_spawned_actors(void*, uint64_t owner, std::vector<SpawnedActorInfo>& o
         info.x = r.x;
         info.y = r.y;
         info.z = r.z;
+        info.summoner_key = r.summoner_key;
         out.push_back(info);
     }
     ReleaseSRWLockShared(&state.spawned_lock);
@@ -10645,8 +11034,8 @@ bool spawn_prop(void*, const SpawnPropRequest& req, std::string& error) {
     }
     if (!validate_prop_prefab_path(resolved_path, error)) return false;
 
-    uint32_t player_key = 0;
-    if (!read_key_or_error(player_key, error)) return false;
+    PlayerKeys who;
+    if (!who.read(error)) return false;
 
     float base_x = req.x, base_y = req.y, base_z = req.z;
     float fwd_x = 0.0f, fwd_z = 1.0f, right_x = 1.0f, right_z = 0.0f;
@@ -10665,7 +11054,7 @@ bool spawn_prop(void*, const SpawnPropRequest& req, std::string& error) {
     }
     if (!req.has_pos) {
         float px = 0.0f, py = 0.0f, pz = 0.0f;
-        if (!seh_read_client_player_pos(px, py, pz)) {
+        if (!who.position(px, py, pz)) {
             error = "player position unavailable";
             return false;
         }
@@ -10683,7 +11072,8 @@ bool spawn_prop(void*, const SpawnPropRequest& req, std::string& error) {
         Command cmd{};
         cmd.kind = CmdKind::SpawnProp;
         cmd.spawn.owner = req.spawn_owner;
-        cmd.target_key = player_key;
+        cmd.target_key = who.primary;
+        cmd.source_key = who.played;
         cmd.gimmick_key = gkey;
         cmd.prop_scale = clamped_scale;
         std::memcpy(cmd.prefab_path, resolved_path.data(), resolved_path.size());
@@ -13918,6 +14308,13 @@ bool load_generic_table_layout(DataTableKind kind, GenericTableLayoutPod& lay, s
             return false;
         }
         break;
+    case DataTableKind::Factions:
+        lay.key_size = 4;
+        if (!req_addr(cdal::ids::FactionInfoManager::sInstance, lay.table_global)) {
+            error = "FactionInfoManager IDs unavailable on this build";
+            return false;
+        }
+        break;
     case DataTableKind::Stores:
         lay.key_size = 2;
         if (!req_addr(cdal::ids::StoreInfoManager::sInstance, lay.table_global)) {
@@ -14848,8 +15245,14 @@ bool install_damage_hook(std::string& error) {
                     if (pkey == 0 && state.addr_world_global && state.off_actor_key) {
                         (void)seh_read_controlled_key(pkey);
                     }
-                    const bool is_player_target = is_player_cont || (pkey != 0 && target_key == pkey);
-                    const bool is_player_attacker = (pkey != 0 && source_key == pkey);
+                    // The scales, life steal and attack speed belong to pkey, which is Kliff.
+                    // The events speak of the character being played.
+                    const uint32_t played = snapshot_provider::captured_player_key();
+                    const bool primary_target = is_player_cont || (pkey != 0 && target_key == pkey);
+                    const bool primary_attacker = (pkey != 0 && source_key == pkey);
+                    const bool split = played && pkey && played != pkey;
+                    const bool is_player_target = split ? target_key == played : primary_target;
+                    const bool is_player_attacker = server_commands::is_player(source_key, played, pkey);
                     const uint32_t flags =
                         (is_player_target ? 1u : 0u) |
                         (is_player_attacker ? 2u : 0u) |
@@ -14860,13 +15263,13 @@ bool install_damage_hook(std::string& error) {
                         wave21_api::push_combat_damage(target_key, source_key, final_delta, amount, flags, native_flag);
                     }
                     if (is_server && final_delta < 0) {
-                        if (is_player_attacker && !is_player_target) {
+                        if (primary_attacker && !primary_target) {
                             state.last_player_attack_ms.store(GetTickCount64(), std::memory_order_release);
                         }
                         if (want_hit && abs_delta >= 500) {
                             wave21_api::push_attack_hit(target_key, source_key, final_delta, amount, flags, native_flag);
                         }
-                        if (want_lifesteal && !is_player_target && is_player_attacker && abs_delta > 0) {
+                        if (want_lifesteal && !primary_target && primary_attacker && abs_delta > 0) {
                             const int64_t heal = clamp_llround_pos(static_cast<double>(abs_delta) * static_cast<double>(ls_ratio), 0);
                             if (heal > 0 && heal < 1000000000LL) {
                                 state.pending_lifesteal_hp.fetch_add(heal, std::memory_order_acq_rel);
@@ -15278,6 +15681,12 @@ bool queue_apply_buff(void*, uint32_t actor_key, uint16_t buff_row, uint32_t dur
         !cdal_build_supports(cdal::ids::BuffRecord::Construct, 0) ||
         !cdal_build_supports(cdal::ids::pa::ServerSkillActorComponent::vftable, 0)) {
         error = "ServerSkillActorComponent buff application IDs unavailable on this build";
+        return false;
+    }
+    if (buff_row == 0xFFFFu && (!cdal_build_supports(cdal::ids::SkillInfo::sTable, 0) ||
+                                !cdal_build_supports(cdal::ids::SkillInfo::Lookup, 0) ||
+                                !cdal_build_supports(cdal::ids::SkillInfo::BuffLevelList, 0))) {
+        error = "applying a skill without a buff_row is unavailable on this build";
         return false;
     }
     if (actor_key == 0 && !read_key_or_error(actor_key, error)) return false;
@@ -16138,11 +16547,11 @@ int seh_quest_map_dump(std::uintptr_t mgr, const QuestMapLayout& lay, QuestPod* 
     }
 }
 
-void enrich_quest_entries(std::vector<QuestStatusEntry>& entries) {
+void enrich_entries(DataTableKind kind, std::vector<QuestStatusEntry>& entries) {
     if (entries.empty()) return;
     server_queue::GenericTableLayoutPod lay{};
     std::string ignored;
-    if (!server_queue::load_generic_table_layout(DataTableKind::Quests, lay, ignored)) return;
+    if (!server_queue::load_generic_table_layout(kind, lay, ignored)) return;
     uint32_t cap = 0, pool_sz = 0;
     std::uintptr_t rows = 0, empty_row = 0, pool = 0;
     if (server_queue::seh_read_generic_table_header(&lay, cap, rows, empty_row, pool, pool_sz) != 0 ||
@@ -16171,6 +16580,8 @@ void enrich_quest_entries(std::vector<QuestStatusEntry>& entries) {
         }
     }
 }
+
+void enrich_quest_entries(std::vector<QuestStatusEntry>& entries) { enrich_entries(DataTableKind::Quests, entries); }
 
 bool read_quest_status(void*, uint32_t id_or_key, QuestStatusEntry& out, std::string& error) {
     out = {};
@@ -16224,6 +16635,10 @@ namespace tracked_dest {
 namespace td = bsx::lua::tracked_destination;
 td::Sequence sequence;
 
+constexpr auto copy = [](std::uintptr_t at, auto& dest) noexcept {
+    return snapshot_provider::seh_copy(&dest, reinterpret_cast<const void*>(at), sizeof dest);
+};
+
 struct Verified {
     td::Layout layout;
     std::string refusal;
@@ -16273,13 +16688,11 @@ Verified verify() {
     return {l, {}};
 }
 
-bool read(void*, TrackedDestinationSnapshot& out, std::string& error) {
+// The actor in ClientActorManager::ControlledActor, which has the quest component. While another character is
+// controlled that is still the primary actor; quest state has not been checked in that case.
+bool quest_actor(std::uintptr_t& manager, std::uintptr_t& actor, std::string& error) {
     using snapshot_provider::state;
-    out = {};
     if (!state.initialized) { error = "snapshot provider not installed"; return false; }
-    static const Verified verified = verify();
-    if (!verified.refusal.empty()) { error = verified.refusal; return false; }
-    std::uintptr_t manager = 0;
     uint64_t tick = 0;
     {
         SrwSharedGuard guard(state.lock);
@@ -16291,17 +16704,23 @@ bool read(void*, TrackedDestinationSnapshot& out, std::string& error) {
         error = "actor snapshot not captured yet or stale";
         return false;
     }
-    const auto copy = [](std::uintptr_t at, auto& dest) noexcept {
-        return snapshot_provider::seh_copy(&dest, reinterpret_cast<const void*>(at), sizeof dest);
-    };
-    // The quest component is on the actor in ClientActorManager::ControlledActor. While another character is
-    // controlled that is still the primary actor; quest state has not been checked in that case.
-    std::uintptr_t actor = 0, after = 0, vt = 0;
+    std::uintptr_t vt = 0;
     if (!copy(manager + state.off_mgr_controlled, actor) || !td::plausible(actor) || !copy(actor, vt) || !vt ||
         (vt != state.vt_client_normal && vt != state.vt_client_child)) {
         error = "the player's actor is not available";
         return false;
     }
+    return true;
+}
+
+bool read(void*, TrackedDestinationSnapshot& out, std::string& error) {
+    using snapshot_provider::state;
+    out = {};
+    if (!state.initialized) { error = "snapshot provider not installed"; return false; }
+    static const Verified verified = verify();
+    if (!verified.refusal.empty()) { error = verified.refusal; return false; }
+    std::uintptr_t manager = 0, actor = 0, after = 0;
+    if (!quest_actor(manager, actor, error)) return false;
     td::Sample s;
     if (const char* why = td::sample(verified.layout, actor, s, copy)) { error = why; return false; }
     if (!copy(manager + state.off_mgr_controlled, after) || after != actor ||
@@ -16330,6 +16749,185 @@ bool read(void*, TrackedDestinationSnapshot& out, std::string& error) {
 
 void reset(void*) { sequence.reset(); }
 }  // namespace tracked_dest
+
+// Quest and mission states from the client's own quest manager, found from the controlled actor. The quest
+// functions above use whichever manager the game asked last, so two reads can come from the client and the
+// server; comparing copies over time needs one manager.
+namespace quest_states {
+namespace td = bsx::lua::tracked_destination;
+using tracked_dest::copy;
+
+struct Verified {
+    td::Layout walk;
+    QuestMapLayout quests;
+    MissionMapLayout missions;
+    std::uintptr_t parent_quest = 0, start_mission = 0;  // 0: no value on this build
+    std::string refusal;
+};
+
+const Verified& verified() {
+    static const Verified resolved = [] {
+        using namespace cdal::ids;
+        constexpr uint32_t ids[]{
+            WorldSystem::sInstance, WorldSystem::ActorManager, ClientActorManager::ControlledActor, Actor::Components,
+            pa::ClientNormalInGameActor::vftable, pa::ClientChildOnlyInGameActor::vftable,
+            ActorComponents::SelfQuest, pa::ClientSelfQuestActorComponent::vftable,
+            ClientSelfQuestActorComponent::QuestManager, pa::ClientQuestManager::vftable,
+            CommonQuestManager::HasStartedQuest, CommonQuestManager::HasStartedMission
+        };
+        constexpr auto count = static_cast<uint32_t>(std::size(ids));
+        const auto refuse = [&](std::string why) {
+            report_cdal_feature_ids("BSX.Lua", "QuestStates", false, why.c_str(), ids, count);
+            Verified v;
+            v.refusal = "quest and mission states unavailable on this build: " + std::move(why);
+            return v;
+        };
+        char missing[1024]{};
+        if (cdal_require(ids, count, missing, sizeof missing) != CDAL_OK)
+            return refuse(missing[0] ? missing : cdal_last_error());
+        for (const auto id : ids)
+            if (!cdal_build_supports(id, 0)) return refuse("it needs stored IDs on an exact build");
+        const auto offset = [](uint32_t id, std::uintptr_t& dst) {
+            uint64_t v = 0;
+            if (!cdal_build_supports(id, 0) || cdal_value(id, &v) != CDAL_OK || v > 0x10000) return false;
+            dst = static_cast<std::uintptr_t>(v);
+            return true;
+        };
+        Verified v;
+        if (!offset(Actor::Components, v.walk.actor_components) || !offset(ActorComponents::SelfQuest, v.walk.self_quest) ||
+            !offset(ClientSelfQuestActorComponent::QuestManager, v.walk.quest_manager))
+            return refuse("an offset has no value");
+        v.walk.component_vtable = cdal_address(pa::ClientSelfQuestActorComponent::vftable);
+        v.walk.manager_vtable = cdal_address(pa::ClientQuestManager::vftable);
+        if (!v.walk.component_vtable || !v.walk.manager_vtable) return refuse("an address has no value");
+        std::string why;
+        if (!quest_map_layout(v.quests, why)) return refuse(why);
+        const auto code = cdal::hooks::read_original(cdal_address(CommonQuestManager::HasStartedMission), 0x110, nullptr, &why);
+        if (!decode_mission_map_layout(code.data(), code.size(), v.missions))
+            return refuse("mission map layout not recognised");
+        (void)offset(MissionInfo::ParentQuest, v.parent_quest);
+        (void)offset(QuestInfo::StartMission, v.start_mission);
+        report_cdal_feature_ids("BSX.Lua", "QuestStates", true, "", ids, count);
+        return v;
+    }();
+    return resolved;
+}
+
+const char* refusal(void*) {
+    const auto& v = verified();
+    return v.refusal.empty() ? nullptr : v.refusal.c_str();
+}
+
+bool read(void*, bool quests, bool missions, QuestStates& out, std::string& error) {
+    constexpr uint32_t quest_node_state = 0x50;  // as in seh_quest_map_lookup
+    out = {};
+    const auto& v = verified();
+    if (!v.refusal.empty()) { error = v.refusal; return false; }
+    std::uintptr_t actors = 0, actor = 0, after = 0;
+    if (!tracked_dest::quest_actor(actors, actor, error)) return false;
+    if (const char* why = td::quest_manager(v.walk, actor, out.manager, copy)) { error = why; return false; }
+    if ((quests && !quest_state::dump(out.manager, v.quests, quest_node_state, out.quests, copy)) ||
+        (missions && !quest_state::dump(out.manager, v.missions.map, v.missions.node_state, out.missions, copy)) ||
+        td::quest_manager(v.walk, actor, after, copy) || after != out.manager) {
+        error = "quest state changed during the read; try again";
+        return false;
+    }
+    return true;
+}
+
+// One field of a loaded definition row, and the row's key.
+template<class T>
+bool row_field(DataTableKind kind, uint32_t row, std::uintptr_t offset, uint32_t& key, T& value) {
+    server_queue::GenericTableLayoutPod lay{};
+    std::string ignored;
+    std::uintptr_t table = 0, entries = 0, at = 0, after = 0;
+    uint32_t capacity = 0;
+    if (!server_queue::load_generic_table_layout(kind, lay, ignored) || !copy(lay.table_global, table) || !table ||
+        !copy(table + lay.off_capacity, capacity) || row >= capacity || !copy(table + lay.off_dir, entries) || !entries)
+        return false;
+    const auto entry = entries + static_cast<std::uintptr_t>(row) * lay.stride + lay.off_entry_row;
+    return copy(entry, at) && at && copy(at + lay.off_key, key) && copy(at + offset, value) &&
+           copy(entry, after) && after == at;
+}
+
+void fill(QuestStatusEntry& e, uint8_t state) {
+    e.state = state;
+    e.started = state == 2u || state == 5u;
+    e.completed = state == 5u;
+}
+
+// The quest a mission belongs to, and whether the mission is the one the quest starts with.
+void add_quest(QuestStatusEntry& e, bool* first = nullptr) {
+    const auto& v = verified();
+    uint32_t key = 0, quest_row = UINT32_MAX;
+    uint16_t start = 0xFFFF;
+    if (!e.has_row || !v.parent_quest || !v.start_mission ||
+        !row_field(DataTableKind::Missions, e.row, v.parent_quest, key, quest_row) || key != e.key ||
+        quest_row == UINT32_MAX || !row_field(DataTableKind::Quests, quest_row, v.start_mission, key, start)) return;
+    e.has_quest_key = true;
+    e.quest_key = key;
+    if (first) *first = start == e.row;
+}
+
+bool describe(void*, DataTableKind kind, uint32_t key, QuestStatusEntry& out) {
+    out = {};
+    out.key = key;
+    std::vector<QuestStatusEntry> one{out};
+    enrich_entries(kind, one);
+    if (!one[0].has_row) return false;
+    out = std::move(one[0]);
+    if (kind == DataTableKind::Missions) add_quest(out);
+    return true;
+}
+
+bool mission_status(void*, uint32_t id_or_key, QuestStatusEntry& out, std::string& error) {
+    out = {};
+    QuestStates states;
+    if (!read(nullptr, true, true, states, error)) return false;
+    if (!describe(nullptr, DataTableKind::Missions, id_or_key, out)) {
+        TableRowHit hit;
+        std::string ignored;
+        if (id_or_key < 65535u && !quest_state::find(states.missions, id_or_key) &&
+            server_queue::read_table_row(nullptr, DataTableKind::Missions, id_or_key, hit, ignored) && hit.key) {
+            out.key = hit.key;
+            out.has_row = true;
+            out.row = hit.row;
+            out.name = std::move(hit.internal_name);
+        }
+    }
+    bool first = false;
+    add_quest(out, &first);
+    out.has_completion_seconds = false;
+    fill(out, first ? quest_state::find(states.quests, out.quest_key) : quest_state::find(states.missions, out.key));
+    return true;
+}
+
+bool active_missions(void*, std::vector<QuestStatusEntry>& out, std::string& error) {
+    out.clear();
+    QuestStates states;
+    if (!read(nullptr, true, true, states, error)) return false;
+    const auto& v = verified();
+    // A quest's first mission has no state of its own in the map: the game answers with the quest's.
+    std::unordered_map<uint32_t, uint8_t> own;
+    for (const auto& m : states.missions) own.emplace(m.key, m.state);
+    std::vector<QuestStatusEntry> quests;
+    for (const auto& q : states.quests) { quests.emplace_back(); quests.back().key = q.key; fill(quests.back(), q.state); }
+    enrich_quest_entries(quests);
+    for (const auto& q : quests) {
+        uint32_t key = 0, mission_key = 0;
+        uint16_t start = 0xFFFF, unused = 0;
+        if (q.has_row && v.start_mission && row_field(DataTableKind::Quests, q.row, v.start_mission, key, start) &&
+            start != 0xFFFF && row_field(DataTableKind::Missions, start, 0, mission_key, unused) && mission_key)
+            own[mission_key] = q.state;
+    }
+    out.reserve(own.size());
+    for (const auto& [key, state] : own) { out.emplace_back(); out.back().key = key; fill(out.back(), state); }
+    enrich_entries(DataTableKind::Missions, out);
+    for (auto& e : out) { e.has_completion_seconds = false; add_quest(e); }
+    std::sort(out.begin(), out.end(), [](const auto& a, const auto& b) { return a.key < b.key; });
+    return true;
+}
+}  // namespace quest_states
 
 bool read_active_quests(void*, std::vector<QuestStatusEntry>& out, std::string& error) {
     out.clear();
@@ -16996,7 +17594,7 @@ void copy_tag(char (&dst)[64], const char* src) noexcept {
 
 using FishResultHook = cdal::hooks::FunctionHook<uint8_t (*)(void*, void*)>;
 using RewardTimerHook = cdal::hooks::FunctionHook<void* (*)(void*, int32_t*, void*)>;
-using AutoPickupHandlerHook = cdal::hooks::FunctionHook<void* (*)(void*, int32_t*, void*, void*)>;
+using AutoPickupHandlerHook = cdal::hooks::FunctionHook<void* (*)(void*, int32_t*, void*, void*, void*)>;
 using LearnSkillReqHook = cdal::hooks::FunctionHook<void* (*)(void*, int32_t*, void*)>;
 using ResetSkillsReqHook = cdal::hooks::FunctionHook<void* (*)(void*, int32_t*, void*)>;
 using PetSpawnHook = cdal::hooks::FunctionHook<int32_t* (*)(void*, int32_t*, uint64_t)>;
@@ -17273,9 +17871,10 @@ void* __cdecl reward_timer_detour(void* desc, int32_t* result, void* env) {
     return ret;
 }
 
-void* __cdecl auto_pickup_detour(void* handler, int32_t* result, void* ev_rec, void* target_actor) {
+// The event record is the fifth argument, on the stack. What `a3` holds isn't established.
+void* __cdecl auto_pickup_detour(void* handler, int32_t* result, void* a3, void* target_actor, void* ev_rec) {
     void* ret = (g_w21.auto_pickup_hook && g_w21.auto_pickup_hook->original())
-        ? g_w21.auto_pickup_hook->original()(handler, result, ev_rec, target_actor)
+        ? g_w21.auto_pickup_hook->original()(handler, result, a3, target_actor, ev_rec)
         : result;
     Wave21EventRecord rec{};
     rec.kind = Wave21EventKind::LootPickup;
@@ -17538,7 +18137,7 @@ void emit_buff_ack(void* comp, const void* info, Wave21EventKind kind) noexcept 
     rec.i32_a = static_cast<int32_t>(fields[2]); // skill_level
     rec.i32_b = static_cast<int32_t>(fields[3]); // buff_index
     rec.u64_a = (static_cast<uint64_t>(fields[4]) << 32) | static_cast<uint64_t>(fields[5]); // high=uid, low=caster_key
-    rec.b0 = (pkey != 0 && actor_key == pkey) ? 1 : 0;
+    rec.b0 = server_commands::is_player(actor_key, snapshot_provider::captured_player_key(), pkey) ? 1 : 0;
     push_event(rec);
 }
 
@@ -19615,6 +20214,8 @@ Requirements cdal_requirements(const bsx_interface* api) {
     out.snapshot_focused_player = snapshot_provider::snapshot_focused_player;
     out.snapshot_focused_links = snapshot_provider::snapshot_focused_links;
     out.player_link_refusal = snapshot_provider::player_link_refusal;
+    out.wanted_refusal = snapshot_provider::wanted_refusal;
+    out.read_wanted = snapshot_provider::read_wanted;
     out.snapshot_stat = snapshot_provider::snapshot_stat;
     out.read_map_marker = snapshot_provider::read_map_marker;
     out.reset_map_marker = snapshot_provider::reset_map_marker;
@@ -19737,6 +20338,11 @@ Requirements cdal_requirements(const bsx_interface* api) {
     out.read_active_buffs = wave16_api::read_active_buffs;
     out.read_quest_status = wave16_api::read_quest_status;
     out.read_active_quests = wave16_api::read_active_quests;
+    out.read_mission_status = wave16_api::quest_states::mission_status;
+    out.read_active_missions = wave16_api::quest_states::active_missions;
+    out.quest_states_refusal = wave16_api::quest_states::refusal;
+    out.read_quest_states = wave16_api::quest_states::read;
+    out.describe_key = wave16_api::quest_states::describe;
     out.read_faction_agreement = wave16_api::read_faction_agreement;
     out.read_sublevels = wave16_api::read_sublevels;
     out.read_equipped_dyes = wave16_api::read_equipped_dyes;
@@ -20930,6 +21536,7 @@ Requirements cdal_requirements(const bsx_interface* api) {
     };
     out.spawn_actor = server_queue::spawn_actor;
     out.despawn_owned_actor = server_queue::despawn_actor;
+    out.move_owned_actor = server_queue::move_spawned_actor;
     out.clear_owned_actors = server_queue::clear_spawned_actors;
     out.list_owned_actors = server_queue::list_spawned_actors;
     out.spawn_prop = server_queue::spawn_prop;

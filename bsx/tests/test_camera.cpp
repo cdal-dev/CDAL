@@ -564,11 +564,37 @@ int main(int argc, char** argv) {
         CHECK(cam_host->set_ambient_roll(cam_host->context, &lua_plugin, 12.0f, err, sizeof err) == BSX_E_BUSY);
         CHECK(cam_host->set_dof(cam_host->context, &lua_plugin, 1, 1, 8.0f, 50.0f, 2.0f, 5.0f, err, sizeof err) == BSX_E_BUSY);
 
-        // Release BodyEditor -> normal camera resumes cleanly.
+        // The lease owner sets depth of field for itself, without touching a script's values.
+        CHECK(cam->set_dof(cam->context, 0, 1, 8.0f, 50.0f, 2.0f, 5.0f, err, sizeof err) == BSX_E_ARGS);
+        CHECK(cam->set_dof(cam->context, lease_a + 1, 1, 8.0f, 50.0f, 2.0f, 5.0f, err, sizeof err) == BSX_E_NOT_FOUND);
+        CHECK(cam->set_dof(cam->context, lease_a, 1, 8.0f, 50.0f, 0.1f, 5.0f, err, sizeof err) == BSX_E_ARGS);
+        CHECK(std::strstr(err, "aperture") != nullptr);
+        dof_reason = "fields moved";
+        CHECK(cam->set_dof(cam->context, lease_a, 1, 8.0f, 50.0f, 2.0f, 5.0f, err, sizeof err) == BSX_E_UNAVAILABLE);
+        dof_reason.clear();
+        simulate_render_frame(*mgr, sim_direct, 0.0f, 65.0f);
+        CHECK(!sim_direct.post.dof_override_active); // none of the refused calls left anything behind
+        CHECK(cam->set_dof(cam->context, lease_a, 1, 8.0f, 50.0f, 2.0f, 5.0f, err, sizeof err) == BSX_OK);
+        simulate_render_frame(*mgr, sim_direct, 0.0f, 65.0f);
+        CHECK(sim_direct.post.dof_override_active && sim_direct.post.dof_enabled);
+        CHECK(nearf(sim_direct.post.dof_focus, 8.0f) && nearf(sim_direct.post.dof_focal, 50.0f) &&
+              nearf(sim_direct.post.dof_aperture, 2.0f) && nearf(sim_direct.post.dof_bokeh, 5.0f));
+        CHECK(cam->set_dof(cam->context, lease_a, 0, 8.0f, 50.0f, 2.0f, 5.0f, err, sizeof err) == BSX_OK);
+        simulate_render_frame(*mgr, sim_direct, 0.0f, 65.0f);
+        CHECK(sim_direct.post.dof_override_active && !sim_direct.post.dof_enabled);
+        CHECK(cam->reset_dof(cam->context, lease_a, err, sizeof err) == BSX_OK);
+        simulate_render_frame(*mgr, sim_direct, 0.0f, 65.0f);
+        CHECK(!sim_direct.post.dof_override_active);
+        CHECK(cam->set_dof(cam->context, lease_a, 1, 8.0f, 50.0f, 2.0f, 5.0f, err, sizeof err) == BSX_OK);
+
+        // Release BodyEditor -> normal camera resumes cleanly, and its depth of field ends with the lease.
         CHECK(cam->release(cam->context, lease_a) == BSX_OK);
         CHECK(cam->is_active(cam->context, lease_a) == 0);
         CHECK(!mgr->should_suppress_rotation() && !mgr->should_suppress_input());
         CHECK(!mgr->on_get_camera_transform(0x12345678ULL, tx, ty, tz));
+        simulate_render_frame(*mgr, sim_direct, 0.0f, 65.0f);
+        CHECK(!sim_direct.post.dof_override_active);
+        CHECK(cam->reset_dof(cam->context, lease_a, err, sizeof err) == BSX_E_NOT_FOUND);
         CHECK(cam->set_pose(cam->context, lease_a, pos1, fwd1, nullptr, err, sizeof err) == BSX_E_NOT_FOUND);
 
         // 8. Ambient Lua FOV/roll/DOF (Crimson Frame workflow without Free Cam, then with Free Cam,
@@ -584,6 +610,9 @@ int main(int argc, char** argv) {
         CHECK(!mgr->should_override_fov(eff_fov));
         simulate_render_frame(*mgr, sim_direct, 0.0f, 65.0f);
         CHECK(!sim_direct.post.dof_override_active);
+        CHECK(cam->set_dof(cam->context, lease_a, 1, 9.0f, 50.0f, 2.0f, 5.0f, err, sizeof err) == BSX_OK);
+        simulate_render_frame(*mgr, sim_direct, 0.0f, 65.0f);
+        CHECK(nearf(sim_direct.post.dof_focus, 9.0f));
         CHECK(cam->get_pose(cam->context, &pose, err, sizeof err) == BSX_OK);
         CHECK(nearf(pose.roll_deg, 0.0f));
 

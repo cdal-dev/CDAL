@@ -879,9 +879,14 @@ const LUA_API_RELEASES: [(u32, &str); 3] = [(8, "0.8"), (9, "0.8.2"), (10, "0.10
 
 /// Lua functions added without raising `lua_api`, and the lowest CDAL version that has them. For a function no
 /// release has yet, write the version after the newest release.
-const LUA_FUNCTION_RELEASES: [(&str, &str); 23] = [
+const LUA_FUNCTION_RELEASES: [(&str, &str); 28] = [
     ("mount_changed", "0.12"),
     ("grab_changed", "0.12"),
+    ("quest_changed", "0.12"),
+    ("mission_changed", "0.12"),
+    ("wanted_changed", "0.12"),
+    ("game.missions.", "0.12"),
+    ("game.wanted.", "0.12"),
     ("appearance_ready", "0.11"),
     ("bsx.custom_ui.", "0.11"),
     ("bsx.mods.caller(", "0.11"),
@@ -906,6 +911,9 @@ const LUA_FUNCTION_RELEASES: [(&str, &str); 23] = [
 ];
 
 pub(crate) const PLAYER_LINK_EVENTS: [&str; 2] = ["mount_changed", "grab_changed"];
+
+/// Quest, mission and wanted states (Lua API 10).
+pub(crate) const STATE_READS: [&str; 5] = ["quest_changed", "mission_changed", "wanted_changed", "game.missions.", "game.wanted."];
 
 /// What reads or changes the character's live look (Lua API 10, and `set_decoration` and `rebuild` from API 7).
 pub(crate) const LOOK_READS: [&str; 8] = [
@@ -1661,6 +1669,7 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, raw: &[u8], latest:
         || lua_text.contains("game.buffs.active")
         || lua_text.contains("game.quests.status")
         || lua_text.contains("game.quests.active")
+        || STATE_READS.iter().any(|name| lua_text.contains(name))
         || lua_text.contains("game.factions.agreement")
         || lua_text.contains("game.skills.sublevel")
         || lua_text.contains("game.ui.observed_panels")
@@ -1912,6 +1921,10 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, raw: &[u8], latest:
     let mut api_locs: Vec<String> = vec!["script.json".into()];
     let mut tier_errs: Vec<String> = Vec::new();
     let mut tier_locs: Vec<String> = vec!["script.json".into()];
+    if api < 10 && STATE_READS.iter().any(|name| lua_text.contains(name)) {
+        api_errs.push("quest_changed, mission_changed, wanted_changed, game.missions and game.wanted require \"lua_api\": 10".into());
+        api_locs.extend(find_lua_locs(&lua_sources, &STATE_READS));
+    }
     if api < 10 && uses_player_links {
         api_errs.push("mount_changed and grab_changed require \"lua_api\": 10".into());
         api_locs.extend(find_lua_locs(&lua_sources, &PLAYER_LINK_EVENTS));
@@ -2274,8 +2287,8 @@ mod tests {
         assert_eq!(lua_required_cdal(4, "bsx.custom_ui.mount_file(id, 'ui.json')"), ("0.11", Some("bsx.custom_ui")));
         assert_eq!(lua_required_cdal(8, "game.interaction.name(key)"), ("0.12", Some("game.interaction.name")));
         assert_eq!(lua_required_cdal(10, "panel:text_wrapped(\"x\")"), ("0.11", Some("text_wrapped")));
-        for event in PLAYER_LINK_EVENTS {
-            assert_eq!(lua_required_cdal(10, event), ("0.12", Some(event)));
+        for event in PLAYER_LINK_EVENTS.into_iter().chain(STATE_READS) {
+            assert_eq!(lua_required_cdal(10, event), ("0.12", Some(event.trim_end_matches('.'))));
         }
     }
 

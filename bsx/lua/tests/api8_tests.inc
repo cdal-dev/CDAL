@@ -297,8 +297,17 @@ void api8_tests(const fs::path& root) {
             assert(has_b and entry.uid == 1001)
             assert(game.buffs.apply(2, 5000))
             assert(#game.buffs.active() == 2)
+            -- A skill instead of a buff
+            assert(game.buffs.apply(nil, 5000, nil, { skill_row = 77, skill_level = 3, buff_index = 1 }))
+            local from_skill = game.buffs.active()[3]
+            assert(from_skill.skill_row == 77 and from_skill.buff_row == nil)
+            local none, why = game.buffs.apply(nil, 5000)
+            assert(none == nil and why:find('skill_row', 1, true))
+            none, why = game.buffs.apply(nil, 5000, nil, { skill_row = 70000 })
+            assert(none == nil and why:find('skill_row', 1, true))
+            assert(#game.buffs.active() == 3)
             assert(game.buffs.remove(1001))
-            assert(#game.buffs.active() == 1)
+            assert(#game.buffs.active() == 2)
             assert(game.buffs.clear())
             assert(#game.buffs.active() == 0)
 
@@ -1166,7 +1175,7 @@ void api8_tests(const fs::path& root) {
         CHECK(khost.status()[0].error_count == 0);
     }
     {
-        // 5. Native VFX override validation (color/emissive/glow/opacity/spawn_count/particle_scale/lifetime)
+        // 5. Native VFX override validation (color/emissive/glow/opacity/spawn_count/particle_scale/lifetime/spawn_shape)
         //    and bsx.ui.mouse() overlay state v2 bridge.
         const auto m_dir = root / "vfx_mouse";
         script(m_dir, "vfx_mouse_test", R"lua(
@@ -1181,8 +1190,14 @@ void api8_tests(const fs::path& root) {
                     spawn_count = 4,
                     particle_scale = 1.5,
                     lifetime = 2.5,
+                    spawn_shape = "sphere",
                 })
                 assert(h ~= nil and err == nil)
+
+                for _, shape in ipairs({ "owner", "Sphere", 2 }) do
+                    local bad_s, serr = game.vfx.spawn("fx_fire_blade_loop.level.effect", { spawn_shape = shape })
+                    assert(bad_s == nil and serr:find("spawn_shape must be", 1, true))
+                end
 
                 local bad_g, gerr = game.vfx.spawn("fx_fire_blade_loop.level.effect", {
                     glow = -1.0,
@@ -1256,6 +1271,7 @@ void api8_tests(const fs::path& root) {
         CHECK(captured.has_spawn_count && captured.spawn_count == 4u);
         CHECK(captured.has_particle_scale && std::fabs(captured.particle_scale - 1.5f) < 0.01f);
         CHECK(captured.has_lifetime && std::fabs(captured.lifetime - 2.5f) < 0.01f);
+        CHECK(captured.has_spawn_shape && captured.spawn_shape == 2u);
         CHECK(mhost.status()[0].error_count == 0);
     }
     {

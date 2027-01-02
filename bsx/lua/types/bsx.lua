@@ -294,8 +294,8 @@
 ---@field is_heal boolean # True when raw_delta > 0 (healing/restoration); false when damage.
 ---@field target_key integer # Target actor key (0 if unavailable).
 ---@field attacker_key integer # Attacker/source actor key when known (0 when unknown or environmental).
----@field is_player_target boolean # True when the controlled player took this damage/heal.
----@field is_player_attacker boolean # True when the controlled player is the attributed attacker.
+---@field is_player_target boolean # True when the character being played took this damage/heal.
+---@field is_player_attacker boolean # True when the character being played is the attributed attacker.
 ---@field realm 'server'|'client'|'unknown' # Simulation actor realm where ApplyStatDelta executed.
 ---@field flag integer # Opaque native flag byte from ApplyStatDelta.
 
@@ -307,18 +307,66 @@
 ---@field raw_delta string # Exact signed decimal HP delta applied by StatusComponent::ApplyStatDelta.
 ---@field target_key integer # Target actor key (0 if unavailable).
 ---@field attacker_key integer # Attacker actor key when known (0 when unknown).
----@field is_player_target boolean # True when the controlled player took the hit.
----@field is_player_attacker boolean # True when the controlled player dealt the hit.
+---@field is_player_target boolean # True when the character being played took the hit.
+---@field is_player_attacker boolean # True when the character being played dealt the hit.
 ---@field realm 'server'|'client'|'unknown' # Simulation actor realm.
 ---@field flag integer # Opaque native flag byte.
 
 ---@class BsxKillEvent # Actor lethal HP transition delivered on FRAME (Lua API 8+; Safe tier).
 ---@field target_key integer # Killed actor key.
 ---@field killer_key integer # Killer actor key when known (0 when unknown).
----@field is_player_target boolean # True when the controlled player died.
----@field is_player_killer boolean # True when the controlled player scored the kill.
+---@field is_player_target boolean # True when the character being played died.
+---@field is_player_killer boolean # True when the character being played scored the kill.
 ---@field overkill string # Non-negative exact decimal overkill HP amount.
 ---@field realm 'server'|'client'|'unknown' # Simulation actor realm.
+---@field character_row? integer # This and the fields below describe the killed character as the last actor snapshot had it, and are left out when it wasn't in there (SnapshotProvider=1).
+---@field character_name? string
+---@field display_name? string
+---@field faction? integer
+---@field battle_order_type? integer # See BsxActorSnapshot.
+---@field tribe_key? integer # Stable key of the character's TribeInfo row, when that row is loaded.
+---@field tribe_name? string
+---@field tribe_crime_type? integer # See BsxActorSnapshot.
+---@field tribe_humanoid? boolean
+
+---@class BsxQuestChangedEvent # A quest's or mission's state changed, on FRAME (Safe, Lua API 10+, SnapshotProvider=1). Looked at twice a second, so states that last less than about a second can be missed.
+---@field key integer # Stable key of the quest (quest_changed) or mission (mission_changed).
+---@field row? integer
+---@field name? string # Left out while the definition isn't loaded.
+---@field display_name? string
+---@field state integer # 0 none, 1 branch, 2 running, 3 on hold, 4 closed, 5 complete.
+---@field state_name string # 'none', 'branch', 'execute', 'hold', 'close', 'complete' or 'unknown'.
+---@field previous_state integer
+---@field previous_state_name string
+---@field started boolean
+---@field completed boolean
+---@field quest_key? integer # mission_changed only: the quest the mission belongs to, when both definitions are loaded.
+
+---@class BsxWantedRecord
+---@field faction_key integer # Stable key of the faction that wants the player.
+---@field faction_name? string # Left out while the definition isn't loaded.
+---@field price integer # The bounty.
+---@field crime_type integer # 0 threat, 1 vandalism, 2 thief, 3 steal, 4 animal cruelty, 5 violence, 6 murder, 7 none.
+---@field crime_name string # 'threat', 'vandalism', 'thief', 'steal', 'animal_cruelty', 'violence', 'murder', 'none' or 'unknown'.
+
+---@class BsxWanted
+---@field actor_key integer # Controlled actor.
+---@field state integer # 0 normal, 1 witness, 2 arrest.
+---@field state_name string # 'normal', 'witness', 'arrest' or 'unknown'.
+---@field records BsxWantedRecord[] # One for each faction that wants the player, highest price first. Empty when there is none.
+
+---@class BsxWantedChangedEvent # The controlled character's wanted state or one faction's bounty changed, on FRAME (Safe, Lua API 10+, SnapshotProvider=1). One event for each faction record that changed.
+---@field actor_key integer # Controlled actor.
+---@field state integer # 0 normal, 1 witness, 2 arrest.
+---@field state_name string
+---@field previous_state integer
+---@field previous_state_name string
+---@field faction_key? integer # This and the fields below are left out when only the state changed.
+---@field faction_name? string
+---@field price? integer # 0 when the faction's record is gone.
+---@field previous_price? integer # 0 when the record is new.
+---@field crime_type? integer # See BsxWantedRecord.
+---@field crime_name? string
 
 ---@class BsxJustActionEvent # Perfect guard / evade window pass delivered on FRAME (Lua API 8+; Safe tier).
 ---@field is_guard boolean # True for guard window evaluation, false for evade window.
@@ -342,7 +390,7 @@
 ---@field buff_index integer # Sub-index within the skill/buff (+0x0C).
 ---@field uid integer # Unique server buff instance ID (+0x10).
 ---@field caster_key integer # Caster actor key (+0x14).
----@field is_player boolean # True when actor_key matches the controlled player.
+---@field is_player boolean # True when actor_key is the character being played.
 
 ---@class BsxInteractionRequestEvent # Passive client interaction-preemption packet observed on ClientRequest::SendPacket and delivered on FRAME (Lua API 8+; Safe tier).
 ---@field actor_key integer # Requesting actor key (usually the controlled player).
@@ -431,6 +479,10 @@
 ---@field display_name? string
 ---@field faction? integer
 ---@field battle_order_type? integer # The game's own mark on the creature: 3 for nearly all animals that don't fight (birds, insects, small animals), another value for wolves, bears, people and bosses. Left out on game builds without a value for it.
+---@field tribe_key? integer # Stable key of the character's TribeInfo row. All tribe fields are left out while the row isn't loaded, and on game builds without values for them.
+---@field tribe_name? string
+---@field tribe_crime_type? integer # Which crime an attack on this tribe is, from the game's own data: 4 animal cruelty, 5 violence (people and most machines), 7 none.
+---@field tribe_humanoid? boolean # The game's own mark.
 
 ---@class BsxActorList
 ---@field age_ms? integer # Snapshot age from game.actors() on Lua API 10+
@@ -553,7 +605,7 @@
 ---@field entry? boolean # With after = true: walk when the function is entered, after before; set runs at return.
 ---@field set BsxRuleSet[] # Operations per element; @ is the element's address ([@+0x10].u32). A false check step skips to the next element; a failed change with stop_on_failure stops the walk, the rest of set and jump/ret. Shares the 32 operations with before and set.
 
----@alias BsxEventName 'plugins_loaded'|'frame'|'save_load'|'equip'|'unequip'|'save_loaded'|'equip_applied'|'unequip_applied'|'world_ready'|'title_screen'|'load_request'|'weapon_swap'|'quick_slot_use'|'quick_slot_use_after'|'stat_change'|'save_load_after'|'equip_after'|'unequip_after'|'load_request_after'|'weapon_swap_after'|'movie_after'|'battle_state_after'|'movie'|'battle_state'|'key'|'gamepad'|'hit'|'death'|'revive'|'zone_changed'|'weather_changed'|'language_changed'|'character_changed'|'fishing_result'|'loot_pickup'|'skill_learned'|'skill_reset'|'pet_summoned'|'quest_dialogue'|'journal_unlocked'|'minigame_record'|'boss_rush_event'|'combat_damage'|'weapon_draw'|'attack_hit'|'kill'|'just_action'|'groggy_changed'|'buff_applied'|'buff_removed'|'interaction_request'|'interaction_received'|'interaction_result'|'appearance_ready'|'mount_changed'|'grab_changed'
+---@alias BsxEventName 'plugins_loaded'|'frame'|'save_load'|'equip'|'unequip'|'save_loaded'|'equip_applied'|'unequip_applied'|'world_ready'|'title_screen'|'load_request'|'weapon_swap'|'quick_slot_use'|'quick_slot_use_after'|'stat_change'|'save_load_after'|'equip_after'|'unequip_after'|'load_request_after'|'weapon_swap_after'|'movie_after'|'battle_state_after'|'movie'|'battle_state'|'key'|'gamepad'|'hit'|'death'|'revive'|'zone_changed'|'weather_changed'|'language_changed'|'character_changed'|'fishing_result'|'loot_pickup'|'skill_learned'|'skill_reset'|'pet_summoned'|'quest_dialogue'|'journal_unlocked'|'minigame_record'|'boss_rush_event'|'combat_damage'|'weapon_draw'|'attack_hit'|'kill'|'just_action'|'groggy_changed'|'buff_applied'|'buff_removed'|'interaction_request'|'interaction_received'|'interaction_result'|'appearance_ready'|'mount_changed'|'grab_changed'|'quest_changed'|'mission_changed'|'wanted_changed'
 
 ---@class CdalRule # Native Lua API 3; removed on stop, error or reload. Methods return true or nil and a reason.
 local rule = {}
@@ -1769,6 +1821,9 @@ bsx.draw = {}
 ---@overload fun(event: 'appearance_ready', callback: fun(e: BsxAppearanceReadyEvent)): BsxHandle?
 ---@overload fun(event: 'mount_changed', callback: fun(e: BsxMountChangedEvent)): BsxHandle?
 ---@overload fun(event: 'grab_changed', callback: fun(e: BsxGrabChangedEvent)): BsxHandle?
+---@overload fun(event: 'quest_changed', callback: fun(e: BsxQuestChangedEvent)): BsxHandle?
+---@overload fun(event: 'mission_changed', callback: fun(e: BsxQuestChangedEvent)): BsxHandle?
+---@overload fun(event: 'wanted_changed', callback: fun(e: BsxWantedChangedEvent)): BsxHandle?
 ---@overload fun(event: 'fishing_result', callback: fun(e: BsxFishingResultEvent)): BsxHandle?
 ---@overload fun(event: 'loot_pickup', callback: fun(e: BsxLootPickupEvent)): BsxHandle?
 ---@overload fun(event: 'skill_learned', callback: fun(e: BsxSkillLearnedEvent)): BsxHandle?
@@ -2085,6 +2140,10 @@ function cdal.clock_rate(factor) end
 
 ---@class BsxQuests
 
+---@class BsxMissions
+
+---@class BsxWantedReader
+
 ---@class BsxStores
 
 ---@class BsxCraftTools
@@ -2153,6 +2212,16 @@ function cdal.clock_rate(factor) end
 ---@field completion_seconds number
 ---@field name? string
 ---@field display_name? string
+
+---@class BsxMissionStatus
+---@field key integer
+---@field row? integer
+---@field state integer # 0 none, 1 branch, 2 running, 3 on hold, 4 closed, 5 complete.
+---@field started boolean
+---@field completed boolean
+---@field name? string
+---@field display_name? string
+---@field quest_key? integer # The quest the mission belongs to, when both definitions are loaded.
 
 ---@class BsxSubLevel
 ---@field key integer
@@ -2875,6 +2944,8 @@ function cdal.clock_rate(factor) end
 ---@field skills BsxSkills # Lua API 6+.
 ---@field buffs BsxBuffs # Lua API 6+.
 ---@field quests BsxQuests # Lua API 6+.
+---@field missions BsxMissions # Lua API 10+.
+---@field wanted BsxWantedReader # Lua API 10+.
 ---@field stores BsxStores # Lua API 6+.
 ---@field craft_tools BsxCraftTools # Lua API 6+.
 ---@field recipes BsxRecipes # Lua API 7+.
@@ -2935,6 +3006,10 @@ game.skills = {}
 game.buffs = {}
 ---@type BsxQuests
 game.quests = {}
+---@type BsxMissions
+game.missions = {}
+---@type BsxWantedReader
+game.wanted = {}
 ---@type BsxStores
 game.stores = {}
 ---@type BsxCraftTools
@@ -3522,7 +3597,7 @@ function game.camera.set_free_cam_pos(x, y, z, fwd_x, fwd_y, fwd_z) end
 ---@return string? reason
 function game.camera.dof() end
 
----Override camera Depth of Field settings (`{ enabled?, focus_distance?, focal_length?, aperture?, bokeh_size? }`), or nil to restore native DOF (`[Lua] ServerCommands=1`). Changes approval, Lua API 4+.
+---Override camera Depth of Field settings (`{ enabled?, focus_distance?, focal_length?, aperture?, bokeh_size? }`), or nil to restore native DOF (`[Lua] ServerCommands=1`). Refused while a plugin holds the camera; that plugin has its own set_dof in BSX.Camera/1. Changes approval, Lua API 4+.
 ---@param options? BsxCameraDofOptions
 ---@return boolean? ok
 ---@return string? reason
@@ -4047,6 +4122,37 @@ function game.quests.status(id) end
 ---@return string? reason
 function game.quests.active(include_completed) end
 
+---Search loaded `MissionInfo` rows by row/key/name. Safe, Lua API 10+.
+---@param query? string
+---@param limit? integer
+---@param cursor? integer
+---@return table[]? rows
+---@return integer|string|nil next_or_reason
+function game.missions.find(query, limit, cursor) end
+
+---Read a loaded `MissionInfo` row (`row`, `key`, `name`). Safe, Lua API 10+.
+---@param row integer # Mission row ordinal `0..65534`.
+---@return table? info
+---@return string? reason
+function game.missions.info(row) end
+
+---Read a mission's state from the player's quest manager by key or row. A quest's first mission has the state of its quest, as in the game. Requires SnapshotProvider=1. Safe, Lua API 10+.
+---@param id integer # Mission key, or row.
+---@return BsxMissionStatus? status
+---@return string? reason
+function game.missions.status(id) end
+
+---List the missions the player's quest manager has a state for (`include_completed` defaults to `true`; pass `false` for running ones only). Thousands of entries, so don't call it every frame. Requires SnapshotProvider=1. Safe, Lua API 10+.
+---@param include_completed? boolean
+---@return BsxMissionStatus[]? missions
+---@return string? reason
+function game.missions.active(include_completed) end
+
+---Copy the controlled character's wanted state and the bounty of each faction. Requires SnapshotProvider=1. Safe, Lua API 10+.
+---@return BsxWanted? wanted
+---@return string? reason
+function game.wanted.read() end
+
 ---Query pairwise faction agreement between two faction IDs (`3` = allied/self, `4` = neutral/default, `5` = unknown/`0xFFFF`). Safe, Lua API 6+.
 ---@param faction_a integer # Faction ID `0..65535`.
 ---@param faction_b integer # Faction ID `0..65535`.
@@ -4488,7 +4594,7 @@ function game.interaction.auto_pickup() end
 ---@field can_tether boolean
 ---@field can_set_target boolean # Always false on 1.0.0.3732 (post-spawn EffectComponent::SetTargetRef is omitted).
 ---@field can_gpu_sync boolean # Always false on 1.0.0.3732 (pure-GPU clock/looping overrides fail closed).
----@field can_params boolean # True when spawn-time color, emissive, glow, opacity, spawn_count, particle_scale, and lifetime overrides (`EffectParameterMap::ApplyOverrides`, ID 695) are available.
+---@field can_params boolean # True when spawn-time color, emissive, glow, opacity, spawn_count, particle_scale, lifetime, and spawn_shape overrides (`EffectParameterMap::ApplyOverrides`, ID 695) are available.
 ---@field reason string
 ---@field last_error? string
 ---@field failed_spawns? integer
@@ -4541,6 +4647,7 @@ function game.interaction.auto_pickup() end
 ---@field spawn_count? integer # Optional emitter SpawnCount / SpawnCountMax override (`1..1000`) via ID 695.
 ---@field particle_scale? number # Optional ParticleScaleMinRatio / ParticleScaleMaxRatio override (`0.05..10.0`) via ID 695.
 ---@field lifetime? number # Optional ParticleLifeTime / ParticleLifeTimeMax override (`0.05..120.0` seconds) via ID 695.
+---@field spawn_shape? "point"|"box"|"sphere"|"cone"|"cylinder" # Optional SpawnVolumeType override for every emitter of the effect, via ID 695. For effects that start on a character's body and show nothing at a position.
 
 ---@class BsxVfxTransformOpts
 ---@field pos? BsxVfxVec3
@@ -5192,8 +5299,8 @@ function game.combat.stat_bonuses() end
 ---@return BsxActiveBuff|string? entry_or_reason
 function game.buffs.has(buff, actor_key) end
 
----Queue applying a server buff (`buff_row` or `BuffInfo` name, optional `duration_ms` default `10000`, `actor_key` default player, optional opts) (`[Lua] ServerCommands=1`). Changes approval, Lua API 8+.
----@param buff integer|string
+---Queue applying a server buff (`buff_row` or `BuffInfo` name, optional `duration_ms` default `10000`, `actor_key` default player, optional opts) (`[Lua] ServerCommands=1`). With `nil` as the buff, it applies the buff the skill `opts.skill_row` gives at `skill_level` (default 1); `buff_index` (default 0) picks another when that level has several. A level or index the skill doesn't have applies nothing. Changes approval, Lua API 8+.
+---@param buff integer|string|nil
 ---@param duration_ms? integer
 ---@param actor_key? integer
 ---@param opts? { skill_row?: integer, skill_level?: integer, buff_index?: integer }
@@ -5390,15 +5497,17 @@ function game.world.set_fast_travel_anywhere(enabled) end
 ---@field y? number # Explicit world Y coordinate.
 ---@field z? number # Explicit world Z coordinate.
 ---@field yaw? number # Optional facing yaw in degrees.
+---@field lifetime? integer # Seconds until BSX removes the actor (1..3600, default 600).
 
 ---@class BsxSpawnedActorEntry
 ---@field actor_key integer
 ---@field summon_id integer
 ---@field character_key integer
+---@field summoner_key? integer # Actor key of the character it was spawned for.
 ---@field mode 'passive'|'enemy'|'friendly'
 ---@field ally_group integer
 ---@field pacified boolean
----@field x number
+---@field x number # Where it was spawned or last moved to, not where it is now: read that from `game.actors`.
 ---@field y number
 ---@field z number
 
@@ -5422,6 +5531,16 @@ function game.world.spawn_actor(character_key, options) end
 ---@return boolean? ok
 ---@return string? reason
 function game.world.despawn_actor(actor_key) end
+
+---Queue moving an actor this script spawned (`[Lua] ServerCommands=1`). Without `yaw` it keeps the way it faces. Changes approval, Lua API 10+.
+---@param actor_key integer # Actor key or summon ID from `game.world.spawned_actors`.
+---@param x number
+---@param y number
+---@param z number
+---@param yaw? number # Facing yaw in degrees.
+---@return boolean? ok
+---@return string? reason
+function game.world.move_actor(actor_key, x, y, z, yaw) end
 
 ---Queue logging out / despawning all actors created via `game.world.spawn_actor` (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
 ---@return integer? cleared

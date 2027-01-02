@@ -129,6 +129,8 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
     "game.quests",
     "game.stores",
     "game.craft_tools",
+    "game.missions",
+    "game.wanted",
     "game.factions",
     "game.recipes",
     "game.fishing",
@@ -409,6 +411,27 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "statusNote": "Safe Lua API 10. Requires SnapshotProvider=1 and a checked layout. Brief states can be missed."
     },
     {
+      "name": "quest_changed",
+      "payload": "BsxQuestChangedEvent",
+      "doc": "Payload BsxQuestChangedEvent (A quest's or mission's state changed, on FRAME (Safe, Lua API 10+, SnapshotProvider=1). Looked at twice a second, so states that last less than about a second can be missed.): { key, row, name, display_name, state, state_name, previous_state, previous_state_name, ... }",
+      "status": "preview",
+      "statusNote": "Safe Lua API 10. Polled; requires SnapshotProvider=1 and a checked layout. Brief states can be missed."
+    },
+    {
+      "name": "mission_changed",
+      "payload": "BsxQuestChangedEvent",
+      "doc": "Payload BsxQuestChangedEvent (A quest's or mission's state changed, on FRAME (Safe, Lua API 10+, SnapshotProvider=1). Looked at twice a second, so states that last less than about a second can be missed.): { key, row, name, display_name, state, state_name, previous_state, previous_state_name, ... }",
+      "status": "preview",
+      "statusNote": "Safe Lua API 10. Polled; requires SnapshotProvider=1 and a checked layout. Brief states can be missed."
+    },
+    {
+      "name": "wanted_changed",
+      "payload": "BsxWantedChangedEvent",
+      "doc": "Payload BsxWantedChangedEvent (The controlled character's wanted state or one faction's bounty changed, on FRAME (Safe, Lua API 10+, SnapshotProvider=1). One event for each faction record that changed.): { actor_key, state, state_name, previous_state, previous_state_name, faction_key, faction_name, price, ... }",
+      "status": "preview",
+      "statusNote": "Safe Lua API 10. Polled; requires SnapshotProvider=1 and a checked layout. Brief states can be missed."
+    },
+    {
       "name": "fishing_result",
       "payload": "BsxFishingResultEvent",
       "doc": "Payload BsxFishingResultEvent: { matched, actor_key, category_key }",
@@ -495,7 +518,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
     {
       "name": "kill",
       "payload": "BsxKillEvent",
-      "doc": "Payload BsxKillEvent (Actor lethal HP transition delivered on FRAME (Lua API 8+; Safe tier).): { target_key, killer_key, is_player_target, is_player_killer, overkill, realm }",
+      "doc": "Payload BsxKillEvent (Actor lethal HP transition delivered on FRAME (Lua API 8+; Safe tier).): { target_key, killer_key, is_player_target, is_player_killer, overkill, realm, character_row, character_name, ... }",
       "status": "preview",
       "statusNote": "Public Alpha reactive combat event (lua_api: 8); report trigger edge cases via the API issue reporter."
     },
@@ -742,6 +765,18 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "name": "game.quests",
       "type": "BsxQuests",
       "doc": "Lua API 6+.",
+      "category": "game"
+    },
+    {
+      "name": "game.missions",
+      "type": "BsxMissions",
+      "doc": "Lua API 10+.",
+      "category": "game"
+    },
+    {
+      "name": "game.wanted",
+      "type": "BsxWantedReader",
+      "doc": "Lua API 10+.",
       "category": "game"
     },
     {
@@ -10642,7 +10677,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "name": "game.camera.set_dof",
       "category": "game.camera",
       "detail": "(options?) -> boolean?, string?",
-      "doc": "Override camera Depth of Field settings (`{ enabled?, focus_distance?, focal_length?, aperture?, bokeh_size? }`), or nil to restore native DOF (`[Lua] ServerCommands=1`). Changes approval, Lua API 4+.",
+      "doc": "Override camera Depth of Field settings (`{ enabled?, focus_distance?, focal_length?, aperture?, bokeh_size? }`), or nil to restore native DOF (`[Lua] ServerCommands=1`). Refused while a plugin holds the camera; that plugin has its own set_dof in BSX.Camera/1. Changes approval, Lua API 4+.",
       "insert": "game.camera.set_dof(",
       "tier": "changes",
       "luaApi": "Lua API 4+",
@@ -13500,6 +13535,207 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         {
           "type": "BsxQuestStatus[]?",
           "name": "quests",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.missions.find",
+      "category": "game.missions",
+      "detail": "(query?, limit?, cursor?) -> table[]?, integer|string|nil",
+      "doc": "Search loaded `MissionInfo` rows by row/key/name. Safe, Lua API 10+.",
+      "insert": "game.missions.find(",
+      "tier": "safe",
+      "luaApi": "Lua API 10+",
+      "status": "",
+      "statusNote": "",
+      "requires": {
+        "uses": [],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [
+        {
+          "name": "query?",
+          "type": "string",
+          "doc": ""
+        },
+        {
+          "name": "limit?",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "cursor?",
+          "type": "integer",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "table[]?",
+          "name": "rows",
+          "doc": ""
+        },
+        {
+          "type": "integer|string|nil",
+          "name": "next_or_reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.missions.info",
+      "category": "game.missions",
+      "detail": "(row) -> table?, string?",
+      "doc": "Read a loaded `MissionInfo` row (`row`, `key`, `name`). Safe, Lua API 10+.",
+      "insert": "game.missions.info(",
+      "tier": "safe",
+      "luaApi": "Lua API 10+",
+      "status": "",
+      "statusNote": "",
+      "requires": {
+        "uses": [],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [
+        {
+          "name": "row",
+          "type": "integer",
+          "doc": "Mission row ordinal `0..65534`."
+        }
+      ],
+      "returns": [
+        {
+          "type": "table?",
+          "name": "info",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.missions.status",
+      "category": "game.missions",
+      "detail": "(id) -> BsxMissionStatus?, string?",
+      "doc": "Read a mission's state from the player's quest manager by key or row. A quest's first mission has the state of its quest, as in the game. Requires SnapshotProvider=1. Safe, Lua API 10+.",
+      "insert": "game.missions.status(",
+      "tier": "safe",
+      "luaApi": "Lua API 10+",
+      "status": "",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "snapshots"
+        ],
+        "ini": [
+          "[Lua] SnapshotProvider=1"
+        ],
+        "changes": false,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [
+        {
+          "name": "id",
+          "type": "integer",
+          "doc": "Mission key, or row."
+        }
+      ],
+      "returns": [
+        {
+          "type": "BsxMissionStatus?",
+          "name": "status",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.missions.active",
+      "category": "game.missions",
+      "detail": "(include_completed?) -> BsxMissionStatus[]?, string?",
+      "doc": "List the missions the player's quest manager has a state for (`include_completed` defaults to `true`; pass `false` for running ones only). Thousands of entries, so don't call it every frame. Requires SnapshotProvider=1. Safe, Lua API 10+.",
+      "insert": "game.missions.active(",
+      "tier": "safe",
+      "luaApi": "Lua API 10+",
+      "status": "",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "snapshots"
+        ],
+        "ini": [
+          "[Lua] SnapshotProvider=1"
+        ],
+        "changes": false,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [
+        {
+          "name": "include_completed?",
+          "type": "boolean",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "BsxMissionStatus[]?",
+          "name": "missions",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.wanted.read",
+      "category": "game.wanted",
+      "detail": "() -> BsxWanted?, string?",
+      "doc": "Copy the controlled character's wanted state and the bounty of each faction. Requires SnapshotProvider=1. Safe, Lua API 10+.",
+      "insert": "game.wanted.read()",
+      "tier": "safe",
+      "luaApi": "Lua API 10+",
+      "status": "",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "snapshots"
+        ],
+        "ini": [
+          "[Lua] SnapshotProvider=1"
+        ],
+        "changes": false,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "BsxWanted?",
+          "name": "wanted",
           "doc": ""
         },
         {
@@ -18758,7 +18994,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "name": "game.buffs.apply",
       "category": "game.buffs",
       "detail": "(buff, duration_ms?, actor_key?, opts?) -> boolean?, string?",
-      "doc": "Queue applying a server buff (`buff_row` or `BuffInfo` name, optional `duration_ms` default `10000`, `actor_key` default player, optional opts) (`[Lua] ServerCommands=1`). Changes approval, Lua API 8+.",
+      "doc": "Queue applying a server buff (`buff_row` or `BuffInfo` name, optional `duration_ms` default `10000`, `actor_key` default player, optional opts) (`[Lua] ServerCommands=1`). With `nil` as the buff, it applies the buff the skill `opts.skill_row` gives at `skill_level` (default 1); `buff_index` (default 0) picks another when that level has several. A level or index the skill doesn't have applies nothing. Changes approval, Lua API 8+.",
       "insert": "game.buffs.apply(",
       "tier": "changes",
       "luaApi": "Lua API 8+",
@@ -18779,7 +19015,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "params": [
         {
           "name": "buff",
-          "type": "integer|string",
+          "type": "integer|string|nil",
           "doc": ""
         },
         {
@@ -20106,6 +20342,68 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
           "name": "actor_key",
           "type": "integer",
           "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.world.move_actor",
+      "category": "game.world",
+      "detail": "(actor_key, x, y, z, yaw?) -> boolean?, string?",
+      "doc": "Queue moving an actor this script spawned (`[Lua] ServerCommands=1`). Without `yaw` it keeps the way it faces. Changes approval, Lua API 10+.",
+      "insert": "game.world.move_actor(",
+      "tier": "changes",
+      "luaApi": "Lua API 10+",
+      "status": "",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "world",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [
+        {
+          "name": "actor_key",
+          "type": "integer",
+          "doc": "Actor key or summon ID from `game.world.spawned_actors`."
+        },
+        {
+          "name": "x",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "z",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "yaw?",
+          "type": "number",
+          "doc": "Facing yaw in degrees."
         }
       ],
       "returns": [
@@ -28824,12 +29122,12 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         {
           "name": "is_player_target",
           "type": "boolean",
-          "doc": "True when the controlled player took this damage/heal."
+          "doc": "True when the character being played took this damage/heal."
         },
         {
           "name": "is_player_attacker",
           "type": "boolean",
-          "doc": "True when the controlled player is the attributed attacker."
+          "doc": "True when the character being played is the attributed attacker."
         },
         {
           "name": "realm",
@@ -28881,12 +29179,12 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         {
           "name": "is_player_target",
           "type": "boolean",
-          "doc": "True when the controlled player took the hit."
+          "doc": "True when the character being played took the hit."
         },
         {
           "name": "is_player_attacker",
           "type": "boolean",
-          "doc": "True when the controlled player dealt the hit."
+          "doc": "True when the character being played dealt the hit."
         },
         {
           "name": "realm",
@@ -28917,12 +29215,12 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         {
           "name": "is_player_target",
           "type": "boolean",
-          "doc": "True when the controlled player died."
+          "doc": "True when the character being played died."
         },
         {
           "name": "is_player_killer",
           "type": "boolean",
-          "doc": "True when the controlled player scored the kill."
+          "doc": "True when the character being played scored the kill."
         },
         {
           "name": "overkill",
@@ -28933,6 +29231,230 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
           "name": "realm",
           "type": "'server'|'client'|'unknown'",
           "doc": "Simulation actor realm."
+        },
+        {
+          "name": "character_row?",
+          "type": "integer",
+          "doc": "This and the fields below describe the killed character as the last actor snapshot had it, and are left out when it wasn't in there (SnapshotProvider=1)."
+        },
+        {
+          "name": "character_name?",
+          "type": "string",
+          "doc": ""
+        },
+        {
+          "name": "display_name?",
+          "type": "string",
+          "doc": ""
+        },
+        {
+          "name": "faction?",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "battle_order_type?",
+          "type": "integer",
+          "doc": "See BsxActorSnapshot."
+        },
+        {
+          "name": "tribe_key?",
+          "type": "integer",
+          "doc": "Stable key of the character's TribeInfo row, when that row is loaded."
+        },
+        {
+          "name": "tribe_name?",
+          "type": "string",
+          "doc": ""
+        },
+        {
+          "name": "tribe_crime_type?",
+          "type": "integer",
+          "doc": "See BsxActorSnapshot."
+        },
+        {
+          "name": "tribe_humanoid?",
+          "type": "boolean",
+          "doc": ""
+        }
+      ]
+    },
+    "BsxQuestChangedEvent": {
+      "base": "",
+      "doc": "A quest's or mission's state changed, on FRAME (Safe, Lua API 10+, SnapshotProvider=1). Looked at twice a second, so states that last less than about a second can be missed.",
+      "fields": [
+        {
+          "name": "key",
+          "type": "integer",
+          "doc": "Stable key of the quest (quest_changed) or mission (mission_changed)."
+        },
+        {
+          "name": "row?",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "name?",
+          "type": "string",
+          "doc": "Left out while the definition isn't loaded."
+        },
+        {
+          "name": "display_name?",
+          "type": "string",
+          "doc": ""
+        },
+        {
+          "name": "state",
+          "type": "integer",
+          "doc": "0 none, 1 branch, 2 running, 3 on hold, 4 closed, 5 complete."
+        },
+        {
+          "name": "state_name",
+          "type": "string",
+          "doc": "'none', 'branch', 'execute', 'hold', 'close', 'complete' or 'unknown'."
+        },
+        {
+          "name": "previous_state",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "previous_state_name",
+          "type": "string",
+          "doc": ""
+        },
+        {
+          "name": "started",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "completed",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "quest_key?",
+          "type": "integer",
+          "doc": "mission_changed only: the quest the mission belongs to, when both definitions are loaded."
+        }
+      ]
+    },
+    "BsxWantedRecord": {
+      "base": "",
+      "doc": "",
+      "fields": [
+        {
+          "name": "faction_key",
+          "type": "integer",
+          "doc": "Stable key of the faction that wants the player."
+        },
+        {
+          "name": "faction_name?",
+          "type": "string",
+          "doc": "Left out while the definition isn't loaded."
+        },
+        {
+          "name": "price",
+          "type": "integer",
+          "doc": "The bounty."
+        },
+        {
+          "name": "crime_type",
+          "type": "integer",
+          "doc": "0 threat, 1 vandalism, 2 thief, 3 steal, 4 animal cruelty, 5 violence, 6 murder, 7 none."
+        },
+        {
+          "name": "crime_name",
+          "type": "string",
+          "doc": "'threat', 'vandalism', 'thief', 'steal', 'animal_cruelty', 'violence', 'murder', 'none' or 'unknown'."
+        }
+      ]
+    },
+    "BsxWanted": {
+      "base": "",
+      "doc": "",
+      "fields": [
+        {
+          "name": "actor_key",
+          "type": "integer",
+          "doc": "Controlled actor."
+        },
+        {
+          "name": "state",
+          "type": "integer",
+          "doc": "0 normal, 1 witness, 2 arrest."
+        },
+        {
+          "name": "state_name",
+          "type": "string",
+          "doc": "'normal', 'witness', 'arrest' or 'unknown'."
+        },
+        {
+          "name": "records",
+          "type": "BsxWantedRecord[]",
+          "doc": "One for each faction that wants the player, highest price first. Empty when there is none."
+        }
+      ]
+    },
+    "BsxWantedChangedEvent": {
+      "base": "",
+      "doc": "The controlled character's wanted state or one faction's bounty changed, on FRAME (Safe, Lua API 10+, SnapshotProvider=1). One event for each faction record that changed.",
+      "fields": [
+        {
+          "name": "actor_key",
+          "type": "integer",
+          "doc": "Controlled actor."
+        },
+        {
+          "name": "state",
+          "type": "integer",
+          "doc": "0 normal, 1 witness, 2 arrest."
+        },
+        {
+          "name": "state_name",
+          "type": "string",
+          "doc": ""
+        },
+        {
+          "name": "previous_state",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "previous_state_name",
+          "type": "string",
+          "doc": ""
+        },
+        {
+          "name": "faction_key?",
+          "type": "integer",
+          "doc": "This and the fields below are left out when only the state changed."
+        },
+        {
+          "name": "faction_name?",
+          "type": "string",
+          "doc": ""
+        },
+        {
+          "name": "price?",
+          "type": "integer",
+          "doc": "0 when the faction's record is gone."
+        },
+        {
+          "name": "previous_price?",
+          "type": "integer",
+          "doc": "0 when the record is new."
+        },
+        {
+          "name": "crime_type?",
+          "type": "integer",
+          "doc": "See BsxWantedRecord."
+        },
+        {
+          "name": "crime_name?",
+          "type": "string",
+          "doc": ""
         }
       ]
     },
@@ -29040,7 +29562,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         {
           "name": "is_player",
           "type": "boolean",
-          "doc": "True when actor_key matches the controlled player."
+          "doc": "True when actor_key is the character being played."
         }
       ]
     },
@@ -29445,6 +29967,26 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
           "name": "battle_order_type?",
           "type": "integer",
           "doc": "The game's own mark on the creature: 3 for nearly all animals that don't fight (birds, insects, small animals), another value for wolves, bears, people and bosses. Left out on game builds without a value for it."
+        },
+        {
+          "name": "tribe_key?",
+          "type": "integer",
+          "doc": "Stable key of the character's TribeInfo row. All tribe fields are left out while the row isn't loaded, and on game builds without values for them."
+        },
+        {
+          "name": "tribe_name?",
+          "type": "string",
+          "doc": ""
+        },
+        {
+          "name": "tribe_crime_type?",
+          "type": "integer",
+          "doc": "Which crime an attack on this tribe is, from the game's own data: 4 animal cruelty, 5 violence (people and most machines), 7 none."
+        },
+        {
+          "name": "tribe_humanoid?",
+          "type": "boolean",
+          "doc": "The game's own mark."
         }
       ]
     },
@@ -31466,6 +32008,52 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
           "name": "display_name?",
           "type": "string",
           "doc": ""
+        }
+      ]
+    },
+    "BsxMissionStatus": {
+      "base": "",
+      "doc": "",
+      "fields": [
+        {
+          "name": "key",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "row?",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "state",
+          "type": "integer",
+          "doc": "0 none, 1 branch, 2 running, 3 on hold, 4 closed, 5 complete."
+        },
+        {
+          "name": "started",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "completed",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "name?",
+          "type": "string",
+          "doc": ""
+        },
+        {
+          "name": "display_name?",
+          "type": "string",
+          "doc": ""
+        },
+        {
+          "name": "quest_key?",
+          "type": "integer",
+          "doc": "The quest the mission belongs to, when both definitions are loaded."
         }
       ]
     },
@@ -34762,6 +35350,16 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
           "doc": "Lua API 6+."
         },
         {
+          "name": "missions",
+          "type": "BsxMissions",
+          "doc": "Lua API 10+."
+        },
+        {
+          "name": "wanted",
+          "type": "BsxWantedReader",
+          "doc": "Lua API 10+."
+        },
+        {
           "name": "stores",
           "type": "BsxStores",
           "doc": "Lua API 6+."
@@ -35213,7 +35811,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         {
           "name": "can_params",
           "type": "boolean",
-          "doc": "True when spawn-time color, emissive, glow, opacity, spawn_count, particle_scale, and lifetime overrides (`EffectParameterMap::ApplyOverrides`, ID 695) are available."
+          "doc": "True when spawn-time color, emissive, glow, opacity, spawn_count, particle_scale, lifetime, and spawn_shape overrides (`EffectParameterMap::ApplyOverrides`, ID 695) are available."
         },
         {
           "name": "reason",
@@ -35462,6 +36060,11 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
           "name": "lifetime?",
           "type": "number",
           "doc": "Optional ParticleLifeTime / ParticleLifeTimeMax override (`0.05..120.0` seconds) via ID 695."
+        },
+        {
+          "name": "spawn_shape?",
+          "type": "\"point\"|\"box\"|\"sphere\"|\"cone\"|\"cylinder\"",
+          "doc": "Optional SpawnVolumeType override for every emitter of the effect, via ID 695. For effects that start on a character's body and show nothing at a position."
         }
       ]
     },
@@ -36518,6 +37121,11 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
           "name": "yaw?",
           "type": "number",
           "doc": "Optional facing yaw in degrees."
+        },
+        {
+          "name": "lifetime?",
+          "type": "integer",
+          "doc": "Seconds until BSX removes the actor (1..3600, default 600)."
         }
       ]
     },
@@ -36541,6 +37149,11 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
           "doc": ""
         },
         {
+          "name": "summoner_key?",
+          "type": "integer",
+          "doc": "Actor key of the character it was spawned for."
+        },
+        {
           "name": "mode",
           "type": "'passive'|'enemy'|'friendly'",
           "doc": ""
@@ -36558,7 +37171,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         {
           "name": "x",
           "type": "number",
-          "doc": ""
+          "doc": "Where it was spawned or last moved to, not where it is now: read that from `game.actors`."
         },
         {
           "name": "y",
@@ -36724,7 +37337,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
     "BsxRuleCondition": "[string, BsxRuleCompare, BsxRuleValue]|[string, 'absent'|'present'] # absent/present: whether a keyed table row exists",
     "BsxRuleSet": "[string, BsxRuleOperation, BsxRuleValue]|[string, 'cas', BsxRuleValue, BsxRuleValue]|[string, 'absent'|'present'|'remove'] # cas: {memory, \"cas\", new, expected}; remove: {\"#0[rcx].0\", \"remove\"} deletes a table row; copy16: {\"[rax+0x10]\", \"copy16\", \"buf[0x20]\"}",
     "BsxRuleReturn": "[string, BsxRuleValue]",
-    "BsxEventName": "'plugins_loaded'|'frame'|'save_load'|'equip'|'unequip'|'save_loaded'|'equip_applied'|'unequip_applied'|'world_ready'|'title_screen'|'load_request'|'weapon_swap'|'quick_slot_use'|'quick_slot_use_after'|'stat_change'|'save_load_after'|'equip_after'|'unequip_after'|'load_request_after'|'weapon_swap_after'|'movie_after'|'battle_state_after'|'movie'|'battle_state'|'key'|'gamepad'|'hit'|'death'|'revive'|'zone_changed'|'weather_changed'|'language_changed'|'character_changed'|'fishing_result'|'loot_pickup'|'skill_learned'|'skill_reset'|'pet_summoned'|'quest_dialogue'|'journal_unlocked'|'minigame_record'|'boss_rush_event'|'combat_damage'|'weapon_draw'|'attack_hit'|'kill'|'just_action'|'groggy_changed'|'buff_applied'|'buff_removed'|'interaction_request'|'interaction_received'|'interaction_result'|'appearance_ready'|'mount_changed'|'grab_changed'",
+    "BsxEventName": "'plugins_loaded'|'frame'|'save_load'|'equip'|'unequip'|'save_loaded'|'equip_applied'|'unequip_applied'|'world_ready'|'title_screen'|'load_request'|'weapon_swap'|'quick_slot_use'|'quick_slot_use_after'|'stat_change'|'save_load_after'|'equip_after'|'unequip_after'|'load_request_after'|'weapon_swap_after'|'movie_after'|'battle_state_after'|'movie'|'battle_state'|'key'|'gamepad'|'hit'|'death'|'revive'|'zone_changed'|'weather_changed'|'language_changed'|'character_changed'|'fishing_result'|'loot_pickup'|'skill_learned'|'skill_reset'|'pet_summoned'|'quest_dialogue'|'journal_unlocked'|'minigame_record'|'boss_rush_event'|'combat_damage'|'weapon_draw'|'attack_hit'|'kill'|'just_action'|'groggy_changed'|'buff_applied'|'buff_removed'|'interaction_request'|'interaction_received'|'interaction_result'|'appearance_ready'|'mount_changed'|'grab_changed'|'quest_changed'|'mission_changed'|'wanted_changed'",
     "BsxTweenEase": "'linear'|'in_quad'|'out_quad'|'in_out_quad'|'in_cubic'|'out_cubic'|'in_out_cubic'|'smoothstep'",
     "BsxUiColorTarget": "'text'|'button'|'child_bg'|'frame_bg'|'header'|'text_disabled'|'button_hovered'|'button_active'|'header_hovered'|'header_active'|'border'|'window_bg'|'title_bg'|'checkmark'|'slider_grab'|'slider_grab_active'|'tab'|'tab_hovered'|'tab_active'",
     "BsxColor": "string|integer|{ [1]?: number, [2]?: number, [3]?: number, [4]?: number, r?: number, g?: number, b?: number, a?: number }",

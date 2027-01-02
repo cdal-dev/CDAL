@@ -29,7 +29,12 @@ def literal_fields(text):
         text,
     )) | set(re.findall(
         r'lua_setfield\(\s*L\s*,\s*[^,]+,\s*"([A-Za-z_][\w]*)"\s*\)', text
-    ))
+    )) | {field for name in FIELD_HELPERS if re.search(r"\b" + name + r"\(L,", text)
+          for field in literal_fields(section(source("state_watch.cpp"), "void " + name + "(", "\n}\n"))}
+
+
+# state_watch.cpp functions that add their fields to the table on top of the stack.
+FIELD_HELPERS = ("push_actor_identity", "quest_entry_fields", "push_wanted_record")
 
 
 def registrations(text):
@@ -67,7 +72,7 @@ def assert_registration_coverage(actual, expected, meta):
 # different table already contains a field with the same name.
 MODULE_FIELDS = {
     "address": ["function cdal.address("],
-    "status": ["function cdal.status(", "function game.quests.status(", "function game.blood.status(", "function game.photo.status(", "function game.text.status("],
+    "status": ["function cdal.status(", "function game.quests.status(", "function game.missions.status(", "function game.blood.status(", "function game.photo.status(", "function game.text.status("],
     "pack": ["function cdal.pack("],
     "patch": ["function cdal.patch("],
     "rule": ["function cdal.rule("],
@@ -81,7 +86,7 @@ MODULE_FIELDS = {
     "cdal": ["cdal = {}"],
     "player": ["function game.player("],
     "equipment": ["---@field equipment BsxEquipment", "game.equipment = {}"],
-    "read": ["function game.stats.read("],
+    "read": ["function game.stats.read(", "function game.wanted.read("],
     "add": ["function game.stats.add(", "function game.inventory.add("],
     "add_actor": ["function game.stats.add_actor("],
     "remove": ["function game.inventory.remove("],
@@ -203,6 +208,7 @@ MODULE_FIELDS = {
         "function game.skills.find(",
         "function game.buffs.find(",
         "function game.quests.find(",
+        "function game.missions.find(",
         "function game.stores.find(",
         "function game.craft_tools.find(",
         "function game.recipes.find(",
@@ -215,6 +221,7 @@ MODULE_FIELDS = {
         "function game.skills.info(",
         "function game.buffs.info(",
         "function game.quests.info(",
+        "function game.missions.info(",
         "function game.stores.info(",
         "function game.craft_tools.info(",
         "function game.recipes.info(",
@@ -225,6 +232,8 @@ MODULE_FIELDS = {
     "skills": ["---@field skills BsxSkills", "game.skills = {}"],
     "buffs": ["---@field buffs BsxBuffs", "game.buffs = {}"],
     "quests": ["---@field quests BsxQuests", "game.quests = {}"],
+    "missions": ["---@field missions BsxMissions", "game.missions = {}"],
+    "wanted": ["---@field wanted BsxWantedReader", "game.wanted = {}"],
     "stores": ["---@field stores BsxStores", "game.stores = {}"],
     "craft_tools": ["---@field craft_tools BsxCraftTools", "game.craft_tools = {}"],
     "recipes": ["---@field recipes BsxRecipes", "game.recipes = {}"],
@@ -237,7 +246,7 @@ MODULE_FIELDS = {
     "interaction": ["---@field interaction BsxInteraction", "game.interaction = {}"],
     "sublevel": ["function game.skills.sublevel("],
     "sublevels": ["function game.skills.sublevels("],
-    "active": ["function game.buffs.active(", "function game.quests.active(", "function game.vfx.active("],
+    "active": ["function game.buffs.active(", "function game.quests.active(", "function game.missions.active(", "function game.vfx.active("],
     "agreement": ["function game.factions.agreement("],
     "equipped_dyes": ["function game.appearance.equipped_dyes("],
     "visual_items": ["function game.appearance.visual_items("],
@@ -318,6 +327,7 @@ MODULE_FIELDS = {
     "wind_scale": ["function game.world.wind_scale("],
     "spawn_actor": ["function game.world.spawn_actor("],
     "despawn_actor": ["function game.world.despawn_actor("],
+    "move_actor": ["function game.world.move_actor("],
     "clear_spawned_actors": ["function game.world.clear_spawned_actors("],
     "spawned_actors": ["function game.world.spawned_actors("],
     "set_actor_pacified": ["function game.world.set_actor_pacified("],
@@ -740,7 +750,7 @@ def test_registered_tables_and_functions_are_typed():
         assert_registration_coverage(registrations(text), expected, meta)
     assert_registration_coverage(sandbox_names, SANDBOX_FIELDS, meta)
     for text, expected, repeated in [
-        (modules, MODULE_FIELDS, {"mem": 2, "config": 2, "list": 5, "add": 3, "equip": 2, "unequip": 2, "find": 9, "info": 9, "status": 5, "set": 2, "clear": 2, "active": 3, "remove": 2, "available": 3, "spawn": 2, "stop_all": 2, "catalog": 2, "reset": 4, "__call": 3, "__metatable": 3}),
+        (modules, MODULE_FIELDS, {"mem": 2, "config": 2, "list": 5, "add": 3, "equip": 2, "unequip": 2, "find": 10, "info": 10, "status": 6, "set": 2, "clear": 2, "active": 4, "read": 2, "remove": 2, "available": 3, "spawn": 2, "stop_all": 2, "catalog": 2, "reset": 4, "__call": 3, "__metatable": 3}),
         (sandbox, SANDBOX_FIELDS, {"require": 2}), (save, SAVE_FIELDS, {}),  # native or folder require
         (bus, BUS_FIELDS, {}),
         (ui, UI_FIELDS, {}), (look, APPEARANCE_FIELDS, {}),
@@ -851,6 +861,8 @@ EVENT_CLASSES = {
     "appearance_ready": "BsxAppearanceReadyEvent",
     "mount_changed": "BsxMountChangedEvent",
     "grab_changed": "BsxGrabChangedEvent",
+    "quest_changed": "BsxQuestChangedEvent", "mission_changed": "BsxQuestChangedEvent",
+    "wanted_changed": "BsxWantedChangedEvent",
     "fishing_result": "BsxFishingResultEvent", "loot_pickup": "BsxLootPickupEvent",
     "skill_learned": "BsxSkillLearnedEvent", "skill_reset": "BsxSkillResetEvent",
     "pet_summoned": "BsxPetSummonedEvent", "quest_dialogue": "BsxQuestDialogueEvent",

@@ -1,0 +1,12 @@
+# PF-867f: Effects played at a position were accepted but not seen
+
+- **Status:** workaround
+- **Kind:** contract
+- **Reported:** 2027-01-01, by a mod author, on a test build of BSX 0.9.0.
+- **Builds:** reported on 1.0.0.4090.
+- **IDs:** 695, 5433
+- **What broke:** `game.vfx.spawn` with a position accepted nine effects: one of the game's and eight variants of the author's own. All were alive, prepared and active on the CPU, with no failed spawns. None was seen, in two places in daylight.
+- **Root cause:** BSX did play them. The author filmed a second test: a smoke effect and a golden burst of the game show at scale 1, and the effect that served as the reference (`breath_casting1`) is small and faint at scale 1 and large at scale 4. Two effects showed nothing at all, and their data gives a likely reason. The stones (`fx_goldenstar_exp_b__exp5`) have `_spawnVolumeType` 6, which the game calls `SPAWN_ON_OWNER`: they start on a character's body, and a position has none. Their fast fall and a minimum camera distance of 3 m may add to it. The guide runes (`fx_knowledge_a__guide_rune_big1`) are decals of about 30 by 10 cm, turned by 90 degrees, with decal flags 273: objects, characters and moving things, but not terrain (8) or grass (2). They are made for walls and objects. The author's own file had the same two parts. A third test, with a film (2027-01-02), fits the reason for the stones: the same effect at a position showed clearly with `spawn_shape = "sphere"`. It still showed nothing when played on the player's body, and that is not explained. The reason for the runes stays unproven: a copy of the author's effect with corrected values in its file showed neither runes nor stones. That copy was played at ground level and the stones effect at 2 m, so its stones may have started under the ground.
+- **Fix or workaround:** Play it larger, or pick another effect. `spawn_shape = "sphere"` overrides the spawn volume of every emitter through `EffectParameterMap::ApplyOverrides` (695), and worked in the game for the stones. Attaching the effect to the player did not. For a decal on the ground, pick one whose flags include terrain.
+- **Check that catches it now:** None for what is visible; active emitters don't prove it. `bsx_lua_api8` checks that `spawn_shape` reaches the host and that other values are refused.
+- **Lessons:** Use an effect that somebody has seen on the screen as the reference. Read an effect's spawn volume, decal flags, size and rotation before you look for a fault in the call.

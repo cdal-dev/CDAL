@@ -212,6 +212,8 @@ CameraManager::CameraManager(CameraBackend backend) : backend_(std::move(backend
     service_.reset_roll = &CameraManager::api_reset_roll;
     service_.world_to_screen = &CameraManager::api_world_to_screen;
     service_.get_view = &CameraManager::api_get_view;
+    service_.set_dof = &CameraManager::api_set_dof;
+    service_.reset_dof = &CameraManager::api_reset_dof;
 
     host_service_.struct_size = sizeof(bsx_camera_host_service_v1);
     host_service_.api_version = BSX_CAMERA_HOST_VERSION;
@@ -388,6 +390,7 @@ void CameraManager::clear_lease_locked(std::string& out_released_owner, const ch
     lease_fov_deg_ = 70.0f;
     lease_roll_active_ = false;
     lease_roll_deg_ = 0.0f;
+    lease_dof_ = {};
     transform_override_active_.store(false, std::memory_order_release);
     last_release_reason_ = reason_tag ? reason_tag : "released";
     sync_hot_atomics_locked();
@@ -461,7 +464,7 @@ void CameraManager::on_plugin_stopped(bsx_plugin* plugin, const char* reason) {
             ambient_fov_active_ = false;
             ambient_fov_deg_ = 70.0f;
             ambient_roll_deg_ = 0.0f;
-            dof_override_active_ = false;
+            ambient_dof_.active = false;
             sync_hot_atomics_locked();
         }
     }
@@ -803,13 +806,15 @@ void CameraManager::on_compose_camera_post_begin(bool is_main_vr, ComposePostRes
 
     std::lock_guard<std::mutex> lock(state_mutex_);
     const bool external_lease = (lease_id_ != 0) && (lease_plugin_ == nullptr || lease_plugin_ != ambient_owner_);
-    if (!external_lease && dof_override_active_) {
+    const DofValues* dof = lease_id_ != 0 && lease_dof_.active ? &lease_dof_
+                           : !external_lease && ambient_dof_.active ? &ambient_dof_ : nullptr;
+    if (dof) {
         out.dof_override_active = true;
-        out.dof_enabled = dof_enabled_;
-        out.dof_focus = dof_focus_dist_;
-        out.dof_focal = dof_focal_len_;
-        out.dof_aperture = dof_aperture_;
-        out.dof_bokeh = dof_bokeh_size_;
+        out.dof_enabled = dof->enabled;
+        out.dof_focus = dof->focus;
+        out.dof_focal = dof->focal;
+        out.dof_aperture = dof->aperture;
+        out.dof_bokeh = dof->bokeh;
     }
 }
 
@@ -1416,6 +1421,40 @@ bsx_result CameraManager::reset_roll(bsx_camera_lease lease, char* err_out, std:
     return BSX_OK;
 }
 
+bsx_result CameraManager::set_dof(bsx_camera_lease lease, bool enabled,
+                                  float focus_distance, float focal_length, float aperture, float bokeh_size,
+                                  char* err_out, std::size_t err_cap) {
+    clear_err(err_out, err_cap);
+    if (lease == 0) {
+        write_err(err_out, err_cap, "invalid camera lease");
+        return BSX_E_ARGS;
+    }
+    const bsx_result checked = check_dof(true, focus_distance, focal_length, aperture, bokeh_size, err_out, err_cap);
+    if (checked != BSX_OK) return checked;
+    std::lock_guard<std::mutex> lock(state_mutex_);
+    if (lease_id_ == 0 || lease_id_ != lease) {
+        write_err(err_out, err_cap, "camera lease is not active");
+        return BSX_E_NOT_FOUND;
+    }
+    lease_dof_ = {true, enabled, focus_distance, focal_length, aperture, bokeh_size};
+    return BSX_OK;
+}
+
+bsx_result CameraManager::reset_dof(bsx_camera_lease lease, char* err_out, std::size_t err_cap) {
+    clear_err(err_out, err_cap);
+    if (lease == 0) {
+        write_err(err_out, err_cap, "invalid camera lease");
+        return BSX_E_ARGS;
+    }
+    std::lock_guard<std::mutex> lock(state_mutex_);
+    if (lease_id_ == 0 || lease_id_ != lease) {
+        write_err(err_out, err_cap, "camera lease is not active");
+        return BSX_E_NOT_FOUND;
+    }
+    lease_dof_ = {};
+    return BSX_OK;
+}
+
 bsx_result CameraManager::world_to_screen(const float world_pos[3],
                                           float viewport_width, float viewport_height,
                                           float out_xy_depth[3],
@@ -1615,11 +1654,8 @@ float CameraManager::host_get_ambient_roll() const noexcept {
     return ambient_roll_deg_;
 }
 
-bsx_result CameraManager::host_set_dof(bsx_plugin* requester, bool override_active, bool enabled,
-                                       float focus_distance, float focal_length,
-                                       float aperture, float bokeh_size,
-                                       char* err_out, std::size_t err_cap) {
-    clear_err(err_out, err_cap);
+bsx_result CameraManager::check_dof(bool check_values, float focus_distance, float focal_length,
+                                    float aperture, float bokeh_size, char* err_out, std::size_t err_cap) {
     std::string err;
     if (!ensure_hooks_ready(true, err)) {
         write_err(err_out, err_cap, err);
@@ -1636,7 +1672,7 @@ bsx_result CameraManager::host_set_dof(bsx_plugin* requester, bool override_acti
             return BSX_E_UNAVAILABLE;
         }
     }
-    if (override_active) {
+    if (check_values) {
         if (!std::isfinite(focus_distance) || focus_distance < 0.1f || focus_distance > 5000.0f) {
             write_err(err_out, err_cap, "focus_distance must be a finite number in 0.1..5000.0");
             return BSX_E_ARGS;
@@ -1654,20 +1690,25 @@ bsx_result CameraManager::host_set_dof(bsx_plugin* requester, bool override_acti
             return BSX_E_ARGS;
         }
     }
+    return BSX_OK;
+}
+
+bsx_result CameraManager::host_set_dof(bsx_plugin* requester, bool override_active, bool enabled,
+                                       float focus_distance, float focal_length,
+                                       float aperture, float bokeh_size,
+                                       char* err_out, std::size_t err_cap) {
+    clear_err(err_out, err_cap);
+    const bsx_result checked = check_dof(override_active, focus_distance, focal_length, aperture, bokeh_size,
+                                         err_out, err_cap);
+    if (checked != BSX_OK) return checked;
     std::lock_guard<std::mutex> lock(state_mutex_);
     if (lease_id_ != 0 && (requester == nullptr || lease_plugin_ != requester)) {
         write_err(err_out, err_cap, "camera currently owned by " + lease_owner_);
         return BSX_E_BUSY;
     }
     if (requester) ambient_owner_ = requester;
-    dof_override_active_ = override_active;
-    if (override_active) {
-        dof_enabled_ = enabled;
-        dof_focus_dist_ = focus_distance;
-        dof_focal_len_ = focal_length;
-        dof_aperture_ = aperture;
-        dof_bokeh_size_ = bokeh_size;
-    }
+    if (override_active) ambient_dof_ = {true, enabled, focus_distance, focal_length, aperture, bokeh_size};
+    else ambient_dof_.active = false;
     return BSX_OK;
 }
 
@@ -1678,12 +1719,12 @@ bool CameraManager::host_get_dof(bsx_camera_dof_v1* out) const noexcept {
     *out = {};
     out->struct_size = saved_size;
     std::lock_guard<std::mutex> lock(state_mutex_);
-    out->override_active = dof_override_active_ ? 1 : 0;
-    out->enabled = dof_enabled_ ? 1 : 0;
-    out->focus_distance = dof_focus_dist_;
-    out->focal_length = dof_focal_len_;
-    out->aperture = dof_aperture_;
-    out->bokeh_size = dof_bokeh_size_;
+    out->override_active = ambient_dof_.active ? 1 : 0;
+    out->enabled = ambient_dof_.enabled ? 1 : 0;
+    out->focus_distance = ambient_dof_.focus;
+    out->focal_length = ambient_dof_.focal;
+    out->aperture = ambient_dof_.aperture;
+    out->bokeh_size = ambient_dof_.bokeh;
     out->live_valid = dof_live_valid_ ? 1 : 0;
     out->live_enabled = dof_live_enabled_ ? 1 : 0;
     out->live_focus_distance = dof_live_focus_;
@@ -1705,12 +1746,7 @@ void CameraManager::host_reset_lua_state(bsx_plugin* requester) {
         ambient_roll_deg_ = 0.0f;
         free_cam_preseeded_ = false;
         free_cam_speed_ = 20.0f;
-        dof_override_active_ = false;
-        dof_enabled_ = false;
-        dof_focus_dist_ = 5.0f;
-        dof_focal_len_ = 35.0f;
-        dof_aperture_ = 2.8f;
-        dof_bokeh_size_ = 4.0f;
+        ambient_dof_ = {};
         dof_live_valid_ = false;
         sync_hot_atomics_locked();
     }
@@ -1812,6 +1848,18 @@ bsx_result CameraManager::api_set_roll(void* ctx, bsx_camera_lease lease, float 
 bsx_result CameraManager::api_reset_roll(void* ctx, bsx_camera_lease lease,
                                          char* err_out, std::size_t err_cap) {
     return ctx ? static_cast<CameraManager*>(ctx)->reset_roll(lease, err_out, err_cap) : BSX_E_ARGS;
+}
+
+bsx_result CameraManager::api_set_dof(void* ctx, bsx_camera_lease lease, std::uint8_t enabled,
+                                      float focus_distance, float focal_length, float aperture, float bokeh_size,
+                                      char* err_out, std::size_t err_cap) {
+    return ctx ? static_cast<CameraManager*>(ctx)->set_dof(lease, enabled != 0, focus_distance, focal_length,
+                                                           aperture, bokeh_size, err_out, err_cap)
+               : BSX_E_ARGS;
+}
+
+bsx_result CameraManager::api_reset_dof(void* ctx, bsx_camera_lease lease, char* err_out, std::size_t err_cap) {
+    return ctx ? static_cast<CameraManager*>(ctx)->reset_dof(lease, err_out, err_cap) : BSX_E_ARGS;
 }
 
 bsx_result CameraManager::api_world_to_screen(void* ctx, const float world_pos[3],

@@ -5,6 +5,7 @@
 #include <array>
 #include <algorithm>
 #include <cctype>
+#include <cstring>
 #include <limits>
 #include <stdexcept>
 #include <vector>
@@ -73,9 +74,27 @@ bool wine_host_mount_ancestor(HANDLE h, const BY_HANDLE_FILE_INFORMATION& i) {
            (tag.FileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) &&
            tag.ReparseTag == IO_REPARSE_TAG_MOUNT_POINT;
 }
+// Replaces dst even while another program has it open, as long as that program shares delete access.
+// MoveFileExW refuses while anyone holds it. False where the system has no such rename (older Windows, Wine, FAT).
+bool posix_replace(const fs::path& src, const fs::path& dst) noexcept {
+    const auto& name = dst.native();
+    const std::size_t name_bytes = name.size() * sizeof(wchar_t);
+    alignas(FILE_RENAME_INFO) std::array<unsigned char, sizeof(FILE_RENAME_INFO) + 1024 * sizeof(wchar_t)> buffer{};
+    if (name_bytes > 1024 * sizeof(wchar_t)) return false;
+    Handle h(CreateFileW(src.c_str(), DELETE | SYNCHRONIZE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+        nullptr, OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT, nullptr));
+    if (h.value == INVALID_HANDLE_VALUE) return false;
+    auto& rename = *reinterpret_cast<FILE_RENAME_INFO*>(buffer.data());
+    constexpr DWORD flags = 0x1 | 0x2; // FILE_RENAME_FLAG_REPLACE_IF_EXISTS | FILE_RENAME_FLAG_POSIX_SEMANTICS
+    std::memcpy(buffer.data(), &flags, sizeof flags);
+    rename.FileNameLength = static_cast<DWORD>(name_bytes);
+    std::memcpy(rename.FileName, name.c_str(), name_bytes);
+    constexpr auto rename_info_ex = static_cast<FILE_INFO_BY_HANDLE_CLASS>(22); // FileRenameInfoEx
+    return SetFileInformationByHandle(h.value, rename_info_ex, buffer.data(), static_cast<DWORD>(buffer.size())) != 0;
+}
 bool move_file_replace_retry(const fs::path& src, const fs::path& dst) noexcept {
     for (int attempt = 0; attempt < 25; ++attempt) {
-        if (MoveFileExW(src.c_str(), dst.c_str(), MOVEFILE_REPLACE_EXISTING)) return true;
+        if (posix_replace(src, dst) || MoveFileExW(src.c_str(), dst.c_str(), MOVEFILE_REPLACE_EXISTING)) return true;
         const DWORD err = GetLastError();
         if (err != ERROR_ACCESS_DENIED && err != ERROR_SHARING_VIOLATION && err != ERROR_LOCK_VIOLATION) break;
         Sleep(attempt < 5 ? 5 : attempt < 15 ? 25 : 50);
@@ -137,8 +156,10 @@ std::vector<Handle> pin(const fs::path& absolute) {
     }
     return handles;
 }
-Handle file(const fs::path& root, std::string_view name, bool write,
+enum class Access { read, write, inspect };
+Handle file(const fs::path& root, std::string_view name, Access access,
             std::vector<Handle>& parents, bool optional = false) {
+    const bool write = access == Access::write;
     if (!safe_relative_path(name)) denied("unsafe relative path");
     const fs::path relative = fs::u8path(name);
     fs::path current = root;
@@ -152,11 +173,22 @@ Handle file(const fs::path& root, std::string_view name, bool write,
         if (dir_handle.value == INVALID_HANDLE_VALUE) return dir_handle;
         parents.push_back(std::move(dir_handle));
     }
-    Handle h(CreateFileW((root / relative).c_str(), GENERIC_READ | (write ? GENERIC_WRITE : 0),
-        write ? 0 : FILE_SHARE_READ, nullptr, write ? OPEN_ALWAYS : OPEN_EXISTING,
-        FILE_FLAG_OPEN_REPARSE_POINT, nullptr));
+    // Windows checks sharing only for read, write and delete access, so inspecting a file works while another
+    // program has it open, whatever that program shares. It can still fail for a moment while it is being replaced.
+    const bool inspect = access == Access::inspect;
+    Handle h;
+    DWORD err = 0;
+    for (int attempt = 0; attempt < (inspect ? 5 : 1); ++attempt) {
+        if (attempt) Sleep(5); // the game thread may be waiting
+        h = Handle(CreateFileW((root / relative).c_str(),
+            inspect ? FILE_READ_ATTRIBUTES : GENERIC_READ | (write ? GENERIC_WRITE : 0),
+            inspect ? FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE : write ? 0 : FILE_SHARE_READ,
+            nullptr, write ? OPEN_ALWAYS : OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT, nullptr));
+        if (h.value != INVALID_HANDLE_VALUE) break;
+        err = GetLastError();
+        if (err != ERROR_ACCESS_DENIED && err != ERROR_SHARING_VIOLATION) break;
+    }
     if (h.value == INVALID_HANDLE_VALUE) {
-        const DWORD err = GetLastError();
         if (optional && (err == ERROR_FILE_NOT_FOUND || err == ERROR_PATH_NOT_FOUND)) return h;
         denied("cannot open file");
     }
@@ -221,7 +253,7 @@ std::optional<std::string> read_file(const fs::path& root, std::string_view rela
     std::uint64_t bytes;
     try {
         parents = pin(root);
-        h = file(root, relative, false, parents, optional);
+        h = file(root, relative, Access::read, parents, optional);
         if (h.value == INVALID_HANDLE_VALUE) return std::nullopt;
         bytes = size(info(h.value));
     } catch (const PathError& e) {
@@ -252,7 +284,7 @@ std::optional<std::string> Directory::read_source(std::string_view relative) con
 void Directory::consume(std::string_view relative, std::size_t max_bytes,
                         const std::function<void(std::string_view, const fs::path&)>& use) const {
     auto parents = pin(impl_->root);
-    auto h = file(impl_->root, relative, false, parents);
+    auto h = file(impl_->root, relative, Access::read, parents);
     const auto bytes = size(info(h.value));
     if (bytes > max_bytes) denied(file_size_error(relative, bytes, max_bytes));
     std::string buffer(static_cast<std::size_t>(bytes), '\0');
@@ -296,7 +328,7 @@ std::map<std::string, std::uint64_t> Directory::sizes() const {
             pinned.push_back(directory(it->path()));
         } else {
             std::vector<Handle> parents;
-            auto h = file(impl_->root, relative, false, parents);
+            auto h = file(impl_->root, relative, Access::inspect, parents);
             files[normalize_path(relative)] = size(info(h.value));
         }
     }
@@ -330,7 +362,7 @@ ScriptFiles Directory::changes_snapshot() const {
         if (attrs == INVALID_FILE_ATTRIBUTES || (attrs & FILE_ATTRIBUTE_REPARSE_POINT))
             denied("unreadable or linked entry in the script folder: " + name);
         if (attrs & FILE_ATTRIBUTE_DIRECTORY) { pinned.push_back(directory(it->path())); continue; }
-        opened.push_back(file(impl_->root, relative, false, pinned));
+        opened.push_back(file(impl_->root, relative, Access::read, pinned));
         const auto bytes = size(info(opened.back().value));
         if (bytes > 8 * 1024 * 1024 - total) denied("script files are larger than 8 MB together, at " + name);
         total += static_cast<std::size_t>(bytes);
@@ -387,7 +419,7 @@ std::uint64_t Directory::replaced_size(std::string_view relative) const {
         if (attrs & FILE_ATTRIBUTE_REPARSE_POINT) denied("reparse points are forbidden", true);
         parents.push_back(directory(probe));
     }
-    const Handle existing = file(impl_->root, relative, false, parents, true);
+    const Handle existing = file(impl_->root, relative, Access::inspect, parents, true);
     return existing.value == INVALID_HANDLE_VALUE ? 0 : size(info(existing.value));
 }
 void Directory::write(std::string_view relative, std::string_view bytes, std::size_t quota) const {
@@ -431,7 +463,7 @@ void Directory::write(std::string_view relative, std::string_view bytes, std::si
         }
     }
     {
-        Handle existing = file(impl_->root, relative, false, parents, true);
+        Handle existing = file(impl_->root, relative, Access::inspect, parents, true);
         if (existing.value != INVALID_HANDLE_VALUE) (void)info(existing.value);
     }
     if (!move_file_replace_retry(tmp_full, target_full)) {
@@ -467,7 +499,7 @@ void Directory::write_settings(std::string_view bytes) const {
         }
     }
     {
-        Handle existing = file(impl_->root, "settings.ini", false, parents, true);
+        Handle existing = file(impl_->root, "settings.ini", Access::inspect, parents, true);
         if (existing.value != INVALID_HANDLE_VALUE) (void)info(existing.value);
     }
     if (!move_file_replace_retry(tmp_full, target_full)) {

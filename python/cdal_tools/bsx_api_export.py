@@ -115,7 +115,7 @@ def _infer_tier(summary: str, name: str) -> str:
     if ".set_" in name or name.endswith(".add") or name.endswith(".remove") or name in {
         "game.world.teleport", "game.world.set_time", "game.world.set_weather",
         "game.world.reset_weather", "game.world.spawn_actor", "game.world.despawn_actor",
-        "game.world.clear_spawned_actors", "game.ui.open_panel", "game.ui.close_panel",
+        "game.world.clear_spawned_actors", "game.world.move_actor", "game.ui.open_panel", "game.ui.close_panel",
         "game.appearance.set_part_visibility", "game.appearance.clear_part_overrides",
         "game.appearance.set_decoration", "game.appearance.rebuild", "game.appearance.apply",
         "game.pets.summon", "game.pets.dismiss", "game.skills.learn", "game.skills.reset",
@@ -301,6 +301,8 @@ def _infer_event_status(name: str) -> tuple[str, str]:
             "preview",
             "Fires after the HUD battle-state setter returns; carries no native success result.",
         )
+    if name in {"quest_changed", "mission_changed", "wanted_changed"}:
+        return ("preview", "Safe Lua API 10. Polled; requires SnapshotProvider=1 and a checked layout. Brief states can be missed.")
     if name in {"mount_changed", "grab_changed"}:
         return ("preview", "Safe Lua API 10. Requires SnapshotProvider=1 and a checked layout. Brief states can be missed.")
     if name in {"zone_changed", "weather_changed", "character_changed", "appearance_ready"}:

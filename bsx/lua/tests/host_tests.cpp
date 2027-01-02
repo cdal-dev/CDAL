@@ -562,6 +562,34 @@ void filesystem(const fs::path& root) {
     try { Directory data(root / "files/data"); data.write("hard.txt", "changed", 256); } catch (...) { rejected = true; }
     CHECK(rejected);
     CHECK(DeleteFileW((root / "files/data/hard.txt").c_str()));
+    // Another program has the file open. One that shares everything never blocks a write, also when it may write
+    // or delete; one that doesn't share delete access only delays it until it lets go.
+    {
+        const Directory data(root / "files/data");
+        const auto shared = root / "files/data/shared.txt";
+        const auto hold = [&](DWORD access, DWORD share) {
+            return CreateFileW(shared.c_str(), access, share, nullptr, OPEN_EXISTING, 0, nullptr);
+        };
+        constexpr DWORD all = FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE;
+        data.write("shared.txt", "0", 256);
+        int turn = 0;
+        for (const DWORD access : {DWORD{GENERIC_READ}, DWORD{GENERIC_READ | GENERIC_WRITE}, DWORD{DELETE}}) {
+            const HANDLE other = hold(access, all);
+            CHECK(other != INVALID_HANDLE_VALUE);
+            const std::string text = std::to_string(++turn);
+            data.write("shared.txt", text, 256);
+            data.write("ok.txt", text, 256); // another file than the one that is open
+            CloseHandle(other);
+            CHECK(data.read("shared.txt", 256) == text);
+        }
+        const HANDLE other = hold(GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE);
+        CHECK(other != INVALID_HANDLE_VALUE);
+        std::thread release([other] { Sleep(150); CloseHandle(other); });
+        data.write("shared.txt", "last", 256);
+        release.join();
+        CHECK(data.read("shared.txt", 256) == "last");
+        CHECK(DeleteFileW(shared.c_str()));
+    }
     CHECK(Directory(outside).read("secret", 1024) == "untouched");
     junction(root / "junction-script", root / "files");
     Fake f2; Host h2(f2.api, root, {}, limits); CHECK(h2.start()); f2.frame();
@@ -1149,6 +1177,7 @@ const std::string inventory_manifest = R"({"name":"Inventory","version":"1","lua
 #include "scope_reads_tests.inc"
 #include "snapshot_provider_tests.inc"
 #include "player_links_tests.inc"
+#include "state_events_tests.inc"
 #include "tracked_destination_tests.inc"
 #include "server_commands_tests.inc"
 #include "world_service_tests.inc"
@@ -2183,6 +2212,7 @@ int main(int argc, char** argv) {
         else if (which == "focused_player") focused_player_test(root);
         else if (which == "character_changed") character_changed_test(root);
         else if (which == "player_links") player_links_test(root);
+        else if (which == "state_events") state_events_test(root);
         else if (which == "server_commands") server_commands_test(root);
         else if (which == "world_service") world_service_test(root);
         else if (which == "api4") api4_test(root);

@@ -28,6 +28,8 @@ For [interaction events](bsx/lua/GAME_READS.md#interaction-names), keep the full
 
 For [`mount_changed` and `grab_changed`](bsx/lua/GAME_READS.md#mount-and-held-target-changes), treat a missing sample as unknown. Do not infer a fall or hostility from a key change.
 
+For [quest, mission and wanted changes](bsx/lua/GAME_READS.md#quest-and-mission-states), treat a missing field or a `nil, reason` as unknown. The game has no failed mission state, and a cleared bounty doesn't say how it was cleared.
+
 For [native hot reload](bsx/examples/reload_starter/README.md), keep BSX callbacks and ownership in the resident plugin. Use synchronous logic over copied values. With `LIVE`, a companion can describe one panel, select approved FRAME events, add named scalar state and request bound button actions. Keep registration, service calls and teardown resident. A resident hook can call a pure decision with `bsx_reload_hook_call`. Never let it touch FRAME data.
 
 ## Files to read, in this order

@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ 4c2e2071 -->
+<!-- translated from STUDIO.md @ d4f3d28d -->
 # CDAL Companion (구 CDAL Studio)
 
 > 이 페이지는 자동 번역이에요. [영어 원문](../STUDIO.md)이 기준이에요. 오류는 CDAL Discord의 #porting-help에 알려 주세요. 링크된 페이지는 한국어라고 적힌 것 외에는 영어예요.
@@ -200,7 +200,7 @@ Studio가 할 일은 에이전트가 시작되면 끝나요. 포팅은 에이전
 
 빨간 줄은 공개하기 전에 고쳐야 해요. 노란 줄은 한번 볼 만해요. 파일과 줄 번호를 알 수 있으면 함께 표시해요. `main.lua`와 각 로컬 모듈의 [Lua 소스 파일 크기](../../../bsx/lua/README.md#lua-source-files-and-modules)도 확인해요. `script.json`과 `settings.ini`는 링크나 폴더가 아닌 일반 파일이어야 하고, 각각 최대 64 KiB까지 허용돼요. 이 단계는 내가 쓰는 기능으로 모드 페이지용 **"Requires CDAL x.y"** (예: `func_start` / `find_in_func`는 `0.8`, `find_ptr`는 `0.9`, `read store32`는 `0.9.2`. BSX Lua 스크립트는 Lua API 1~8이 `0.8`, 9는 `0.8.2`, 10은 `0.10`이고, `bsx.mods.caller()`, `game.object()`처럼 나중에 추가된 함수를 쓰면 더 높아요) 줄도 계산하고, 게임의 `cdal.dll`과 비교해요: 내 것이 더 오래됐으면 테스트하기 전에 알려 줘요. **체크리스트로 복사**를 누르면 목록을 Markdown으로 복사할 수 있어요.
 
-Lua 스크립트는 `script.json`, 동기화된 `uses`/`needs_ids` 번들(`"photo"` 포함), `locales/*.json` 카탈로그, `game.photo.*` 호출, 누락되었거나 은퇴한 ID를 검사해요. `game.companions`, `game.focused_player()`, `game.world.tracked_destination()`, `game.appearance.state()`, `appearance_ready` 또는 `character_changed`를 사용하는 스크립트에는 Studio가 필수 설정으로 `[Lua] SnapshotProvider=1`을 표시합니다.
+Lua 스크립트는 `script.json`, 동기화된 `uses`/`needs_ids` 번들(`"photo"` 포함), `locales/*.json` 카탈로그, `game.photo.*` 호출, 누락되었거나 은퇴한 ID를 검사해요. `game.companions`, `game.focused_player()`, `game.world.tracked_destination()`, `game.appearance.state()`, `quest_changed`, `mission_changed`, `wanted_changed`, `game.missions`, `game.wanted`, `appearance_ready` 또는 `character_changed`를 사용하는 스크립트에는 Studio가 필수 설정으로 `[Lua] SnapshotProvider=1`을 표시합니다.
 
 Visual Flow의 `mount_changed`와 `grab_changed` 트리거는 Lua API 10과 스냅샷이 필요합니다. 데이터 구조가 확인되지 않으면 해당 규칙만 건너뜁니다.
 
