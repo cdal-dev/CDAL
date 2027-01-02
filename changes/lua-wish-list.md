@@ -1,3 +1,0 @@
-- **BSX Lua: missions and quest events** (Lua API 10): `game.missions.find`, `info`, `status` and `active`, and the events `quest_changed` and `mission_changed` ([guide](../bsx/lua/GAME_READS.md#quest-and-mission-states)).
-- **BSX Lua: wanted state and bounties** (Lua API 10): `game.wanted.read()` and the event `wanted_changed`, with the state, and the price and crime for each faction ([guide](../bsx/lua/GAME_READS.md#wanted-state-and-bounties)).
-- **BSX Lua: what kind of character it is**: `game.actors`, `game.actors.nearby` and the `kill` event give the character's tribe, so a script can tell an animal from a person. `kill` also names the character when the actor list has it ([guide](../bsx/lua/GAME_READS.md#who-was-killed-and-tribes)).

@@ -1,1 +1,0 @@
-- **BSX Loader & Plugin API:** `BSX.Camera/1` version 3 adds `set_dof` and `reset_dof`, so the plugin that holds the camera can set depth of field. It ends with the lease, and a script's own depth of field comes back after it. Not tested in game.

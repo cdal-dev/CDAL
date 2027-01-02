@@ -1,3 +1,0 @@
-- **BSX Lua: spawning an actor no longer crashes the game.** `game.world.spawn_actor` in its default `passive` mode, and the functions that pacify enemies, could crash it a few seconds later ([what happened](../docs/pitfalls/entries/PF-867-hooks-that-forwarded-too-few-arguments.md)). The mod author who reported it then ran a passive spawn for 96 seconds without a crash.
-- **BSX Lua: `loot_pickup` for automatic pickups** passes the game everything it needs again, and takes its keys from the right record. Not tested in the game yet.
-- **Database (1044, 3673)**: the descriptions say how many arguments a hook has to pass on. No address changed.
